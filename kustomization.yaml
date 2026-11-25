@@ -39,11 +39,20 @@ configMapGenerator:
       - CASINA_PRIVACY_CONTACT=change-me@example.com
       - CASINA_DATA_CONTROLLER=Nombre de quien administra la instancia
       - CASINA_TIMEZONE=Europe/Madrid
+      # database (bundled StatefulSet). For an external MariaDB: change these, remove
+      # deploy/k8s/mariadb.yaml from `resources` and its NetworkPolicy, and create the user/database there.
+      - CASINA_DB_HOST=mariadb
+      - CASINA_DB_NAME=casina
+      - CASINA_DB_USER=casina
   # Editable game content: change the YAML in ./config and re-apply; pods restart automatically
   - name: casina-boards
     files: [config/boards/default.yaml]
   - name: casina-cards
     files: [config/cards/chance.yaml, config/cards/community.yaml]
+  - name: casina-help
+    files:
+      - es-rules.md=config/help/es/rules.md
+      - gl-rules.md=config/help/gl/rules.md
   - name: casina-legal
     files:
       - config/legal/versions.yaml

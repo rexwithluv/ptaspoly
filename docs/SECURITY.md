@@ -22,6 +22,8 @@
   - API: `Content-Security-Policy: default-src 'none'`, `Cache-Control: no-store`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: same-origin`.
   - Web: una CSP estricta con hashes, generada por SvelteKit en el `index.html` (sin scripts inline sin hash ni orígenes de terceros), más `frame-ancestors 'none'` desde nginx.
 - **El orden de los mazos es secreto.** La API nunca lo envía al cliente.
+- **Pujas selladas.** Los importes de las demás no se envían nunca antes del cierre; solo quién ha respondido.
+- **Intercambios.** Solo los ven las dos implicadas. El motor los revalida al aceptarlos y tienen límite de ritmo (ofertas por hora y pendientes por jugadora).
 - **SSRF.** Las suscripciones push solo se aceptan si apuntan a los servicios oficiales: FCM, Mozilla, Apple y WNS.
 - **XSS.** Svelte escapa todo por defecto. El único `{@html}` es el Markdown legal, que viene de ficheros propios y además pasa por DOMPurify.
 

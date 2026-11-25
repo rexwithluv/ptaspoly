@@ -1,0 +1,94 @@
+# Casiña
+
+Juego de mesa web de compra-venta de propiedades, **por turnos y asíncrono**, para un grupo pequeño de amigas (3-6). Cada una juega su turno cuando puede y la app avisa con un «¡te toca!». Mecánicas clásicas de este tipo de juegos, con tablero, cartas y textos propios, en tono gallego y con humor.
+
+> «Casiña» es un nombre en clave: el nombre visible se cambia con `CASINA_APP_NAME`.
+
+## Qué hay
+
+| Parte | Tecnología | Dónde |
+|---|---|---|
+| Motor de reglas (puro, sin web ni BD) | Python + Pydantic | `backend/src/casina_engine` |
+| API, cuentas, notificaciones, worker | FastAPI, SQLAlchemy 2, MariaDB, Alembic | `backend/src/casina_api` |
+| Interfaz (PWA, móvil primero, es/gl) | SvelteKit (SPA estática) + nginx | `frontend/` |
+| Tablero, cartas y textos legales editables | YAML / Markdown | `config/` |
+| Despliegue | Docker Compose (local), Kustomize + K3s/Traefik (producción) | `docker-compose.yml`, `kustomization.yaml`, `deploy/k8s/` |
+| CI/CD | GitHub Actions → GHCR | `.github/workflows/ci.yml` |
+
+Documentación:
+
+- [docs/DESIGN.md](docs/DESIGN.md): arquitectura, turnos asíncronos, notificaciones y modelo de datos.
+- [docs/DEPLOY.md](docs/DEPLOY.md): despliegue en tu K3s paso a paso.
+- [docs/SECURITY.md](docs/SECURITY.md): medidas de seguridad y riesgos aceptados.
+- [docs/PRIVACY-OPS.md](docs/PRIVACY-OPS.md): RGPD en la práctica (registro de tratamientos, brechas).
+- [docs/PHASE2.md](docs/PHASE2.md): pendiente para la fase 2.
+
+## Probarlo en local
+
+Hace falta Docker con Compose v2.
+
+```bash
+cp .env.example .env
+```
+
+Opcional, para probar los avisos push, genera las claves VAPID y pégalas en `.env`:
+
+```bash
+python3 scripts/generate_vapid_keys.py
+```
+
+```bash
+docker compose up -d --build
+```
+
+```bash
+docker compose exec backend python -m casina_api.cli create-invite --admin
+```
+
+Abre el enlace que imprime el último comando y crea la primera cuenta. La app está en <http://localhost:8080/casina> y los correos que envía se ven en <http://localhost:8025> (mailpit).
+
+En `localhost` los avisos push funcionan en Chrome y Firefox de escritorio. En el móvil necesitas HTTPS, es decir, producción.
+
+## Desarrollo
+
+Backend:
+
+```bash
+cd backend && python3 -m venv .venv && .venv/bin/pip install -e '.[api,dev]'
+```
+
+```bash
+cd backend && .venv/bin/pytest
+```
+
+Por defecto los tests de la API usan SQLite. Para ejecutarlos contra MariaDB, exporta `TEST_DATABASE_URL=mysql+pymysql://…`.
+
+Frontend:
+
+```bash
+cd frontend && npm ci && npm run dev
+```
+
+`npm run dev` redirige `/casina/api` a `localhost:8000`.
+
+Prueba de extremo a extremo (necesita el stack de Compose levantado y Playwright):
+
+```bash
+node e2e/smoke.mjs
+```
+
+## Editar el tablero y las cartas
+
+- `config/boards/default.yaml`: casillas, grupos de color, precios y alquileres.
+- `config/cards/chance.yaml` y `config/cards/community.yaml`: textos y efectos de las cartas.
+
+Cada partida guarda una copia del tablero al crearse, así que los cambios no afectan a las partidas que ya están en marcha.
+
+- **En local:** reinicia el backend.
+- **En Kubernetes:** vuelve a ejecutar `kubectl apply -k .`. El ConfigMap cambia de nombre (hash) y los pods se reinician solos.
+
+Para añadir otro tablero, crea `config/boards/otro.yaml` (con `id: otro`) y añádelo al `configMapGenerator` de `kustomization.yaml`. Aparecerá como opción al crear una partida.
+
+## Licencia
+
+Proyecto personal. Las mecánicas son genéricas. El tablero, las cartas y los textos son originales.

@@ -1,5 +1,6 @@
 """Phase 2 rules: auctions, trades, manual debts and off-turn management."""
 
+import os
 import random
 
 import pytest
@@ -304,7 +305,7 @@ def test_bankruptcy_heir_pays_interest_on_mortgaged_properties(board, game):
 # ------------------------------------------------------------------ simulation
 
 
-@pytest.mark.parametrize("seed", range(60))
+@pytest.mark.parametrize("seed", range(max(10, int(os.environ.get("CASINA_SIM_SEEDS", "120")) // 2)))
 def test_random_games_with_trades_and_auctions(board, seed):
     rng = random.Random(seed)
     dice = SeededDice(seed)

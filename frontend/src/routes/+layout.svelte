@@ -1,26 +1,43 @@
 <script lang="ts">
   import '../app.css';
   import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { goto, onNavigate } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '$lib/api';
   import { i18n, setLocale, t } from '$lib/i18n/index.svelte';
   import { loadMe, session, setMe } from '$lib/session.svelte';
+  import Toasts from '$lib/components/Toasts.svelte';
+  import IconSprite from '$lib/icons/IconSprite.svelte';
+  import { adoptServerPrefs, applyTheme } from '$lib/theme.svelte';
 
   let { children } = $props();
-  const PUBLIC = ['/login', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies'];
+  const PUBLIC = ['/login', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help'];
   const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)));
   let loadError = $state(false);
+
+  applyTheme();
 
   onMount(async () => {
     document.documentElement.lang = i18n.locale;
     try {
-      await loadMe();
+      const me = await loadMe();
+      adoptServerPrefs(me?.ui_prefs);
       loadError = false;
     } catch {
       loadError = true;
     }
+  });
+
+  // smooth page changes where the browser supports View Transitions
+  onNavigate((navigation) => {
+    if (!document.startViewTransition || navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+    return new Promise((resolve) => {
+      document.startViewTransition(async () => {
+        resolve();
+        await navigation.complete;
+      });
+    });
   });
 
   $effect(() => {
@@ -42,9 +59,10 @@
   }
 </script>
 
+<IconSprite />
 <header>
   <a class="brand" href="{base}/">
-    <img src="{base}/icons/icon.svg" alt="" width="30" height="30" />
+    <svg width="30" height="30" aria-hidden="true"><use href="#i-logo" /></svg>
     <span>Casiña</span>
   </a>
   <nav>
@@ -85,7 +103,10 @@
   </div>
 {/if}
 
+<Toasts />
+
 <footer class="muted small">
+  <a href="{base}/help">{t('nav.help')}</a> ·
   <a href="{base}/privacy">{t('legal.privacy')}</a> ·
   <a href="{base}/terms">{t('legal.terms')}</a> ·
   <a href="{base}/cookies">{t('legal.cookies')}</a>
@@ -101,7 +122,7 @@
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
   }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.25rem; color: var(--text); text-decoration: none; }
+  .brand { display: flex; align-items: center; gap: 8px; font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 1.25rem; color: var(--text); text-decoration: none; }
   nav { display: flex; gap: 12px; align-items: center; }
   nav a { color: var(--text); text-decoration: none; font-weight: 700; }
   nav a[aria-current='page'] { color: var(--primary); }

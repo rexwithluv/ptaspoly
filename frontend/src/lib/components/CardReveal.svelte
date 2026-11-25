@@ -1,0 +1,42 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { t } from '$lib/i18n/index.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
+  import { play } from '$lib/sound';
+
+  let { deck, deckName, text, who, onclose }: { deck: string; deckName: string; text: string; who: string; onclose: () => void } = $props();
+  let flipped = $state(false);
+  onMount(() => {
+    play('swish');
+    const id = setTimeout(() => (flipped = true), 450);
+    return () => clearTimeout(id);
+  });
+</script>
+
+<div class="overlay" role="dialog" aria-modal="true" aria-label={deckName}>
+  <div class="flip" class:on={flipped}>
+    <div class="in">
+      <div class="face back" class:b={deck !== 'chance'}><div><Icon name={deck === 'chance' ? 'clover' : 'chest'} size="64px" /><div>{deckName}</div></div></div>
+      <div class="face front" class:b={deck !== 'chance'}>
+        <small>{deckName} · {who}</small>
+        <p>{text}</p>
+        <button onclick={onclose}>{t('common.ok')}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .overlay { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.4); display: grid; place-items: center; padding: 16px; }
+  .flip { width: min(280px, 80vw); aspect-ratio: 0.7; perspective: 1000px; }
+  .in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.3, 0.9, 0.3, 1); }
+  .flip.on .in { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 18px; display: grid; place-items: center; padding: 22px; text-align: center; }
+  .back { background: var(--deck-a); color: #fff; font-family: var(--f-display); font-weight: var(--display-weight); font-size: 1.6rem; text-transform: var(--display-case); }
+  .back.b { background: var(--deck-b); }
+  .front { transform: rotateY(180deg); background: var(--surface-2); color: var(--text); border: 3px solid var(--deck-a); align-content: center; gap: 12px; }
+  .front.b { border-color: var(--deck-b); }
+  .front small { font-family: var(--f-label); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 800; }
+  .front p { margin: 0; font-size: 1.1rem; }
+  :global(:root[data-skin='minimal']) .back { background: var(--surface); color: var(--text); border: 1px solid var(--text); }
+</style>

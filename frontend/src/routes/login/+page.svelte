@@ -8,6 +8,7 @@
   import { setMe } from '$lib/session.svelte';
 
   let email = $state('');
+  let code = $state('');
   let password = $state('');
   let error = $state<string | null>(null);
   let busy = $state(false);
@@ -35,7 +36,7 @@
 
 <div class="narrow stack">
   <div class="center">
-    <img src="{base}/icons/icon.svg" alt="" width="72" height="72" />
+    <svg width="72" height="72" aria-hidden="true"><use href="#i-logo" /></svg>
     <h1>Casiña</h1>
     <p class="muted">{t('app.tagline')}</p>
   </div>
@@ -45,6 +46,10 @@
     <label>{t('auth.password')}<input type="password" autocomplete="current-password" required bind:value={password} /></label>
     <button type="submit" disabled={busy}>{t('auth.login')}</button>
     <a href="{base}/forgot" class="small">{t('auth.forgot')}</a>
+  </form>
+  <form class="card stack" onsubmit={(e) => { e.preventDefault(); if (code.trim()) goto(`${base}/invite/${encodeURIComponent(code.trim().toUpperCase())}`); }}>
+    <label>{t('login.have_code')}<input autocomplete="off" autocapitalize="characters" maxlength="32" placeholder={t('login.code')} bind:value={code} /></label>
+    <button class="secondary" type="submit" disabled={!code.trim()}>{t('login.use_code')}</button>
   </form>
   <p class="center muted small">{t('auth.no_account')}</p>
 </div>

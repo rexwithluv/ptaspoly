@@ -1,0 +1,132 @@
+/*
+ * Themes ("skins"). Every skin defines the same tokens on <html data-skin=… data-mode=…>.
+ * Components only use tokens. Board colours for groups come from the board YAML unless the
+ * skin defines its own palette (--g1 … --g8, used with the YAML colour as fallback).
+ */
+@import '@fontsource/manrope/400.css';
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/800.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/unbounded/600.css';
+@import '@fontsource/unbounded/800.css';
+@import '@fontsource/figtree/400.css';
+@import '@fontsource/figtree/600.css';
+@import '@fontsource/figtree/800.css';
+@import '@fontsource/abril-fatface/400.css';
+@import '@fontsource/oswald/500.css';
+@import '@fontsource/alegreya/400.css';
+@import '@fontsource/alegreya/700.css';
+
+:root {
+  /* Ría (default) */
+  --bg: #f4ecd8; --surface: #fffaf0; --surface-2: #efe6d2; --text: #3d3833; --muted: #6b645c; --line: #e3d9c4;
+  --accent: #5b7a3a; --accent-ink: #ffffff; --accent-2: #2f6f8f; --bad: #8c3b4a; --good: #5b7a3a; --warn: #b8742a;
+  --bad-soft: #f6dede; --good-soft: #e2ecd6; --on-soft: #3d3833;
+  --board-line: #b9b1a7; --board-frame: #8a8178; --sq-bg: #fffaf0; --corner-bg: #f4ecd8; --center-bg: #f4ecd8;
+  --radius: 16px; --board-radius: 14px; --gap: 1px; --frame-w: 2px; --shadow: 0 2px 10px rgb(61 56 51 / 0.1);
+  --f-body: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --f-display: 'Nunito', ui-rounded, system-ui, sans-serif;
+  --f-label: 'Nunito', ui-rounded, system-ui, sans-serif;
+  --f-num: 'Nunito', ui-rounded, system-ui, sans-serif;
+  --label-case: none; --label-weight: 800; --label-track: 0; --display-weight: 800; --display-case: none;
+  --icon: #5f5952; --icon-2: #2f6f8f; --icon-fill: #f4ecd8; --icon-sw: 1.8;
+  --p-fallback: #8a8178; --stamp: #8c3b4a; --deck-a: #2f6f8f; --deck-b: #5b7a3a;
+  --die-face: #fffaf0; --die-pip: #3d3833; --die-line: #b9b1a7;
+  --price-prefix: ''; --price-suffix: '';
+  color-scheme: light;
+
+  /* legacy aliases used by older components */
+  --border: var(--line); --primary: var(--accent); --primary-contrast: var(--accent-ink); --font: var(--f-body);
+  --radius-sm: calc(var(--radius) * 0.62);
+  --moss: #5b7a3a; --ria: #2f6f8f; --wine: #8c3b4a; --granite-50: #f6f3ef; --granite-100: #e8e3dc;
+  --granite-300: #b9b1a7; --granite-500: #8a8178; --granite-700: #5f5952; --granite-900: #3d3833;
+  --cream: #f4ecd8; --cream-light: #fffaf0; --moss-light: #9fb57a; --ria-light: #7fb2c9;
+}
+
+:root[data-skin='ria'][data-mode='dark'] {
+  --bg: #24211e; --surface: #302c28; --surface-2: #3a3530; --text: #f1ebe2; --muted: #c9c0b5; --line: #4a453f;
+  --accent: #8fb36a; --accent-ink: #1d2414; --accent-2: #7fb2c9; --bad: #e08a98; --good: #8fb36a;
+  --bad-soft: #4a2a30; --good-soft: #2f3a24; --on-soft: #f1ebe2;
+  --board-line: #4a453f; --board-frame: #5f5952; --sq-bg: #36322e; --corner-bg: #2e2a26; --center-bg: #2a2724;
+  --icon: #d9d1c5; --icon-2: #7fb2c9; --icon-fill: #2e2a26; --shadow: 0 2px 12px rgb(0 0 0 / 0.35);
+  --die-face: #f1ebe2; --die-pip: #24211e; --die-line: #5f5952;
+  color-scheme: dark;
+}
+
+:root[data-skin='minimal'] {
+  --bg: #f6f6f3; --surface: #ffffff; --surface-2: #f0f0ec; --text: #1c1d1f; --muted: #6f7074; --line: #e4e4df;
+  --accent: #1c1d1f; --accent-ink: #ffffff; --accent-2: #3d6b8a; --bad: #b0413e; --good: #3f7a4b;
+  --bad-soft: #f7e3e2; --good-soft: #e3efe5; --on-soft: #1c1d1f;
+  --board-line: #dcdcd6; --board-frame: #c9c9c2; --sq-bg: #ffffff; --corner-bg: #fbfbf8; --center-bg: #fbfbf8;
+  --radius: 10px; --board-radius: 4px; --gap: 1px; --frame-w: 1px; --shadow: none;
+  --f-body: 'Manrope', system-ui, sans-serif; --f-display: 'Manrope', system-ui, sans-serif;
+  --f-label: 'Manrope', system-ui, sans-serif; --f-num: 'IBM Plex Mono', ui-monospace, monospace;
+  --label-weight: 600; --label-track: 0.01em; --display-case: lowercase;
+  --icon: #3a3b3e; --icon-2: #3a3b3e; --icon-fill: transparent; --icon-sw: 1.3;
+  --g1: #d8cfbf; --g2: #c7ae8b; --g3: #a9b79c; --g4: #6e8063; --g5: #9fb8c4; --g6: #557189; --g7: #8f8a85; --g8: #9b6266;
+  --stamp: #1c1d1f; --deck-a: #1c1d1f; --deck-b: #1c1d1f; --die-face: #ffffff; --die-pip: #1c1d1f; --die-line: #c9c9c2;
+}
+:root[data-skin='minimal'][data-mode='dark'] {
+  --bg: #121314; --surface: #1b1c1e; --surface-2: #232427; --text: #ececea; --muted: #9a9b9f; --line: #2c2d30;
+  --accent: #ececea; --accent-ink: #121314; --accent-2: #8fb6d2; --bad: #e07d7a; --good: #8cc59a;
+  --bad-soft: #3a2222; --good-soft: #1f3324; --on-soft: #ececea;
+  --board-line: #2c2d30; --board-frame: #3a3b3f; --sq-bg: #18191b; --corner-bg: #1d1e20; --center-bg: #151617;
+  --icon: #d4d4d2; --icon-2: #d4d4d2; --stamp: #ececea; --deck-a: #ececea; --deck-b: #ececea;
+  --die-face: #ececea; --die-pip: #121314; --die-line: #3a3b3f;
+  color-scheme: dark;
+}
+
+:root[data-skin='moderno'] {
+  --bg: #eef0fb; --surface: rgb(255 255 255 / 0.78); --surface-2: rgb(255 255 255 / 0.96); --text: #14162b;
+  --muted: #5b6185; --line: rgb(20 22 43 / 0.1); --accent: #5b3df5; --accent-ink: #ffffff; --accent-2: #0891b2;
+  --bad: #e11d48; --good: #059669; --bad-soft: #ffe4ea; --good-soft: #dcfce7; --on-soft: #14162b;
+  --board-line: transparent; --board-frame: transparent; --sq-bg: #ffffff; --corner-bg: #f4f5ff;
+  --center-bg: rgb(91 61 245 / 0.06);
+  --radius: 18px; --board-radius: 22px; --gap: 3px; --frame-w: 0px; --shadow: 0 10px 30px rgb(20 22 43 / 0.1);
+  --f-body: 'Figtree', system-ui, sans-serif; --f-display: 'Unbounded', system-ui, sans-serif;
+  --f-label: 'Figtree', system-ui, sans-serif; --f-num: 'Figtree', system-ui, sans-serif;
+  --label-weight: 600; --display-case: uppercase;
+  --icon: #3b3f6b; --icon-2: #0891b2; --icon-fill: transparent; --icon-sw: 1.7;
+  --g1: #ffd166; --g2: #f4a261; --g3: #6ee7b7; --g4: #10b981; --g5: #67e8f9; --g6: #6366f1; --g7: #c084fc; --g8: #fb7185;
+  --stamp: #5b3df5; --deck-a: #7c5cff; --deck-b: #0891b2; --die-face: #f4f2ff; --die-pip: #4c1d95; --die-line: #c9c2ff;
+}
+:root[data-skin='moderno'][data-mode='dark'] {
+  --bg: #0d0f1a; --surface: rgb(255 255 255 / 0.06); --surface-2: rgb(255 255 255 / 0.1); --text: #eef0ff;
+  --muted: #a2a8cc; --line: rgb(255 255 255 / 0.12); --accent: #7c5cff; --accent-2: #22d3ee;
+  --bad: #fb7185; --good: #34d399; --bad-soft: #3b1626; --good-soft: #0f2e25; --on-soft: #eef0ff;
+  --sq-bg: #161a2e; --corner-bg: #1c2142; --center-bg: rgb(124 92 255 / 0.1); --shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  --icon: #c9ccff; --icon-2: #22d3ee; --stamp: #22d3ee;
+  color-scheme: dark;
+}
+
+:root[data-skin='tradicional'] {
+  --bg: #cdb98f; --surface: #f6eedb; --surface-2: #efe3c3; --text: #1f1a14; --muted: #5e5243; --line: #d7c7a1;
+  --accent: #8c1c2c; --accent-ink: #f6eedb; --accent-2: #2b4e9b; --bad: #8c1c2c; --good: #2f6b3f;
+  --bad-soft: #f1d6d0; --good-soft: #dfe8cf; --on-soft: #1f1a14;
+  --board-line: #1f1a14; --board-frame: #1f1a14; --sq-bg: #f6eedb; --corner-bg: #efe3c3; --center-bg: #efe3c3;
+  --radius: 6px; --board-radius: 2px; --gap: 1.5px; --frame-w: 3px; --shadow: 0 5px 0 rgb(31 26 20 / 0.22);
+  --f-body: 'Alegreya', Georgia, serif; --f-display: 'Abril Fatface', Georgia, serif;
+  --f-label: 'Oswald', 'Arial Narrow', sans-serif; --f-num: 'Oswald', 'Arial Narrow', sans-serif;
+  --label-case: uppercase; --label-weight: 500; --label-track: 0.04em; --display-weight: 400;
+  --icon: #1f1a14; --icon-2: #8c1c2c; --icon-fill: #efe3c3; --icon-sw: 1.6;
+  --g1: #c8962e; --g2: #c0532d; --g3: #7d8b2a; --g4: #2f6b3f; --g5: #2a8c8c; --g6: #2b4e9b; --g7: #6b3a7a; --g8: #8c1c2c;
+  --stamp: #8c1c2c; --deck-a: #c0532d; --deck-b: #2b4e9b; --die-face: #f6eedb; --die-pip: #1f1a14; --die-line: #1f1a14;
+  --price-prefix: '₧';
+}
+:root[data-skin='tradicional'][data-mode='dark'] {
+  /* the board stays paper; the table underneath becomes dark wood */
+  --bg: #2a1f17; --surface: #3a2c22; --surface-2: #47372a; --text: #f3ead2; --muted: #cdbb9a; --line: #5a4635;
+  --accent: #d9a441; --accent-ink: #2a1f17; --bad-soft: #4a2622; --good-soft: #263a26; --on-soft: #f3ead2;
+  --shadow: 0 6px 0 rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+
+/* paper grain for the traditional board */
+:root[data-skin='tradicional'] .paper {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-skin='moderno'][data-mode='dark'] body {
+  background-image: radial-gradient(circle at 15% 0%, rgb(124 92 255 / 0.18), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgb(34 211 238 / 0.12), transparent 40%);
+  background-attachment: fixed;
+}

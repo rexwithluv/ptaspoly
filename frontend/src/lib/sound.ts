@@ -1,0 +1,49 @@
+// Tiny synthesised sound effects (WebAudio): no audio files to download.
+import { ui } from './theme.svelte';
+
+let ctx: AudioContext | null = null;
+
+type Kind = 'dice' | 'step' | 'coin' | 'swish' | 'chime' | 'stamp' | 'error';
+
+export function play(kind: Kind) {
+  if (!ui.sound) return;
+  try {
+    ctx = ctx ?? new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const c = ctx;
+    const now = c.currentTime;
+    const tone = (f: number, t: number, d: number, type: OscillatorType = 'sine', g = 0.12) => {
+      const o = c.createOscillator();
+      const v = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, now + t);
+      v.gain.setValueAtTime(g, now + t);
+      v.gain.exponentialRampToValueAtTime(0.0001, now + t + d);
+      o.connect(v).connect(c.destination);
+      o.start(now + t);
+      o.stop(now + t + d + 0.02);
+    };
+    const noise = (t: number, d: number, freq: number, g = 0.25) => {
+      const buf = c.createBuffer(1, Math.floor(c.sampleRate * d), c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+      const src = c.createBufferSource();
+      const f = c.createBiquadFilter();
+      const v = c.createGain();
+      src.buffer = buf;
+      f.type = 'bandpass';
+      f.frequency.value = freq;
+      v.gain.value = g;
+      src.connect(f).connect(v).connect(c.destination);
+      src.start(now + t);
+    };
+    if (kind === 'dice') for (let i = 0; i < 7; i++) noise(i * 0.09 + Math.random() * 0.03, 0.05, 1800 + Math.random() * 1200, 0.35);
+    if (kind === 'step') tone(520, 0, 0.07, 'triangle', 0.06);
+    if (kind === 'coin') { tone(988, 0, 0.12, 'square', 0.05); tone(1319, 0.08, 0.35, 'square', 0.05); }
+    if (kind === 'swish') noise(0, 0.35, 900, 0.2);
+    if (kind === 'chime') { tone(523, 0, 0.5); tone(659, 0.1, 0.5); tone(784, 0.2, 0.6); }
+    if (kind === 'stamp') { noise(0, 0.12, 300, 0.5); tone(140, 0, 0.18, 'sine', 0.2); }
+    if (kind === 'error') { tone(220, 0, 0.15, 'sawtooth', 0.05); tone(180, 0.12, 0.2, 'sawtooth', 0.05); }
+  } catch {
+    /* audio unavailable */
+  }
+}

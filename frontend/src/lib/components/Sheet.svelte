@@ -1,0 +1,31 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  let { onclose, label, children, wide = false }: { onclose: () => void; label: string; children: Snippet; wide?: boolean } = $props();
+  function key(e: KeyboardEvent) {
+    if (e.key === 'Escape') onclose();
+  }
+</script>
+
+<svelte:window onkeydown={key} />
+<div class="backdrop" onclick={onclose} role="presentation"></div>
+<div class="sheet card" class:wide role="dialog" aria-modal="true" aria-label={label}>
+  {@render children()}
+</div>
+
+<style>
+  .backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.35); z-index: 40; animation: fade 0.2s; }
+  .sheet {
+    position: fixed; z-index: 41; left: 50%; bottom: 0; transform: translateX(-50%); width: min(520px, 100%);
+    border-radius: 22px 22px 0 0; max-height: 88dvh; overflow: auto; display: grid; gap: 12px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom)); animation: up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    background: var(--surface-2);
+  }
+  :global(:root[data-skin='moderno'][data-mode='dark']) .sheet { background: #171b31; }
+  .sheet.wide { width: min(720px, 100%); }
+  @media (min-width: 900px) {
+    .sheet { bottom: auto; top: 50%; transform: translate(-50%, -50%); border-radius: 22px; animation: pop 0.22s ease; }
+  }
+  @keyframes up { from { transform: translate(-50%, 40%); opacity: 0; } }
+  @keyframes pop { from { transform: translate(-50%, -46%); opacity: 0; } }
+  @keyframes fade { from { opacity: 0; } }
+</style>

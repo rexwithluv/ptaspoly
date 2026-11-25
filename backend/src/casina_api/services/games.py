@@ -486,13 +486,32 @@ def _close_offers_of(db: Session, game: Game, participant: GameParticipant, reas
 # ------------------------------------------------------------------ serialization
 
 
-def serialize_participant(p: GameParticipant, viewer: User, game: Game) -> dict[str, Any]:
+PLAYER_PALETTE = ("#5b7a3a", "#2f6f8f", "#8c3b4a", "#b8742a", "#6b3a7a", "#2a8c8c", "#c0532d", "#3d6b8a")
+
+
+def player_colors(game: Game) -> dict[int, str]:
+    """Each player's own colour, unless someone earlier in seat order already uses it."""
+    used: set[str] = set()
+    colors: dict[int, str] = {}
+    ordered = sorted(game.participants, key=lambda p: (p.seat if p.seat is not None else 99, p.id))
+    for p in ordered:
+        wanted = (p.user.avatar_color if p.user else "#8a8178").lower()
+        if wanted in used:
+            wanted = next((c for c in PLAYER_PALETTE if c not in used), wanted)
+        used.add(wanted)
+        colors[p.id] = wanted
+    return colors
+
+
+def serialize_participant(
+    p: GameParticipant, viewer: User, game: Game, colors: dict[int, str] | None = None
+) -> dict[str, Any]:
     return {
         "id": p.id,
         "engine_id": p.engine_id,
         "name": display_name(p, viewer.locale),
         "piece": p.piece,
-        "color": p.user.avatar_color if p.user else "#8a8178",
+        "color": (colors or {}).get(p.id) or (p.user.avatar_color if p.user else "#8a8178"),
         "seat": p.seat,
         "status": p.status,
         "is_me": p.user_id == viewer.id,
@@ -539,6 +558,7 @@ def serialize_game(
         board, state = game_board(game), game_state(game)
         allowed = allowed_actions(board, state, me.engine_id)
         sq_actions = square_actions(board, state, me.engine_id)
+    colors = player_colors(game)
     data: dict[str, Any] = {
         "id": game.public_id,
         "name": game.name,
@@ -553,7 +573,7 @@ def serialize_game(
         "turn_deadline": game.turn_deadline.isoformat() if game.turn_deadline else None,
         "current_participant_id": game.current_participant_id,
         "winner_participant_id": game.winner_participant_id,
-        "participants": [serialize_participant(p, viewer, game) for p in game.participants],
+        "participants": [serialize_participant(p, viewer, game, colors) for p in game.participants],
         "me": me.id if me else None,
         "my_turn": bool(me and game.status == "active" and game.current_participant_id == me.id),
         "allowed_actions": allowed,

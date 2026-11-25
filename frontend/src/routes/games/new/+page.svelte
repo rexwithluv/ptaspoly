@@ -12,6 +12,8 @@
   let timeout = $state(1440);
   let maxRounds = $state<number | null>(null);
   let cash = $state(1500);
+  let auctions = $state(true);
+  let offTurn = $state(true);
   let error = $state<string | null>(null);
   let busy = $state(false);
   const TIMEOUTS = [60, 240, 720, 1440, 2880, 4320];
@@ -25,7 +27,16 @@
     try {
       const g = await api('/games', {
         method: 'POST',
-        body: { name, board_id: boardId, settings: { turn_timeout_minutes: timeout, rules: { starting_cash: cash, max_rounds: maxRounds || null } } }
+        body: {
+          name, board_id: boardId,
+          settings: {
+            turn_timeout_minutes: timeout,
+            rules: {
+              starting_cash: cash, max_rounds: maxRounds || null, auction_mode: auctions ? 'sealed' : 'off',
+              off_turn_management: offTurn, manual_debts: offTurn
+            }
+          }
+        }
       });
       goto(`${base}/games/${g.id}`);
     } catch (err) {
@@ -54,6 +65,8 @@
       </select>
       <span class="muted small">{t('new.max_rounds_hint')}</span>
     </label>
+    <label class="check"><input type="checkbox" bind:checked={auctions} /> {t('new.auctions')}</label>
+    <label class="check"><input type="checkbox" bind:checked={offTurn} /> {t('new.off_turn')}</label>
     <button type="submit" disabled={busy}>{t('new.create')}</button>
   </form>
 </div>

@@ -1,0 +1,23 @@
+<script lang="ts">
+  import { toasts } from '$lib/toast.svelte';
+</script>
+
+<div class="toasts" aria-live="polite">
+  {#each toasts as toast (toast.id)}
+    <div class="toast {toast.kind}" role={toast.kind === 'error' ? 'alert' : 'status'}>{toast.text}</div>
+  {/each}
+</div>
+
+<style>
+  .toasts {
+    position: fixed; z-index: 80; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom));
+    display: grid; gap: 8px; width: min(440px, calc(100% - 32px)); pointer-events: none;
+  }
+  .toast {
+    background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: var(--radius); box-shadow: var(--shadow);
+    font-weight: 700; animation: in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .toast.error { background: var(--bad); color: #fff; }
+  .toast.good { background: var(--good); color: #fff; }
+  @keyframes in { from { transform: translateY(20px); opacity: 0; } }
+</style>

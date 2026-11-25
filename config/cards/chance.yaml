@@ -40,7 +40,7 @@ cards:
   - id: ch_cruising
     text:
       es: "«Solo una y nos vamos», dijiste. ¡Te fuiste de Cruising! Directa, sin pasar por la Salida."
-      gl: "«Só unha e marchamos», dixeches. ¡Fuchiches de Cruising! Directa, sen pasar pola Saída."
+      gl: "«Só unha e marchamos», dixeches. ¡Marchaches de Cruising! Directa, sen pasar pola Saída."
     effect: { type: go_to_jail }
   - id: ch_out
     text:

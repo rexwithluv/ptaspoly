@@ -45,7 +45,7 @@ cards:
   - id: cm_cruising
     text:
       es: "Alguien subió tus fotos de anoche. ¡Te fuiste de Cruising!"
-      gl: "Alguén subiu as túas fotos de onte á noite. ¡Fuchiches de Cruising!"
+      gl: "Alguén subiu as túas fotos de onte á noite. ¡Marchaches de Cruising!"
     effect: { type: go_to_jail }
   - id: cm_out
     text:

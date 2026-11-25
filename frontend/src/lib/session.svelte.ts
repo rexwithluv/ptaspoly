@@ -1,0 +1,34 @@
+import { api, ApiError } from './api';
+import { setLocale, type Locale } from './i18n/index.svelte';
+
+export type Me = {
+  id: number;
+  email: string;
+  email_verified: boolean;
+  display_name: string;
+  piece: string;
+  avatar_color: string;
+  locale: Locale;
+  is_admin: boolean;
+  legal_pending: string[];
+  push_available: boolean;
+  email_available: boolean;
+};
+
+export const session = $state<{ me: Me | null; loaded: boolean }>({ me: null, loaded: false });
+
+export function setMe(me: Me | null) {
+  session.me = me;
+  session.loaded = true;
+  if (me) setLocale(me.locale);
+}
+
+export async function loadMe(): Promise<Me | null> {
+  try {
+    setMe(await api<Me>('/me'));
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) setMe(null);
+    else throw e;
+  }
+  return session.me;
+}

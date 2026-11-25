@@ -55,7 +55,7 @@ squares:
   - { id: s16, type: street, group: g6, price: 270, rents: [19, 95, 265, 720, 950, 1215], name: { es: "Porta do Sol", gl: "Porta do Sol" } }
   - { id: u02, type: utility, price: 150, multipliers: [4, 10], name: { es: "La luz (y sus apagones)", gl: "A luz (e os seus apagóns)" } }
   - { id: s17, type: street, group: g6, price: 290, rents: [20, 100, 280, 760, 1000, 1280], name: { es: "Rúa do Príncipe", gl: "Rúa do Príncipe" } }
-  - { id: gtj, type: go_to_jail, name: { es: "¡Te fuiste de Cruising!", gl: "¡Fuchiches de Cruising!" } }
+  - { id: gtj, type: go_to_jail, name: { es: "¡Te fuiste de Cruising!", gl: "¡Marchaches de Cruising!" } }
   - { id: s18, type: street, group: g7, price: 310, rents: [22, 110, 310, 835, 1100, 1410], name: { es: "O Castro", gl: "O Castro" } }
   - { id: s19, type: street, group: g7, price: 310, rents: [22, 110, 310, 835, 1100, 1410], name: { es: "Praia de Samil", gl: "Praia de Samil" } }
   - { id: cm3, type: community, name: { es: "Tesoro Público", gl: "Tesouro Público" } }

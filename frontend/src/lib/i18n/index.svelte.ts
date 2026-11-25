@@ -1,0 +1,71 @@
+import { es, type Dict } from './es';
+import { gl } from './gl';
+
+export type Locale = 'es' | 'gl';
+const dicts: Record<Locale, Dict> = { es, gl };
+const STORAGE_KEY = 'casina.locale';
+
+function initialLocale(): Locale {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'es' || saved === 'gl') return saved;
+  } catch {
+    /* storage may be unavailable */
+  }
+  const nav = typeof navigator !== 'undefined' ? navigator.language : 'es';
+  return nav.toLowerCase().startsWith('gl') ? 'gl' : 'es';
+}
+
+export const i18n = $state({ locale: initialLocale() as Locale });
+
+export function setLocale(locale: Locale) {
+  i18n.locale = locale;
+  try {
+    localStorage.setItem(STORAGE_KEY, locale);
+  } catch {
+    /* ignore */
+  }
+  document.documentElement.lang = locale;
+}
+
+export type Key = keyof Dict;
+
+/** Translate a key. Reading i18n.locale makes templates re-render when the language changes. */
+export function t(key: Key | string, params: Record<string, unknown> = {}): string {
+  const dict = dicts[i18n.locale] as Record<string, unknown>;
+  const value = dict[key] ?? (dicts.es as Record<string, unknown>)[key];
+  if (typeof value === 'function') return (value as (p: Record<string, unknown>) => string)(params);
+  if (typeof value === 'string') return value;
+  return key;
+}
+
+/** Pick the right language from a {es, gl} object coming from the board YAML. */
+export function loc(text: Record<string, string> | undefined | null): string {
+  if (!text) return '';
+  return text[i18n.locale] ?? text.es ?? Object.values(text)[0] ?? '';
+}
+
+export function errorMessage(code: string | undefined): string {
+  if (!code) return t('err.generic');
+  const key = `err.${code}`;
+  const msg = t(key);
+  return msg === key ? t('err.generic') : msg;
+}
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso.endsWith('Z') ? iso : iso + 'Z');
+  return d.toLocaleString(i18n.locale === 'gl' ? 'gl-ES' : 'es-ES', {
+    weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+  });
+}
+
+export function formatDuration(ms: number): string {
+  if (ms <= 0) return '0 min';
+  const min = Math.floor(ms / 60000);
+  const h = Math.floor(min / 60);
+  const d = Math.floor(h / 24);
+  if (d >= 1) return `${d} d ${h % 24} h`;
+  if (h >= 1) return `${h} h ${min % 60} min`;
+  return `${min} min`;
+}

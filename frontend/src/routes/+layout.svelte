@@ -1,0 +1,114 @@
+<script lang="ts">
+  import '../app.css';
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { base } from '$app/paths';
+  import { page } from '$app/state';
+  import { api } from '$lib/api';
+  import { i18n, setLocale, t } from '$lib/i18n/index.svelte';
+  import { loadMe, session, setMe } from '$lib/session.svelte';
+
+  let { children } = $props();
+  const PUBLIC = ['/login', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies'];
+  const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)));
+  let loadError = $state(false);
+
+  onMount(async () => {
+    document.documentElement.lang = i18n.locale;
+    try {
+      await loadMe();
+      loadError = false;
+    } catch {
+      loadError = true;
+    }
+  });
+
+  $effect(() => {
+    if (session.loaded && !session.me && !isPublic) {
+      const next = page.url.pathname + page.url.search;
+      goto(`${base}/login?next=${encodeURIComponent(next)}`, { replaceState: true });
+    }
+  });
+
+  async function logout() {
+    await api('/auth/logout', { method: 'POST' }).catch(() => {});
+    setMe(null);
+    goto(`${base}/login`);
+  }
+
+  async function acceptLegal() {
+    const me = await api('/me/legal-acceptances', { method: 'POST', body: { documents: session.me?.legal_pending } });
+    setMe(me);
+  }
+</script>
+
+<header>
+  <a class="brand" href="{base}/">
+    <img src="{base}/icons/icon.svg" alt="" width="30" height="30" />
+    <span>Casiña</span>
+  </a>
+  <nav>
+    {#if session.me}
+      <a href="{base}/" aria-current={page.url.pathname === base + '/' || page.url.pathname === base ? 'page' : undefined}>{t('nav.games')}</a>
+      <a href="{base}/profile" aria-current={page.url.pathname.startsWith(base + '/profile') ? 'page' : undefined}>{t('nav.profile')}</a>
+      <button class="link" onclick={logout}>{t('nav.logout')}</button>
+    {:else}
+      <select aria-label="Idioma" value={i18n.locale} onchange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as 'es' | 'gl')}>
+        <option value="es">ES</option><option value="gl">GL</option>
+      </select>
+    {/if}
+  </nav>
+</header>
+
+<main>
+  {#if loadError}
+    <div class="narrow"><div class="error">{t('err.network')} <button class="small" onclick={() => location.reload()}>{t('common.retry')}</button></div></div>
+  {:else if !session.loaded && !isPublic}
+    <p class="center muted" style="margin-top:20vh">{t('common.loading')}</p>
+  {:else if session.me || isPublic}
+    {@render children()}
+  {/if}
+</main>
+
+{#if session.me && session.me.legal_pending.length && !isPublic}
+  <div class="modal-backdrop">
+    <div class="card modal stack" role="dialog" aria-modal="true">
+      <h2>{t('legal.update_title')}</h2>
+      <p>{t('legal.update_text')}</p>
+      <ul>
+        {#each session.me.legal_pending as doc}
+          <li><a href="{base}/{doc}" target="_blank" rel="noopener">{t(`legal.${doc}`)}</a></li>
+        {/each}
+      </ul>
+      <button onclick={acceptLegal}>{t('legal.accept')}</button>
+    </div>
+  </div>
+{/if}
+
+<footer class="muted small">
+  <a href="{base}/privacy">{t('legal.privacy')}</a> ·
+  <a href="{base}/terms">{t('legal.terms')}</a> ·
+  <a href="{base}/cookies">{t('legal.cookies')}</a>
+  <div>{t('footer.made_with')}</div>
+</footer>
+
+<style>
+  header {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.25rem; color: var(--text); text-decoration: none; }
+  nav { display: flex; gap: 12px; align-items: center; }
+  nav a { color: var(--text); text-decoration: none; font-weight: 700; }
+  nav a[aria-current='page'] { color: var(--primary); }
+  nav select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }
+  main { min-height: 70dvh; }
+  footer { text-align: center; padding: 24px 16px 32px; }
+  footer a { color: var(--muted); }
+  .modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.4); display: grid; place-items: center; z-index: 50; padding: 16px; }
+  .modal { max-width: 420px; width: 100%; }
+</style>

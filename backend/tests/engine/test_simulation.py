@@ -1,5 +1,6 @@
 """Random bots play many full games; the engine must never crash or break invariants."""
 
+import os
 import random
 
 import pytest
@@ -15,6 +16,9 @@ from casina_engine import (
     new_game,
 )
 from casina_engine.state import HOTEL_LEVEL, Phase
+
+# number of random games; CI lowers it on pull requests (CASINA_SIM_SEEDS)
+SEEDS = int(os.environ.get("CASINA_SIM_SEEDS", "120"))
 
 
 def check_invariants(board, state):
@@ -33,7 +37,7 @@ def check_invariants(board, state):
         assert not state.current_player.bankrupt
 
 
-@pytest.mark.parametrize("seed", range(120))
+@pytest.mark.parametrize("seed", range(SEEDS))
 def test_random_games_terminate(board, seed):
     rng = random.Random(seed)
     dice = SeededDice(seed)

@@ -33,7 +33,7 @@ Todo va en el namespace `casina`. No se toca nada de las demás apps: el Ingress
 
 ## 1. Imágenes en GHCR
 
-Cada push a `main` ejecuta `.github/workflows/ci.yml`. Pasa los tests y publica dos imágenes multi-arquitectura (amd64 y arm64):
+Cada push a `main` ejecuta `.github/workflows/ci.yml`. Pasa los tests y publica dos imágenes para amd64 (la arquitectura del VPS; si algún día usas ARM, añade `linux/arm64` en `platforms` del workflow):
 
 - `ghcr.io/rexwithluv/casina-backend:{latest, sha-xxxxxxx}`
 - `ghcr.io/rexwithluv/casina-frontend:{latest, sha-xxxxxxx}`

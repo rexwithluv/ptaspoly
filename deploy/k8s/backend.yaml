@@ -1,0 +1,98 @@
+# API (FastAPI). Runs DB migrations in an init container before starting.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  labels: { app.kubernetes.io/name: backend, app.kubernetes.io/part-of: casina }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app.kubernetes.io/name: backend }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: backend, app.kubernetes.io/part-of: casina, casina/db-client: "true" }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: &podsec
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: migrate
+          image: ghcr.io/rexwithluv/casina-backend:latest
+          command: ["alembic", "upgrade", "head"]
+          envFrom: &envfrom
+            - configMapRef: { name: casina-env }
+          env: &env
+            - name: MARIADB_PASSWORD
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_PASSWORD } }
+            - name: CASINA_DATABASE_URL
+              value: mysql+pymysql://casina:$(MARIADB_PASSWORD)@mariadb:3306/casina?charset=utf8mb4
+            - name: CASINA_VAPID_PUBLIC_KEY
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_VAPID_PUBLIC_KEY } }
+            - name: CASINA_VAPID_PRIVATE_KEY
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_VAPID_PRIVATE_KEY } }
+            - name: CASINA_SMTP_USER
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_SMTP_USER, optional: true } }
+            - name: CASINA_SMTP_PASSWORD
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_SMTP_PASSWORD, optional: true } }
+          resources: &res
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext: &csec
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts: &mounts
+            - { name: tmp, mountPath: /tmp }
+            - { name: game-config, mountPath: /app/config, readOnly: true }
+      containers:
+        - name: api
+          image: ghcr.io/rexwithluv/casina-backend:latest
+          ports: [{ name: http, containerPort: 8000 }]
+          envFrom: *envfrom
+          env: *env
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources: *res
+          securityContext: *csec
+          volumeMounts: *mounts
+      volumes: &volumes
+        - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
+        - name: game-config
+          projected:
+            sources:
+              - configMap:
+                  name: casina-boards
+                  items: [{ key: default.yaml, path: boards/default.yaml }]
+              - configMap:
+                  name: casina-cards
+                  items:
+                    - { key: chance.yaml, path: cards/chance.yaml }
+                    - { key: community.yaml, path: cards/community.yaml }
+              - configMap:
+                  name: casina-legal
+                  items:
+                    - { key: versions.yaml, path: legal/versions.yaml }
+                    - { key: es-privacy.md, path: legal/es/privacy.md }
+                    - { key: es-terms.md, path: legal/es/terms.md }
+                    - { key: es-cookies.md, path: legal/es/cookies.md }
+                    - { key: gl-privacy.md, path: legal/gl/privacy.md }
+                    - { key: gl-terms.md, path: legal/gl/terms.md }
+                    - { key: gl-cookies.md, path: legal/gl/cookies.md }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  labels: { app.kubernetes.io/name: backend }
+spec:
+  selector: { app.kubernetes.io/name: backend }
+  ports: [{ name: http, port: 80, targetPort: http }]

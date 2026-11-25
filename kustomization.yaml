@@ -1,0 +1,55 @@
+# Kubernetes deployment. From the repository root:
+#   kubectl apply -k .
+# (Lives at the root so it can read ./config; manifests are in deploy/k8s.)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: casina
+
+resources:
+  - deploy/k8s/namespace.yaml
+  - deploy/k8s/mariadb.yaml
+  - deploy/k8s/backend.yaml
+  - deploy/k8s/worker.yaml
+  - deploy/k8s/frontend.yaml
+  - deploy/k8s/ingress.yaml
+  - deploy/k8s/networkpolicies.yaml
+
+labels:
+  - pairs: { app.kubernetes.io/part-of: casina }
+
+# Pin the release here (e.g. a commit SHA tag pushed by GitHub Actions)
+images:
+  - name: ghcr.io/rexwithluv/casina-backend
+    newTag: latest
+  - name: ghcr.io/rexwithluv/casina-frontend
+    newTag: latest
+
+configMapGenerator:
+  # Non-secret settings
+  - name: casina-env
+    literals:
+      - CASINA_APP_NAME=Casiña
+      - CASINA_PUBLIC_URL=https://rexwithluv.dev/casina
+      - CASINA_COOKIE_SECURE=true
+      - CASINA_VAPID_SUBJECT=mailto:change-me@example.com
+      - CASINA_SMTP_HOST=smtp.example.com
+      - CASINA_SMTP_PORT=587
+      - CASINA_SMTP_STARTTLS=true
+      - CASINA_SMTP_FROM=Casiña <no-reply@example.com>
+      - CASINA_PRIVACY_CONTACT=change-me@example.com
+      - CASINA_DATA_CONTROLLER=Nombre de quien administra la instancia
+      - CASINA_TIMEZONE=Europe/Madrid
+  # Editable game content: change the YAML in ./config and re-apply; pods restart automatically
+  - name: casina-boards
+    files: [config/boards/default.yaml]
+  - name: casina-cards
+    files: [config/cards/chance.yaml, config/cards/community.yaml]
+  - name: casina-legal
+    files:
+      - config/legal/versions.yaml
+      - es-privacy.md=config/legal/es/privacy.md
+      - es-terms.md=config/legal/es/terms.md
+      - es-cookies.md=config/legal/es/cookies.md
+      - gl-privacy.md=config/legal/gl/privacy.md
+      - gl-terms.md=config/legal/gl/terms.md
+      - gl-cookies.md=config/legal/gl/cookies.md

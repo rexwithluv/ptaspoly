@@ -1,0 +1,52 @@
+# Same pattern as the other apps on rexwithluv.dev: Traefik, websecure entrypoint, TLS handled by
+# Traefik's existing configuration. Only /casina paths are claimed; nothing else on the host is touched.
+# Traefik ranks routers by rule length, so these win over the "/" rule of the main site.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: casina
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: rexwithluv.dev
+      http:
+        paths:
+          - path: /casina/api
+            pathType: Prefix
+            backend: { service: { name: backend, port: { number: 80 } } }
+          - path: /casina
+            pathType: Prefix
+            backend: { service: { name: frontend, port: { number: 80 } } }
+---
+# www.rexwithluv.dev/casina/* -> rexwithluv.dev/casina/* so there is a single origin
+# (cookies and push subscriptions are bound to the exact origin).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: www-redirect
+spec:
+  redirectRegex:
+    regex: ^https?://www\.rexwithluv\.dev/(.*)
+    replacement: https://rexwithluv.dev/${1}
+    permanent: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: casina-www
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: casina-www-redirect@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: www.rexwithluv.dev
+      http:
+        paths:
+          - path: /casina
+            pathType: Prefix
+            backend: { service: { name: frontend, port: { number: 80 } } }

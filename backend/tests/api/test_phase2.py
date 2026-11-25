@@ -1,0 +1,259 @@
+from datetime import timedelta
+
+from sqlalchemy import select
+
+from casina_api.db import utcnow
+from casina_api.models import AuctionRow, Game, Notification, TradeOfferRow, User
+from casina_api.notifications.dispatcher import Dispatcher, enqueue
+from casina_api.services.auctions import resolve_due
+from casina_api.services.trades import expire_offers
+
+from .conftest import API, FakeNotifier, ScriptedDice
+from .test_games import act, setup_game
+
+
+def ids(game):
+    return {p["name"]: p for p in game["participants"]}
+
+
+def give_square(db, gid, square, owner_name):
+    game = db.scalar(select(Game).where(Game.public_id == gid))
+    owner = next(p for p in game.participants if p.user.display_name == owner_name)
+    state = dict(game.state)
+    props = dict(state["properties"])
+    props[square] = {**props[square], "owner": owner.engine_id}
+    state["properties"] = props
+    game.state = state
+    db.commit()
+
+
+# ------------------------------------------------------------------ auctions
+
+
+def _decline_s03(dice, a, gid, game):
+    dice.queue = [(2, 4)]
+    g = act(a, gid, "roll", game["version"]).json()["game"]
+    return act(a, gid, "decline", g["version"]).json()["game"]
+
+
+def test_sealed_auction_closes_early_when_everyone_answered(register, dice, db):
+    gid, (a, b, c), game = setup_game(register)
+    g = _decline_s03(dice, a, gid, game)
+    assert len(g["auctions"]) == 1
+    key = g["auctions"][0]["key"]
+    assert g["auctions"][0]["square"] == "s03"
+    # opener is not notified, the others are
+    assert db.scalar(select(Notification).where(Notification.kind == "auction_opened")).user_id != ids(g)["Ana"]["id"]
+    r = b.post(f"{API}/games/{gid}/auctions/{key}/bid", json={"amount": 150})
+    assert r.status_code == 200
+    seen_by_c = c.get(f"{API}/games/{gid}/state").json()["auctions"][0]
+    assert seen_by_c["my_bid"] is None and len(seen_by_c["responded"]) == 1  # amounts stay secret
+    assert "amount" not in str(seen_by_c["responded"])
+    assert c.post(f"{API}/games/{gid}/auctions/{key}/bid", json={"amount": 5}).json()["detail"]["code"] == "bid_too_low"
+    assert c.post(f"{API}/games/{gid}/auctions/{key}/bid", json={"amount": 9999}).json()["detail"]["code"] == "bid_too_high"
+    c.post(f"{API}/games/{gid}/auctions/{key}/bid", json={"amount": 120})
+    g = a.post(f"{API}/games/{gid}/auctions/{key}/bid", json={"amount": None}).json()  # pass -> everyone answered
+    assert g["auctions"] == []
+    assert g["state"]["properties"]["s03"]["owner"] == ids(g)["Bea"]["engine_id"]
+    events = a.get(f"{API}/games/{gid}/events").json()
+    won = next(e for e in events if e["kind"] == "auction_won")
+    assert won["data"]["price"] == 150 and len(won["data"]["bids"]) == 2
+    db.rollback()  # fresh snapshot (REPEATABLE READ on MariaDB)
+    assert db.scalar(select(Notification).where(Notification.kind == "auction_won"))
+
+
+def test_auction_resolved_by_worker_at_deadline(register, dice, db):
+    gid, (a, b, c), game = setup_game(register)
+    g = _decline_s03(dice, a, gid, game)
+    key = g["auctions"][0]["key"]
+    c.post(f"{API}/games/{gid}/auctions/{key}/bid", json={"amount": 90})
+    row = db.scalar(select(AuctionRow))
+    row.ends_at = utcnow() - timedelta(seconds=1)
+    db.commit()
+    assert resolve_due(db, ScriptedDice()) == 1
+    db.expire_all()
+    g = a.get(f"{API}/games/{gid}").json()
+    assert g["state"]["properties"]["s03"]["owner"] == ids(g)["Cris"]["engine_id"]
+    assert db.scalar(select(AuctionRow)).status == "resolved"
+
+
+def test_bidding_does_not_change_the_engine_version(register, dice):
+    gid, (a, b, c), game = setup_game(register)
+    g = _decline_s03(dice, a, gid, game)
+    before = g["version"]
+    b.post(f"{API}/games/{gid}/auctions/{g['auctions'][0]['key']}/bid", json={"amount": 100})
+    # the active player can keep playing with the version she had: no 409
+    assert act(a, gid, "end_turn", before).status_code == 200
+
+
+# ------------------------------------------------------------------ trades
+
+
+def test_trade_offer_accept_flow(register, db):
+    gid, (a, b, c), game = setup_game(register)
+    give_square(db, gid, "s01", "Ana")
+    give_square(db, gid, "s05", "Bea")
+    p = ids(game)
+    r = a.post(f"{API}/games/{gid}/trades", json={
+        "to": p["Bea"]["id"], "give": {"squares": ["s01"], "cash": 50}, "receive": {"squares": ["s05"]},
+        "note": "¿Te animas?"})
+    assert r.status_code == 201, r.text
+    offer = r.json()
+    assert not offer["incoming"]
+    assert db.scalar(select(Notification).where(Notification.kind == "trade_offer"))
+    inbox = b.get(f"{API}/games/{gid}/trades").json()
+    assert inbox[0]["incoming"] and inbox[0]["note"] == "¿Te animas?"
+    assert c.get(f"{API}/games/{gid}/trades").json() == []  # private to the two players
+    assert b.get(f"{API}/games/{gid}").json()["trades_pending"]["incoming"] == 1
+    r = b.post(f"{API}/trades/{offer['id']}/accept")
+    assert r.status_code == 200, r.text
+    g = r.json()["game"]
+    assert g["state"]["properties"]["s01"]["owner"] == p["Bea"]["engine_id"]
+    assert g["state"]["properties"]["s05"]["owner"] == p["Ana"]["engine_id"]
+    events = c.get(f"{API}/games/{gid}/events").json()
+    assert any(e["kind"] == "trade_executed" for e in events)  # visible to everyone once done
+    db.rollback()
+    assert db.scalar(select(Notification).where(Notification.kind == "trade_result"))
+
+
+def test_invalid_trade_rejected_at_creation_and_at_acceptance(register, db):
+    gid, (a, b, c), game = setup_game(register)
+    p = ids(game)
+    r = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"squares": ["s01"]}})
+    assert r.json()["detail"]["code"] == "trade_not_owner"
+    give_square(db, gid, "s01", "Ana")
+    offer = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"squares": ["s01"]}}).json()
+    give_square(db, gid, "s01", "Cris")  # Ana no longer owns it
+    r = b.post(f"{API}/trades/{offer['id']}/accept")
+    assert r.status_code == 422
+    db.expire_all()
+    assert db.scalar(select(TradeOfferRow)).status == "invalid"
+
+
+def test_reject_cancel_counter_and_expire(register, db):
+    gid, (a, b, c), game = setup_game(register)
+    p = ids(game)
+    o1 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 10}}).json()
+    assert c.post(f"{API}/trades/{o1['id']}/reject").status_code == 404  # not hers
+    assert b.post(f"{API}/trades/{o1['id']}/reject").json()["status"] == "rejected"
+    o2 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 20}}).json()
+    counter = b.post(f"{API}/games/{gid}/trades", json={
+        "to": p["Ana"]["id"], "receive": {"cash": 40}, "counter_of": o2["id"]})
+    assert counter.status_code == 201
+    statuses = {o["id"]: o["status"] for o in a.get(f"{API}/games/{gid}/trades").json()}
+    assert statuses[o2["id"]] == "countered"
+    assert b.post(f"{API}/trades/{counter.json()['id']}/cancel").json()["status"] == "cancelled"
+    o3 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 5}}).json()
+    row = db.scalar(select(TradeOfferRow).where(TradeOfferRow.public_id == o3["id"]))
+    row.expires_at = utcnow() - timedelta(minutes=1)
+    db.commit()
+    assert expire_offers(db) == 1
+
+
+# ------------------------------------------------------------------ debts, off-turn, seen
+
+
+def test_manual_debt_gets_short_deadline(register, dice, db):
+    gid, (a, b, c), game = setup_game(register)
+    for sq in ("s03", "s04", "s05"):
+        give_square(db, gid, sq, "Bea")
+    give_square(db, gid, "s21", "Ana")
+    g = db.scalar(select(Game).where(Game.public_id == gid))
+    state = dict(g.state)
+    state["properties"] = {**state["properties"], "s03": {**state["properties"]["s03"], "level": 5}}
+    players = [dict(x) for x in state["players"]]
+    ana = next(x for x in players if x["id"] == next(p for p in g.participants if p.user.display_name == "Ana").engine_id)
+    ana["cash"] = 400
+    state["players"] = players
+    g.state = state
+    db.commit()
+    dice.queue = [(2, 4)]
+    r = act(a, gid, "roll", a.get(f"{API}/games/{gid}/state").json()["version"]).json()["game"]
+    assert r["state"]["phase"] == "raising_funds" and r["state"]["debt"]["amount"] == 510
+    assert "mortgage" in r["square_actions"]["s21"]
+    deadline = r["turn_deadline"]
+    from datetime import datetime
+    assert datetime.fromisoformat(deadline) <= utcnow() + timedelta(minutes=121)
+    g2 = act(a, gid, "mortgage", r["version"], square="s21").json()["game"]
+    g3 = act(a, gid, "pay_debt", g2["version"]).json()["game"]
+    assert g3["state"]["phase"] == "manage"
+
+
+def test_off_turn_management_and_square_actions(register, db):
+    gid, (a, b, c), game = setup_game(register)
+    give_square(db, gid, "s09", "Cris")
+    g = c.get(f"{API}/games/{gid}").json()
+    assert g["square_actions"]["s09"] == ["mortgage"]
+    r = act(c, gid, "mortgage", g["version"], square="s09")
+    assert r.status_code == 200
+    assert r.json()["game"]["state"]["properties"]["s09"]["mortgaged"]
+
+
+def test_unread_and_seen(register, dice):
+    gid, (a, b, c), game = setup_game(register)
+    dice.queue = [(2, 4)]
+    g = act(a, gid, "roll", game["version"]).json()["game"]
+    act(a, gid, "buy", g["version"])
+    listing = b.get(f"{API}/games").json()
+    assert listing[0]["unread"] > 0
+    latest = b.get(f"{API}/games/{gid}").json()["latest_seq"]
+    assert b.post(f"{API}/games/{gid}/seen", json={"seq": latest}).status_code == 204
+    assert b.get(f"{API}/games").json()[0]["unread"] == 0
+
+
+def test_rematch_creates_lobby_with_same_players(register, db):
+    gid, (a, b, c), g = setup_game(register)
+    act(b, gid, "resign", g["version"])
+    g = a.get(f"{API}/games/{gid}/state").json()
+    act(c, gid, "resign", g["version"])
+    r = a.post(f"{API}/games/{gid}/rematch")
+    assert r.status_code == 201, r.text
+    new = r.json()
+    assert new["status"] == "lobby" and len(new["participants"]) == 3 and "(revancha)" in new["name"]
+    assert db.scalar(select(Notification).where(Notification.kind == "game_invite"))
+
+
+# ------------------------------------------------------------------ profile: UI, vacation, quiet hours
+
+
+def test_ui_prefs_and_timezone(register):
+    c = register("Ana")
+    me = c.patch(f"{API}/me", json={"ui_prefs": {"theme": "tradicional", "view": "3d", "sound": True},
+                                     "timezone": "Atlantic/Canary"}).json()
+    assert me["ui_prefs"]["theme"] == "tradicional" and me["ui_prefs"]["view"] == "3d"
+    assert me["timezone"] == "Atlantic/Canary"
+    assert c.patch(f"{API}/me", json={"timezone": "Mars/Olympus"}).status_code == 400
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"theme": "neon"}}).status_code == 422
+
+
+def test_vacation_shortens_my_turn_and_mutes_notifications(register, db):
+    gid, (a, b, c), game = setup_game(register)
+    until = (utcnow() + timedelta(days=3)).isoformat()
+    me = a.patch(f"{API}/me", json={"away_until": until}).json()
+    assert me["away_until"]
+    g = a.get(f"{API}/games/{gid}").json()
+    from datetime import datetime
+    assert datetime.fromisoformat(g["turn_deadline"]) <= utcnow() + timedelta(minutes=11)
+    ana = db.scalar(select(User).where(User.display_name == "Ana"))
+    enqueue(db, ana.id, "your_turn", {"game_name": "X", "game_public_id": gid}, "vac-1")
+    db.commit()
+    push = FakeNotifier("push")
+    Dispatcher(notifiers={"push": push}).process_pending(db)
+    note = db.scalar(select(Notification).where(Notification.dedup_key == "vac-1"))
+    assert note.status == "skipped" and push.sent == []
+
+
+def test_quiet_hours_postpone_game_notifications(register, db):
+    c = register("Ana")
+    c.patch(f"{API}/me", json={"quiet_start": 0, "quiet_end": 1439, "timezone": "UTC"})  # always quiet
+    ana = db.scalar(select(User))
+    enqueue(db, ana.id, "your_turn", {"game_name": "X", "game_public_id": "abc"}, "quiet-1")
+    db.commit()
+    Dispatcher(notifiers={"push": FakeNotifier("push")}).process_pending(db)
+    note = db.scalar(select(Notification).where(Notification.dedup_key == "quiet-1"))
+    assert note.status == "pending" and note.attempts == 0 and note.next_attempt_at > utcnow()
+
+
+def test_help_rules(client):
+    r = client.get(f"{API}/help/rules", params={"locale": "gl"})
+    assert r.status_code == 200 and "Cruising" in r.json()["markdown"]

@@ -17,7 +17,7 @@ from typing import Any
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from casina_engine import (
@@ -34,11 +34,12 @@ from casina_engine import (
     list_boards,
     load_board,
     new_game,
+    square_actions,
 )
 
 from ..db import utcnow
 from ..i18n import t
-from ..models import PIECES, Game, GameEvent, GameParticipant, User
+from ..models import PIECES, AuctionRow, Game, GameEvent, GameParticipant, User
 from ..notifications.dispatcher import enqueue
 from ..settings import get_settings
 
@@ -50,6 +51,30 @@ class GameSettings(BaseModel):
     dormant_after_timeouts: int = Field(default=2, ge=1, le=10)
     reminder_at_pct: int = Field(default=75, ge=0, le=95)  # 0 disables reminders
     max_players: int = Field(default=6, ge=2, le=6)
+    # phase 2
+    auction_hours: int = Field(default=12, ge=1, le=7 * 24)
+    trade_offer_hours: int = Field(default=48, ge=1, le=14 * 24)
+    debt_minutes: int = Field(default=120, ge=5, le=24 * 60)
+
+
+AWAY_TURN_MINUTES = 10  # vacation mode: turns are auto-played this soon
+
+
+def is_away(user: User | None, now: datetime | None = None) -> bool:
+    return bool(user and user.away_until and user.away_until > (now or utcnow()))
+
+
+def bump_activity(db: Session, game: Game) -> None:
+    """Signal pollers that something changed without touching the engine version."""
+    db.execute(update(Game).where(Game.id == game.id).values(activity=Game.activity + 1))
+    db.expire(game, ["activity"])
+
+
+def square_name(game: Game, square_id: str | None) -> dict[str, str]:
+    for sq in game.board_snapshot.get("squares", []):
+        if sq["id"] == square_id:
+            return sq["name"]
+    return {"es": square_id or "", "gl": square_id or ""}
 
 
 def error(code: str, http: int = status.HTTP_400_BAD_REQUEST, **details: Any) -> HTTPException:
@@ -325,6 +350,7 @@ def _persist(
     settings = GameSettings.model_validate(game.settings)
     game.state = state.model_dump(mode="json")
     game.version += 1
+    game.activity = (game.activity or 0) + 1
     game.turn_number = state.turn_number
 
     last_seq = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0
@@ -348,6 +374,10 @@ def _persist(
         p = _participant_by_engine_id(game, player.id)
         if p and player.bankrupt and p.status not in ("bankrupt", "left"):
             p.status = "bankrupt"
+        if p and player.bankrupt:
+            _close_offers_of(db, game, p, "player_out")
+
+    _handle_side_effects(db, game, state, engine_events, settings, now)
 
     if state.finished:
         game.status = "finished"
@@ -357,6 +387,13 @@ def _persist(
         game.current_participant_id = None
         winner = _participant_by_engine_id(game, state.winner)
         game.winner_participant_id = winner.id if winner else None
+        for auction in game.auctions:
+            if auction.status == "open":
+                auction.status = "cancelled"
+                auction.resolved_at = now
+        for offer in game.trade_offers:
+            if offer.status == "pending":
+                offer.status, offer.status_reason, offer.resolved_at = "cancelled", "game_finished", now
         for p in game.participants:
             if p.user_id:
                 enqueue(
@@ -364,30 +401,86 @@ def _persist(
                     _note_payload(game, winner_name=display_name(winner, p.user.locale if p.user else "es")),
                     f"game_finished:{game.id}:{p.user_id}", game.id,
                 )
-        db.flush()
+        refresh_side_tables(db, game)
         return stored
 
     current = _participant_by_engine_id(game, state.current_player.id)
     assert current is not None
     if state.turn_number != previous_turn or game.current_participant_id != current.id:
-        minutes = (
-            settings.dormant_timeout_minutes if current.status == "dormant" else settings.turn_timeout_minutes
-        )
+        away = is_away(current.user, now)
+        if away:
+            minutes = AWAY_TURN_MINUTES
+        elif current.status == "dormant":
+            minutes = settings.dormant_timeout_minutes
+        else:
+            minutes = settings.turn_timeout_minutes
         game.current_participant_id = current.id
         game.turn_started_at = now
         game.turn_deadline = now + timedelta(minutes=minutes)
         game.reminder_at = (
             now + timedelta(minutes=minutes * settings.reminder_at_pct / 100)
-            if settings.reminder_at_pct and current.status != "dormant"
+            if settings.reminder_at_pct and current.status != "dormant" and not away
             else None
         )
-        if current.user_id:
+        if current.user_id and not away:
             enqueue(
                 db, current.user_id, "your_turn", _note_payload(game),
                 f"your_turn:{game.id}:{state.turn_number}", game.id,
             )
+    if any(ev.kind == "debt_pending" for ev in engine_events) and game.turn_deadline:
+        # a short deadline to choose what to sell; afterwards the bank liquidates automatically
+        game.turn_deadline = min(game.turn_deadline, now + timedelta(minutes=settings.debt_minutes))
+        game.reminder_at = None
     db.flush()
+    refresh_side_tables(db, game)
     return stored
+
+
+def refresh_side_tables(db: Session, game: Game) -> None:
+    """Auction and trade collections are view-only; reload them after changes."""
+    db.flush()
+    db.expire(game, ["auctions", "trade_offers"])
+
+
+def _handle_side_effects(
+    db: Session, game: Game, state: GameState, engine_events: list[Event], settings: GameSettings, now: datetime
+) -> None:
+    """Wall-clock rows and notifications that follow from engine events."""
+    for ev in engine_events:
+        if ev.kind == "auction_opened":
+            opener = _participant_by_engine_id(game, ev.player)
+            auction = AuctionRow(
+                game_id=game.id,
+                auction_key=ev.data["auction"],
+                square=ev.data["square"],
+                opened_by_participant_id=opener.id if opener else None,
+                ends_at=now + timedelta(hours=settings.auction_hours),
+                created_at=now,
+            )
+            db.add(auction)
+            for p in game.participants:
+                if p.user_id and p.status in ("active", "dormant") and p is not opener:
+                    enqueue(
+                        db, p.user_id, "auction_opened",
+                        _note_payload(game, square_name=square_name(game, ev.data["square"]),
+                                      ends_at=auction.ends_at.isoformat()),
+                        f"auction_opened:{game.id}:{ev.data['auction']}:{p.user_id}", game.id,
+                    )
+        elif ev.kind == "auction_won":
+            winner = _participant_by_engine_id(game, ev.player)
+            if winner and winner.user_id:
+                enqueue(
+                    db, winner.user_id, "auction_won",
+                    _note_payload(game, square_name=square_name(game, ev.data["square"]), price=ev.data["price"]),
+                    f"auction_won:{game.id}:{ev.data['auction']}", game.id,
+                )
+
+
+def _close_offers_of(db: Session, game: Game, participant: GameParticipant, reason: str) -> None:
+    now = utcnow()
+    for offer in game.trade_offers:
+        if offer.status == "pending" and participant.id in (offer.from_participant_id, offer.to_participant_id):
+            offer.status, offer.status_reason, offer.resolved_at = "invalid", reason, now
 
 
 # ------------------------------------------------------------------ serialization
@@ -416,11 +509,36 @@ def public_state(game: Game) -> dict[str, Any] | None:
     return state
 
 
-def serialize_game(game: Game, viewer: User, include_board: bool = False) -> dict[str, Any]:
+def serialize_auction(auction: AuctionRow, game: Game, me: GameParticipant | None) -> dict[str, Any]:
+    state = game.state or {}
+    engine_auction = state.get("auctions", {}).get(auction.auction_key, {})
+    mine = next((b for b in auction.bids if me and b.participant_id == me.id), None)
+    data: dict[str, Any] = {
+        "key": auction.auction_key,
+        "square": auction.square,
+        "status": auction.status,
+        "min_bid": engine_auction.get("min_bid"),
+        "ends_at": auction.ends_at.isoformat(),
+        "opened_by": auction.opened_by_participant_id,
+        # sealed: everyone sees who has answered, never the amounts
+        "responded": [b.participant_id for b in auction.bids],
+        "my_bid": None if mine is None else {"amount": mine.amount},
+    }
+    if auction.status == "resolved":
+        data.update(winner=auction.winner_participant_id, price=auction.price)
+    return data
+
+
+def serialize_game(
+    game: Game, viewer: User, include_board: bool = False, db: Session | None = None
+) -> dict[str, Any]:
     me = participant_of(game, viewer)
     allowed: list[str] = []
+    sq_actions: dict[str, list[str]] = {}
     if game.status == "active" and me is not None:
-        allowed = allowed_actions(game_board(game), game_state(game), me.engine_id)
+        board, state = game_board(game), game_state(game)
+        allowed = allowed_actions(board, state, me.engine_id)
+        sq_actions = square_actions(board, state, me.engine_id)
     data: dict[str, Any] = {
         "id": game.public_id,
         "name": game.name,
@@ -439,11 +557,37 @@ def serialize_game(game: Game, viewer: User, include_board: bool = False) -> dic
         "me": me.id if me else None,
         "my_turn": bool(me and game.status == "active" and game.current_participant_id == me.id),
         "allowed_actions": allowed,
+        "square_actions": sq_actions,
         "state": public_state(game),
+        "activity": game.activity,
+        "auctions": [serialize_auction(a, game, me) for a in game.auctions if a.status == "open"],
+        "trades_pending": {
+            "incoming": sum(1 for o in game.trade_offers
+                            if o.status == "pending" and me and o.to_participant_id == me.id),
+            "outgoing": sum(1 for o in game.trade_offers
+                            if o.status == "pending" and me and o.from_participant_id == me.id),
+        },
+        "last_seen_seq": me.last_seen_seq if me else 0,
     }
+    if db is not None:
+        latest = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0
+        data["latest_seq"] = latest
+        data["unread"] = unread_count(db, game, me) if me else 0
     if include_board:
         data["board"] = game.board_snapshot
     return data
+
+
+def unread_count(db: Session, game: Game, me: GameParticipant) -> int:
+    """Events since you last looked, excluding your own."""
+    return db.scalar(
+        select(func.count()).select_from(GameEvent).where(
+            GameEvent.game_id == game.id,
+            GameEvent.seq > me.last_seen_seq,
+            (GameEvent.participant_id.is_(None)) | (GameEvent.participant_id != me.id),
+            GameEvent.kind.notin_(("can_buy", "moved", "turn_started")),
+        )
+    ) or 0
 
 
 def serialize_event(e: GameEvent) -> dict[str, Any]:

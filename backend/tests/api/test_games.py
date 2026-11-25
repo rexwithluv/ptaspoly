@@ -56,7 +56,7 @@ def test_full_turn_flow(register, dice, db):
     state_b = b.get(f"{API}/games/{gid}/state").json()
     assert state_b["my_turn"]
     # polling: 304 when nothing changed
-    assert b.get(f"{API}/games/{gid}/state", params={"since": state_b["version"]}).status_code == 304
+    assert b.get(f"{API}/games/{gid}/state", params={"since": state_b["activity"]}).status_code == 304
     events = b.get(f"{API}/games/{gid}/events").json()
     kinds = [e["kind"] for e in events]
     assert kinds[:2] == ["game_started", "turn_started"]
@@ -184,7 +184,8 @@ def test_export_and_delete_account(register, db):
 def test_notification_preferences(register):
     c = register("Ana")
     prefs = c.get(f"{API}/me/notifications").json()["preferences"]
-    assert all(p["enabled"] for p in prefs)
+    assert all(p["enabled"] for p in prefs if p["channel"] == "push")
+    assert {"channel": "email", "kind": "auction_opened", "enabled": False} in prefs
     r = c.put(f"{API}/me/notifications", json={"preferences": [
         {"channel": "email", "kind": "your_turn", "enabled": False}]})
     assert {"channel": "email", "kind": "your_turn", "enabled": False} in r.json()["preferences"]

@@ -19,5 +19,19 @@
   "password_reset.body": "Alguien (seguramente tú) ha pedido cambiar tu contraseña. Abre este enlace en la próxima hora:\n\n{link}\n\nSi no lo has pedido tú, ignora este mensaje: tu contraseña no cambiará.",
   "change_email.subject": "Confirma tu nuevo correo en {app}",
   "change_email.body": "Para usar esta dirección en tu cuenta, abre este enlace (caduca en 48 horas):\n\n{link}",
-  "retired_player": "Jugadora retirada"
+  "retired_player": "Jugadora retirada",
+  "trade_offer.title": "Oferta de intercambio 🤝",
+  "trade_offer.body": "{from} te propone un intercambio en «{game}». Respóndele cuando puedas.",
+  "trade_result.accepted.title": "Intercambio aceptado",
+  "trade_result.accepted.body": "{to} aceptó tu oferta en «{game}».",
+  "trade_result.rejected.title": "Intercambio rechazado",
+  "trade_result.rejected.body": "{to} rechazó tu oferta en «{game}».",
+  "trade_result.expired.title": "Oferta caducada",
+  "trade_result.expired.body": "Tu oferta a {to} en «{game}» caducó sin respuesta.",
+  "auction_opened.title": "Subasta abierta 🔨",
+  "auction_opened.body": "{square} sale a subasta en «{game}». Puja (en secreto) antes del {ends}.",
+  "auction_won.title": "¡Ganaste la subasta!",
+  "auction_won.body": "{square} es tuya por {price} pesetas en «{game}».",
+  "game_invite.title": "¿Revancha?",
+  "game_invite.body": "{from} te invita a «{game}». Entra para elegir ficha o salir de la sala."
 }

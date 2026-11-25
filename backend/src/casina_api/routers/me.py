@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timedelta
 from typing import Literal
+from zoneinfo import ZoneInfo, available_timezones
 
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
@@ -11,9 +13,9 @@ from sqlalchemy.orm import Session
 
 from casina_engine import Dice
 
-from ..db import get_db
+from ..db import get_db, utcnow
 from ..deps import get_dice
-from ..models import PIECES, NotificationPreference, User, UserSession
+from ..models import PIECES, Game, GameParticipant, NotificationPreference, User, UserSession
 from ..notifications.dispatcher import GAME_KINDS, preferences
 from ..security import (
     clear_session_cookie,
@@ -33,7 +35,7 @@ from ..services.accounts import (
     pending_legal,
     send_email_token,
 )
-from ..services.games import error
+from ..services.games import AWAY_TURN_MINUTES, error
 from ..settings import get_settings
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -55,7 +57,23 @@ def serialize_me(db: Session, user: User) -> dict:
         "legal_pending": pending_legal(db, user),
         "push_available": s.push_enabled,
         "email_available": s.email_enabled,
+        "ui_prefs": {**DEFAULT_UI, **(user.ui_prefs or {})},
+        "timezone": user.timezone,
+        "quiet_start": user.quiet_start,
+        "quiet_end": user.quiet_end,
+        "away_until": user.away_until.isoformat() if user.away_until else None,
     }
+
+
+DEFAULT_UI = {"theme": "ria", "view": "2d", "sound": False, "motion": "full", "dark": "auto"}
+
+
+class UiPrefs(BaseModel):
+    theme: Literal["ria", "minimal", "moderno", "tradicional"] = "ria"
+    view: Literal["2d", "3d"] = "2d"
+    sound: bool = False
+    motion: Literal["full", "reduced"] = "full"
+    dark: Literal["auto", "light", "dark"] = "auto"
 
 
 class ProfileIn(BaseModel):
@@ -63,6 +81,12 @@ class ProfileIn(BaseModel):
     piece: str | None = None
     avatar_color: str | None = None
     locale: Literal["es", "gl"] | None = None
+    ui_prefs: UiPrefs | None = None
+    timezone: str | None = Field(default=None, max_length=64)
+    # quiet hours in minutes after local midnight; send both as null to disable
+    quiet_start: int | None = Field(default=None, ge=0, le=1439)
+    quiet_end: int | None = Field(default=None, ge=0, le=1439)
+    away_until: datetime | None = None
 
 
 class PasswordIn(BaseModel):
@@ -112,8 +136,45 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
         user.avatar_color = body.avatar_color
     if body.locale is not None:
         user.locale = body.locale
+    if body.ui_prefs is not None:
+        user.ui_prefs = body.ui_prefs.model_dump()
+    if body.timezone is not None:
+        if body.timezone not in available_timezones():
+            raise error("bad_timezone")
+        user.timezone = body.timezone
+    fields = body.model_fields_set
+    if "quiet_start" in fields or "quiet_end" in fields:
+        if (body.quiet_start is None) != (body.quiet_end is None):
+            raise error("bad_quiet_hours")
+        user.quiet_start, user.quiet_end = body.quiet_start, body.quiet_end
+    if "away_until" in fields:
+        set_away(db, user, body.away_until)
     db.commit()
     return serialize_me(db, user)
+
+
+def set_away(db: Session, user: User, until: datetime | None) -> None:
+    """Vacation mode. While active, turns where it is your move get a short deadline."""
+    now = utcnow()
+    if until is not None:
+        if until.tzinfo is not None:
+            until = until.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+        if until <= now:
+            until = None
+        elif until > now + timedelta(days=60):
+            raise error("away_too_long")
+    user.away_until = until
+    if until is None:
+        return
+    rows = db.scalars(
+        select(Game).join(GameParticipant, GameParticipant.id == Game.current_participant_id)
+        .where(Game.status == "active", GameParticipant.user_id == user.id)
+    )
+    for game in rows:
+        deadline = now + timedelta(minutes=AWAY_TURN_MINUTES)
+        if game.turn_deadline is None or game.turn_deadline > deadline:
+            game.turn_deadline = deadline
+        game.reminder_at = None
 
 
 def _require_password(db: Session, request: Request, user: User, password: str) -> None:

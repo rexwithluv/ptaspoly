@@ -17,7 +17,9 @@ from .db import get_sessionmaker, utcnow
 from .notifications.dispatcher import Dispatcher, purge_old_notifications
 from .security import purge_rate_limits
 from .services.accounts import purge_expired
+from .services.auctions import resolve_due
 from .services.games import run_timeouts, send_reminders
+from .services.trades import expire_offers
 from .settings import get_settings
 
 log = logging.getLogger("casina.worker")
@@ -39,6 +41,12 @@ class Worker:
             n = run_timeouts(db, self.dice)
             if n:
                 log.info("auto-played %d expired turn(s)", n)
+        with self.sessions() as db:
+            n = resolve_due(db, self.dice)
+            if n:
+                log.info("closed %d auction(s)", n)
+        with self.sessions() as db:
+            expire_offers(db)
         with self.sessions() as db:
             send_reminders(db)
         with self.sessions() as db:

@@ -19,5 +19,19 @@
   "password_reset.body": "Alguén (seguramente ti) pediu cambiar o teu contrasinal. Abre esta ligazón na próxima hora:\n\n{link}\n\nSe non o pediches ti, ignora esta mensaxe: o teu contrasinal non cambiará.",
   "change_email.subject": "Confirma o teu novo correo en {app}",
   "change_email.body": "Para usar este enderezo na túa conta, abre esta ligazón (caduca en 48 horas):\n\n{link}",
-  "retired_player": "Xogadora retirada"
+  "retired_player": "Xogadora retirada",
+  "trade_offer.title": "Oferta de intercambio 🤝",
+  "trade_offer.body": "{from} proponche un intercambio en «{game}». Respóndelle cando poidas.",
+  "trade_result.accepted.title": "Intercambio aceptado",
+  "trade_result.accepted.body": "{to} aceptou a túa oferta en «{game}».",
+  "trade_result.rejected.title": "Intercambio rexeitado",
+  "trade_result.rejected.body": "{to} rexeitou a túa oferta en «{game}».",
+  "trade_result.expired.title": "Oferta caducada",
+  "trade_result.expired.body": "A túa oferta a {to} en «{game}» caducou sen resposta.",
+  "auction_opened.title": "Poxa aberta 🔨",
+  "auction_opened.body": "{square} sae a poxa en «{game}». Poxa (en segredo) antes do {ends}.",
+  "auction_won.title": "¡Gañaches a poxa!",
+  "auction_won.body": "{square} é túa por {price} pesetas en «{game}».",
+  "game_invite.title": "¿Revancha?",
+  "game_invite.body": "{from} invítate a «{game}». Entra para escoller ficha ou saír da sala."
 }

@@ -1,0 +1,66 @@
+# Local development: http://localhost:8080/casina  ·  e-mails: http://localhost:8025
+#   cp .env.example .env && docker compose up --build
+#   docker compose exec backend python -m casina_api.cli create-invite --admin
+x-backend-env: &backend-env
+  CASINA_DATABASE_URL: mysql+pymysql://casina:${MARIADB_PASSWORD:-casina-dev-password}@mariadb:3306/casina?charset=utf8mb4
+  CASINA_PUBLIC_URL: ${CASINA_PUBLIC_URL:-http://localhost:8080/casina}
+  CASINA_COOKIE_SECURE: ${CASINA_COOKIE_SECURE:-false}
+  CASINA_APP_NAME: ${CASINA_APP_NAME:-Casiña}
+  CASINA_VAPID_PUBLIC_KEY: ${CASINA_VAPID_PUBLIC_KEY:-}
+  CASINA_VAPID_PRIVATE_KEY: ${CASINA_VAPID_PRIVATE_KEY:-}
+  CASINA_VAPID_SUBJECT: ${CASINA_VAPID_SUBJECT:-mailto:you@example.com}
+  CASINA_SMTP_HOST: ${CASINA_SMTP_HOST:-mailpit}
+  CASINA_SMTP_PORT: ${CASINA_SMTP_PORT:-1025}
+  CASINA_SMTP_STARTTLS: ${CASINA_SMTP_STARTTLS:-false}
+  CASINA_SMTP_FROM: ${CASINA_SMTP_FROM:-Casiña <no-reply@localhost>}
+  CASINA_PRIVACY_CONTACT: ${CASINA_PRIVACY_CONTACT:-privacy@example.com}
+
+services:
+  mariadb:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: casina
+      MARIADB_USER: casina
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-casina-dev-password}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root-dev-password}
+    volumes: [mariadb-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    depends_on: { mariadb: { condition: service_healthy } }
+
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment: *backend-env
+    volumes: ["./config:/app/config:ro"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  worker:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    command: ["python", "-m", "casina_api.worker"]
+    environment: *backend-env
+    volumes: ["./config:/app/config:ro"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  frontend:
+    build: { context: ./frontend }
+
+  proxy:
+    image: nginx:1.27-alpine
+    volumes: ["./deploy/dev/proxy.conf:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["8080:8080"]
+    depends_on: [backend, frontend]
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["8025:8025"]
+
+volumes:
+  mariadb-data:

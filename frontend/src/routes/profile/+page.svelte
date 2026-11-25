@@ -29,14 +29,14 @@
 
   async function run(fn: () => Promise<unknown>, ok?: string) {
     error = null; msg = null;
-    try { await fn(); if (ok) msg = ok; }
+    try { await fn(); if (ok) msg = t(ok); }
     catch (err) { error = errorMessage(err instanceof ApiError ? err.code : undefined); }
   }
-  const saveProfile = () => run(async () => setMe(await api('/me', { method: 'PATCH', body: profile })), t('profile.saved'));
-  const savePrefs = () => run(async () => { prefs = (await api('/me/notifications', { method: 'PUT', body: { preferences: prefs } })).preferences; }, t('profile.saved'));
-  const changePassword = () => run(async () => { await api('/me/password', { method: 'PUT', body: pw }); pw = { current_password: '', new_password: '' }; sessions = await api('/me/sessions'); }, t('profile.saved'));
-  const changeEmail = () => run(async () => { await api('/me/email', { method: 'PUT', body: em }); }, t('profile.email_change_sent'));
-  const resend = () => run(() => api('/me/resend-verification', { method: 'POST' }), t('welcome.verify_email'));
+  const saveProfile = () => run(async () => setMe(await api('/me', { method: 'PATCH', body: profile })), 'profile.saved');
+  const savePrefs = () => run(async () => { prefs = (await api('/me/notifications', { method: 'PUT', body: { preferences: prefs } })).preferences; }, 'profile.saved');
+  const changePassword = () => run(async () => { await api('/me/password', { method: 'PUT', body: pw }); pw = { current_password: '', new_password: '' }; sessions = await api('/me/sessions'); }, 'profile.saved');
+  const changeEmail = () => run(async () => { await api('/me/email', { method: 'PUT', body: em }); }, 'profile.email_change_sent');
+  const resend = () => run(() => api('/me/resend-verification', { method: 'POST' }), 'welcome.verify_email');
   const closeSession = (id: number) => run(async () => { await api(`/me/sessions/${id}`, { method: 'DELETE' }); sessions = sessions.filter((s) => s.id !== id); });
   const createInvite = () => run(async () => { invite = (await api('/invitations', { method: 'POST', body: { max_uses: 1, expires_days: 7 } })).link; });
   const deleteAccount = () => run(async () => {

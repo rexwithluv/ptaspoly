@@ -84,7 +84,7 @@
 <style>
   .pieces { border: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .pieces legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; }
-  .piece { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; font-weight: 400; }
+  .piece { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; font-weight: 400; }
   .piece.on { border-color: var(--moss); background: var(--granite-50); }
   .piece input { position: absolute; opacity: 0; pointer-events: none; }
 </style>

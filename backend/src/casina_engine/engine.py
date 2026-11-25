@@ -11,8 +11,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from . import building
-from .actions import SQUARE_ACTIONS, Action, ActionType, Event, InvalidAction
+from . import building, trades
+from .actions import SQUARE_ACTIONS, SYSTEM_PLAYER, Action, ActionType, Event, InvalidAction
 from .board import (
     Board,
     Card,
@@ -30,7 +30,17 @@ from .board import (
 )
 from .dice import Dice
 from .rent import compute_rent, net_worth
-from .state import HOTEL_LEVEL, DeckState, GameState, Phase, PlayerState, PropertyState, Rules
+from .state import (
+    HOTEL_LEVEL,
+    AuctionState,
+    DebtState,
+    DeckState,
+    GameState,
+    Phase,
+    PlayerState,
+    PropertyState,
+    Rules,
+)
 
 MAX_TIMEOUT_STEPS = 50
 
@@ -96,6 +106,15 @@ def apply_action(board: Board, state: GameState, action: Action, dice: Dice) -> 
         if player.bankrupt:
             raise InvalidAction("already_out")
         _resign(ctx, player)
+    elif action.type == ActionType.EXECUTE_TRADE:
+        _execute_trade(ctx, action)
+    elif action.type == ActionType.RESOLVE_AUCTION:
+        _resolve_auction(ctx, action)
+    elif action.type in SQUARE_ACTIONS and s.current_player.id != action.player:
+        # off-turn management (classic rule: you may build or mortgage between turns)
+        if not s.rules.off_turn_management:
+            raise InvalidAction("not_your_turn")
+        _HANDLERS[action.type](ctx, action)
     else:
         if s.current_player.id != action.player:
             raise InvalidAction("not_your_turn")
@@ -119,9 +138,16 @@ def allowed_actions(board: Board, state: GameState, player_id: str) -> list[str]
     if player.bankrupt:
         return []
     if state.current_player.id != player_id:
-        return [ActionType.RESIGN.value]
+        off_turn = [a.value for a in SQUARE_ACTIONS] if state.rules.off_turn_management else []
+        return [*off_turn, ActionType.RESIGN.value]
     phase = state.phase
     result: list[str] = []
+    if phase == Phase.RAISING_FUNDS:
+        assert state.debt is not None
+        if player.cash >= state.debt.amount:
+            result.append(ActionType.PAY_DEBT.value)
+        return [*result, ActionType.AUTO_LIQUIDATE.value, ActionType.SELL_BUILDING.value,
+                ActionType.MORTGAGE.value, ActionType.RESIGN.value]
     if phase in (Phase.AWAITING_ROLL, Phase.IN_JAIL):
         result.append(ActionType.ROLL.value)
     if phase == Phase.IN_JAIL:
@@ -144,6 +170,23 @@ def allowed_actions(board: Board, state: GameState, player_id: str) -> list[str]
 # --------------------------------------------------------------------------
 
 _MANAGEMENT_PHASES = {Phase.AWAITING_ROLL, Phase.IN_JAIL, Phase.AWAITING_BUY, Phase.MANAGE}
+# while raising funds you may only sell or mortgage
+_RAISING_ACTIONS = {ActionType.SELL_BUILDING, ActionType.MORTGAGE}
+
+
+def _manager(ctx: _Ctx, action: Action) -> PlayerState:
+    """The player managing their properties: the active one (in the right phase) or anyone off-turn."""
+    s = ctx.state
+    actor = _find_player(s, action.player)
+    if actor.bankrupt:
+        raise InvalidAction("already_out")
+    if actor.id == s.current_player.id:
+        if s.phase == Phase.RAISING_FUNDS:
+            if action.type not in _RAISING_ACTIONS:
+                raise InvalidAction("wrong_phase", phase=s.phase.value)
+        else:
+            _require_phase(s, *_MANAGEMENT_PHASES)
+    return actor
 
 
 def _require_phase(state: GameState, *phases: Phase) -> None:
@@ -210,15 +253,17 @@ def _buy(ctx: _Ctx, action: Action) -> None:
 def _decline(ctx: _Ctx, action: Action) -> None:
     s = ctx.state
     _require_phase(s, Phase.AWAITING_BUY)
-    ctx.emit("declined", s.current_player.id, square=s.pending_buy)
+    square = s.pending_buy
+    ctx.emit("declined", s.current_player.id, square=square)
     s.pending_buy = None
     s.phase = Phase.AWAITING_ROLL if s.extra_roll else Phase.MANAGE
+    if square:
+        _open_auction(ctx, square, s.current_player.id)
 
 
 def _build(ctx: _Ctx, action: Action) -> None:
     s = ctx.state
-    _require_phase(s, *_MANAGEMENT_PHASES)
-    player = s.current_player
+    player = _manager(ctx, action)
     cost = building.check_build(ctx.board, s, player.id, action.square)
     assert action.square
     player.cash -= cost
@@ -228,8 +273,7 @@ def _build(ctx: _Ctx, action: Action) -> None:
 
 def _sell_building(ctx: _Ctx, action: Action) -> None:
     s = ctx.state
-    _require_phase(s, *_MANAGEMENT_PHASES)
-    player = s.current_player
+    player = _manager(ctx, action)
     refund = building.check_sell(ctx.board, s, player.id, action.square)
     assert action.square
     building.apply_sell(s, action.square)
@@ -242,8 +286,7 @@ def _sell_building(ctx: _Ctx, action: Action) -> None:
 
 def _mortgage(ctx: _Ctx, action: Action) -> None:
     s = ctx.state
-    _require_phase(s, *_MANAGEMENT_PHASES)
-    player = s.current_player
+    player = _manager(ctx, action)
     value = building.check_mortgage(ctx.board, s, player.id, action.square)
     assert action.square
     s.properties[action.square].mortgaged = True
@@ -253,8 +296,7 @@ def _mortgage(ctx: _Ctx, action: Action) -> None:
 
 def _unmortgage(ctx: _Ctx, action: Action) -> None:
     s = ctx.state
-    _require_phase(s, *_MANAGEMENT_PHASES)
-    player = s.current_player
+    player = _manager(ctx, action)
     cost = building.check_unmortgage(ctx.board, s, player.id, action.square)
     assert action.square
     s.properties[action.square].mortgaged = False
@@ -305,6 +347,8 @@ def _timeout(ctx: _Ctx, action: Action) -> None:
             _decline(ctx, Action(type=ActionType.DECLINE, player=player.id))
         elif s.phase == Phase.MANAGE:
             _end_turn(ctx, Action(type=ActionType.END_TURN, player=player.id))
+        elif s.phase == Phase.RAISING_FUNDS:
+            _auto_liquidate(ctx, Action(type=ActionType.AUTO_LIQUIDATE, player=player.id))
         _settle(ctx)
     raise AssertionError("timeout did not finish the turn")  # pragma: no cover
 
@@ -321,6 +365,8 @@ _HANDLERS: dict[ActionType, Callable[[_Ctx, Action], None]] = {
     ActionType.USE_JAIL_CARD: _use_jail_card,
     ActionType.END_TURN: _end_turn,
     ActionType.TIMEOUT: _timeout,
+    ActionType.PAY_DEBT: lambda ctx, action: _pay_debt(ctx, action),
+    ActionType.AUTO_LIQUIDATE: lambda ctx, action: _auto_liquidate(ctx, action),
 }
 
 
@@ -367,17 +413,20 @@ def _land(
     if t == SquareType.GO_TO_JAIL:
         _send_to_jail(ctx, player, "square")
     elif t == SquareType.TAX:
-        _pay(ctx, player, square.amount or 0, None, "tax", square=square.id)
+        _charge(ctx, player, square.amount or 0, None, "tax", square=square.id)
     elif t in (SquareType.CHANCE, SquareType.COMMUNITY):
         _draw_card(ctx, player, t.value, dice_total)
     elif square.ownable:
         prop = s.properties[square.id]
-        if prop.owner is None:
+        if prop.owner is None and square.id in s.auctioned_squares():
+            ctx.emit("square_in_auction", player.id, square=square.id)
+        elif prop.owner is None:
             if player.cash >= (square.price or 0):
                 s.pending_buy = square.id
                 ctx.emit("can_buy", player.id, square=square.id, price=square.price)
             else:
                 ctx.emit("cannot_afford", player.id, square=square.id, price=square.price)
+                _open_auction(ctx, square.id, player.id)
         elif prop.owner == player.id:
             pass
         elif prop.mortgaged:
@@ -385,13 +434,13 @@ def _land(
         else:
             rent = compute_rent(ctx.board, s, square, dice_total, rent_multiplier, dice_multiplier)
             if rent > 0:
-                _pay(ctx, player, rent, prop.owner, "rent", square=square.id)
+                _charge(ctx, player, rent, prop.owner, "rent", square=square.id)
 
 
 def _after_move(ctx: _Ctx) -> None:
     s = ctx.state
     player = s.current_player
-    if player.bankrupt or s.finished:
+    if player.bankrupt or s.finished or s.debt is not None:
         return
     if player.in_jail:
         s.extra_roll = False
@@ -469,7 +518,7 @@ def _apply_card(ctx: _Ctx, player: PlayerState, card: Card, dice_total: int) -> 
         player.cash += e.amount
         ctx.emit("collected", player.id, amount=e.amount, **{"from": None}, reason="card")
     elif isinstance(e, Pay):
-        _pay(ctx, player, e.amount, None, "card")
+        _charge(ctx, player, e.amount, None, "card")
     elif isinstance(e, PayEach):
         for other in [p for p in s.players if p.id != player.id and not p.bankrupt]:
             if not _pay(ctx, player, e.amount, other.id, "card"):
@@ -491,7 +540,7 @@ def _apply_card(ctx: _Ctx, player: PlayerState, card: Card, dice_total: int) -> 
                 houses += level
         amount = houses * e.per_house + hotels * e.per_hotel
         if amount:
-            _pay(ctx, player, amount, None, "repairs")
+            _charge(ctx, player, amount, None, "repairs")
 
 
 # --------------------------------------------------------------------------
@@ -575,13 +624,18 @@ def _raise_funds(ctx: _Ctx, player: PlayerState, target: int) -> None:
 
 def _declare_bankrupt(ctx: _Ctx, player: PlayerState, creditor: str | None) -> None:
     s = ctx.state
+    if s.current_player.id == player.id:
+        s.debt = None
     remaining = player.cash
     player.cash = 0
     player.bankrupt = True
     player.jail_cards.clear()
     player.in_jail = False
+    transferred_mortgaged: list[str] = []
     for sid in s.owned_by(player.id):
         prop = s.properties[sid]
+        if creditor and prop.mortgaged:
+            transferred_mortgaged.append(sid)
         if prop.level:
             # return buildings to the supply
             if prop.level == HOTEL_LEVEL:
@@ -598,6 +652,11 @@ def _declare_bankrupt(ctx: _Ctx, player: PlayerState, creditor: str | None) -> N
         s.player(creditor).cash += remaining
     ctx.emit("bankrupt", player.id, creditor=creditor, cash_transferred=remaining if creditor else 0)
     _check_last_standing(ctx)
+    if creditor and transferred_mortgaged and s.rules.mortgaged_transfer_interest and not s.finished:
+        fee = sum(trades.mortgage_interest(ctx.board, s, sid) for sid in transferred_mortgaged)
+        heir = s.player(creditor)
+        if _pay(ctx, heir, fee, None, "mortgage_interest"):
+            ctx.emit("mortgage_interest_paid", heir.id, amount=fee, squares=transferred_mortgaged)
 
 
 def _resign(ctx: _Ctx, player: PlayerState) -> None:
@@ -645,6 +704,7 @@ def _advance_turn(ctx: _Ctx) -> None:
     s.extra_roll = False
     s.pending_buy = None
     s.last_roll = None
+    s.debt = None
     if idx <= s.current:
         s.round += 1
         if s.rules.max_rounds and s.round > s.rules.max_rounds:
@@ -660,6 +720,199 @@ def _advance_turn(ctx: _Ctx) -> None:
     player = s.current_player
     s.phase = Phase.IN_JAIL if player.in_jail else Phase.AWAITING_ROLL
     ctx.emit("turn_started", player.id, turn=s.turn_number, round=s.round)
+
+
+# --------------------------------------------------------------------------
+# Debts (manual liquidation by the active player)
+# --------------------------------------------------------------------------
+
+
+def max_raisable(board: Board, state: GameState, player_id: str) -> int:
+    """Cash a player could have after selling every building and mortgaging everything."""
+    player = state.player(player_id)
+    total = player.cash
+    for sid in state.owned_by(player_id):
+        sq = board.square(sid)
+        prop = state.properties[sid]
+        if not prop.mortgaged:
+            total += sq.mortgage_value
+        if prop.level and sq.group:
+            total += prop.level * board.group(sq.group).build_cost // 2
+    return total
+
+
+def _charge(
+    ctx: _Ctx,
+    player: PlayerState,
+    amount: int,
+    creditor: str | None,
+    reason: str,
+    square: str | None = None,
+) -> bool:
+    """Charge the active player. If they are short but could raise the money, let them choose
+    what to sell (phase RAISING_FUNDS) instead of liquidating automatically."""
+    s = ctx.state
+    if (
+        s.rules.manual_debts
+        and amount > player.cash
+        and player.id == s.current_player.id
+        and not s.finished
+        and s.debt is None
+        and max_raisable(ctx.board, s, player.id) >= amount
+    ):
+        s.debt = DebtState(amount=amount, creditor=creditor, reason=reason, square=square)
+        s.phase = Phase.RAISING_FUNDS
+        ctx.emit("debt_pending", player.id, amount=amount, to=creditor, reason=reason, square=square)
+        return False
+    return _pay(ctx, player, amount, creditor, reason, square=square)
+
+
+def _pay_debt(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, Phase.RAISING_FUNDS)
+    debt = s.debt
+    assert debt is not None
+    player = s.current_player
+    if player.cash < debt.amount:
+        raise InvalidAction("insufficient_funds", amount=debt.amount)
+    s.debt = None
+    _pay(ctx, player, debt.amount, debt.creditor, debt.reason, square=debt.square)
+    _after_move(ctx)
+
+
+def _auto_liquidate(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, Phase.RAISING_FUNDS)
+    debt = s.debt
+    assert debt is not None
+    player = s.current_player
+    s.debt = None
+    ctx.emit("auto_liquidation", player.id, amount=debt.amount)
+    _pay(ctx, player, debt.amount, debt.creditor, debt.reason, square=debt.square)
+    _after_move(ctx)
+
+
+# --------------------------------------------------------------------------
+# Auctions (sealed bids are collected outside the engine and passed in on resolution)
+# --------------------------------------------------------------------------
+
+
+def _open_auction(ctx: _Ctx, square_id: str, opened_by: str | None) -> None:
+    s = ctx.state
+    if s.rules.auction_mode == "off" or square_id in s.auctioned_squares():
+        return
+    if s.properties[square_id].owner is not None:
+        return
+    s.auction_seq += 1
+    key = f"a{s.auction_seq}"
+    s.auctions[key] = AuctionState(
+        square=square_id, min_bid=s.rules.auction_min_bid, opened_by=opened_by, turn=s.turn_number
+    )
+    ctx.emit("auction_opened", opened_by, auction=key, square=square_id, min_bid=s.rules.auction_min_bid)
+
+
+def _resolve_auction(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    if action.player != SYSTEM_PLAYER:
+        raise InvalidAction("not_allowed")
+    key = action.auction or ""
+    auction = s.auctions.pop(key, None)
+    if auction is None:
+        raise InvalidAction("unknown_auction", auction=key)
+    bids = sorted(
+        (b for b in action.bids or [] if b.amount >= auction.min_bid),
+        key=lambda b: (-b.amount, b.order),
+    )
+    revealed = [{"player": b.player, "amount": b.amount} for b in bids]
+    for bid in bids:
+        try:
+            bidder = s.player(bid.player)
+        except KeyError:
+            continue
+        if bidder.bankrupt or bidder.cash < bid.amount:
+            continue
+        if s.properties[auction.square].owner is not None:
+            break
+        bidder.cash -= bid.amount
+        s.properties[auction.square].owner = bidder.id
+        ctx.emit("auction_won", bidder.id, auction=key, square=auction.square, price=bid.amount, bids=revealed)
+        return
+    ctx.emit("auction_no_sale", None, auction=key, square=auction.square, bids=revealed)
+
+
+# --------------------------------------------------------------------------
+# Trades
+# --------------------------------------------------------------------------
+
+
+def _execute_trade(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    offer = action.trade
+    if offer is None:
+        raise InvalidAction("trade_required")
+    if action.player != offer.to_player:
+        raise InvalidAction("not_trade_recipient")
+    fee_a, fee_b = trades.check_trade(ctx.board, s, offer)
+    a, b = s.player(offer.from_player), s.player(offer.to_player)
+    a.cash += offer.receive_cash - offer.give_cash
+    b.cash += offer.give_cash - offer.receive_cash
+    for sid in offer.give_squares:
+        s.properties[sid].owner = b.id
+    for sid in offer.receive_squares:
+        s.properties[sid].owner = a.id
+    for _ in range(offer.give_jail_cards):
+        b.jail_cards.append(a.jail_cards.pop(0))
+    for _ in range(offer.receive_jail_cards):
+        a.jail_cards.append(b.jail_cards.pop(0))
+    ctx.emit("trade_executed", a.id, to=b.id, **offer.model_dump(exclude={"from_player", "to_player"}))
+    for player, fee, squares in (
+        (a, fee_a, [x for x in offer.receive_squares if s.properties[x].mortgaged]),
+        (b, fee_b, [x for x in offer.give_squares if s.properties[x].mortgaged]),
+    ):
+        if fee:
+            player.cash -= fee
+            ctx.emit("mortgage_interest_paid", player.id, amount=fee, squares=squares)
+
+
+def square_actions(board: Board, state: GameState, player_id: str) -> dict[str, list[str]]:
+    """For each square the player owns, the management actions that would succeed right now."""
+    if state.finished:
+        return {}
+    try:
+        player = state.player(player_id)
+    except KeyError:
+        return {}
+    if player.bankrupt:
+        return {}
+    is_current = state.current_player.id == player_id
+    if is_current:
+        if state.phase == Phase.RAISING_FUNDS:
+            allowed = _RAISING_ACTIONS
+        elif state.phase in _MANAGEMENT_PHASES:
+            allowed = SQUARE_ACTIONS
+        else:
+            allowed = set()
+    else:
+        allowed = SQUARE_ACTIONS if state.rules.off_turn_management else set()
+    checks = {
+        ActionType.BUILD: building.check_build,
+        ActionType.SELL_BUILDING: building.check_sell,
+        ActionType.MORTGAGE: building.check_mortgage,
+        ActionType.UNMORTGAGE: building.check_unmortgage,
+    }
+    result: dict[str, list[str]] = {}
+    for sid in state.owned_by(player_id):
+        ok = []
+        for action_type, check in checks.items():
+            if action_type not in allowed:
+                continue
+            try:
+                check(board, state, player_id, sid)
+            except InvalidAction:
+                continue
+            ok.append(action_type.value)
+        result[sid] = ok
+    return result
 
 
 def _find_player(state: GameState, player_id: str) -> PlayerState:

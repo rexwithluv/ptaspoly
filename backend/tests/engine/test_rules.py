@@ -289,7 +289,7 @@ def test_automatic_liquidation_mortgages_then_sells(board, game):
 
 
 def test_liquidation_success_keeps_player_alive(board, game):
-    state, dice = game(rolls=[(2, 4)])
+    state, dice = game(rules=Rules(manual_debts=False), rolls=[(2, 4)])
     state.properties["s03"].owner = "b"
     state.properties["s04"].owner = "b"
     state.properties["s05"].owner = "b"

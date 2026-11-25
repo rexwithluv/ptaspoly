@@ -50,6 +50,8 @@ class Square(BaseModel):
     # utility: dice multiplier by number owned
     multipliers: list[int] | None = None
     amount: int | None = None  # tax
+    icon: str | None = None  # optional icon name (see frontend/src/lib/icons)
+    short: LocalizedText | None = None  # optional short name for small screens
 
     @property
     def ownable(self) -> bool:

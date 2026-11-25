@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -12,6 +13,7 @@ class Phase(StrEnum):
     IN_JAIL = "in_jail"
     AWAITING_BUY = "awaiting_buy"
     MANAGE = "manage"
+    RAISING_FUNDS = "raising_funds"  # the active player owes money and chooses what to sell
     FINISHED = "finished"
 
 
@@ -30,6 +32,12 @@ class Rules(BaseModel):
     limited_buildings: bool = False
     house_supply: int = Field(default=32, ge=0)
     hotel_supply: int = Field(default=12, ge=0)
+    # phase 2
+    auction_mode: Literal["off", "sealed"] = "sealed"
+    auction_min_bid: int = Field(default=10, ge=1, le=10_000)
+    mortgaged_transfer_interest: bool = True  # receiving a mortgaged property costs its interest
+    off_turn_management: bool = True  # build / sell / (un)mortgage when it is not your turn
+    manual_debts: bool = True  # the active player chooses what to sell when short of money
 
 
 class PlayerState(BaseModel):
@@ -46,6 +54,20 @@ class PropertyState(BaseModel):
     owner: str | None = None
     level: int = 0  # 0 = no buildings, 1-4 houses, 5 = hotel ("piso universitario")
     mortgaged: bool = False
+
+
+class AuctionState(BaseModel):
+    square: str
+    min_bid: int
+    opened_by: str | None = None
+    turn: int = 0
+
+
+class DebtState(BaseModel):
+    amount: int
+    creditor: str | None = None
+    reason: str
+    square: str | None = None
 
 
 class DeckState(BaseModel):
@@ -69,6 +91,9 @@ class GameState(BaseModel):
     houses_left: int = 0
     hotels_left: int = 0
     winner: str | None = None
+    auctions: dict[str, AuctionState] = Field(default_factory=dict)
+    auction_seq: int = 0
+    debt: DebtState | None = None
 
     # ---- helpers ----
 
@@ -81,6 +106,9 @@ class GameState(BaseModel):
             if p.id == player_id:
                 return p
         raise KeyError(player_id)
+
+    def auctioned_squares(self) -> set[str]:
+        return {a.square for a in self.auctions.values()}
 
     def active_players(self) -> list[PlayerState]:
         return [p for p in self.players if not p.bankrupt]

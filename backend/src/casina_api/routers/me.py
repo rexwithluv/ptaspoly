@@ -1,0 +1,257 @@
+from __future__ import annotations
+
+import json
+import re
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Request, Response, status
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from casina_engine import Dice
+
+from ..db import get_db
+from ..deps import get_dice
+from ..models import PIECES, NotificationPreference, User, UserSession
+from ..notifications.dispatcher import GAME_KINDS, preferences
+from ..security import (
+    clear_session_cookie,
+    create_session,
+    get_current_session,
+    get_current_user,
+    hash_password,
+    log_security_event,
+    password_problem,
+    revoke_sessions,
+    verify_password,
+)
+from ..services.accounts import (
+    accept_legal,
+    delete_account,
+    export_user_data,
+    pending_legal,
+    send_email_token,
+)
+from ..services.games import error
+from ..settings import get_settings
+
+router = APIRouter(prefix="/me", tags=["me"])
+
+COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def serialize_me(db: Session, user: User) -> dict:
+    s = get_settings()
+    return {
+        "id": user.id,
+        "email": user.email,
+        "email_verified": user.email_verified_at is not None,
+        "display_name": user.display_name,
+        "piece": user.piece,
+        "avatar_color": user.avatar_color,
+        "locale": user.locale,
+        "is_admin": user.is_admin,
+        "legal_pending": pending_legal(db, user),
+        "push_available": s.push_enabled,
+        "email_available": s.email_enabled,
+    }
+
+
+class ProfileIn(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=40)
+    piece: str | None = None
+    avatar_color: str | None = None
+    locale: Literal["es", "gl"] | None = None
+
+
+class PasswordIn(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(max_length=128)
+
+
+class EmailChangeIn(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_email: EmailStr
+
+
+class PasswordConfirmIn(BaseModel):
+    password: str = Field(max_length=128)
+
+
+class PrefIn(BaseModel):
+    channel: Literal["push", "email"]
+    kind: str
+    enabled: bool
+
+
+class PrefsIn(BaseModel):
+    preferences: list[PrefIn] = Field(max_length=50)
+
+
+class LegalIn(BaseModel):
+    documents: list[Literal["terms", "privacy"]] = Field(min_length=1)
+
+
+@router.get("")
+def get_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return serialize_me(db, user)
+
+
+@router.patch("")
+def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if body.display_name is not None:
+        user.display_name = body.display_name.strip()
+    if body.piece is not None:
+        if body.piece not in PIECES:
+            raise error("unknown_piece")
+        user.piece = body.piece
+    if body.avatar_color is not None:
+        if not COLOR_RE.match(body.avatar_color):
+            raise error("bad_color")
+        user.avatar_color = body.avatar_color
+    if body.locale is not None:
+        user.locale = body.locale
+    db.commit()
+    return serialize_me(db, user)
+
+
+def _require_password(db: Session, request: Request, user: User, password: str) -> None:
+    if not verify_password(user, password):
+        log_security_event(db, request, "reauth_failed", user.id)
+        db.commit()
+        raise error("wrong_password", status.HTTP_403_FORBIDDEN)
+
+
+@router.put("/password")
+def change_password(
+    body: PasswordIn,
+    request: Request,
+    response: Response,
+    session: UserSession = Depends(get_current_session),
+    db: Session = Depends(get_db),
+):
+    user = session.user
+    _require_password(db, request, user, body.current_password)
+    if problem := password_problem(body.new_password, user.email):
+        raise error(problem)
+    user.password_hash = hash_password(body.new_password)
+    revoke_sessions(db, user.id)  # including this one: rotate
+    create_session(db, user, request, response)
+    log_security_event(db, request, "password_changed", user.id)
+    db.commit()
+    return {"ok": True}
+
+
+@router.put("/email", status_code=status.HTTP_202_ACCEPTED)
+def change_email(
+    body: EmailChangeIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    _require_password(db, request, user, body.current_password)
+    new_email = body.new_email.strip().lower()
+    if db.scalar(select(User.id).where(User.email == new_email)):
+        raise error("email_taken", status.HTTP_409_CONFLICT)
+    send_email_token(db, user, "change_email", new_email)
+    log_security_event(db, request, "email_change_requested", user.id)
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/resend-verification", status_code=status.HTTP_202_ACCEPTED)
+def resend_verification(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from ..security import check_rate_limit
+
+    if user.email_verified_at is None:
+        check_rate_limit(db, f"resend:{user.id}", 3, 3600)
+        send_email_token(db, user, "verify")
+        db.commit()
+    return {"ok": True}
+
+
+@router.get("/sessions")
+def list_sessions(session: UserSession = Depends(get_current_session), db: Session = Depends(get_db)):
+    rows = db.scalars(
+        select(UserSession).where(UserSession.user_id == session.user_id).order_by(UserSession.last_used_at.desc())
+    )
+    return [
+        {
+            "id": s.id,
+            "user_agent": s.user_agent,
+            "ip_prefix": s.ip_prefix,
+            "created_at": s.created_at.isoformat(),
+            "last_used_at": s.last_used_at.isoformat(),
+            "current": s.id == session.id,
+        }
+        for s in rows
+    ]
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_session(
+    session_id: int, request: Request, session: UserSession = Depends(get_current_session),
+    db: Session = Depends(get_db),
+):
+    target = db.get(UserSession, session_id)
+    if target is None or target.user_id != session.user_id:
+        raise error("not_found", status.HTTP_404_NOT_FOUND)
+    db.delete(target)
+    log_security_event(db, request, "session_revoked", session.user_id)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/notifications")
+def get_notification_prefs(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    prefs = preferences(db, user.id)
+    return {
+        "preferences": [
+            {"channel": c, "kind": k, "enabled": prefs[(c, k)]} for c in ("push", "email") for k in GAME_KINDS
+        ]
+    }
+
+
+@router.put("/notifications")
+def set_notification_prefs(body: PrefsIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    for p in body.preferences:
+        if p.kind not in GAME_KINDS:
+            raise error("unknown_kind")
+        row = db.get(NotificationPreference, (user.id, p.channel, p.kind))
+        if row is None:
+            db.add(NotificationPreference(user_id=user.id, channel=p.channel, kind=p.kind, enabled=p.enabled))
+        else:
+            row.enabled = p.enabled
+    db.commit()
+    return get_notification_prefs(user, db)
+
+
+@router.post("/legal-acceptances")
+def accept_documents(body: LegalIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    accept_legal(db, user, list(body.documents))
+    db.commit()
+    return serialize_me(db, user)
+
+
+@router.get("/export")
+def export_data(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    data = export_user_data(db, user)
+    return Response(
+        content=json.dumps(data, ensure_ascii=False, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="casina-my-data.json"'},
+    )
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+def delete_me(
+    body: PasswordConfirmIn,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    dice: Dice = Depends(get_dice),
+):
+    _require_password(db, request, user, body.password)
+    delete_account(db, user, request, dice)
+    db.commit()
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    clear_session_cookie(response)
+    return response

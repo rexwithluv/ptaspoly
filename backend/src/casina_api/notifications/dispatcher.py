@@ -1,0 +1,245 @@
+"""Transactional outbox: enqueue inside the business transaction, deliver later.
+
+Routing rules for game notifications:
+
+1. Try web push on every subscription of the user (if the user enabled push for that kind).
+2. If no subscription accepted it (none registered, or all expired), fall back to e-mail
+   when the user enabled e-mail for that kind and the address is verified.
+3. Transient failures are retried with exponential backoff, up to MAX_ATTEMPTS.
+
+Account e-mails (verify address, password reset, change address) always go by e-mail.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Iterable
+from datetime import timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from ..db import utcnow
+from ..i18n import t
+from ..models import Notification, NotificationPreference, PushSubscription, User
+from ..settings import Settings, get_settings
+from .base import Delivery, Message, Notifier, Recipient
+from .email import EmailNotifier
+from .webpush import WebPushNotifier
+
+log = logging.getLogger(__name__)
+
+MAX_ATTEMPTS = 6
+GAME_KINDS = ("your_turn", "turn_reminder", "game_started", "game_finished")
+ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
+ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS)
+DEFAULT_PREFS = {("push", k): True for k in GAME_KINDS} | {("email", k): True for k in GAME_KINDS}
+
+
+def enqueue(
+    db: Session,
+    user_id: int,
+    kind: str,
+    payload: dict,
+    dedup_key: str,
+    game_id: int | None = None,
+) -> Notification | None:
+    """Add a notification to the outbox in the caller's transaction (deduplicated)."""
+    existing = db.scalar(select(Notification.id).where(Notification.dedup_key == dedup_key))
+    if existing:
+        return None
+    note = Notification(
+        user_id=user_id, game_id=game_id, kind=kind, payload=payload, dedup_key=dedup_key[:191]
+    )
+    try:
+        with db.begin_nested():
+            db.add(note)
+    except IntegrityError:
+        return None
+    return note
+
+
+def preferences(db: Session, user_id: int) -> dict[tuple[str, str], bool]:
+    prefs = dict(DEFAULT_PREFS)
+    for p in db.scalars(select(NotificationPreference).where(NotificationPreference.user_id == user_id)):
+        prefs[(p.channel, p.kind)] = p.enabled
+    return prefs
+
+
+class Dispatcher:
+    def __init__(self, settings: Settings | None = None, notifiers: dict[str, Notifier] | None = None):
+        self.settings = settings or get_settings()
+        if notifiers is None:
+            notifiers = {}
+            s = self.settings
+            if s.push_enabled:
+                notifiers["push"] = WebPushNotifier(s.vapid_private_key, s.vapid_subject)
+            if s.email_enabled:
+                notifiers["email"] = EmailNotifier(
+                    s.smtp_host, s.smtp_port, s.smtp_from, s.smtp_user, s.smtp_password,
+                    s.smtp_starttls, s.smtp_ssl,
+                )
+        self.notifiers = notifiers
+
+    # ------------------------------------------------------------ messages
+
+    def _format_deadline(self, iso: str | None, locale: str) -> str:
+        if not iso:
+            return "—"
+        from datetime import datetime
+
+        dt = datetime.fromisoformat(iso).replace(tzinfo=ZoneInfo("UTC"))
+        local = dt.astimezone(ZoneInfo(self.settings.timezone))
+        return local.strftime("%d/%m %H:%M")
+
+    def build_message(self, note: Notification, user: User) -> Message:
+        s, loc, p = self.settings, user.locale, note.payload
+        base = s.public_url
+        app = s.app_name
+        if note.kind in ACCOUNT_KINDS:
+            link = p["link"]
+            text = "\n\n".join(
+                [
+                    t(loc, "email.greeting", name=user.display_name),
+                    t(loc, f"{note.kind}.body", link=link, app=app),
+                    t(loc, "email.signature", app=app),
+                ]
+            )
+            subject = t(loc, f"{note.kind}.subject", app=app)
+            return Message(
+                title=subject, body=text, url=link, subject=subject, email_text=text,
+                extra={"button": t(loc, "email.open_link", app=app)},
+            )
+        params = {
+            "game": p.get("game_name", ""),
+            "winner": p.get("winner_name") or "—",
+            "hours": p.get("hours", ""),
+            "deadline": self._format_deadline(p.get("deadline"), loc),
+        }
+        title = t(loc, f"{note.kind}.title")
+        body = t(loc, f"{note.kind}.body", **params)
+        url = f"{base}/games/{p['game_public_id']}" if p.get("game_public_id") else f"{base}/"
+        email_text = "\n\n".join(
+            [
+                t(loc, "email.greeting", name=user.display_name),
+                body,
+                url,
+                t(loc, "email.signature", app=app),
+                t(loc, "email.footer", app=app),
+            ]
+        )
+        return Message(
+            title=title, body=body, url=url, tag=f"{note.kind}:{p.get('game_public_id', '')}",
+            subject=f"{title} · {app}", email_text=email_text,
+            extra={"button": t(loc, "email.open_link", app=app)},
+        )
+
+    # ------------------------------------------------------------ delivery
+
+    def deliver(self, db: Session, note: Notification) -> None:
+        user = db.get(User, note.user_id)
+        if user is None:
+            note.status = "skipped"
+            return
+        message = self.build_message(note, user)
+        note.attempts += 1
+        retry_needed = False
+        errors: list[str] = []
+
+        if note.kind in ACCOUNT_KINDS:
+            channels: list[str] = ["email"]
+        else:
+            prefs = preferences(db, user.id)
+            channels = [c for c in ("push", "email") if prefs.get((c, note.kind), True)]
+            if note.kind == "test":
+                channels = ["push"]
+
+        for channel in channels:
+            notifier = self.notifiers.get(channel)
+            if notifier is None:
+                continue
+            if channel == "push":
+                subs = list(db.scalars(select(PushSubscription).where(PushSubscription.user_id == user.id)))
+                delivered = False
+                for sub in subs:
+                    rcpt = Recipient(user.id, user.display_name, user.locale,
+                                     endpoint=sub.endpoint, p256dh=sub.p256dh, auth=sub.auth)
+                    result = notifier.send(rcpt, message)
+                    if result.status == Delivery.OK:
+                        delivered = True
+                        sub.last_success_at = utcnow()
+                        sub.failures = 0
+                    elif result.status == Delivery.PERMANENT_FAILURE:
+                        db.delete(sub)
+                        errors.append(result.error or "push permanent failure")
+                    else:
+                        sub.failures += 1
+                        retry_needed = True
+                        errors.append(result.error or "push retry")
+                if delivered:
+                    self._mark_sent(note, "push")
+                    return
+                if retry_needed:
+                    break  # retry push later before falling back to e-mail
+            elif channel == "email":
+                address = note.payload.get("email") if note.kind in ACCOUNT_KINDS else user.email
+                if note.kind not in ACCOUNT_KINDS and user.email_verified_at is None:
+                    continue
+                rcpt = Recipient(user.id, user.display_name, user.locale, email=address)
+                result = notifier.send(rcpt, message)
+                if result.status == Delivery.OK:
+                    self._mark_sent(note, "email")
+                    return
+                errors.append(result.error or "email failure")
+                if result.status == Delivery.RETRY:
+                    retry_needed = True
+
+        note.last_error = "; ".join(errors)[:500] or None
+        if retry_needed and note.attempts < MAX_ATTEMPTS:
+            note.next_attempt_at = utcnow() + timedelta(seconds=30 * 2 ** (note.attempts - 1))
+        elif retry_needed:
+            note.status = "failed"
+        else:
+            # nothing could deliver it (no channel configured / no subscription): give up quietly
+            note.status = "skipped" if not errors else "failed"
+
+    @staticmethod
+    def _mark_sent(note: Notification, channel: str) -> None:
+        note.status = "sent"
+        note.channel_used = channel
+        note.sent_at = utcnow()
+        note.last_error = None
+
+    def process_pending(self, db: Session, limit: int = 50, ids: Iterable[int] | None = None) -> int:
+        """Deliver due notifications. Safe to run concurrently (rows are locked, others skipped)."""
+        stmt = (
+            select(Notification)
+            .where(Notification.status == "pending", Notification.next_attempt_at <= utcnow())
+            .order_by(Notification.id)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        )
+        if ids is not None:
+            stmt = stmt.where(Notification.id.in_(list(ids)))
+        notes = list(db.scalars(stmt))
+        for note in notes:
+            try:
+                self.deliver(db, note)
+            except Exception as exc:  # never let one bad message block the queue
+                log.exception("notification %s failed", note.id)
+                note.last_error = str(exc)[:500]
+                note.next_attempt_at = utcnow() + timedelta(minutes=5)
+                if note.attempts >= MAX_ATTEMPTS:
+                    note.status = "failed"
+        db.commit()
+        return len(notes)
+
+
+def purge_old_notifications(db: Session, days: int = 30) -> None:
+    db.execute(
+        delete(Notification).where(
+            Notification.status != "pending", Notification.created_at < utcnow() - timedelta(days=days)
+        )
+    )

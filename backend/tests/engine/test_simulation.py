@@ -4,7 +4,16 @@ import random
 
 import pytest
 
-from casina_engine import Action, ActionType, InvalidAction, Rules, SeededDice, allowed_actions, apply_action, new_game
+from casina_engine import (
+    Action,
+    ActionType,
+    InvalidAction,
+    Rules,
+    SeededDice,
+    allowed_actions,
+    apply_action,
+    new_game,
+)
 from casina_engine.state import HOTEL_LEVEL, Phase
 
 

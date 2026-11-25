@@ -1,0 +1,23 @@
+{
+  "your_turn.title": "¡Tócache! 🎲",
+  "your_turn.body": "É a túa quenda en «{game}». Tes ata o {deadline}.",
+  "turn_reminder.title": "Acábase o tempo ⏰",
+  "turn_reminder.body": "Quédanche unhas {hours} h para xogar en «{game}». Se non, xogaremos por ti (con prudencia galega).",
+  "game_started.title": "¡Comeza a partida!",
+  "game_started.body": "«{game}» comezou. Abre a app para ver a orde das quendas.",
+  "game_finished.title": "Partida rematada 🏆",
+  "game_finished.body": "«{game}» rematou. Gañou {winner}.",
+  "test.title": "Aviso de proba",
+  "test.body": "Se les isto, os avisos funcionan. ¡Ben!",
+  "email.greeting": "Ola, {name}:",
+  "email.signature": "Unha aperta,\no equipo de {app}",
+  "email.open_link": "Abrir {app}",
+  "email.footer": "Recibes este correo porque tes unha conta en {app}. Podes cambiar os teus avisos no teu perfil.",
+  "verify_email.subject": "Confirma o teu correo en {app}",
+  "verify_email.body": "Para confirmar o teu enderezo de correo, abre esta ligazón (caduca en 48 horas):\n\n{link}\n\nSe non te rexistraches ti, ignora esta mensaxe.",
+  "password_reset.subject": "Recuperar o teu contrasinal de {app}",
+  "password_reset.body": "Alguén (seguramente ti) pediu cambiar o teu contrasinal. Abre esta ligazón na próxima hora:\n\n{link}\n\nSe non o pediches ti, ignora esta mensaxe: o teu contrasinal non cambiará.",
+  "change_email.subject": "Confirma o teu novo correo en {app}",
+  "change_email.body": "Para usar este enderezo na túa conta, abre esta ligazón (caduca en 48 horas):\n\n{link}",
+  "retired_player": "Xogadora retirada"
+}

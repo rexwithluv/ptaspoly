@@ -1,0 +1,178 @@
+"""Account-level operations: e-mail tokens, legal acceptances, GDPR export and erasure."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from functools import lru_cache
+from typing import Any
+
+import yaml
+from fastapi import Request
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from casina_engine import Dice
+
+from ..db import utcnow
+from ..models import (
+    EmailToken,
+    GameEvent,
+    GameParticipant,
+    Invitation,
+    LegalAcceptance,
+    Notification,
+    NotificationPreference,
+    PushSubscription,
+    SecurityEvent,
+    User,
+    UserSession,
+)
+from ..notifications.dispatcher import enqueue
+from ..security import log_security_event, new_token, token_hash
+from ..settings import get_settings
+from .games import resign_everywhere
+
+TOKEN_LIFETIMES = {
+    "verify": timedelta(hours=48),
+    "change_email": timedelta(hours=48),
+    "reset": timedelta(hours=1),
+}
+TOKEN_NOTIFICATION = {"verify": "verify_email", "change_email": "change_email", "reset": "password_reset"}
+TOKEN_PAGES = {"verify": "verify", "change_email": "verify", "reset": "reset"}
+
+
+@lru_cache
+def legal_versions() -> dict[str, int]:
+    path = get_settings().config_dir / "legal" / "versions.yaml"
+    with path.open(encoding="utf-8") as fh:
+        return {k: int(v) for k, v in yaml.safe_load(fh).items()}
+
+
+def pending_legal(db: Session, user: User) -> list[str]:
+    accepted = {
+        (a.document, a.version)
+        for a in db.scalars(select(LegalAcceptance).where(LegalAcceptance.user_id == user.id))
+    }
+    return [doc for doc, version in legal_versions().items() if (doc, version) not in accepted]
+
+
+def accept_legal(db: Session, user: User, documents: list[str] | None = None) -> None:
+    versions = legal_versions()
+    for doc in documents or list(versions):
+        if doc in versions:
+            db.add(LegalAcceptance(user_id=user.id, document=doc, version=versions[doc]))
+
+
+def send_email_token(db: Session, user: User, purpose: str, address: str | None = None) -> None:
+    token = new_token()
+    now = utcnow()
+    db.add(
+        EmailToken(
+            user_id=user.id,
+            purpose=purpose,
+            token_hash=token_hash(token),
+            new_email=address if purpose == "change_email" else None,
+            created_at=now,
+            expires_at=now + TOKEN_LIFETIMES[purpose],
+        )
+    )
+    link = f"{get_settings().public_url}/{TOKEN_PAGES[purpose]}?token={token}"
+    enqueue(
+        db,
+        user.id,
+        TOKEN_NOTIFICATION[purpose],
+        {"link": link, "email": address or user.email},
+        f"{purpose}:{token_hash(token)}",
+    )
+
+
+def consume_token(db: Session, token: str, purposes: tuple[str, ...]) -> EmailToken | None:
+    row = db.scalar(select(EmailToken).where(EmailToken.token_hash == token_hash(token)).with_for_update())
+    if row is None or row.purpose not in purposes or row.used_at or row.expires_at < utcnow():
+        return None
+    row.used_at = utcnow()
+    return row
+
+
+def export_user_data(db: Session, user: User) -> dict[str, Any]:
+    def iso(dt):
+        return dt.isoformat() if dt else None
+
+    participations = db.scalars(select(GameParticipant).where(GameParticipant.user_id == user.id)).all()
+    games = []
+    for p in participations:
+        events = db.scalars(
+            select(GameEvent).where(GameEvent.game_id == p.game_id, GameEvent.participant_id == p.id)
+            .order_by(GameEvent.seq)
+        ).all()
+        games.append(
+            {
+                "game": p.game.name,
+                "game_id": p.game.public_id,
+                "status": p.game.status,
+                "piece": p.piece,
+                "joined_at": iso(p.joined_at),
+                "my_events": [{"seq": e.seq, "kind": e.kind, "data": e.payload, "at": iso(e.created_at)}
+                              for e in events],
+            }
+        )
+    return {
+        "exported_at": iso(utcnow()),
+        "profile": {
+            "email": user.email,
+            "email_verified_at": iso(user.email_verified_at),
+            "display_name": user.display_name,
+            "piece": user.piece,
+            "avatar_color": user.avatar_color,
+            "locale": user.locale,
+            "created_at": iso(user.created_at),
+            "last_seen_at": iso(user.last_seen_at),
+        },
+        "legal_acceptances": [
+            {"document": a.document, "version": a.version, "accepted_at": iso(a.accepted_at)}
+            for a in db.scalars(select(LegalAcceptance).where(LegalAcceptance.user_id == user.id))
+        ],
+        "notification_preferences": [
+            {"channel": n.channel, "kind": n.kind, "enabled": n.enabled}
+            for n in db.scalars(select(NotificationPreference).where(NotificationPreference.user_id == user.id))
+        ],
+        "push_subscriptions": [
+            {"user_agent": s.user_agent, "created_at": iso(s.created_at)}
+            for s in db.scalars(select(PushSubscription).where(PushSubscription.user_id == user.id))
+        ],
+        "sessions": [
+            {"user_agent": s.user_agent, "ip_prefix": s.ip_prefix, "created_at": iso(s.created_at),
+             "last_used_at": iso(s.last_used_at)}
+            for s in db.scalars(select(UserSession).where(UserSession.user_id == user.id))
+        ],
+        "security_events": [
+            {"kind": e.kind, "ip_prefix": e.ip_prefix, "at": iso(e.created_at)}
+            for e in db.scalars(select(SecurityEvent).where(SecurityEvent.user_id == user.id))
+        ],
+        "invitations_created": [
+            {"code": i.code, "uses": i.uses, "max_uses": i.max_uses, "created_at": iso(i.created_at)}
+            for i in db.scalars(select(Invitation).where(Invitation.created_by == user.id))
+        ],
+        "games": games,
+    }
+
+
+def delete_account(db: Session, user: User, request: Request, dice: Dice) -> None:
+    """Right to erasure: resign from games, anonymise seats, delete personal data."""
+    resign_everywhere(db, user, dice)
+    db.execute(
+        GameParticipant.__table__.update().where(GameParticipant.user_id == user.id).values(user_id=None)
+    )
+    for model in (UserSession, PushSubscription, NotificationPreference, EmailToken, Notification,
+                  LegalAcceptance):
+        db.execute(delete(model).where(model.user_id == user.id))
+    db.execute(SecurityEvent.__table__.delete().where(SecurityEvent.user_id == user.id))
+    log_security_event(db, request, "account_deleted", None)
+    db.delete(user)
+
+
+def purge_expired(db: Session) -> None:
+    now = utcnow()
+    db.execute(delete(UserSession).where(UserSession.expires_at < now))
+    db.execute(delete(EmailToken).where(EmailToken.expires_at < now - timedelta(days=1)))
+    db.execute(delete(SecurityEvent).where(SecurityEvent.created_at < now - timedelta(days=90)))

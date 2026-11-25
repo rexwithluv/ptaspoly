@@ -1,0 +1,458 @@
+"""Game lifecycle: lobby, start, actions, timeouts and reminders.
+
+Every state change follows the same transaction pattern:
+
+    lock game row (SELECT ... FOR UPDATE) -> validate -> run the pure engine ->
+    store new state + version+1 -> append events -> enqueue notifications -> COMMIT
+
+Clients send the ``version`` they saw; a stale version is rejected with 409 so a
+double tap, or a race with the timeout worker, can never apply an action twice.
+"""
+
+from __future__ import annotations
+
+import secrets
+from datetime import datetime, timedelta
+from typing import Any
+
+from fastapi import HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from casina_engine import (
+    Action,
+    ActionType,
+    Board,
+    Dice,
+    Event,
+    GameState,
+    InvalidAction,
+    Rules,
+    allowed_actions,
+    apply_action,
+    list_boards,
+    load_board,
+    new_game,
+)
+
+from ..db import utcnow
+from ..i18n import t
+from ..models import PIECES, Game, GameEvent, GameParticipant, User
+from ..notifications.dispatcher import enqueue
+from ..settings import get_settings
+
+
+class GameSettings(BaseModel):
+    rules: Rules = Field(default_factory=Rules)
+    turn_timeout_minutes: int = Field(default=24 * 60, ge=5, le=7 * 24 * 60)
+    dormant_timeout_minutes: int = Field(default=60, ge=5, le=24 * 60)
+    dormant_after_timeouts: int = Field(default=2, ge=1, le=10)
+    reminder_at_pct: int = Field(default=75, ge=0, le=95)  # 0 disables reminders
+    max_players: int = Field(default=6, ge=2, le=6)
+
+
+def error(code: str, http: int = status.HTTP_400_BAD_REQUEST, **details: Any) -> HTTPException:
+    return HTTPException(http, detail={"code": code, **details})
+
+
+def game_board(game: Game) -> Board:
+    return Board.model_validate(game.board_snapshot)
+
+
+def game_state(game: Game) -> GameState:
+    assert game.state is not None
+    return GameState.model_validate(game.state)
+
+
+def participant_of(game: Game, user: User) -> GameParticipant | None:
+    return next((p for p in game.participants if p.user_id == user.id), None)
+
+
+def _participant_by_engine_id(game: Game, engine_id: str | None) -> GameParticipant | None:
+    if not engine_id:
+        return None
+    return next((p for p in game.participants if p.engine_id == engine_id), None)
+
+
+def display_name(p: GameParticipant | None, locale: str = "es") -> str:
+    if p is None:
+        return "—"
+    return p.user.display_name if p.user else t(locale, "retired_player")
+
+
+def get_game(db: Session, public_id: str, lock: bool = False) -> Game:
+    stmt = select(Game).where(Game.public_id == public_id)
+    if lock:
+        stmt = stmt.with_for_update()
+    game = db.scalar(stmt)
+    if game is None:
+        raise error("game_not_found", status.HTTP_404_NOT_FOUND)
+    return game
+
+
+# ------------------------------------------------------------------ lobby
+
+
+def create_game(
+    db: Session, user: User, name: str, board_id: str | None, settings: GameSettings, piece: str | None
+) -> Game:
+    cfg = get_settings()
+    board_id = board_id or cfg.default_board
+    if board_id not in list_boards(cfg.config_dir):
+        raise error("unknown_board")
+    board = load_board(cfg.config_dir, board_id)
+    game = Game(
+        public_id=secrets.token_urlsafe(9),
+        name=name.strip()[:60],
+        created_by=user.id,
+        status="lobby",
+        board_id=board_id,
+        board_snapshot=board.model_dump(mode="json"),
+        settings=settings.model_dump(mode="json"),
+    )
+    db.add(game)
+    db.flush()
+    _add_participant(db, game, user, piece)
+    return game
+
+
+def _add_participant(db: Session, game: Game, user: User, piece: str | None) -> GameParticipant:
+    taken = {p.piece for p in game.participants}
+    if piece is not None and (piece not in PIECES or piece in taken):
+        raise error("piece_unavailable")
+    if piece is None:
+        preferred = user.piece if user.piece in PIECES and user.piece not in taken else None
+        piece = preferred or next(p for p in PIECES if p not in taken)
+    participant = GameParticipant(game_id=game.id, user_id=user.id, piece=piece)
+    game.participants.append(participant)
+    db.flush()
+    return participant
+
+
+def join_game(db: Session, game: Game, user: User, piece: str | None) -> GameParticipant:
+    if game.status != "lobby":
+        raise error("game_already_started", status.HTTP_409_CONFLICT)
+    if participant_of(game, user):
+        raise error("already_joined", status.HTTP_409_CONFLICT)
+    max_players = GameSettings.model_validate(game.settings).max_players
+    if len(game.participants) >= max_players:
+        raise error("game_full", status.HTTP_409_CONFLICT)
+    participant = _add_participant(db, game, user, piece)
+    game.version += 1
+    return participant
+
+
+def leave_lobby(db: Session, game: Game, user: User) -> None:
+    participant = participant_of(game, user)
+    if participant is None:
+        raise error("not_in_game", status.HTTP_403_FORBIDDEN)
+    if game.status != "lobby":
+        raise error("game_already_started", status.HTTP_409_CONFLICT)
+    game.participants.remove(participant)
+    game.version += 1
+    if not game.participants:
+        db.delete(game)
+    elif game.created_by == user.id:
+        game.created_by = game.participants[0].user_id
+
+
+def start_game(db: Session, game: Game, user: User, dice: Dice) -> list[GameEvent]:
+    if game.status != "lobby":
+        raise error("game_already_started", status.HTTP_409_CONFLICT)
+    if game.created_by != user.id:
+        raise error("only_creator_can_start", status.HTTP_403_FORBIDDEN)
+    if len(game.participants) < 2:
+        raise error("not_enough_players")
+    settings = GameSettings.model_validate(game.settings)
+    board = game_board(game)
+    result = new_game(board, [p.engine_id for p in game.participants], settings.rules, dice)
+    for seat, player in enumerate(result.state.players):
+        p = _participant_by_engine_id(game, player.id)
+        assert p is not None
+        p.seat = seat
+    now = utcnow()
+    game.status = "active"
+    game.started_at = now
+    events = _persist(db, game, result.state, result.events, auto=False, previous_turn=0)
+    for p in game.participants:
+        # whoever starts gets a "your turn" notification instead
+        if p.user_id and p.id != game.current_participant_id:
+            enqueue(db, p.user_id, "game_started", _note_payload(game),
+                    f"game_started:{game.id}:{p.user_id}", game.id)
+    return events
+
+
+# ------------------------------------------------------------------ actions
+
+
+def submit_action(
+    db: Session,
+    public_id: str,
+    user: User,
+    action_type: str,
+    square: str | None,
+    expected_version: int,
+    dice: Dice,
+) -> tuple[Game, list[GameEvent]]:
+    game = get_game(db, public_id, lock=True)
+    if game.status != "active":
+        raise error("game_not_active", status.HTTP_409_CONFLICT)
+    participant = participant_of(game, user)
+    if participant is None:
+        raise error("not_in_game", status.HTTP_403_FORBIDDEN)
+    if expected_version != game.version:
+        raise error("stale_version", status.HTTP_409_CONFLICT, version=game.version)
+    try:
+        type_ = ActionType(action_type)
+    except ValueError:
+        raise error("unknown_action") from None
+    if type_ == ActionType.TIMEOUT:
+        raise error("unknown_action")
+
+    state = game_state(game)
+    previous_turn = state.turn_number
+    try:
+        result = apply_action(
+            game_board(game), state, Action(type=type_, player=participant.engine_id, square=square), dice
+        )
+    except InvalidAction as exc:
+        raise error(exc.code, status.HTTP_422_UNPROCESSABLE_CONTENT, **exc.details) from None
+
+    if type_ == ActionType.RESIGN:
+        participant.status = "left"
+    elif participant.consecutive_timeouts or participant.status == "dormant":
+        participant.consecutive_timeouts = 0
+        if participant.status == "dormant":
+            participant.status = "active"
+            if game.current_participant_id == participant.id and game.turn_started_at:
+                settings = GameSettings.model_validate(game.settings)
+                game.turn_deadline = game.turn_started_at + timedelta(minutes=settings.turn_timeout_minutes)
+    events = _persist(db, game, result.state, result.events, auto=False, previous_turn=previous_turn)
+    return game, events
+
+
+def run_timeouts(db: Session, dice: Dice, now: datetime | None = None, limit: int = 20) -> int:
+    """Auto-play expired turns. Rows locked by a player who is acting right now are skipped."""
+    now = now or utcnow()
+    games = list(
+        db.scalars(
+            select(Game)
+            .where(Game.status == "active", Game.turn_deadline <= now)
+            .order_by(Game.turn_deadline)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        )
+    )
+    for game in games:
+        state = game_state(game)
+        current = _participant_by_engine_id(game, state.current_player.id)
+        if current is None:  # pragma: no cover - defensive
+            continue
+        settings = GameSettings.model_validate(game.settings)
+        result = apply_action(
+            game_board(game), state, Action(type=ActionType.TIMEOUT, player=current.engine_id), dice
+        )
+        current.consecutive_timeouts += 1
+        if current.consecutive_timeouts >= settings.dormant_after_timeouts and current.status == "active":
+            current.status = "dormant"
+        _persist(db, game, result.state, result.events, auto=True, previous_turn=state.turn_number)
+    db.commit()
+    return len(games)
+
+
+def send_reminders(db: Session, now: datetime | None = None, limit: int = 50) -> int:
+    now = now or utcnow()
+    games = list(
+        db.scalars(
+            select(Game)
+            .where(Game.status == "active", Game.reminder_at <= now)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        )
+    )
+    for game in games:
+        current = next((p for p in game.participants if p.id == game.current_participant_id), None)
+        if current and current.user_id and game.turn_deadline:
+            hours = max(1, round((game.turn_deadline - now).total_seconds() / 3600))
+            enqueue(
+                db, current.user_id, "turn_reminder", _note_payload(game, hours=hours),
+                f"turn_reminder:{game.id}:{game.turn_number}", game.id,
+            )
+        game.reminder_at = None
+    db.commit()
+    return len(games)
+
+
+def resign_everywhere(db: Session, user: User, dice: Dice) -> None:
+    """Used when an account is deleted: leave lobbies and resign from running games."""
+    rows = db.scalars(select(GameParticipant).where(GameParticipant.user_id == user.id)).all()
+    for participant in rows:
+        game = get_game(db, participant.game.public_id, lock=True)
+        if game.status == "lobby":
+            leave_lobby(db, game, user)
+        elif game.status == "active" and participant.status not in ("bankrupt", "left"):
+            state = game_state(game)
+            result = apply_action(
+                game_board(game), state, Action(type=ActionType.RESIGN, player=participant.engine_id), dice
+            )
+            participant.status = "left"
+            _persist(db, game, result.state, result.events, auto=False, previous_turn=state.turn_number)
+    db.flush()
+
+
+# ------------------------------------------------------------------ persistence
+
+
+def _note_payload(game: Game, **extra: Any) -> dict[str, Any]:
+    return {
+        "game_public_id": game.public_id,
+        "game_name": game.name,
+        "deadline": game.turn_deadline.isoformat() if game.turn_deadline else None,
+        **extra,
+    }
+
+
+def _persist(
+    db: Session,
+    game: Game,
+    state: GameState,
+    engine_events: list[Event],
+    auto: bool,
+    previous_turn: int,
+) -> list[GameEvent]:
+    now = utcnow()
+    settings = GameSettings.model_validate(game.settings)
+    game.state = state.model_dump(mode="json")
+    game.version += 1
+    game.turn_number = state.turn_number
+
+    last_seq = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0
+    stored: list[GameEvent] = []
+    for i, ev in enumerate(engine_events, start=1):
+        p = _participant_by_engine_id(game, ev.player)
+        row = GameEvent(
+            game_id=game.id,
+            seq=last_seq + i,
+            turn_number=state.turn_number,
+            participant_id=p.id if p else None,
+            kind=ev.kind,
+            payload={"player": ev.player, **ev.data},
+            auto=auto,
+            created_at=now,
+        )
+        db.add(row)
+        stored.append(row)
+
+    for player in state.players:
+        p = _participant_by_engine_id(game, player.id)
+        if p and player.bankrupt and p.status not in ("bankrupt", "left"):
+            p.status = "bankrupt"
+
+    if state.finished:
+        game.status = "finished"
+        game.finished_at = now
+        game.turn_deadline = None
+        game.reminder_at = None
+        game.current_participant_id = None
+        winner = _participant_by_engine_id(game, state.winner)
+        game.winner_participant_id = winner.id if winner else None
+        for p in game.participants:
+            if p.user_id:
+                enqueue(
+                    db, p.user_id, "game_finished",
+                    _note_payload(game, winner_name=display_name(winner, p.user.locale if p.user else "es")),
+                    f"game_finished:{game.id}:{p.user_id}", game.id,
+                )
+        db.flush()
+        return stored
+
+    current = _participant_by_engine_id(game, state.current_player.id)
+    assert current is not None
+    if state.turn_number != previous_turn or game.current_participant_id != current.id:
+        minutes = (
+            settings.dormant_timeout_minutes if current.status == "dormant" else settings.turn_timeout_minutes
+        )
+        game.current_participant_id = current.id
+        game.turn_started_at = now
+        game.turn_deadline = now + timedelta(minutes=minutes)
+        game.reminder_at = (
+            now + timedelta(minutes=minutes * settings.reminder_at_pct / 100)
+            if settings.reminder_at_pct and current.status != "dormant"
+            else None
+        )
+        if current.user_id:
+            enqueue(
+                db, current.user_id, "your_turn", _note_payload(game),
+                f"your_turn:{game.id}:{state.turn_number}", game.id,
+            )
+    db.flush()
+    return stored
+
+
+# ------------------------------------------------------------------ serialization
+
+
+def serialize_participant(p: GameParticipant, viewer: User, game: Game) -> dict[str, Any]:
+    return {
+        "id": p.id,
+        "engine_id": p.engine_id,
+        "name": display_name(p, viewer.locale),
+        "piece": p.piece,
+        "color": p.user.avatar_color if p.user else "#8a8178",
+        "seat": p.seat,
+        "status": p.status,
+        "is_me": p.user_id == viewer.id,
+        "is_creator": p.user_id is not None and p.user_id == game.created_by,
+    }
+
+
+def public_state(game: Game) -> dict[str, Any] | None:
+    if game.state is None:
+        return None
+    state = dict(game.state)
+    # deck order is secret; only expose how many cards each deck has
+    state["decks"] = {k: {"size": len(v["order"])} for k, v in state.get("decks", {}).items()}
+    return state
+
+
+def serialize_game(game: Game, viewer: User, include_board: bool = False) -> dict[str, Any]:
+    me = participant_of(game, viewer)
+    allowed: list[str] = []
+    if game.status == "active" and me is not None:
+        allowed = allowed_actions(game_board(game), game_state(game), me.engine_id)
+    data: dict[str, Any] = {
+        "id": game.public_id,
+        "name": game.name,
+        "status": game.status,
+        "version": game.version,
+        "board_id": game.board_id,
+        "settings": game.settings,
+        "created_at": game.created_at.isoformat(),
+        "started_at": game.started_at.isoformat() if game.started_at else None,
+        "finished_at": game.finished_at.isoformat() if game.finished_at else None,
+        "turn_number": game.turn_number,
+        "turn_deadline": game.turn_deadline.isoformat() if game.turn_deadline else None,
+        "current_participant_id": game.current_participant_id,
+        "winner_participant_id": game.winner_participant_id,
+        "participants": [serialize_participant(p, viewer, game) for p in game.participants],
+        "me": me.id if me else None,
+        "my_turn": bool(me and game.status == "active" and game.current_participant_id == me.id),
+        "allowed_actions": allowed,
+        "state": public_state(game),
+    }
+    if include_board:
+        data["board"] = game.board_snapshot
+    return data
+
+
+def serialize_event(e: GameEvent) -> dict[str, Any]:
+    return {
+        "seq": e.seq,
+        "turn": e.turn_number,
+        "kind": e.kind,
+        "player": e.payload.get("player"),
+        "data": {k: v for k, v in e.payload.items() if k != "player"},
+        "auto": e.auto,
+        "at": e.created_at.isoformat(),
+    }

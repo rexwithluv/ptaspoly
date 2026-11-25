@@ -1,0 +1,195 @@
+from datetime import timedelta
+
+from sqlalchemy import select
+
+from casina_api.db import utcnow
+from casina_api.models import Game, GameParticipant, Notification
+from casina_api.notifications.base import Delivery
+from casina_api.notifications.dispatcher import Dispatcher
+from casina_api.services.games import run_timeouts, send_reminders
+
+from .conftest import API, PASSWORD, FakeNotifier, ScriptedDice
+
+
+def setup_game(register, settings=None):
+    a, b, c = register("Ana"), register("Bea"), register("Cris")
+    game = a.post(f"{API}/games", json={"name": "Partida de prueba", "settings": settings or {}}).json()
+    gid = game["id"]
+    assert b.post(f"{API}/games/{gid}/join", json={"piece": "empanada"}).status_code == 200
+    assert c.post(f"{API}/games/{gid}/join", json={}).status_code == 200
+    r = a.post(f"{API}/games/{gid}/start")
+    assert r.status_code == 200, r.text
+    return gid, (a, b, c), r.json()
+
+
+def act(client, gid, type_, version, square=None):
+    return client.post(f"{API}/games/{gid}/actions", json={"type": type_, "version": version, "square": square})
+
+
+def test_lobby_rules(register):
+    a, b = register("Ana"), register("Bea")
+    gid = a.post(f"{API}/games", json={"name": "X"}).json()["id"]
+    assert b.post(f"{API}/games/{gid}/start").status_code == 403
+    assert a.post(f"{API}/games/{gid}/start").json()["detail"]["code"] == "not_enough_players"
+    assert b.post(f"{API}/games/{gid}/join", json={"piece": "octopus"}).json()["detail"]["code"] == "piece_unavailable"
+    assert b.post(f"{API}/games/{gid}/join", json={}).status_code == 200
+    assert b.post(f"{API}/games/{gid}/join", json={}).status_code == 409
+
+
+def test_full_turn_flow(register, dice, db):
+    gid, (a, b, c), game = setup_game(register)
+    assert game["status"] == "active" and game["my_turn"]
+    assert set(game["allowed_actions"]) >= {"roll", "resign"}
+    # B cannot act on A's turn
+    assert act(b, gid, "roll", game["version"]).status_code == 422
+    dice.queue = [(2, 4)]  # -> s03, free
+    r = act(a, gid, "roll", game["version"])
+    assert r.status_code == 200, r.text
+    g = r.json()["game"]
+    assert g["state"]["phase"] == "awaiting_buy"
+    assert "decks" in g["state"] and "order" not in g["state"]["decks"]["chance"]  # deck order hidden
+    # stale version rejected
+    assert act(a, gid, "buy", game["version"]).status_code == 409
+    g = act(a, gid, "buy", g["version"]).json()["game"]
+    g = act(a, gid, "end_turn", g["version"]).json()["game"]
+    assert not g["my_turn"]
+    state_b = b.get(f"{API}/games/{gid}/state").json()
+    assert state_b["my_turn"]
+    # polling: 304 when nothing changed
+    assert b.get(f"{API}/games/{gid}/state", params={"since": state_b["version"]}).status_code == 304
+    events = b.get(f"{API}/games/{gid}/events").json()
+    kinds = [e["kind"] for e in events]
+    assert kinds[:2] == ["game_started", "turn_started"]
+    assert "bought" in kinds and kinds[-1] == "turn_started"
+    # your_turn notifications queued for Ana (turn 1) and Bea (turn 2), game_started for the rest
+    notes = db.scalars(select(Notification)).all()
+    assert sum(n.kind == "your_turn" for n in notes) == 2
+    assert sum(n.kind == "game_started" for n in notes) == 2
+    # my games list shows Bea's turn first
+    listing = b.get(f"{API}/games").json()
+    assert listing[0]["id"] == gid and listing[0]["my_turn"]
+
+
+def test_outsider_cannot_see_running_game(register, app):
+    gid, _, _ = setup_game(register)
+    outsider = register("Dora")
+    assert outsider.get(f"{API}/games/{gid}").status_code == 404
+
+
+def test_timeout_autoplays_and_marks_dormant(register, db):
+    gid, (a, b, c), _ = setup_game(register, {"dormant_after_timeouts": 1, "dormant_timeout_minutes": 30})
+    game = db.scalar(select(Game).where(Game.public_id == gid))
+    game.turn_deadline = utcnow() - timedelta(minutes=1)
+    db.commit()
+    dice = ScriptedDice()
+    dice.queue = [(2, 4)]
+    assert run_timeouts(db, dice) == 1
+    db.expire_all()
+    game = db.scalar(select(Game).where(Game.public_id == gid))
+    ana = next(p for p in game.participants if p.user.display_name == "Ana")
+    assert ana.status == "dormant" and ana.consecutive_timeouts == 1
+    assert game.current_participant_id != ana.id
+    assert game.state["properties"]["s03"]["owner"] is None  # did not buy
+    events = a.get(f"{API}/games/{gid}/events").json()
+    assert any(e["kind"] == "turn_timed_out" and e["auto"] for e in events)
+    # Ana's next turn would use the short timeout; acting wakes her up
+    assert run_timeouts(db, dice) == 0
+
+
+def test_reminders(register, db):
+    gid, _, _ = setup_game(register)
+    game = db.scalar(select(Game).where(Game.public_id == gid))
+    game.reminder_at = utcnow() - timedelta(seconds=1)
+    db.commit()
+    assert send_reminders(db) == 1
+    assert db.scalar(select(Notification).where(Notification.kind == "turn_reminder"))
+    assert send_reminders(db) == 0
+
+
+def test_dispatcher_push_then_email_fallback(register, db, app):
+    gid, (a, b, c), _ = setup_game(register)
+    # Ana has a push subscription; Bea and Cris do not (and their e-mail is unverified)
+    from casina_api.models import PushSubscription, User
+
+    ana = db.scalar(select(User).where(User.display_name == "Ana"))
+    bea = db.scalar(select(User).where(User.display_name == "Bea"))
+    bea.email_verified_at = utcnow()
+    db.add(PushSubscription(user_id=ana.id, endpoint="https://fcm.googleapis.com/x", endpoint_hash="h",
+                            p256dh="k" * 20, auth="a" * 10))
+    db.commit()
+    push, email = FakeNotifier("push"), FakeNotifier("email")
+    Dispatcher(notifiers={"push": push, "email": email}).process_pending(db)
+    notes = {(n.user_id, n.kind): n for n in db.scalars(select(Notification))}
+    assert notes[(ana.id, "your_turn")].channel_used == "push"
+    assert notes[(bea.id, "game_started")].channel_used == "email"
+    cris_started = next(n for (uid, k), n in notes.items() if k == "game_started" and uid not in (ana.id, bea.id))
+    assert cris_started.status == "skipped"  # unverified e-mail, no push
+    assert "«Partida de prueba»" in push.sent[0][1].body
+
+
+def test_dispatcher_removes_expired_subscription_and_retries(register, db):
+    register("Ana")
+    from casina_api.models import PushSubscription, User
+    from casina_api.notifications.dispatcher import enqueue
+
+    ana = db.scalar(select(User))
+    db.add(PushSubscription(user_id=ana.id, endpoint="https://fcm.googleapis.com/x", endpoint_hash="h",
+                            p256dh="k" * 20, auth="a" * 10))
+    enqueue(db, ana.id, "your_turn", {"game_name": "X", "game_public_id": "abc"}, "k1")
+    db.commit()
+    Dispatcher(notifiers={"push": FakeNotifier("push", Delivery.PERMANENT_FAILURE)}).process_pending(db)
+    assert db.scalar(select(PushSubscription)) is None
+    enqueue(db, ana.id, "your_turn", {"game_name": "X", "game_public_id": "abc"}, "k2")
+    db.add(PushSubscription(user_id=ana.id, endpoint="https://fcm.googleapis.com/y", endpoint_hash="h2",
+                            p256dh="k" * 20, auth="a" * 10))
+    db.commit()
+    Dispatcher(notifiers={"push": FakeNotifier("push", Delivery.RETRY)}).process_pending(db)
+    note = db.scalar(select(Notification).where(Notification.dedup_key == "k2"))
+    assert note.status == "pending" and note.attempts == 1 and note.next_attempt_at > utcnow()
+
+
+def test_resign_and_finish(register, db):
+    gid, (a, b, c), g = setup_game(register)
+    assert act(b, gid, "resign", g["version"]).status_code == 200
+    g = a.get(f"{API}/games/{gid}/state").json()
+    assert act(c, gid, "resign", g["version"]).status_code == 200
+    g = a.get(f"{API}/games/{gid}").json()
+    assert g["status"] == "finished"
+    winner = next(p for p in g["participants"] if p["id"] == g["winner_participant_id"])
+    assert winner["name"] == "Ana"
+    assert db.scalar(select(Notification).where(Notification.kind == "game_finished"))
+
+
+def test_push_subscription_endpoint_allowlist(register):
+    c = register("Ana")
+    keys = {"p256dh": "B" * 80, "auth": "A" * 16}
+    r = c.post(f"{API}/push/subscriptions", json={"endpoint": "http://169.254.169.254/latest", "keys": keys})
+    assert r.json()["detail"]["code"] == "push_endpoint_not_allowed"
+    r = c.post(f"{API}/push/subscriptions", json={"endpoint": "https://web.push.apple.com/abc", "keys": keys})
+    assert r.status_code == 201
+
+
+def test_export_and_delete_account(register, db):
+    gid, (a, b, c), g = setup_game(register)
+    export = b.get(f"{API}/me/export")
+    assert export.status_code == 200 and export.json()["profile"]["display_name"] == "Bea"
+    assert b.request("DELETE", f"{API}/me", json={"password": "mala"}).status_code == 403
+    assert b.request("DELETE", f"{API}/me", json={"password": PASSWORD}).status_code == 204
+    g = a.get(f"{API}/games/{gid}").json()
+    retired = [p for p in g["participants"] if p["name"] == "Jugadora retirada"]
+    assert len(retired) == 1 and retired[0]["status"] == "left"
+    assert db.scalar(select(GameParticipant).where(GameParticipant.user_id.is_(None)))
+
+
+def test_notification_preferences(register):
+    c = register("Ana")
+    prefs = c.get(f"{API}/me/notifications").json()["preferences"]
+    assert all(p["enabled"] for p in prefs)
+    r = c.put(f"{API}/me/notifications", json={"preferences": [
+        {"channel": "email", "kind": "your_turn", "enabled": False}]})
+    assert {"channel": "email", "kind": "your_turn", "enabled": False} in r.json()["preferences"]
+
+
+def test_legal_documents(client):
+    r = client.get(f"{API}/legal/privacy", params={"locale": "gl"})
+    assert r.status_code == 200 and r.json()["version"] == 1

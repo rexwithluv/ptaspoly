@@ -1,0 +1,23 @@
+{
+  "your_turn.title": "¡Te toca! 🎲",
+  "your_turn.body": "Es tu turno en «{game}». Tienes hasta el {deadline}.",
+  "turn_reminder.title": "Se acaba el tiempo ⏰",
+  "turn_reminder.body": "Te quedan unas {hours} h para jugar en «{game}». Si no, jugaremos por ti (con prudencia gallega).",
+  "game_started.title": "¡Empieza la partida!",
+  "game_started.body": "«{game}» ha comenzado. Abre la app para ver el orden de turnos.",
+  "game_finished.title": "Partida terminada 🏆",
+  "game_finished.body": "«{game}» ha terminado. Ganó {winner}.",
+  "test.title": "Aviso de prueba",
+  "test.body": "Si lees esto, los avisos funcionan. ¡Ben!",
+  "email.greeting": "Hola, {name}:",
+  "email.signature": "Un abrazo,\nel equipo de {app}",
+  "email.open_link": "Abrir {app}",
+  "email.footer": "Recibes este correo porque tienes una cuenta en {app}. Puedes cambiar tus avisos en tu perfil.",
+  "verify_email.subject": "Confirma tu correo en {app}",
+  "verify_email.body": "Para confirmar tu dirección de correo, abre este enlace (caduca en 48 horas):\n\n{link}\n\nSi no te has registrado tú, ignora este mensaje.",
+  "password_reset.subject": "Recuperar tu contraseña de {app}",
+  "password_reset.body": "Alguien (seguramente tú) ha pedido cambiar tu contraseña. Abre este enlace en la próxima hora:\n\n{link}\n\nSi no lo has pedido tú, ignora este mensaje: tu contraseña no cambiará.",
+  "change_email.subject": "Confirma tu nuevo correo en {app}",
+  "change_email.body": "Para usar esta dirección en tu cuenta, abre este enlace (caduca en 48 horas):\n\n{link}",
+  "retired_player": "Jugadora retirada"
+}

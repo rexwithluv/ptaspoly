@@ -1,7 +1,7 @@
+import pytest
+
 from casina_engine import Action, ActionType, InvalidAction, Phase, Rules, apply_action
 from casina_engine.state import HOTEL_LEVEL
-
-import pytest
 
 
 def act(board, state, dice, player, type_, square=None):

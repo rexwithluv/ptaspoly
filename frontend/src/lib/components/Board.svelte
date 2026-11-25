@@ -1,131 +1,221 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { loc } from '$lib/i18n/index.svelte';
-  import type { Board, GameState, Participant } from '$lib/types';
+  import { loc, t } from '$lib/i18n/index.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
+  import { ui } from '$lib/theme.svelte';
+  import type { Board, GameState, Participant, Square } from '$lib/types';
   import Piece from './Piece.svelte';
 
   let {
-    board, state, participants, onselect, center
+    board,
+    state,
+    participants,
+    positions,
+    activeId = null,
+    hopping = null,
+    flash = null,
+    zoom = false,
+    onselect,
+    center
   }: {
     board: Board;
     state: GameState;
     participants: Participant[];
+    /** where each token is drawn (engine id → square index); lets the page animate moves */
+    positions: Record<string, number>;
+    activeId?: string | null;
+    hopping?: string | null;
+    flash?: string | null;
+    zoom?: boolean;
     onselect: (index: number) => void;
     center?: Snippet;
   } = $props();
 
-  const SIDE = 10; // 40 squares → 11×11 grid
+  const SIDE = 10;
+  const FR = [1.45, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.45];
+  const TOTAL = FR.reduce((a, b) => a + b, 0);
+  const centreOf = (n: number) => ((FR.slice(0, n - 1).reduce((a, b) => a + b, 0) + FR[n - 1] / 2) / TOTAL) * 100;
+  const SIDE_ROT = { bottom: '0deg', left: '-90deg', top: '180deg', right: '90deg' } as const;
+  const DEFAULT_ICON: Record<string, string> = {
+    go: 'go', jail: 'disco', free: 'cunca', go_to_jail: 'taxi', chance: 'clover', community: 'chest',
+    tax: 'coins', transit: 'train', utility: 'bulb'
+  };
+  const PREFIXES = ['Rúa do ', 'Rúa da ', 'Rúa das ', 'Rúa dos ', 'Rúa ', 'Praza de ', 'Praza do ', 'Praza da ',
+    'Praia de ', 'Praia da ', 'Paseo da ', 'Paseo de ', 'Monte ', 'Calle ', 'Plaza de '];
 
-  /** Grid row/column (1-based) of square i, going anticlockwise from the bottom-right corner. */
-  function cell(i: number): { row: number; col: number; side: 'bottom' | 'left' | 'top' | 'right' } {
+  function cell(i: number): { row: number; col: number; side: keyof typeof SIDE_ROT } {
     if (i <= SIDE) return { row: SIDE + 1, col: SIDE + 1 - i, side: 'bottom' };
     if (i <= 2 * SIDE) return { row: SIDE + 1 - (i - SIDE), col: 1, side: 'left' };
     if (i <= 3 * SIDE) return { row: 1, col: 1 + (i - 2 * SIDE), side: 'top' };
     return { row: 1 + (i - 3 * SIDE), col: SIDE + 1, side: 'right' };
   }
 
-  const groupColor = (id?: string | null) => board.groups.find((g) => g.id === id)?.color;
-  const byEngineId = $derived(new Map(participants.map((p) => [p.engine_id, p])));
-  const icons: Record<string, string> = {
-    go: '➜', jail: '🪩', free: '🍷', go_to_jail: '🚕', chance: '?', community: '🏛️', tax: '💶',
-    transit: '🚆', utility: '💡'
+  function shortName(sq: Square): string {
+    if (sq.short) return loc(sq.short);
+    const name = loc(sq.name);
+    const prefix = PREFIXES.find((p) => name.startsWith(p));
+    return prefix ? name.slice(prefix.length) : name;
+  }
+
+  const groupIndex = $derived(new Map(board.groups.map((g, i) => [g.id, i + 1])));
+  const groupColor = (id?: string | null) => {
+    if (!id) return undefined;
+    const g = board.groups.find((x) => x.id === id);
+    return `var(--g${groupIndex.get(id)}, ${g?.color ?? '#999'})`;
   };
-  const transitIcons: Record<string, string> = { t01: '🚆', t02: '🚌', t03: '⛴️', t04: '✈️' };
+  const byEngineId = $derived(new Map(participants.map((p) => [p.engine_id, p])));
+  const auctioned = $derived(new Set(Object.values(state.auctions ?? {}).map((a) => a.square)));
+  const rotation = $derived.by(() => {
+    if (ui.view !== '3d') return '0deg';
+    const pos = activeId != null ? positions[activeId] : undefined;
+    return pos == null ? '0deg' : SIDE_ROT[cell(pos).side];
+  });
+
+  function tokenStyle(engineId: string): string {
+    const index = positions[engineId] ?? 0;
+    const c = cell(index);
+    const here = state.players.filter((p) => !p.bankrupt && (positions[p.id] ?? 0) === index);
+    const k = here.findIndex((p) => p.id === engineId);
+    const off = here.length > 1 ? (k - (here.length - 1) / 2) * 2.4 : 0;
+    const p = byEngineId.get(engineId);
+    // sit on the inner edge (the colour band) so the name stays readable
+    const corner = index % SIDE === 0;
+    const inward = corner ? 2.6 : 3.4;
+    // corners: move diagonally towards the centre; sides: towards the inner edge
+    const dx = corner ? (c.col === 1 ? inward : -inward) + off : c.side === 'left' ? inward : c.side === 'right' ? -inward : off;
+    const dy = corner ? (c.row === 1 ? inward : -inward) : c.side === 'bottom' ? -inward : c.side === 'top' ? inward : off;
+    return `left: calc(${centreOf(c.col)}% + ${dx}%); top: calc(${centreOf(c.row)}% + ${dy}%); --tc: ${p?.color ?? 'var(--accent)'}`;
+  }
 </script>
 
 {#if board.squares.length === 4 * SIDE}
-  <div class="board" role="grid" aria-label={loc(board.name)}>
-    {#each board.squares as square, i (square.id)}
-      {@const c = cell(i)}
-      {@const prop = state.properties[square.id]}
-      {@const owner = prop?.owner ? byEngineId.get(prop.owner) : null}
-      {@const here = state.players.filter((p) => p.position === i && !p.bankrupt)}
-      <button
-        type="button"
-        class="sq {c.side} {square.type}"
-        class:corner={i % SIDE === 0}
-        class:mortgaged={prop?.mortgaged}
-        style="grid-row:{c.row};grid-column:{c.col};{owner ? `--owner:${owner.color}` : ''}"
-        onclick={() => onselect(i)}
-        aria-label={loc(square.name)}
-      >
-        {#if square.type === 'street'}
-          <span class="band" style="background:{groupColor(square.group)}"></span>
-        {:else}
-          <span class="icon">{square.type === 'transit' ? (transitIcons[square.id] ?? '🚆') : icons[square.type]}</span>
-        {/if}
-        <span class="name">{loc(square.name)}</span>
-        {#if prop?.level}
-          <span class="level">{prop.level === 5 ? '🏢' : '🏠'.repeat(prop.level)}</span>
-        {/if}
-        {#if owner}<span class="owner" title={owner.name}></span>{/if}
-        {#if here.length}
-          <span class="tokens">
-            {#each here as pl (pl.id)}
-              {@const part = byEngineId.get(pl.id)}
-              {#if part}<Piece piece={part.piece} color={part.color} size={14} title={part.name} />{/if}
-            {/each}
+  <div class="board-wrap" class:zoom>
+    <div class="board paper" role="grid" aria-label={loc(board.name)} style="--rot: {rotation}">
+      {#each board.squares as square, i (square.id)}
+        {@const c = cell(i)}
+        {@const prop = state.properties[square.id]}
+        {@const owner = prop?.owner ? byEngineId.get(prop.owner) : null}
+        {@const corner = i % SIDE === 0}
+        <button
+          type="button"
+          class="sq {c.side} {square.type} paper"
+          class:corner
+          class:mortgaged={prop?.mortgaged}
+          class:flash={flash === square.id}
+          style="grid-row:{c.row};grid-column:{c.col};{square.group ? `--gc:${groupColor(square.group)};` : ''}{owner ? `--oc:${owner.color}` : ''}"
+          onclick={() => onselect(i)}
+          aria-label={loc(square.name)}
+        >
+          {#if square.group}<span class="band"></span>{/if}
+          <span class="body">
+            {#if !square.group}<Icon name={square.icon ?? DEFAULT_ICON[square.type] ?? 'go'} size={corner ? '2.9em' : c.side === 'left' || c.side === 'right' ? '1.5em' : '2.1em'} />{/if}
+            <span class="name" class:long={shortName(square).length > 8} class:xlong={shortName(square).length > 11}>{shortName(square)}</span>
+            {#if square.price && !corner}<span class="price">{square.price}</span>{/if}
+            {#if prop?.level}
+              <span class="levels">
+                {#if prop.level === 5}<Icon name="hotel" size="1.7em" />{:else}{#each Array(prop.level) as _, k (k)}<Icon name="house" size="1.2em" />{/each}{/if}
+              </span>
+            {/if}
+            {#if corner && i === 0}<span class="price plus">+{state.rules.salary}</span>{/if}
           </span>
-        {/if}
-      </button>
-    {/each}
-    <div class="center">{@render center?.()}</div>
+          {#if owner}<span class="owner" title={t('game.owner', { name: owner.name })}></span>{/if}
+          {#if auctioned.has(square.id)}<span class="auction-tag" title={t('auction.title')}><Icon name="gavel" size="1.3em" /></span>{/if}
+        </button>
+      {/each}
+      <div class="center paper">{@render center?.()}</div>
+      <div class="tokens" aria-hidden="true">
+        {#each state.players.filter((p) => !p.bankrupt) as p (p.id)}
+          {@const part = byEngineId.get(p.id)}
+          {#if part}
+            <div class="token" class:active={p.id === activeId} class:hop={p.id === hopping} style={tokenStyle(p.id)}>
+              <div class="stand"><Piece piece={part.piece} color={part.color} size={64} /></div>
+            </div>
+          {/if}
+        {/each}
+      </div>
+    </div>
   </div>
 {:else}
   <p class="muted">Board layout for {board.squares.length} squares is not supported yet.</p>
 {/if}
 
 <style>
+  .board-wrap { position: relative; perspective: 1300px; container-type: inline-size; width: 100%; max-width: 720px; margin: 0 auto; }
+  .board-wrap.zoom { overflow: auto; max-width: none; aspect-ratio: 1; touch-action: pan-x pan-y; border-radius: var(--board-radius); }
+  .board-wrap.zoom .board { width: 190%; font-size: clamp(8px, 3.2cqw, 17px); }
   .board {
-    display: grid;
-    grid-template-columns: 1.45fr repeat(9, 1fr) 1.45fr;
-    grid-template-rows: 1.45fr repeat(9, 1fr) 1.45fr;
-    aspect-ratio: 1;
-    width: 100%;
-    max-width: min(100%, 720px);
-    margin: 0 auto;
-    gap: 1px;
-    background: var(--granite-300);
-    border: 2px solid var(--granite-500);
-    border-radius: 12px;
-    overflow: hidden;
-    font-size: clamp(5px, 1.35vw, 9.5px);
+    display: grid; position: relative; aspect-ratio: 1; width: 100%;
+    grid-template-columns: 1.45fr repeat(9, 1fr) 1.45fr; grid-template-rows: 1.45fr repeat(9, 1fr) 1.45fr;
+    gap: var(--gap); background-color: var(--board-line); border: var(--frame-w) solid var(--board-frame);
+    border-radius: var(--board-radius); overflow: hidden;
+    font-size: clamp(5.5px, 1.72cqw, 11.5px);
+    transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
+    :global(:root[data-view='3d']) .board { transform: rotateX(44deg) rotateZ(var(--rot)) scale(0.95); transform-style: preserve-3d; overflow: visible; }
+  :global(:root[data-view='3d']) .tokens, :global(:root[data-view='3d']) .token { transform-style: preserve-3d; }
+  :global(:root[data-view='3d']) .board-wrap { margin-block: -6% -4%; }
+
   .sq {
-    all: unset;
-    position: relative;
-    background: var(--cream-light);
-    color: var(--granite-900);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    overflow: hidden;
-    cursor: pointer;
-    text-align: center;
-    line-height: 1.05;
-    min-width: 0;
+    all: unset; box-sizing: border-box; position: relative; cursor: pointer; min-width: 0; overflow: hidden;
+    background-color: var(--sq-bg); color: var(--text); display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between; text-align: center; padding: 0 1px 2px;
   }
-  .sq:focus-visible { outline: 2px solid var(--ria); z-index: 2; }
-  .sq.left .band, .sq.right .band { position: absolute; top: 0; bottom: 0; width: 22%; height: auto; }
-  .sq.left .band { right: 0; }
-  .sq.right .band { left: 0; }
-  .sq.top .band { position: absolute; bottom: 0; left: 0; right: 0; }
-  .band { display: block; width: 100%; height: 22%; flex-shrink: 0; }
-  .name { padding: 1px; font-weight: 700; word-break: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .icon { font-size: 1.6em; line-height: 1.2; }
-  .corner { background: var(--cream); }
-  .corner .icon { font-size: 2.8em; }
+  .sq:focus-visible { outline: 2px solid var(--accent-2); z-index: 2; }
+    .sq.corner { background-color: var(--corner-bg); justify-content: center; gap: 2px; }
+  .band { width: 100%; height: 20%; flex-shrink: 0; background: var(--gc); }
+  :global(:root[data-skin='minimal']) .band { height: 7%; }
+  :global(:root[data-skin='moderno']) .band { height: 24%; }
+  :global(:root[data-skin='tradicional']) .band { height: 24%; border-bottom: 1.5px solid var(--board-line); }
+  .sq.top { flex-direction: column-reverse; padding: 2px 1px 0; }
+  :global(:root[data-skin='tradicional']) .sq.top .band { border-bottom: 0; border-top: 1.5px solid var(--board-line); }
+  .sq.left, .sq.right { flex-direction: row; padding: 1px 0; }
+  .sq.left .body, .sq.right .body { gap: 0; }
+  .sq.left { flex-direction: row-reverse; }
+  .sq.left .band, .sq.right .band { width: 20%; height: 100%; }
+  :global(:root[data-skin='minimal']) .sq.left .band, :global(:root[data-skin='minimal']) .sq.right .band { width: 7%; }
+  :global(:root[data-skin='tradicional']) .sq.left .band { border-bottom: 0; border-left: 1.5px solid var(--board-line); }
+  :global(:root[data-skin='tradicional']) .sq.right .band { border-bottom: 0; border-right: 1.5px solid var(--board-line); }
+  .body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 0; padding: 1px; color: var(--icon); }
+  .name {
+    color: var(--text); font-family: var(--f-label); font-weight: var(--label-weight); text-transform: var(--label-case);
+    letter-spacing: var(--label-track); line-height: 1.05; overflow-wrap: break-word; hyphens: auto; display: -webkit-box;
+    -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
   .corner .name { font-size: 1.05em; }
-  .level { font-size: 0.95em; letter-spacing: -2px; }
-  .owner { position: absolute; inset: 0; border: 2.5px solid var(--owner); pointer-events: none; }
-  .mortgaged { background: repeating-linear-gradient(45deg, var(--cream-light), var(--cream-light) 4px, var(--granite-100) 4px, var(--granite-100) 8px); }
-  .tokens { position: absolute; bottom: 1px; left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; }
+  .name.long { font-size: 0.88em; }
+  .name.xlong { font-size: 0.78em; }
+  :global(:root[data-skin='tradicional']) .name.long { font-size: 0.8em; }
+  :global(:root[data-skin='tradicional']) .name.xlong { font-size: 0.72em; }
+  .price { font-family: var(--f-num); font-size: 0.9em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .price.plus { color: var(--good); font-weight: 800; }
+  .levels { display: flex; gap: 1px; justify-content: center; color: var(--good); }
+  .levels :global(svg:only-child) { color: var(--bad); }
+  .mortgaged::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklab, var(--text) 16%, transparent) 4px 6px); pointer-events: none; }
+  .owner { position: absolute; pointer-events: none; }
+  :global(:root[data-skin='ria']) .owner { inset: 0; border: 2.5px solid var(--oc); border-radius: 2px; }
+  :global(:root[data-skin='minimal']) .owner { width: 0.9em; height: 0.9em; border-radius: 50%; background: var(--oc); right: 2px; bottom: 2px; }
+  :global(:root[data-skin='moderno']) .owner { left: 0; right: 0; bottom: 0; height: 4px; background: var(--oc); }
+  :global(:root[data-skin='tradicional']) .owner { width: 0; height: 0; border-style: solid; border-width: 0 1.4em 1.4em 0; border-color: transparent var(--oc) transparent transparent; right: 0; top: 0; }
+  .auction-tag { position: absolute; left: 1px; top: 1px; color: var(--warn); background: var(--surface); border-radius: 50%; padding: 1px; display: flex; }
+  .flash { animation: flash 1s ease; }
+  @keyframes flash { 30% { filter: brightness(1.25) saturate(1.4); box-shadow: inset 0 0 0 3px var(--accent); } }
+
   .center {
-    grid-row: 2 / 11; grid-column: 2 / 11;
-    background: var(--cream);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 4%; font-size: 14px; text-align: center; gap: 8px; overflow: hidden;
+    grid-row: 2 / 11; grid-column: 2 / 11; background-color: var(--center-bg); display: grid; place-items: center;
+    align-content: center; gap: 5%; padding: 5%; text-align: center; position: relative; font-size: 14px; min-width: 0;
   }
-  @media (max-width: 520px) { .center { font-size: 12px; } }
+  @container (max-width: 480px) { .center { font-size: 12px; gap: 4%; } }
+  :global(:root[data-skin='moderno']) .center { background-color: var(--bg); }
+
+  .tokens { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .token { position: absolute; width: 5.4%; aspect-ratio: 1; transform: translate(-50%, -50%); transition: left 0.2s ease-out, top 0.2s ease-out; z-index: 2; }
+  .token.active { z-index: 3; }
+  .stand { width: 100%; height: 100%; transform-origin: 50% 100%; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .stand :global(svg) { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); }
+  .token.active .stand :global(svg) { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { filter: drop-shadow(0 0 6px var(--tc)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); } }
+  .token.hop .stand :global(svg) { animation: hop 0.22s ease-out; }
+  @keyframes hop { 50% { transform: translateY(-55%) scale(1.12); } }
+  :global(:root[data-view='3d']) .stand { transform: translateZ(10px) rotateZ(calc(-1 * var(--rot))) rotateX(-44deg) translateY(-35%) scale(1.35); }
+  :global(:root[data-view='3d']) .stand :global(svg) { filter: none; }
 </style>

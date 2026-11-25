@@ -46,6 +46,7 @@ def create_app() -> FastAPI:
 
     for module in (auth, me, invitations, push, games, legal, health):
         app.include_router(module.router, prefix=prefix)
+    app.include_router(legal.help_router, prefix=prefix)
     # unprefixed probes for Kubernetes
     app.include_router(health.router)
     return app

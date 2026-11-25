@@ -13,6 +13,11 @@ export type Me = {
   legal_pending: string[];
   push_available: boolean;
   email_available: boolean;
+  ui_prefs: import('./theme.svelte').UiPrefs;
+  timezone: string;
+  quiet_start: number | null;
+  quiet_end: number | null;
+  away_until: string | null;
 };
 
 export const session = $state<{ me: Me | null; loaded: boolean }>({ me: null, loaded: false });

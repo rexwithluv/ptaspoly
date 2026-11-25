@@ -1,39 +1,74 @@
 import { loc, t } from './i18n/index.svelte';
 import type { Board, GameEvent, Participant } from './types';
 
-/** Turn a stored event (data only) into a sentence in the reader's language. */
-export function describeEvent(ev: GameEvent, board: Board, participants: Participant[]): string | null {
+type Side = { cash?: number; squares?: string[]; jail_cards?: number };
+
+/**
+ * Turn a stored event (data only) into a sentence in the reader's language, in the past tense and
+ * in the second person when it is about the reader ("Pagaste…", "Bea te pagó…").
+ */
+export function describeEvent(
+  ev: GameEvent,
+  board: Board,
+  participants: Participant[],
+  me: string | null = null
+): string | null {
   const name = (engineId: string | null | undefined) =>
     participants.find((p) => p.engine_id === engineId)?.name ?? '—';
-  const sq = (id: string | null | undefined) => {
+  const sq = (id: string | number | null | undefined) => {
     if (id == null) return '';
     const s = typeof id === 'number' ? board.squares[id] : board.squares.find((x) => x.id === id);
     return s ? loc(s.name) : String(id);
   };
   const d = ev.data;
+  const you = me != null && ev.player === me;
+  const toYou = me != null && !you && (d.to === me || d.creditor === me);
+  /** pick the most specific key that exists: .you, .to_you or the neutral one */
+  const say = (key: string, params: Record<string, unknown>) => {
+    const variants = you ? [`${key}.you`] : toYou ? [`${key}.to_you`] : [];
+    for (const k of variants) {
+      const text = t(k, params);
+      if (text !== k) return text;
+    }
+    return t(key, params);
+  };
   const p: Record<string, unknown> = { who: name(ev.player), ...d };
+  const items = (side: Side) => {
+    const parts = [...(side.squares ?? []).map((s) => sq(s))];
+    if (side.cash) parts.push(`${side.cash} pesetas`);
+    if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards }));
+    return parts.length ? parts.join(', ') : t('common.nothing');
+  };
+
   switch (ev.kind) {
     case 'dice_rolled':
-      return t('ev.dice_rolled', { ...p, d1: d.dice[0], d2: d.dice[1] });
+      return say('ev.dice_rolled', { ...p, d1: d.dice[0], d2: d.dice[1] });
     case 'moved':
-      return t('ev.moved', { ...p, sq: sq(d.to) });
-    case 'paid': {
-      const key = `ev.paid.${d.reason}`;
-      return t(key, { ...p, to: d.to ? name(d.to) : null, sq: sq(d.square) });
-    }
+      return say('ev.moved', { ...p, sq: sq(d.to) });
+    case 'paid':
+      return say(`ev.paid.${d.reason}`, { ...p, to: d.to ? name(d.to) : null, sq: sq(d.square) });
     case 'card_drawn': {
       const deck = board.decks[d.deck];
       const card = deck?.cards.find((c) => c.id === d.card);
-      return t('ev.card_drawn', { ...p, deckName: loc(deck?.name), text: loc(card?.text) });
+      return say('ev.card_drawn', { ...p, deckName: loc(deck?.name), text: loc(card?.text) });
     }
     case 'went_to_jail':
-      return t(`ev.went_to_jail.${d.reason}`, p);
+      return say(`ev.went_to_jail.${d.reason}`, p);
     case 'left_jail':
-      return t(`ev.left_jail.${d.method}`, p);
+      return say(`ev.left_jail.${d.method}`, p);
     case 'bankrupt':
-      return t('ev.bankrupt', { ...p, to: d.creditor ? name(d.creditor) : null });
+      return say('ev.bankrupt', { ...p, to: d.creditor ? name(d.creditor) : null });
     case 'game_finished':
-      return t(`ev.game_finished.${d.reason}`, { who: name(ev.player) });
+      return say(`ev.game_finished.${d.reason}`, { who: name(ev.player) });
+    case 'trade_executed':
+      return say('ev.trade_executed', {
+        who: name(ev.player),
+        to: name(d.to),
+        give: items({ cash: d.give_cash, squares: d.give_squares, jail_cards: d.give_jail_cards }),
+        receive: items({ cash: d.receive_cash, squares: d.receive_squares, jail_cards: d.receive_jail_cards })
+      });
+    case 'debt_pending':
+      return say('ev.debt_pending', { ...p, to: d.to ? name(d.to) : null });
     case 'can_buy':
     case 'cannot_afford':
     case 'bought':
@@ -43,7 +78,11 @@ export function describeEvent(ev: GameEvent, board: Board, participants: Partici
     case 'mortgaged':
     case 'unmortgaged':
     case 'rent_waived':
-      return t(`ev.${ev.kind}`, { ...p, sq: sq(d.square) });
+    case 'auction_opened':
+    case 'auction_won':
+    case 'auction_no_sale':
+    case 'square_in_auction':
+      return say(`ev.${ev.kind}`, { ...p, sq: sq(d.square) });
     case 'turn_started':
     case 'game_started':
     case 'passed_go':
@@ -51,11 +90,19 @@ export function describeEvent(ev: GameEvent, board: Board, participants: Partici
     case 'stayed_in_jail':
     case 'resigned':
     case 'turn_timed_out':
-      return t(`ev.${ev.kind}`, p);
+    case 'mortgage_interest_paid':
+    case 'auto_liquidation':
+      return say(`ev.${ev.kind}`, p);
     default:
       return t('ev.unknown', { kind: ev.kind });
   }
 }
 
-/** Events worth highlighting in the board centre. */
-export const HIGHLIGHT_KINDS = new Set(['card_drawn', 'bought', 'paid', 'went_to_jail', 'bankrupt', 'built', 'game_finished']);
+/** Events worth highlighting in the board centre and in "while you were away". */
+export const HIGHLIGHT_KINDS = new Set([
+  'card_drawn', 'bought', 'paid', 'went_to_jail', 'bankrupt', 'built', 'game_finished', 'auction_won',
+  'auction_opened', 'trade_executed', 'turn_timed_out', 'passed_go', 'collected', 'mortgaged', 'resigned'
+]);
+
+/** Noise that is not worth showing in summaries. */
+export const QUIET_KINDS = new Set(['can_buy', 'moved', 'turn_started', 'dice_rolled']);

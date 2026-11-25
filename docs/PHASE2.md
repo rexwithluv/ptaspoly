@@ -1,50 +1,38 @@
-# Fase 2: pendiente
+# Fase 2
 
-Todo esto encaja sin rehacer el MVP: el motor es puro, las partidas tienen versión, el worker ya procesa tareas con plazo y la outbox admite nuevos tipos de aviso.
+## Hecho (rama `phase-2`)
 
-## Intercambios entre jugadoras («ofertas pendientes»)
+- **Intercambios** como ofertas pendientes: pesetas, propiedades y cartas de Cruising. La otra jugadora acepta, rechaza o contraoferta cuando entra; las ofertas caducan a las 48 h y se revalidan al aceptar.
+- **Subastas selladas con plazo** (12 h por defecto). Se cierran antes si responde todo el mundo, y pujar nunca bloquea a quien está jugando.
+- **Reglas avanzadas**: construir e hipotecar fuera de turno, elegir qué vender cuando debes dinero (con un plazo corto) y el 10 % de interés al recibir propiedades hipotecadas.
+- **Vacaciones** y **horas de silencio**.
+- **Lo que se nos había pasado de los requisitos originales**:
+  - historial personalizado y en pasado («Pagaste 40 pesetas de alquiler a Bea»);
+  - campo para escribir un código de invitación;
+  - MariaDB externa configurable;
+  - iconos planos propios en lugar de emojis;
+  - página «Cómo se juega».
+- **Diseño**:
+  - cuatro temas (Ría, Minimal, Moderno, Tradicional) y modo oscuro;
+  - vista 3D;
+  - animaciones (dados 3D, fichas que avanzan, cartas, pesetas, sello) y sonidos opcionales;
+  - lupa en el tablero;
+  - nombres cortos legibles en móvil;
+  - colores distintos por jugadora.
+- **Experiencia asíncrona**:
+  - resumen «Mientras no estabas»;
+  - novedades por partida;
+  - número de partidas en las que te toca en el icono de la app y en la pestaña;
+  - revancha con un toque;
+  - cuatro fichas nuevas (vaca, meiga, faro, percebe).
 
-- **Tabla** `trade_offers`:
+## Pendiente
 
-  | Campo | Contenido |
-  |---|---|
-  | `game_id`, `from_participant`, `to_participant` | Partida y jugadoras implicadas |
-  | `give` / `receive` | JSON con pesetas, propiedades y cartas de Cruising |
-  | `status` | `pending`, `accepted`, `rejected`, `expired` o `cancelled` |
-  | `expires_at`, `created_at`, `resolved_at` | Fechas |
-  | `game_version_at_creation` | Versión de la partida al crear la oferta |
-
-- **Motor:** acción nueva `ExecuteTrade(offer)`, que **revalida al aceptar** (propiedades sin edificios en su grupo, dinero suficiente) y aplica el intercambio de forma atómica.
-- **Funcionamiento:** cualquiera puede crear una oferta en cualquier momento. La destinataria la acepta o la rechaza cuando entra, y nada bloquea la partida mientras tanto. El worker hace caducar las ofertas.
-- **Avisos:** `trade_offer_received` y `trade_offer_resolved`.
-- **Opcional:** contraofertas (una oferta nueva que enlaza con la anterior).
-
-## Subastas con plazo
-
-- Cuando alguien no compra una casilla, se abre una subasta con plazo (p. ej. 12 h), con pujas selladas o ascendentes. El turno sigue avanzando mientras tanto.
-- **Tablas** `auctions` (`square`, `ends_at`, `status`) y `auction_bids` (puja máxima de cada jugadora).
-- **Cierre:** lo hace el worker al vencer el plazo, con la acción del motor `ResolveAuction`. Gana la puja más alta que se pueda pagar, y en caso de empate la primera que se hizo.
-- **Ajuste por partida:** `auctions: off | sealed | open`.
-
-## Juego
-
-- Construir, hipotecar y deshipotecar fuera de turno. Requiere bloqueo optimista igual que ahora, pero permitiendo acciones a jugadoras no activas.
-- Liquidación manual: si te falta dinero en tu turno, darte un plazo corto (p. ej. 2 h) para elegir qué vender antes de aplicar la liquidación automática.
-- Modo vacaciones: la usuaria marca que no estará disponible y se usa el plazo corto sin esperar a que caduquen turnos.
-- Horas de silencio para los avisos (que no suene a las 3 de la mañana).
-- Tiempo real con SSE si el polling se queda corto.
-
-## Cuentas
-
-- 2FA con TOTP (`totp_secrets`).
-- Panel de administración: invitaciones activas, revocarlas, expulsar a una jugadora de una partida.
-- Avisos de seguridad: inicio de sesión desde un dispositivo nuevo.
-
-## Cosmética
-
-- Más fichas y temas (modo noche «orballo», tablero de Ourense o de Compostela…).
-- Animaciones de movimiento de las fichas y de los dados en 3D, y sonidos opcionales (una gaita al pasar por la Salida).
-- Editor visual de tableros que genere el YAML.
-- Estadísticas y logros con humor: «Rentista do Berbés», «Visitante habitual de Cruising»…
-- Chat o reacciones breves en cada partida.
-- Revisión de los textos en gallego por una persona nativa.
+- **Social**: reacciones o mensajes cortos en cada partida; estadísticas y logros con humor gallego («Rentista do Berbés», «Visitante habitual de Cruising»…).
+- **Cuentas y administración**: 2FA (TOTP), aviso por email al entrar desde un dispositivo nuevo y panel de administración (invitaciones, jugadoras, partidas).
+- **Editor visual de tableros** que genere el YAML.
+- **Revisión de los textos en gallego** por una persona nativa.
+- **Ideas**:
+  - subastas abiertas, como alternativa a las selladas;
+  - tiempo real con SSE si el polling se quedara corto;
+  - pausar los plazos durante las horas de silencio.

@@ -15,13 +15,15 @@ Juego de mesa web de compra-venta de propiedades, **por turnos y asíncrono**, p
 | Despliegue | Docker Compose (local), Kustomize + K3s/Traefik (producción) | `docker-compose.yml`, `kustomization.yaml`, `deploy/k8s/` |
 | CI/CD | GitHub Actions → GHCR | `.github/workflows/ci.yml` |
 
+Temas: Ría, Minimal, Moderno y Tradicional, con modo oscuro y vista 3D opcional. Cada jugadora elige el suyo en Perfil → Apariencia. Para comparar los temas está la galería `design/theme-gallery.html`: se abre directamente en el navegador.
+
 Documentación:
 
 - [docs/DESIGN.md](docs/DESIGN.md): arquitectura, turnos asíncronos, notificaciones y modelo de datos.
 - [docs/DEPLOY.md](docs/DEPLOY.md): despliegue en tu K3s paso a paso.
 - [docs/SECURITY.md](docs/SECURITY.md): medidas de seguridad y riesgos aceptados.
 - [docs/PRIVACY-OPS.md](docs/PRIVACY-OPS.md): RGPD en la práctica (registro de tratamientos, brechas).
-- [docs/PHASE2.md](docs/PHASE2.md): pendiente para la fase 2.
+- [docs/PHASE2.md](docs/PHASE2.md): qué entró en la fase 2 y qué queda pendiente.
 
 ## Probarlo en local
 
@@ -81,6 +83,7 @@ node e2e/smoke.mjs
 
 - `config/boards/default.yaml`: casillas, grupos de color, precios y alquileres.
 - `config/cards/chance.yaml` y `config/cards/community.yaml`: textos y efectos de las cartas.
+- `config/help/{es,gl}/rules.md`: la página «Cómo se juega».
 
 Cada partida guarda una copia del tablero al crearse, así que los cambios no afectan a las partidas que ya están en marcha.
 

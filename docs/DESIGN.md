@@ -58,9 +58,32 @@ Cada acción es una transacción:
 
 Una versión obsoleta devuelve **409**. Así un doble toque, o una carrera con el worker, nunca aplica una acción dos veces. El worker usa `FOR UPDATE SKIP LOCKED` para no esperar a una jugadora que está jugando en ese momento.
 
+## 2 bis. Fase 2: intercambios, subastas, deudas y gestión fuera de turno
+
+Todo sigue la regla de oro: **nada espera a nadie** salvo, con plazo, a la jugadora activa.
+
+- **Subastas selladas.** Si la jugadora activa no compra una calle (o no le llega), el motor abre una subasta y su turno sigue sin pararse.
+  - **Las pujas no pasan por el motor ni tocan la fila de la partida** (tabla `auction_bids`), así que pujar no cambia la `version` y nunca provoca un 409 a quien está jugando.
+  - Cada jugadora puja o pasa, y puede cambiar su puja hasta el cierre. Nadie ve los importes de las demás; solo quién ha respondido.
+  - El cierre llega al vencer el plazo (lo hace el worker) o en cuanto han respondido todas. Entonces el motor recibe las pujas (`resolve_auction`): gana la más alta que se pueda pagar en ese momento y, si hay empate, la primera en llegar. Las pujas se revelan en el historial.
+- **Intercambios como ofertas pendientes** (tabla `trade_offers`).
+  - Se pueden proponer en cualquier momento. La otra jugadora acepta, rechaza o contraoferta cuando entra, y las ofertas caducan a las 48 h.
+  - Al aceptar, el motor **revalida todo** (`execute_trade`): propiedad, grupos sin edificios, dinero, cartas e interés de las hipotecas. Si algo ya no cuadra, la oferta pasa a `invalid` y no se aplica nada.
+  - Las ofertas pendientes solo las ven las dos implicadas; el intercambio hecho aparece en el historial de todas.
+- **Deudas manuales.** Si la jugadora activa debe más de lo que tiene, pero podría reunirlo, la partida pasa a `RAISING_FUNDS`.
+  - Ella elige qué vender o hipotecar y paga, con un plazo corto (`debt_minutes`, 2 h por defecto).
+  - Si no decide a tiempo, o pulsa «Que lo haga el banco», se aplica la liquidación automática.
+  - Las deudas que surgen fuera de turno (por ejemplo, cartas de «cada jugadora te paga») siguen resolviéndose solas.
+- **Gestión fuera de turno.** Cualquiera puede construir, vender, hipotecar o deshipotecar cuando quiera, como en las reglas clásicas. El motor calcula `square_actions` para que la interfaz solo ofrezca lo que va a funcionar.
+- **Interés de hipoteca al recibir una propiedad hipotecada** (por intercambio o bancarrota): el 10 %, como en las reglas clásicas.
+- **Vacaciones y horas de silencio.**
+  - De vacaciones, tus turnos tienen un plazo de 10 minutos y no recibes avisos de juego.
+  - Durante las horas de silencio, los avisos esperan a que acaben (en tu zona horaria). Los plazos de los turnos siguen corriendo.
+- **Novedades.** Cada plaza guarda `last_seen_seq`. Al volver a una partida ves «Mientras no estabas», un resumen personalizado. La lista de partidas muestra las novedades, las subastas abiertas y las ofertas recibidas.
+
 ## 3. Tiempo real: polling
 
-Con la partida abierta, el navegador consulta `GET /games/{id}/state?since=<version>` cada 4 s, y solo si la pestaña está visible. Si no hay cambios, la respuesta es un `304` vacío. Con la partida cerrada, el aviso llega por push o email.
+Con la partida abierta, el navegador consulta `GET /games/{id}/state?since=<activity>` cada 4 s, y solo si la pestaña está visible. `activity` es un contador que sube con cualquier cambio visible (estado, ofertas, pujas). La `version` del motor solo cambia con las jugadas. Si no hay cambios, la respuesta es un `304` vacío. Con la partida cerrada, el aviso llega por push o email.
 
 - **Por qué no SSE:** obligaría a endpoints async con conexiones abiertas y a coordinar varias réplicas, e iOS corta esas conexiones en segundo plano. La ganancia serían unos 2 s en un juego que se juega por turnos.
 - **Por qué no WebSockets:** no hay tráfico intenso del cliente al servidor que lo justifique.
@@ -103,9 +126,11 @@ Si algún día interesa, `?since=` permite pasar a SSE sin tocar el modelo.
 | `game_participants` | Plaza de cada jugadora. `user_id` pasa a NULL si borra la cuenta |
 | `game_events` | Historial de la partida. Solo se añaden filas; los eventos guardan datos y el texto lo genera el cliente en su idioma |
 | `notifications` | Outbox de avisos |
+| `trade_offers` | Ofertas de intercambio pendientes y su resultado |
+| `auctions`, `auction_bids` | Plazo y pujas selladas de cada subasta (el motor solo guarda la casilla y la puja mínima) |
 | `security_events`, `rate_limit_hits` | Auditoría de seguridad y límite de intentos |
 
-Fase 2: `trade_offers`, `auctions`, `auction_bids` y `totp_secrets`. Encajan sin cambiar lo existente.
+Columnas nuevas de la fase 2: `games.activity`, `game_participants.last_seen_seq`, y en `users`: `ui_prefs`, `away_until`, `quiet_start`, `quiet_end` y `timezone`.
 
 ## 6. Idiomas
 
@@ -113,6 +138,17 @@ Fase 2: `trade_offers`, `auctions`, `auction_bids` y `totp_secrets`. Encajan sin
 - **Historial:** se guarda como datos (`kind` + `data`), así que cada persona lo lee en su idioma.
 - **Push y emails:** `backend/src/casina_api/i18n/{es,gl}.json`, en el idioma de la destinataria.
 - **Tablero y cartas:** cada texto lleva `{es, gl}` dentro del YAML.
+
+## 6 bis. Temas y animaciones
+
+- **Temas** (`frontend/src/lib/themes/themes.css`): Ría (el de siempre), Minimal, Moderno y Tradicional.
+  - Cada tema es un conjunto de variables CSS (`data-skin` y `data-mode` en `<html>`) más unos pocos ajustes por componente; añadir uno es copiar un bloque.
+  - Pueden traer su propia paleta de grupos (`--g1…--g8`), con el color del YAML como respaldo.
+  - El Tradicional evoca los juegos de mesa clásicos con colores y orden propios: no imita ningún tablero comercial.
+- **Vista 3D** con perspectiva CSS (sin WebGL). El tablero gira hacia el lado de la jugadora activa y las fichas se ponen de pie.
+- **Animaciones**: dado 3D, fichas que avanzan casilla a casilla, carta que se gira, pesetas flotantes, sello de compra y aviso de «¡Te toca!». Se desactivan con «Reducir animaciones» o con `prefers-reduced-motion`. Los sonidos son opcionales y se sintetizan con WebAudio, sin ficheros.
+- Las preferencias de apariencia se guardan en la cuenta (`users.ui_prefs`) y en el navegador, para aplicarlas sin parpadeo.
+- La galería interactiva para elegir temas está en `design/theme-gallery.html`.
 
 ## 7. Estructura
 

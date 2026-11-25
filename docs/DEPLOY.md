@@ -115,6 +115,15 @@ kubectl -n casina exec deploy/backend -- python -m casina_api.cli create-invite 
 
 Abre el enlace que imprime, regístrate y desde tu perfil invita a tus amigas.
 
+## 4 bis. Usar una MariaDB externa
+
+Si ya tienes una MariaDB, puedes prescindir del StatefulSet:
+
+1. Crea la base de datos y el usuario en ella. Usa una contraseña de letras y números y ponla en el Secret como `MARIADB_PASSWORD`.
+2. En `kustomization.yaml`, cambia `CASINA_DB_HOST`, `CASINA_DB_NAME` y `CASINA_DB_USER`.
+3. Quita `deploy/k8s/mariadb.yaml` de `resources` y la NetworkPolicy `mariadb-clients` de `deploy/k8s/networkpolicies.yaml`.
+4. Si la base de datos está fuera del clúster, comprueba que el VPS puede llegar a ella.
+
 ## 5. Actualizar
 
 - **Rápido:** con `newTag: latest`, reinicia los Deployments después de que el CI publique.
@@ -129,7 +138,7 @@ Abre el enlace que imprime, regístrate y desde tu perfil invita a tus amigas.
   kubectl apply -k .
   ```
 
-Las migraciones de base de datos se ejecutan solas en el initContainer `migrate` del backend.
+Las migraciones de base de datos se ejecutan solas en el initContainer `migrate` del backend. Por ejemplo, al pasar de la fase 1 a la 2 se crean las tablas de intercambios y subastas, y las partidas en curso siguen funcionando.
 
 ## 6. Copias de seguridad
 

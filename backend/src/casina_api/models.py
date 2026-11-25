@@ -20,7 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base, BigId, utcnow
 
-PIECES = ("octopus", "empanada", "bagpipe", "scallop", "umbrella", "granary")
+PIECES = ("octopus", "empanada", "bagpipe", "scallop", "umbrella", "granary", "cow", "witch", "lighthouse", "barnacle")
 LOCALES = ("es", "gl")
 
 
@@ -33,11 +33,19 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(String(40))
     piece: Mapped[str] = mapped_column(String(20), default="octopus")
-    avatar_color: Mapped[str] = mapped_column(String(9), default="#5b7a3a")
+    avatar_color: Mapped[str] = mapped_column(String(9), default="#366c29")
     locale: Mapped[str] = mapped_column(String(5), default="es")
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # interface preferences: {"theme": "ria", "view": "2d", "sound": false, "motion": "full"}
+    ui_prefs: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    # vacation mode: while in the future, your turns are auto-played quickly and "your turn" is muted
+    away_until: Mapped[datetime | None] = mapped_column(DateTime)
+    # quiet hours for game notifications, minutes after local midnight (None = off)
+    quiet_start: Mapped[int | None] = mapped_column(Integer)
+    quiet_end: Mapped[int | None] = mapped_column(Integer)
+    timezone: Mapped[str] = mapped_column(String(64), default="Europe/Madrid", server_default="Europe/Madrid")
 
 
 class UserSession(Base):
@@ -140,7 +148,9 @@ class Game(Base):
     board_snapshot: Mapped[dict[str, Any]] = mapped_column(JSON)
     settings: Mapped[dict[str, Any]] = mapped_column(JSON)
     state: Mapped[dict[str, Any] | None] = mapped_column(JSON)
-    version: Mapped[int] = mapped_column(Integer, default=0)
+    version: Mapped[int] = mapped_column(Integer, default=0)  # engine state version (optimistic locking)
+    # bumped on any visible change (state, trade offers, bids): what clients poll for
+    activity: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     turn_number: Mapped[int] = mapped_column(Integer, default=0)
     current_participant_id: Mapped[int | None] = mapped_column(BigId)
     turn_started_at: Mapped[datetime | None] = mapped_column(DateTime)
@@ -154,6 +164,8 @@ class Game(Base):
     participants: Mapped[list[GameParticipant]] = relationship(
         back_populates="game", order_by="GameParticipant.id", cascade="all, delete-orphan"
     )
+    auctions: Mapped[list[AuctionRow]] = relationship(order_by="AuctionRow.id", viewonly=True)
+    trade_offers: Mapped[list[TradeOfferRow]] = relationship(order_by="TradeOfferRow.id", viewonly=True)
 
 
 class GameParticipant(Base):
@@ -169,6 +181,7 @@ class GameParticipant(Base):
     status: Mapped[str] = mapped_column(String(12), default="active")  # active|dormant|bankrupt|left
     consecutive_timeouts: Mapped[int] = mapped_column(Integer, default=0)
     joined_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_seen_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # for "while you were away"
 
     game: Mapped[Game] = relationship(back_populates="participants")
     user: Mapped[User | None] = relationship()
@@ -232,3 +245,59 @@ class RateLimitHit(Base):
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
     bucket: Mapped[str] = mapped_column(String(191))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class TradeOfferRow(Base):
+    """A pending trade between two players. Only executed (by the engine) when accepted."""
+
+    __tablename__ = "trade_offers"
+    __table_args__ = (Index("ix_trade_offers_status_expires", "status", "expires_at"),)
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    public_id: Mapped[str] = mapped_column(String(16), unique=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), index=True)
+    from_participant_id: Mapped[int] = mapped_column(ForeignKey("game_participants.id", ondelete="CASCADE"))
+    to_participant_id: Mapped[int] = mapped_column(ForeignKey("game_participants.id", ondelete="CASCADE"))
+    # {give_cash, give_squares, give_jail_cards, receive_cash, receive_squares, receive_jail_cards}
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON)
+    note: Mapped[str | None] = mapped_column(String(140))
+    # pending | accepted | rejected | cancelled | expired | invalid | countered
+    status: Mapped[str] = mapped_column(String(12), default="pending")
+    status_reason: Mapped[str | None] = mapped_column(String(60))
+    counter_of_id: Mapped[int | None] = mapped_column(ForeignKey("trade_offers.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class AuctionRow(Base):
+    """Wall-clock side of an engine auction (the engine only knows the square and the minimum bid)."""
+
+    __tablename__ = "auctions"
+    __table_args__ = (UniqueConstraint("game_id", "auction_key"), Index("ix_auctions_status_ends", "status", "ends_at"))
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
+    auction_key: Mapped[str] = mapped_column(String(16))
+    square: Mapped[str] = mapped_column(String(40))
+    opened_by_participant_id: Mapped[int | None] = mapped_column(BigId)
+    status: Mapped[str] = mapped_column(String(12), default="open")  # open | resolved | cancelled
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    ends_at: Mapped[datetime] = mapped_column(DateTime)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime)
+    winner_participant_id: Mapped[int | None] = mapped_column(BigId)
+    price: Mapped[int | None] = mapped_column(Integer)
+
+    bids: Mapped[list[AuctionBid]] = relationship(cascade="all, delete-orphan", order_by="AuctionBid.updated_at")
+
+
+class AuctionBid(Base):
+    __tablename__ = "auction_bids"
+    __table_args__ = (UniqueConstraint("auction_id", "participant_id"),)
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    auction_id: Mapped[int] = mapped_column(ForeignKey("auctions.id", ondelete="CASCADE"))
+    participant_id: Mapped[int] = mapped_column(ForeignKey("game_participants.id", ondelete="CASCADE"))
+    amount: Mapped[int | None] = mapped_column(Integer)  # NULL = pass
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

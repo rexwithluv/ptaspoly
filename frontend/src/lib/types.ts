@@ -9,6 +9,8 @@ export type Square = {
   rents?: number[] | null;
   multipliers?: number[] | null;
   amount?: number | null;
+  icon?: string | null;
+  short?: Localized | null;
 };
 
 export type Group = { id: string; name: Localized; color: string; build_cost: number };
@@ -34,10 +36,14 @@ export type PlayerState = {
 export type PropertyState = { owner: string | null; level: number; mortgaged: boolean };
 
 export type GameState = {
-  rules: { starting_cash: number; salary: number; jail_fine: number; max_rounds: number | null; unmortgage_interest_pct: number };
+  rules: {
+    starting_cash: number; salary: number; jail_fine: number; max_rounds: number | null; unmortgage_interest_pct: number;
+    auction_mode?: 'off' | 'sealed'; auction_min_bid?: number; off_turn_management?: boolean; manual_debts?: boolean;
+    mortgaged_transfer_interest?: boolean;
+  };
   players: PlayerState[];
   current: number;
-  phase: 'awaiting_roll' | 'in_jail' | 'awaiting_buy' | 'manage' | 'finished';
+  phase: 'awaiting_roll' | 'in_jail' | 'awaiting_buy' | 'manage' | 'raising_funds' | 'finished';
   properties: Record<string, PropertyState>;
   turn_number: number;
   round: number;
@@ -45,6 +51,35 @@ export type GameState = {
   last_roll: [number, number] | null;
   pending_buy: string | null;
   winner: string | null;
+  auctions?: Record<string, { square: string; min_bid: number; opened_by: string | null }>;
+  debt?: { amount: number; creditor: string | null; reason: string; square: string | null } | null;
+};
+
+export type Auction = {
+  key: string;
+  square: string;
+  status: string;
+  min_bid: number | null;
+  ends_at: string;
+  opened_by: number | null;
+  responded: number[];
+  my_bid: { amount: number | null } | null;
+};
+
+export type TradeSide = { cash: number; squares: string[]; jail_cards: number };
+export type TradeOffer = {
+  id: string;
+  from: number;
+  to: number;
+  incoming: boolean;
+  give: TradeSide;
+  receive: TradeSide;
+  note: string | null;
+  status: string;
+  reason: string | null;
+  created_at: string;
+  expires_at: string;
+  resolved_at: string | null;
 };
 
 export type Participant = {
@@ -65,7 +100,7 @@ export type Game = {
   status: 'lobby' | 'active' | 'finished' | 'abandoned';
   version: number;
   board_id: string;
-  settings: { turn_timeout_minutes: number; rules: { starting_cash: number; max_rounds: number | null } };
+  settings: { turn_timeout_minutes: number; auction_hours?: number; trade_offer_hours?: number; rules: { starting_cash: number; max_rounds: number | null } };
   turn_number: number;
   turn_deadline: string | null;
   current_participant_id: number | null;
@@ -74,8 +109,15 @@ export type Game = {
   me: number | null;
   my_turn: boolean;
   allowed_actions: string[];
+  square_actions: Record<string, string[]>;
   state: GameState | null;
   board?: Board;
+  activity: number;
+  auctions: Auction[];
+  trades_pending: { incoming: number; outgoing: number };
+  last_seen_seq: number;
+  latest_seq?: number;
+  unread?: number;
 };
 
 export type GameEvent = {

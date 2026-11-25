@@ -8,10 +8,26 @@
   import PushSetup from '$lib/components/PushSetup.svelte';
   import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
   import { session, setMe } from '$lib/session.svelte';
+  import { SKINS, setUi, ui } from '$lib/theme.svelte';
 
-  const PIECES = ['octopus', 'empanada', 'bagpipe', 'scallop', 'umbrella', 'granary'];
-  const KINDS = ['your_turn', 'turn_reminder', 'game_started', 'game_finished'];
+  const PIECES = ['octopus', 'empanada', 'bagpipe', 'scallop', 'umbrella', 'granary', 'cow', 'witch', 'lighthouse', 'barnacle'];
+  const KINDS = ['your_turn', 'turn_reminder', 'game_started', 'game_finished', 'trade_offer', 'trade_result', 'auction_opened', 'auction_won', 'game_invite'];
+  const SWATCH: Record<string, string[]> = {
+    ria: ['#f6eee1', '#366c29', '#2961a1', '#e6b02a'],
+    minimal: ['#ffffff', '#1f1915', '#b13027', '#2961a1'],
+    moderno: ['#f6eee1', '#2a2019', '#e8762a', '#7b3f9e'],
+    tradicional: ['#f6eedb', '#8c1c2c', '#c8962e', '#2b4e9b']
+  };
   const me = session.me!;
+  const toMin = (v: string) => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
+  const toTime = (n: number | null) => (n == null ? '' : `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`);
+  const zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? ['Europe/Madrid', 'Atlantic/Canary', 'Europe/Lisbon', 'UTC'];
+  let quietOn = $state(me.quiet_start != null);
+  let quietFrom = $state(toTime(me.quiet_start ?? 23 * 60));
+  let quietTo = $state(toTime(me.quiet_end ?? 8 * 60));
+  let timezone = $state(me.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid');
+  let awayDate = $state(me.away_until ? me.away_until.slice(0, 10) : '');
+  const awayActive = $derived(session.me?.away_until && new Date(session.me.away_until + 'Z') > new Date());
   let profile = $state({ display_name: me.display_name, piece: me.piece, avatar_color: me.avatar_color, locale: me.locale });
   let prefs = $state<{ channel: string; kind: string; enabled: boolean }[]>([]);
   let sessions = $state<any[]>([]);
@@ -46,6 +62,11 @@
     goto(`${base}/login`);
   });
   const pref = (c: string, k: string) => prefs.find((p) => p.channel === c && p.kind === k);
+  const saveQuiet = () => run(async () => setMe(await api('/me', { method: 'PATCH', body: quietOn
+    ? { quiet_start: toMin(quietFrom), quiet_end: toMin(quietTo), timezone }
+    : { quiet_start: null, quiet_end: null, timezone } })), 'profile.saved');
+  const goAway = () => run(async () => setMe(await api('/me', { method: 'PATCH', body: { away_until: `${awayDate}T23:59:00` } })), 'profile.saved');
+  const comeBack = () => run(async () => { awayDate = ''; setMe(await api('/me', { method: 'PATCH', body: { away_until: null } })); }, 'profile.saved');
 </script>
 
 <div class="container stack" style="max-width:720px">
@@ -68,6 +89,55 @@
       <select bind:value={profile.locale}><option value="es">{t('lang.es')}</option><option value="gl">{t('lang.gl')}</option></select>
     </label>
     <button onclick={saveProfile}>{t('common.save')}</button>
+  </section>
+
+  <section class="card stack">
+    <h2>{t('appearance.title')}</h2>
+    <div class="skins" role="radiogroup" aria-label={t('appearance.theme')}>
+      {#each SKINS as skin (skin)}
+        <button type="button" role="radio" aria-checked={ui.theme === skin} class="skin plain" class:on={ui.theme === skin} onclick={() => setUi({ theme: skin })}>
+          <span class="sw">{#each SWATCH[skin] as c (c)}<i style="background:{c}"></i>{/each}</span>
+          <strong>{t(`theme.${skin}`)}</strong>
+          <span class="muted small">{t(`theme.${skin}.desc`)}</span>
+        </button>
+      {/each}
+    </div>
+    <label>{t('appearance.dark')}
+      <select value={ui.dark} onchange={(e) => setUi({ dark: (e.currentTarget as HTMLSelectElement).value as 'auto' | 'light' | 'dark' })}>
+        <option value="auto">{t('dark.auto')}</option><option value="light">{t('dark.light')}</option><option value="dark">{t('dark.dark')}</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" checked={ui.view === '3d'} onchange={(e) => setUi({ view: e.currentTarget.checked ? '3d' : '2d' })} /> {t('appearance.view3d')}</label>
+    <label class="check"><input type="checkbox" checked={ui.sound} onchange={(e) => setUi({ sound: e.currentTarget.checked })} /> {t('appearance.sound')}</label>
+    <label class="check"><input type="checkbox" checked={ui.motion === 'reduced'} onchange={(e) => setUi({ motion: e.currentTarget.checked ? 'reduced' : 'full' })} /> {t('appearance.motion')}</label>
+  </section>
+
+  <section class="card stack">
+    <h2>{t('away.title')}</h2>
+    <p class="muted small">{t('away.help')}</p>
+    {#if awayActive && session.me?.away_until}
+      <div class="notice">{t('away.on', { when: formatDateTime(session.me.away_until) })}</div>
+      <button class="secondary" onclick={comeBack}>{t('away.stop')}</button>
+    {:else}
+      <label>{t('away.until')}<input type="date" bind:value={awayDate} min={new Date().toISOString().slice(0, 10)} /></label>
+      <button class="secondary" disabled={!awayDate} onclick={goAway}>{t('away.start')}</button>
+    {/if}
+  </section>
+
+  <section class="card stack">
+    <h2>{t('quiet.title')}</h2>
+    <p class="muted small">{t('quiet.help')}</p>
+    <label class="check"><input type="checkbox" bind:checked={quietOn} /> {t('quiet.enable')}</label>
+    {#if quietOn}
+      <div class="two">
+        <label>{t('quiet.from')}<input type="time" bind:value={quietFrom} /></label>
+        <label>{t('quiet.to')}<input type="time" bind:value={quietTo} /></label>
+      </div>
+    {/if}
+    <label>{t('quiet.timezone')}
+      <select bind:value={timezone}>{#each zones as z (z)}<option value={z}>{z}</option>{/each}</select>
+    </label>
+    <button class="secondary" onclick={saveQuiet}>{t('common.save')}</button>
   </section>
 
   <section class="card stack">
@@ -141,4 +211,10 @@
   .prefs td, .prefs th { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: center; }
   .prefs td:first-child, .prefs th:first-child { text-align: left; }
   .sessions { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  .skins { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .skin { display: grid; gap: 4px; justify-items: start; text-align: left; padding: 10px; border-radius: var(--radius-sm); border: 2px solid var(--line); background: var(--surface-2); color: var(--text); }
+  .skin.on { border-color: var(--accent); }
+  .sw { display: flex; gap: 3px; }
+  .sw i { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--line); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>

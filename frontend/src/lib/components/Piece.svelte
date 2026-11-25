@@ -28,6 +28,23 @@
       <rect x="7" y="11" width="18" height="9" rx="1" stroke="none" />
       <path d="M6 11l10-5 10 5z" stroke="none" />
       <path d="M10 20v5M22 20v5M16 2v5M14.5 4h3" fill="none" stroke-width="2" />
+    {:else if piece === 'cow'}
+      <ellipse cx="16" cy="17" rx="7" ry="6" stroke="none" />
+      <path d="M9 12l-3-2M23 12l3-2" fill="none" stroke-width="2" />
+      <circle cx="13.5" cy="16" r="1" fill={color} stroke="none" /><circle cx="18.5" cy="16" r="1" fill={color} stroke="none" />
+      <ellipse cx="16" cy="20.5" rx="3.5" ry="2" fill={color} stroke="none" opacity=".45" />
+    {:else if piece === 'witch'}
+      <path d="M16 4l-5 15h10z" stroke="none" />
+      <path d="M7 20h18" fill="none" stroke-width="2.5" />
+      <path d="M13 13h6" fill="none" stroke={color} stroke-width="1.4" />
+    {:else if piece === 'lighthouse'}
+      <path d="M13 26l1.5-15h3L19 26z" stroke="none" />
+      <path d="M12 11h8l-1-3h-6z" stroke="none" />
+      <path d="M4 8l7 1.5M28 8l-7 1.5M14.5 17h3M14 21.5h4" fill="none" stroke-width="1.4" />
+    {:else if piece === 'barnacle'}
+      <path d="M11 25c-1-6 0-12 2-15h3c1 5 1 11 0 15z" stroke="none" />
+      <path d="M16 25c0-5 1-10 4-13h2c1 4 0 9-2 13z" stroke="none" />
+      <path d="M12.5 10l1.5-3 1.5 3M20 12l1-3 1 3" fill="none" stroke-width="1.3" />
     {:else}
       <circle cx="16" cy="16" r="6" stroke="none" />
     {/if}

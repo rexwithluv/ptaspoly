@@ -21,15 +21,43 @@ class ActionType(StrEnum):
     END_TURN = "end_turn"
     TIMEOUT = "timeout"
     RESIGN = "resign"
+    # phase 2
+    EXECUTE_TRADE = "execute_trade"  # the recipient accepts a trade offer
+    RESOLVE_AUCTION = "resolve_auction"  # system: close an auction with the sealed bids
+    PAY_DEBT = "pay_debt"
+    AUTO_LIQUIDATE = "auto_liquidate"  # let the bank sell/mortgage automatically to pay the debt
 
 
 SQUARE_ACTIONS = {ActionType.BUILD, ActionType.SELL_BUILDING, ActionType.MORTGAGE, ActionType.UNMORTGAGE}
+SYSTEM_PLAYER = "system"
+
+
+class TradeOffer(BaseModel):
+    """What ``from_player`` gives and what they want from ``to_player``."""
+
+    from_player: str
+    to_player: str
+    give_cash: int = Field(default=0, ge=0, le=10_000_000)
+    give_squares: list[str] = Field(default_factory=list, max_length=40)
+    give_jail_cards: int = Field(default=0, ge=0, le=4)
+    receive_cash: int = Field(default=0, ge=0, le=10_000_000)
+    receive_squares: list[str] = Field(default_factory=list, max_length=40)
+    receive_jail_cards: int = Field(default=0, ge=0, le=4)
+
+
+class Bid(BaseModel):
+    player: str
+    amount: int = Field(ge=0)
+    order: int = 0  # submission order, breaks ties (earlier wins)
 
 
 class Action(BaseModel):
     type: ActionType
     player: str
     square: str | None = None
+    auction: str | None = None
+    trade: TradeOffer | None = None
+    bids: list[Bid] | None = None
 
 
 class Event(BaseModel):

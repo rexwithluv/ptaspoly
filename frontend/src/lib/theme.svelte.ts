@@ -1,0 +1,67 @@
+import { api } from './api';
+
+export type Skin = 'ria' | 'minimal' | 'moderno' | 'tradicional';
+export type UiPrefs = {
+  theme: Skin;
+  view: '2d' | '3d';
+  sound: boolean;
+  motion: 'full' | 'reduced';
+  dark: 'auto' | 'light' | 'dark';
+};
+
+export const SKINS: Skin[] = ['tradicional', 'ria', 'minimal', 'moderno'];
+const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: false, motion: 'full', dark: 'auto' };
+const KEY = 'casina.ui';
+
+function load(): UiPrefs {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+  } catch {
+    /* storage unavailable */
+  }
+  return { ...DEFAULTS };
+}
+
+export const ui = $state<UiPrefs>(load());
+
+const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+/** Light or dark actually used. "auto" follows the device. */
+export function resolvedMode(): 'light' | 'dark' {
+  if (ui.dark === 'light' || ui.dark === 'dark') return ui.dark;
+  return media?.matches ? 'dark' : 'light';
+}
+
+export function reducedMotion(): boolean {
+  return ui.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function applyTheme() {
+  const root = document.documentElement;
+  root.dataset.skin = ui.theme;
+  root.dataset.mode = resolvedMode();
+  root.dataset.view = ui.view;
+  root.dataset.motion = ui.motion;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--accent').trim() || '#5b7a3a');
+}
+
+media?.addEventListener('change', () => applyTheme());
+
+/** Update preferences locally (instant) and, when signed in, on the account. */
+export async function setUi(patch: Partial<UiPrefs>, save = true) {
+  Object.assign(ui, patch);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(ui));
+  } catch {
+    /* ignore */
+  }
+  applyTheme();
+  if (save) await api('/me', { method: 'PATCH', body: { ui_prefs: { ...ui } } }).catch(() => {});
+}
+
+/** Server preferences win when they exist (another device may have changed them). */
+export function adoptServerPrefs(prefs: Partial<UiPrefs> | null | undefined) {
+  if (prefs) setUi({ ...DEFAULTS, ...prefs }, false);
+}

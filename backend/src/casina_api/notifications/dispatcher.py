@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
@@ -32,10 +32,37 @@ from .webpush import WebPushNotifier
 log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 6
-GAME_KINDS = ("your_turn", "turn_reminder", "game_started", "game_finished")
+GAME_KINDS = (
+    "your_turn", "turn_reminder", "game_started", "game_finished",
+    "trade_offer", "trade_result", "auction_opened", "auction_won", "game_invite",
+)
 ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
 ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS)
-DEFAULT_PREFS = {("push", k): True for k in GAME_KINDS} | {("email", k): True for k in GAME_KINDS}
+# e-mail is only a fallback when push is unavailable; frequent kinds default to off
+EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result"}
+DEFAULT_PREFS = {("push", k): True for k in GAME_KINDS} | {
+    ("email", k): k not in EMAIL_OFF_BY_DEFAULT for k in GAME_KINDS
+}
+
+
+def quiet_until(user: User, now_utc: datetime) -> datetime | None:
+    """If ``now`` falls in the user's quiet hours, the naive-UTC moment they end; else None."""
+    if user.quiet_start is None or user.quiet_end is None or user.quiet_start == user.quiet_end:
+        return None
+    try:
+        tz = ZoneInfo(user.timezone or "Europe/Madrid")
+    except Exception:  # unknown zone
+        tz = ZoneInfo("Europe/Madrid")
+    local = now_utc.replace(tzinfo=ZoneInfo("UTC")).astimezone(tz)
+    minute = local.hour * 60 + local.minute
+    start, end = user.quiet_start, user.quiet_end
+    inside = start <= minute < end if start < end else (minute >= start or minute < end)
+    if not inside:
+        return None
+    end_local = local.replace(hour=end // 60, minute=end % 60, second=0, microsecond=0)
+    if end_local <= local:
+        end_local += timedelta(days=1)
+    return end_local.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
 
 
 def enqueue(
@@ -112,14 +139,23 @@ class Dispatcher:
                 title=subject, body=text, url=link, subject=subject, email_text=text,
                 extra={"button": t(loc, "email.open_link", app=app)},
             )
+        sq = p.get("square_name") or {}
         params = {
             "game": p.get("game_name", ""),
             "winner": p.get("winner_name") or "—",
             "hours": p.get("hours", ""),
             "deadline": self._format_deadline(p.get("deadline"), loc),
+            "from": p.get("from_name") or "—",
+            "to": p.get("to_name") or "—",
+            "square": sq.get(loc) or sq.get("es") or "",
+            "price": p.get("price", ""),
+            "ends": self._format_deadline(p.get("ends_at"), loc),
         }
-        title = t(loc, f"{note.kind}.title")
-        body = t(loc, f"{note.kind}.body", **params)
+        kind = note.kind
+        if kind == "trade_result":
+            kind = f"trade_result.{p.get('result', 'rejected')}"
+        title = t(loc, f"{kind}.title")
+        body = t(loc, f"{kind}.body", **params)
         url = f"{base}/games/{p['game_public_id']}" if p.get("game_public_id") else f"{base}/"
         email_text = "\n\n".join(
             [
@@ -143,6 +179,15 @@ class Dispatcher:
         if user is None:
             note.status = "skipped"
             return
+        now = utcnow()
+        if note.kind in GAME_KINDS:
+            if user.away_until and user.away_until > now:
+                note.status, note.last_error = "skipped", "away"  # vacation mode
+                return
+            until = quiet_until(user, now)
+            if until is not None:
+                note.next_attempt_at = until  # quiet hours: try again when they end
+                return
         message = self.build_message(note, user)
         note.attempts += 1
         retry_needed = False

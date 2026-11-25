@@ -26,10 +26,17 @@ spec:
           envFrom: &envfrom
             - configMapRef: { name: casina-env }
           env: &env
+            # database: the bundled StatefulSet by default; point these at an external MariaDB if you have one
+            - name: DB_HOST
+              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_HOST } }
+            - name: DB_NAME
+              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_NAME } }
+            - name: DB_USER
+              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_USER } }
             - name: MARIADB_PASSWORD
               valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_PASSWORD } }
             - name: CASINA_DATABASE_URL
-              value: mysql+pymysql://casina:$(MARIADB_PASSWORD)@mariadb:3306/casina?charset=utf8mb4
+              value: mysql+pymysql://$(DB_USER):$(MARIADB_PASSWORD)@$(DB_HOST):3306/$(DB_NAME)?charset=utf8mb4
             - name: CASINA_VAPID_PUBLIC_KEY
               valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_VAPID_PUBLIC_KEY } }
             - name: CASINA_VAPID_PRIVATE_KEY
@@ -87,6 +94,11 @@ spec:
                     - { key: gl-privacy.md, path: legal/gl/privacy.md }
                     - { key: gl-terms.md, path: legal/gl/terms.md }
                     - { key: gl-cookies.md, path: legal/gl/cookies.md }
+              - configMap:
+                  name: casina-help
+                  items:
+                    - { key: es-rules.md, path: help/es/rules.md }
+                    - { key: gl-rules.md, path: help/gl/rules.md }
 ---
 apiVersion: v1
 kind: Service

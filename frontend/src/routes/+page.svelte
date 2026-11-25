@@ -13,14 +13,13 @@
   let inviteLink = $state<string | null>(null);
   let copied = $state(false);
 
-  onMount(async () => {
+  onMount(() => {
     let onboarded = false;
     try { onboarded = localStorage.getItem('casina.onboarding') === 'done'; } catch { /* ignore */ }
     if (!onboarded) { goto(`${base}/welcome`, { replaceState: true }); return; }
-    games = await api<Row[]>('/games');
-    const id = setInterval(async () => {
-      if (document.visibilityState === 'visible') games = await api<Row[]>('/games').catch(() => games);
-    }, 20_000);
+    const refresh = async () => { games = await api<Row[]>('/games').catch(() => games); };
+    refresh();
+    const id = setInterval(() => document.visibilityState === 'visible' && refresh(), 20_000);
     return () => clearInterval(id);
   });
 

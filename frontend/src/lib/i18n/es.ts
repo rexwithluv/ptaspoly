@@ -134,7 +134,7 @@ export const es = {
   'game.utility_rent': (p: P) => `Con ${p.n}: ${p.mult} × dados`,
   'game.tax': (p: P) => `Paga ${p.n} pta`,
   'game.level': (p: P) => (p.n === 5 ? 'Piso universitario' : `${p.n} casiña${p.n > 1 ? 's' : ''}`),
-  'game.card_title': (p: P) => (p.deck === 'chance' ? 'Suerte' : 'Tesoro Público'),
+  'game.card_title': (p: P): string => (p.deck === 'chance' ? 'Suerte' : 'Tesoro Público'),
   'game.updated': 'Hay novedades en la partida.',
 
   // events: rendered from {kind, player, data}

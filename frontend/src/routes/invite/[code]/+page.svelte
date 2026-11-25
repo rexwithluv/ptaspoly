@@ -1,0 +1,90 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { base } from '$app/paths';
+  import { page } from '$app/state';
+  import { api, ApiError } from '$lib/api';
+  import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import Piece from '$lib/components/Piece.svelte';
+  import { errorMessage, i18n, setLocale, t } from '$lib/i18n/index.svelte';
+  import { session, setMe } from '$lib/session.svelte';
+
+  const PIECES = ['octopus', 'empanada', 'bagpipe', 'scallop', 'umbrella', 'granary'];
+  const code = page.params.code ?? '';
+  let info = $state<{ invited_by: string | null; game_name: string | null } | null>(null);
+  let invalid = $state(false);
+  let form = $state({ email: '', password: '', display_name: '', piece: 'octopus', accept_legal: false });
+  let error = $state<string | null>(null);
+  let busy = $state(false);
+
+  onMount(async () => {
+    if (session.me) { goto(`${base}/`); return; }
+    try {
+      info = await api(`/invitations/${encodeURIComponent(code)}`);
+    } catch {
+      invalid = true;
+    }
+  });
+
+  async function submit(e: SubmitEvent) {
+    e.preventDefault();
+    busy = true;
+    error = null;
+    try {
+      const r = await api('/auth/register', { method: 'POST', body: { ...form, code, locale: i18n.locale } });
+      setMe(r.user);
+      goto(r.game_id ? `${base}/welcome?next=${encodeURIComponent(`${base}/games/${r.game_id}`)}` : `${base}/welcome`);
+    } catch (err) {
+      error = errorMessage(err instanceof ApiError ? err.code : undefined);
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<div class="narrow stack">
+  {#if invalid}
+    <div class="card"><p>{t('auth.invalid_invite')}</p></div>
+  {:else if info}
+    <div class="center">
+      <h1>{t('auth.register_title')}</h1>
+      {#if info.invited_by}<p>{t('auth.invited_by', { name: info.invited_by })}</p>{/if}
+      {#if info.game_name}<p class="muted">{t('auth.invited_to_game', { game: info.game_name })}</p>{/if}
+    </div>
+    <form class="card stack" onsubmit={submit}>
+      <ErrorBox message={error} />
+      <label>{t('auth.display_name')}<input required maxlength="40" autocomplete="nickname" bind:value={form.display_name} /></label>
+      <label>{t('auth.email')}<input type="email" required autocomplete="email" bind:value={form.email} /></label>
+      <label>{t('auth.password')}<input type="password" required minlength="10" autocomplete="new-password" bind:value={form.password} />
+        <span class="muted small">{t('auth.password_hint')}</span></label>
+      <fieldset class="pieces">
+        <legend>{t('auth.piece')}</legend>
+        {#each PIECES as p}
+          <label class="piece" class:on={form.piece === p}>
+            <input type="radio" name="piece" value={p} bind:group={form.piece} />
+            <Piece piece={p} size={40} /><span class="small">{t(`piece.${p}`)}</span>
+          </label>
+        {/each}
+      </fieldset>
+      <label>{t('profile.language')}
+        <select value={i18n.locale} onchange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as 'es' | 'gl')}>
+          <option value="es">{t('lang.es')}</option><option value="gl">{t('lang.gl')}</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" required bind:checked={form.accept_legal} />
+        <span>{t('auth.accept_legal')} (<a href="{base}/terms" target="_blank">{t('legal.terms')}</a>,
+        <a href="{base}/privacy" target="_blank">{t('legal.privacy')}</a>)</span></label>
+      <button type="submit" disabled={busy || !form.accept_legal}>{t('auth.create_account')}</button>
+    </form>
+  {:else}
+    <p class="muted center">{t('common.loading')}</p>
+  {/if}
+</div>
+
+<style>
+  .pieces { border: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pieces legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; }
+  .piece { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; font-weight: 400; }
+  .piece.on { border-color: var(--moss); background: var(--granite-50); }
+  .piece input { position: absolute; opacity: 0; pointer-events: none; }
+</style>

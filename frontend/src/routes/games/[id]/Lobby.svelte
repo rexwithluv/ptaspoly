@@ -1,0 +1,65 @@
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import { base } from '$app/paths';
+  import { page } from '$app/state';
+  import { api, ApiError } from '$lib/api';
+  import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import Piece from '$lib/components/Piece.svelte';
+  import { errorMessage, t } from '$lib/i18n/index.svelte';
+  import type { Game } from '$lib/types';
+
+  let { game, onchange }: { game: Game; onchange: (g: Game) => void } = $props();
+  let error = $state<string | null>(null);
+  let invite = $state<string | null>(null);
+  const me = $derived(game.participants.find((p) => p.is_me));
+  const shareLink = $derived(page.url.origin + page.url.pathname);
+  const timeoutLabel = $derived(
+    game.settings.turn_timeout_minutes < 1440
+      ? t('new.hours', { n: game.settings.turn_timeout_minutes / 60 })
+      : t('new.days', { n: game.settings.turn_timeout_minutes / 1440 })
+  );
+
+  async function run(fn: () => Promise<void>) {
+    error = null;
+    try { await fn(); } catch (err) { error = errorMessage(err instanceof ApiError ? err.code : undefined); }
+  }
+  const join = () => run(async () => onchange(await api(`/games/${game.id}/join`, { method: 'POST', body: {} })));
+  const start = () => run(async () => onchange(await api(`/games/${game.id}/start`, { method: 'POST' })));
+  const leave = () => run(async () => { await api(`/games/${game.id}/leave`, { method: 'POST' }); goto(`${base}/`); });
+  const createInvite = () => run(async () => {
+    invite = (await api('/invitations', { method: 'POST', body: { max_uses: 5, expires_days: 7, game_id: game.id } })).link;
+  });
+</script>
+
+<div class="narrow stack">
+  <h1>{game.name}</h1>
+  <p class="muted">{t('lobby.title')} · {t('lobby.settings', { timeout: timeoutLabel, cash: game.settings.rules.starting_cash })}</p>
+  <ErrorBox message={error} />
+  <ul class="card players">
+    {#each game.participants as p (p.id)}
+      <li class="row"><Piece piece={p.piece} color={p.color} /> <strong>{p.name}</strong> {#if p.is_creator}👑{/if}</li>
+    {/each}
+  </ul>
+  {#if !me}
+    <button onclick={join}>{t('lobby.join')}</button>
+  {:else}
+    <div class="card stack">
+      <p class="small">{t('lobby.share')}</p>
+      <input readonly value={shareLink} onfocus={(e) => e.currentTarget.select()} />
+      <p class="small">{t('lobby.invite_new')}</p>
+      <button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>
+      {#if invite}<input readonly value={invite} onfocus={(e) => e.currentTarget.select()} />{/if}
+    </div>
+    {#if me.is_creator}
+      <button onclick={start} disabled={game.participants.length < 2}>{t('lobby.start')}</button>
+      {#if game.participants.length < 2}<p class="muted small">{t('lobby.need_players')}</p>{/if}
+    {:else}
+      <p class="muted">{t('lobby.waiting_creator')}</p>
+    {/if}
+    <button class="link" onclick={leave}>{t('lobby.leave')}</button>
+  {/if}
+</div>
+
+<style>
+  .players { list-style: none; margin: 0; display: grid; gap: 8px; }
+</style>

@@ -1,0 +1,19 @@
+{
+  "name": "Casiña",
+  "short_name": "Casiña",
+  "description": "Juego de casiñas por turnos entre amigas",
+  "id": "/casina/",
+  "start_url": "/casina/",
+  "scope": "/casina/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4ecd8",
+  "theme_color": "#5b7a3a",
+  "lang": "es",
+  "icons": [
+    { "src": "/casina/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/casina/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/casina/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/casina/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

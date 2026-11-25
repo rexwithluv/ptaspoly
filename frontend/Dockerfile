@@ -8,7 +8,7 @@ ARG BASE_PATH=/casina
 ENV BASE_PATH=${BASE_PATH}
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build /usr/share/nginx/html/casina
 EXPOSE 8080

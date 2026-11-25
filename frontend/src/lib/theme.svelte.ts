@@ -9,8 +9,8 @@ export type UiPrefs = {
   dark: 'auto' | 'light' | 'dark';
 };
 
-export const SKINS: Skin[] = ['ria', 'minimal', 'moderno', 'tradicional'];
-const DEFAULTS: UiPrefs = { theme: 'ria', view: '2d', sound: false, motion: 'full', dark: 'auto' };
+export const SKINS: Skin[] = ['tradicional', 'ria', 'minimal', 'moderno'];
+const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: false, motion: 'full', dark: 'auto' };
 const KEY = 'casina.ui';
 
 function load(): UiPrefs {
@@ -27,10 +27,9 @@ export const ui = $state<UiPrefs>(load());
 
 const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-/** Light or dark actually used. "auto" follows the device; the modern skin is dark-first. */
+/** Light or dark actually used. "auto" follows the device. */
 export function resolvedMode(): 'light' | 'dark' {
   if (ui.dark === 'light' || ui.dark === 'dark') return ui.dark;
-  if (ui.theme === 'moderno') return 'dark';
   return media?.matches ? 'dark' : 'light';
 }
 

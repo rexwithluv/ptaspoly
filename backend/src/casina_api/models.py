@@ -33,7 +33,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(String(40))
     piece: Mapped[str] = mapped_column(String(20), default="octopus")
-    avatar_color: Mapped[str] = mapped_column(String(9), default="#5b7a3a")
+    avatar_color: Mapped[str] = mapped_column(String(9), default="#366c29")
     locale: Mapped[str] = mapped_column(String(5), default="es")
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

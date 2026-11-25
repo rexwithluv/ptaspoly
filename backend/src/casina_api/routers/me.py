@@ -65,11 +65,11 @@ def serialize_me(db: Session, user: User) -> dict:
     }
 
 
-DEFAULT_UI = {"theme": "ria", "view": "2d", "sound": False, "motion": "full", "dark": "auto"}
+DEFAULT_UI = {"theme": "tradicional", "view": "2d", "sound": False, "motion": "full", "dark": "auto"}
 
 
 class UiPrefs(BaseModel):
-    theme: Literal["ria", "minimal", "moderno", "tradicional"] = "ria"
+    theme: Literal["ria", "minimal", "moderno", "tradicional"] = "tradicional"
     view: Literal["2d", "3d"] = "2d"
     sound: bool = False
     motion: Literal["full", "reduced"] = "full"

@@ -194,9 +194,12 @@ await bea.page.screenshot({ path: `${SHOTS}/theme-moderno-3d-desktop.png` });
 log('3D board view');
 
 await cris.page.goto(`${BASE}/profile`);
+await cris.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+await cris.page.waitForTimeout(800);
 await cris.page.getByLabel('Idioma').selectOption('gl');
+await cris.page.waitForFunction(() => document.querySelector('select')?.value === 'gl');
 await cris.page.getByRole('button', { name: 'Guardar' }).first().click();
-await cris.page.getByText('Gardado.').waitFor();
+await cris.page.getByText('Gardado.').waitFor().catch(async (e) => { await cris.page.screenshot({ path: `${SHOTS}/fail-profile.png`, fullPage: true }); throw e; });
 await open(cris, gameUrl);
 await cris.page.getByRole('tab', { name: 'Historial' }).click();
 assert((await cris.page.locator('.history').innerText()).includes('Quenda de'), 'history in Galician');

@@ -20,7 +20,6 @@
     padding-bottom: calc(16px + env(safe-area-inset-bottom)); animation: up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
     background: var(--surface-2);
   }
-  :global(:root[data-skin='moderno'][data-mode='dark']) .sheet { background: #171b31; }
   .sheet.wide { width: min(720px, 100%); }
   @media (min-width: 900px) {
     .sheet { bottom: auto; top: 50%; transform: translate(-50%, -50%); border-radius: 22px; animation: pop 0.22s ease; }

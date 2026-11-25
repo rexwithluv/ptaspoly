@@ -37,7 +37,7 @@ h3 { font-size: 1.05rem; }
   padding: 16px;
   border: 1px solid var(--line);
 }
-:root[data-skin='moderno'] .card { backdrop-filter: blur(10px); }
+:root[data-skin='moderno'] .card { border: 1.5px solid var(--line); }
 :root[data-skin='tradicional'] .card { border: 2px solid var(--board-line); }
 
 .stack > * + * { margin-top: 12px; }
@@ -70,9 +70,11 @@ button, .btn {
   font-family: var(--f-label); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600;
 }
 :root[data-skin='minimal'] :is(button, .btn):not(.link):not(.plain) { border-radius: 8px; }
-:root[data-skin='moderno'] :is(button, .btn):not(.secondary):not(.link):not(.plain):not(.danger) {
-  background: linear-gradient(90deg, var(--accent), #a855f7); box-shadow: 0 6px 18px rgb(124 92 255 / 0.3);
+:root[data-skin='moderno'] :is(button, .btn):not(.link):not(.plain) {
+  border-radius: 3px; border: 1.5px solid var(--text); font-family: var(--f-label); font-weight: 600; letter-spacing: -0.01em;
 }
+:root[data-skin='moderno'] :is(button, .btn):not(.link):not(.plain):hover:not(:disabled) { filter: none; transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--text); }
+:root[data-skin='moderno'] .badge { border-radius: 3px; font-family: var(--f-label); }
 button:hover:not(:disabled), .btn:hover { filter: brightness(1.06); }
 button:active, .btn:active { transform: scale(0.97); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }

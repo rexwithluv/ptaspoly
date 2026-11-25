@@ -13,9 +13,9 @@
   const PIECES = ['octopus', 'empanada', 'bagpipe', 'scallop', 'umbrella', 'granary', 'cow', 'witch', 'lighthouse', 'barnacle'];
   const KINDS = ['your_turn', 'turn_reminder', 'game_started', 'game_finished', 'trade_offer', 'trade_result', 'auction_opened', 'auction_won', 'game_invite'];
   const SWATCH: Record<string, string[]> = {
-    ria: ['#f4ecd8', '#5b7a3a', '#2f6f8f', '#8c3b4a'],
-    minimal: ['#ffffff', '#1c1d1f', '#9fb8c4', '#c7ae8b'],
-    moderno: ['#0d0f1a', '#7c5cff', '#22d3ee', '#fb7185'],
+    ria: ['#f6eee1', '#366c29', '#2961a1', '#e6b02a'],
+    minimal: ['#ffffff', '#1f1915', '#b13027', '#2961a1'],
+    moderno: ['#f6eee1', '#2a2019', '#e8762a', '#7b3f9e'],
     tradicional: ['#f6eedb', '#8c1c2c', '#c8962e', '#2b4e9b']
   };
   const me = session.me!;

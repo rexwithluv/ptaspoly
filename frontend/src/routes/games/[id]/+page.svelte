@@ -482,7 +482,10 @@
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .two .big { font-size: 1rem; }
   .logo { font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 2.6em; color: var(--accent); line-height: 1; }
-  :global(:root[data-skin='moderno']) .logo { background: linear-gradient(90deg, #a78bfa, #22d3ee); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 2.1em; }
+  :global(:root[data-skin='moderno']) .logo { color: var(--text); font-size: 2em; }
+  :global(:root[data-skin='moderno']) .logo::before { content: '~/'; color: var(--c-red); }
+  :global(:root[data-skin='moderno']) .logo::after { content: '_'; color: var(--accent); animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
   :global(:root[data-skin='tradicional']) .logo { background: var(--surface); border: 2px solid var(--board-line); padding: 0.15em 0.5em 0.05em; transform: rotate(-4deg); box-shadow: 3px 3px 0 var(--board-line); color: var(--accent); }
   .whose { justify-content: center; }
   .big { font-size: 1.2em; font-weight: 800; margin: 0; }

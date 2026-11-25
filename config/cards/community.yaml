@@ -1,0 +1,74 @@
+# "Tesoro Público" deck. See chance.yaml for the list of effects.
+id: community
+name: { es: "Tesoro Público", gl: "Tesouro Público" }
+cards:
+  - id: cm_go
+    text:
+      es: "Hacienda se equivoca a tu favor (por una vez). Ve a la Salida."
+      gl: "Facenda equivócase ao teu favor (por unha vez). Vai á Saída."
+    effect: { type: move_to, target: go }
+  - id: cm_refund
+    text:
+      es: "Te devuelven la fianza del piso de estudiantes. Cobra 100 pesetas."
+      gl: "Devólvenche a fianza do piso de estudantes. Cobra 100 pesetas."
+    effect: { type: collect, amount: 100 }
+  - id: cm_birthday
+    text:
+      es: "¡Es tu cumpleaños! Cada jugadora te da 20 pesetas (y una tarta de Santiago)."
+      gl: "¡É o teu aniversario! Cada xogadora dáche 20 pesetas (e unha torta de Santiago)."
+    effect: { type: collect_each, amount: 20 }
+  - id: cm_empanada
+    text:
+      es: "Ganas el concurso de empanadas de la parroquia. Cobra 75 pesetas."
+      gl: "Gañas o concurso de empanadas da parroquia. Cobra 75 pesetas."
+    effect: { type: collect, amount: 75 }
+  - id: cm_inheritance
+    text:
+      es: "Heredas unas fincas de una tía de Ourense. Cobra 120 pesetas."
+      gl: "Herdas unhas leiras dunha tía de Ourense. Cobra 120 pesetas."
+    effect: { type: collect, amount: 120 }
+  - id: cm_dentist
+    text:
+      es: "El dentista te mira raro. Paga 60 pesetas."
+      gl: "O dentista mírate raro. Paga 60 pesetas."
+    effect: { type: pay, amount: 60 }
+  - id: cm_umbrella
+    text:
+      es: "Tercer paraguas roto este mes. Paga 30 pesetas."
+      gl: "Terceiro paraugas roto este mes. Paga 30 pesetas."
+    effect: { type: pay, amount: 30 }
+  - id: cm_gym
+    text:
+      es: "Te apuntaste al gimnasio en enero. Es noviembre. Paga 45 pesetas."
+      gl: "Apuntácheste ao ximnasio en xaneiro. É novembro. Paga 45 pesetas."
+    effect: { type: pay, amount: 45 }
+  - id: cm_cruising
+    text:
+      es: "Alguien subió tus fotos de anoche. ¡Te fuiste de Cruising!"
+      gl: "Alguén subiu as túas fotos de onte á noite. ¡Fuchiches de Cruising!"
+    effect: { type: go_to_jail }
+  - id: cm_out
+    text:
+      es: "Tu prima tiene coche y te viene a buscar. Guarda esta carta para salir de Cruising."
+      gl: "A túa curmá ten coche e vén buscarte. Garda esta carta para saír de Cruising."
+    effect: { type: get_out_card }
+  - id: cm_repairs
+    text:
+      es: "Temporal en la ría: tejas por los aires. Paga 40 pesetas por casiña y 115 por piso universitario."
+      gl: "Temporal na ría: tellas polo aire. Paga 40 pesetas por casiña e 115 por piso universitario."
+    effect: { type: repairs, per_house: 40, per_hotel: 115 }
+  - id: cm_tax_return
+    text:
+      es: "La declaración sale a devolver. Cobra 20 pesetas y no preguntes."
+      gl: "A declaración sae a devolver. Cobra 20 pesetas e non preguntes."
+    effect: { type: collect, amount: 20 }
+  - id: cm_monterreal
+    text:
+      es: "Te invitan a una boda en Monterreal. Avanza hasta allí."
+      gl: "Invítante a unha voda en Monterreal. Avanza ata alí."
+    effect: { type: move_to, target: s11 }
+  - id: cm_back
+    text:
+      es: "Vuelves a por las llaves. Retrocede 2 casillas."
+      gl: "Volves polas chaves. Retrocede 2 casas."
+    effect: { type: move_by, steps: -2 }

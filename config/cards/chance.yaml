@@ -1,0 +1,79 @@
+# "Suerte" deck. Effects:
+#   move_to {target: <square id>, collect_salary: true}
+#   move_by {steps: N}                     (negative = backwards, no salary)
+#   move_to_nearest {square_type: transit|utility, rent_multiplier: N, dice_multiplier: N}
+#   collect {amount} / pay {amount} / pay_each {amount} / collect_each {amount}
+#   go_to_jail / get_out_card / repairs {per_house, per_hotel}
+id: chance
+name: { es: "Suerte", gl: "Sorte" }
+cards:
+  - id: ch_go
+    text:
+      es: "Tu abuela te llama: «¿Vienes a comer o qué?». Vas directa a la Salida."
+      gl: "A túa avoa chámate: «¿Vés comer ou que?». Vas directa á Saída."
+    effect: { type: move_to, target: go }
+  - id: ch_islands
+    text:
+      es: "Te tocan billetes para las Cíes en pleno agosto. Avanza hasta Illas Cíes."
+      gl: "Tócanche billetes para as Cíes en pleno agosto. Avanza ata Illas Cíes."
+    effect: { type: move_to, target: s22 }
+  - id: ch_principe
+    text:
+      es: "Rebajas en Rúa do Príncipe. Vas, aunque «solo a mirar»."
+      gl: "Rebaixas na Rúa do Príncipe. Vas, aínda que «só a mirar»."
+    effect: { type: move_to, target: s17 }
+  - id: ch_transit
+    text:
+      es: "Llueve de lado. Corres al transporte más cercano; si tiene dueña, paga el doble por el drama."
+      gl: "Chove de lado. Corres ao transporte máis próximo; se ten dona, paga o dobre polo drama."
+    effect: { type: move_to_nearest, square_type: transit, rent_multiplier: 2 }
+  - id: ch_utility
+    text:
+      es: "Se te olvidó apagar la estufa. Ve al servicio más cercano; si tiene dueña, paga 10 veces los dados."
+      gl: "Esquecícheste de apagar a estufa. Vai ao servizo máis próximo; se ten dona, paga 10 veces os dados."
+    effect: { type: move_to_nearest, square_type: utility, dice_multiplier: 10 }
+  - id: ch_back3
+    text:
+      es: "Te dejaste el paraguas. Retrocede 3 casillas."
+      gl: "Deixaches o paraugas. Retrocede 3 casas."
+    effect: { type: move_by, steps: -3 }
+  - id: ch_cruising
+    text:
+      es: "«Solo una y nos vamos», dijiste. ¡Te fuiste de Cruising! Directa, sin pasar por la Salida."
+      gl: "«Só unha e marchamos», dixeches. ¡Fuchiches de Cruising! Directa, sen pasar pola Saída."
+    effect: { type: go_to_jail }
+  - id: ch_out
+    text:
+      es: "Vuelves a casa sin que se entere nadie. Guarda esta carta para salir de Cruising."
+      gl: "Volves para casa sen que se entere naide. Garda esta carta para saír de Cruising."
+    effect: { type: get_out_card }
+  - id: ch_lottery
+    text:
+      es: "Te toca la pedrea de Navidad. Cobra 50 pesetas."
+      gl: "Tócache a pedra do Nadal. Cobra 50 pesetas."
+    effect: { type: collect, amount: 50 }
+  - id: ch_octopus
+    text:
+      es: "Montas un puesto de pulpo en la fiesta del pueblo. Cobra 150 pesetas."
+      gl: "Montas un posto de polbo na festa da aldea. Cobra 150 pesetas."
+    effect: { type: collect, amount: 150 }
+  - id: ch_ora
+    text:
+      es: "Aparcaste «cinco minutos» en doble fila. Paga 15 pesetas."
+      gl: "Aparcaches «cinco minutos» en dobre fila. Paga 15 pesetas."
+    effect: { type: pay, amount: 15 }
+  - id: ch_repairs
+    text:
+      es: "Humedades por todas partes. Paga 25 pesetas por casiña y 100 por piso universitario."
+      gl: "Humidades por todas partes. Paga 25 pesetas por casiña e 100 por piso universitario."
+    effect: { type: repairs, per_house: 25, per_hotel: 100 }
+  - id: ch_round
+    text:
+      es: "Te toca pagar la ronda de vermú. Paga 50 pesetas a cada jugadora."
+      gl: "Tócache pagar a rolda de vermú. Paga 50 pesetas a cada xogadora."
+    effect: { type: pay_each, amount: 50 }
+  - id: ch_ladeira
+    text:
+      es: "Día de playa improvisado. Avanza hasta Praia da Ladeira."
+      gl: "Día de praia improvisado. Avanza ata Praia da Ladeira."
+    effect: { type: move_to, target: s09 }

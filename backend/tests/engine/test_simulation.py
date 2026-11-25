@@ -1,0 +1,57 @@
+"""Random bots play many full games; the engine must never crash or break invariants."""
+
+import random
+
+import pytest
+
+from casina_engine import Action, ActionType, InvalidAction, Rules, SeededDice, allowed_actions, apply_action, new_game
+from casina_engine.state import HOTEL_LEVEL, Phase
+
+
+def check_invariants(board, state):
+    for sid, prop in state.properties.items():
+        assert 0 <= prop.level <= HOTEL_LEVEL
+        if prop.owner is not None:
+            assert not state.player(prop.owner).bankrupt, f"{sid} owned by bankrupt player"
+        if prop.level:
+            assert prop.owner is not None and not prop.mortgaged
+    for p in state.players:
+        assert p.cash >= 0
+        assert 0 <= p.position < board.size
+        if p.bankrupt:
+            assert p.cash == 0
+    if not state.finished:
+        assert not state.current_player.bankrupt
+
+
+@pytest.mark.parametrize("seed", range(120))
+def test_random_games_terminate(board, seed):
+    rng = random.Random(seed)
+    dice = SeededDice(seed)
+    rules = Rules(max_rounds=60, limited_buildings=seed % 2 == 0)
+    players = [f"p{i}" for i in range(rng.randint(2, 6))]
+    state = new_game(board, players, rules, dice).state
+    for _ in range(5000):
+        if state.finished:
+            break
+        pid = state.current_player.id
+        options = allowed_actions(board, state, pid)
+        options = [o for o in options if o != "resign"] or ["resign"]
+        choice = rng.choice(options)
+        if rng.random() < 0.05:
+            choice = "timeout"
+        square = None
+        if choice in ("build", "sell_building", "mortgage", "unmortgage"):
+            owned = state.owned_by(pid)
+            if not owned:
+                continue
+            square = rng.choice(owned)
+        try:
+            state = apply_action(
+                board, state, Action(type=ActionType(choice), player=pid, square=square), dice
+            ).state
+        except InvalidAction:
+            continue
+        check_invariants(board, state)
+    assert state.finished, "game did not finish within the round limit"
+    assert state.phase == Phase.FINISHED

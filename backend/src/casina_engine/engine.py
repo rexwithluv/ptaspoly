@@ -1,0 +1,669 @@
+"""The rules engine.
+
+Single entry point: :func:`apply_action`. It never mutates its input; it returns a
+new :class:`GameState` plus the list of :class:`Event` objects describing what
+happened. Everything that would require another player to decide something is
+resolved automatically, so the game only ever waits for the active player.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from . import building
+from .actions import SQUARE_ACTIONS, Action, ActionType, Event, InvalidAction
+from .board import (
+    Board,
+    Card,
+    Collect,
+    CollectEach,
+    GetOutCard,
+    GoToJail,
+    MoveBy,
+    MoveTo,
+    MoveToNearest,
+    Pay,
+    PayEach,
+    Repairs,
+    SquareType,
+)
+from .dice import Dice
+from .rent import compute_rent, net_worth
+from .state import HOTEL_LEVEL, DeckState, GameState, Phase, PlayerState, PropertyState, Rules
+
+MAX_TIMEOUT_STEPS = 50
+
+
+@dataclass
+class ActionResult:
+    state: GameState
+    events: list[Event]
+
+
+@dataclass
+class _Ctx:
+    board: Board
+    state: GameState
+    dice: Dice
+    events: list[Event] = field(default_factory=list)
+
+    def emit(self, kind: str, player: str | None = None, **data) -> None:
+        self.events.append(Event(kind=kind, player=player, data=data))
+
+
+# --------------------------------------------------------------------------
+# Game creation
+# --------------------------------------------------------------------------
+
+
+def new_game(board: Board, player_ids: list[str], rules: Rules, dice: Dice) -> ActionResult:
+    if not 2 <= len(player_ids) <= 8:
+        raise InvalidAction("bad_player_count")
+    if len(set(player_ids)) != len(player_ids):
+        raise InvalidAction("duplicate_players")
+    order = dice.shuffle(player_ids)
+    state = GameState(
+        rules=rules,
+        players=[PlayerState(id=pid, cash=rules.starting_cash) for pid in order],
+        properties={s.id: PropertyState() for s in board.ownable_squares()},
+        decks={
+            deck_id: DeckState(order=dice.shuffle([c.id for c in deck.cards]))
+            for deck_id, deck in board.decks.items()
+        },
+        houses_left=rules.house_supply,
+        hotels_left=rules.hotel_supply,
+    )
+    ctx = _Ctx(board, state, dice)
+    ctx.emit("game_started", order=order)
+    ctx.emit("turn_started", state.current_player.id, turn=state.turn_number, round=state.round)
+    return ActionResult(state, ctx.events)
+
+
+# --------------------------------------------------------------------------
+# Public API
+# --------------------------------------------------------------------------
+
+
+def apply_action(board: Board, state: GameState, action: Action, dice: Dice) -> ActionResult:
+    if state.finished:
+        raise InvalidAction("game_finished")
+    ctx = _Ctx(board, state.model_copy(deep=True), dice)
+    s = ctx.state
+
+    if action.type == ActionType.RESIGN:
+        player = _find_player(s, action.player)
+        if player.bankrupt:
+            raise InvalidAction("already_out")
+        _resign(ctx, player)
+    else:
+        if s.current_player.id != action.player:
+            raise InvalidAction("not_your_turn")
+        handler = _HANDLERS.get(action.type)
+        if handler is None:
+            raise InvalidAction("unknown_action")
+        handler(ctx, action)
+
+    _settle(ctx)
+    return ActionResult(ctx.state, ctx.events)
+
+
+def allowed_actions(board: Board, state: GameState, player_id: str) -> list[str]:
+    """Which action types make sense right now for ``player_id`` (used by clients)."""
+    if state.finished:
+        return []
+    try:
+        player = state.player(player_id)
+    except KeyError:
+        return []
+    if player.bankrupt:
+        return []
+    if state.current_player.id != player_id:
+        return [ActionType.RESIGN.value]
+    phase = state.phase
+    result: list[str] = []
+    if phase in (Phase.AWAITING_ROLL, Phase.IN_JAIL):
+        result.append(ActionType.ROLL.value)
+    if phase == Phase.IN_JAIL:
+        if player.cash >= state.rules.jail_fine:
+            result.append(ActionType.PAY_JAIL_FINE.value)
+        if player.jail_cards:
+            result.append(ActionType.USE_JAIL_CARD.value)
+    if phase == Phase.AWAITING_BUY:
+        result += [ActionType.BUY.value, ActionType.DECLINE.value]
+    if phase == Phase.MANAGE:
+        result.append(ActionType.END_TURN.value)
+    if phase in _MANAGEMENT_PHASES:
+        result += [a.value for a in SQUARE_ACTIONS]
+    result.append(ActionType.RESIGN.value)
+    return result
+
+
+# --------------------------------------------------------------------------
+# Handlers
+# --------------------------------------------------------------------------
+
+_MANAGEMENT_PHASES = {Phase.AWAITING_ROLL, Phase.IN_JAIL, Phase.AWAITING_BUY, Phase.MANAGE}
+
+
+def _require_phase(state: GameState, *phases: Phase) -> None:
+    if state.phase not in phases:
+        raise InvalidAction("wrong_phase", phase=state.phase.value)
+
+
+def _roll(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, Phase.AWAITING_ROLL, Phase.IN_JAIL)
+    player = s.current_player
+    d1, d2 = ctx.dice.roll()
+    s.last_roll = (d1, d2)
+    doubles = d1 == d2
+    ctx.emit("dice_rolled", player.id, dice=[d1, d2], doubles=doubles)
+    total = d1 + d2
+
+    if s.phase == Phase.IN_JAIL:
+        s.extra_roll = False
+        if doubles:
+            _release(ctx, player, "doubles")
+        else:
+            player.jail_attempts += 1
+            if player.jail_attempts < s.rules.max_jail_attempts:
+                ctx.emit("stayed_in_jail", player.id, attempt=player.jail_attempts)
+                s.phase = Phase.MANAGE
+                return
+            if not _pay(ctx, player, s.rules.jail_fine, None, "jail_fine"):
+                return
+            _release(ctx, player, "forced_fine")
+        _move_by(ctx, player, total)
+        _land(ctx, player, total)
+        _after_move(ctx)
+        return
+
+    if doubles:
+        s.doubles_count += 1
+        if s.doubles_count >= 3:
+            _send_to_jail(ctx, player, "three_doubles")
+            s.phase = Phase.MANAGE
+            return
+    s.extra_roll = doubles
+    _move_by(ctx, player, total)
+    _land(ctx, player, total)
+    _after_move(ctx)
+
+
+def _buy(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, Phase.AWAITING_BUY)
+    player = s.current_player
+    assert s.pending_buy
+    square = ctx.board.square(s.pending_buy)
+    price = square.price or 0
+    if player.cash < price:
+        raise InvalidAction("insufficient_funds", amount=price)
+    player.cash -= price
+    s.properties[square.id].owner = player.id
+    ctx.emit("bought", player.id, square=square.id, price=price)
+    s.pending_buy = None
+    s.phase = Phase.AWAITING_ROLL if s.extra_roll else Phase.MANAGE
+
+
+def _decline(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, Phase.AWAITING_BUY)
+    ctx.emit("declined", s.current_player.id, square=s.pending_buy)
+    s.pending_buy = None
+    s.phase = Phase.AWAITING_ROLL if s.extra_roll else Phase.MANAGE
+
+
+def _build(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, *_MANAGEMENT_PHASES)
+    player = s.current_player
+    cost = building.check_build(ctx.board, s, player.id, action.square)
+    assert action.square
+    player.cash -= cost
+    building.apply_build(s, action.square)
+    ctx.emit("built", player.id, square=action.square, level=s.properties[action.square].level, cost=cost)
+
+
+def _sell_building(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, *_MANAGEMENT_PHASES)
+    player = s.current_player
+    refund = building.check_sell(ctx.board, s, player.id, action.square)
+    assert action.square
+    building.apply_sell(s, action.square)
+    player.cash += refund
+    ctx.emit(
+        "building_sold", player.id, square=action.square, level=s.properties[action.square].level,
+        refund=refund, forced=False,
+    )
+
+
+def _mortgage(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, *_MANAGEMENT_PHASES)
+    player = s.current_player
+    value = building.check_mortgage(ctx.board, s, player.id, action.square)
+    assert action.square
+    s.properties[action.square].mortgaged = True
+    player.cash += value
+    ctx.emit("mortgaged", player.id, square=action.square, amount=value, forced=False)
+
+
+def _unmortgage(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, *_MANAGEMENT_PHASES)
+    player = s.current_player
+    cost = building.check_unmortgage(ctx.board, s, player.id, action.square)
+    assert action.square
+    s.properties[action.square].mortgaged = False
+    player.cash -= cost
+    ctx.emit("unmortgaged", player.id, square=action.square, amount=cost)
+
+
+def _pay_jail_fine(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, Phase.IN_JAIL)
+    player = s.current_player
+    if player.cash < s.rules.jail_fine:
+        raise InvalidAction("insufficient_funds", amount=s.rules.jail_fine)
+    player.cash -= s.rules.jail_fine
+    ctx.emit("paid", player.id, amount=s.rules.jail_fine, to=None, reason="jail_fine")
+    _release(ctx, player, "fine")
+    s.phase = Phase.AWAITING_ROLL
+
+
+def _use_jail_card(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, Phase.IN_JAIL)
+    player = s.current_player
+    if not player.jail_cards:
+        raise InvalidAction("no_jail_card")
+    card = player.jail_cards.pop(0)
+    _release(ctx, player, "card", card=card)
+    s.phase = Phase.AWAITING_ROLL
+
+
+def _end_turn(ctx: _Ctx, action: Action) -> None:
+    _require_phase(ctx.state, Phase.MANAGE)
+    _advance_turn(ctx)
+
+
+def _timeout(ctx: _Ctx, action: Action) -> None:
+    """Play the safest default actions until the turn passes to someone else."""
+    s = ctx.state
+    starting_turn = s.turn_number
+    ctx.emit("turn_timed_out", s.current_player.id)
+    for _ in range(MAX_TIMEOUT_STEPS):
+        if s.finished or s.turn_number != starting_turn:
+            return
+        player = s.current_player
+        if s.phase in (Phase.AWAITING_ROLL, Phase.IN_JAIL):
+            _roll(ctx, Action(type=ActionType.ROLL, player=player.id))
+        elif s.phase == Phase.AWAITING_BUY:
+            _decline(ctx, Action(type=ActionType.DECLINE, player=player.id))
+        elif s.phase == Phase.MANAGE:
+            _end_turn(ctx, Action(type=ActionType.END_TURN, player=player.id))
+        _settle(ctx)
+    raise AssertionError("timeout did not finish the turn")  # pragma: no cover
+
+
+_HANDLERS: dict[ActionType, Callable[[_Ctx, Action], None]] = {
+    ActionType.ROLL: _roll,
+    ActionType.BUY: _buy,
+    ActionType.DECLINE: _decline,
+    ActionType.BUILD: _build,
+    ActionType.SELL_BUILDING: _sell_building,
+    ActionType.MORTGAGE: _mortgage,
+    ActionType.UNMORTGAGE: _unmortgage,
+    ActionType.PAY_JAIL_FINE: _pay_jail_fine,
+    ActionType.USE_JAIL_CARD: _use_jail_card,
+    ActionType.END_TURN: _end_turn,
+    ActionType.TIMEOUT: _timeout,
+}
+
+
+# --------------------------------------------------------------------------
+# Movement and landing
+# --------------------------------------------------------------------------
+
+
+def _collect_salary(ctx: _Ctx, player: PlayerState) -> None:
+    amount = ctx.state.rules.salary
+    if amount:
+        player.cash += amount
+        ctx.emit("passed_go", player.id, amount=amount)
+
+
+def _move_by(ctx: _Ctx, player: PlayerState, steps: int) -> None:
+    size = ctx.board.size
+    old = player.position
+    raw = old + steps
+    player.position = raw % size
+    ctx.emit("moved", player.id, **{"from": old, "to": player.position, "steps": steps})
+    if steps > 0 and raw >= size:
+        _collect_salary(ctx, player)
+
+
+def _move_to(ctx: _Ctx, player: PlayerState, target: int, collect_salary: bool = True) -> None:
+    old = player.position
+    player.position = target
+    ctx.emit("moved", player.id, **{"from": old, "to": target, "steps": None})
+    if collect_salary and target < old:
+        _collect_salary(ctx, player)
+
+
+def _land(
+    ctx: _Ctx,
+    player: PlayerState,
+    dice_total: int,
+    rent_multiplier: int = 1,
+    dice_multiplier: int | None = None,
+) -> None:
+    s = ctx.state
+    square = ctx.board.squares[player.position]
+    t = square.type
+    if t == SquareType.GO_TO_JAIL:
+        _send_to_jail(ctx, player, "square")
+    elif t == SquareType.TAX:
+        _pay(ctx, player, square.amount or 0, None, "tax", square=square.id)
+    elif t in (SquareType.CHANCE, SquareType.COMMUNITY):
+        _draw_card(ctx, player, t.value, dice_total)
+    elif square.ownable:
+        prop = s.properties[square.id]
+        if prop.owner is None:
+            if player.cash >= (square.price or 0):
+                s.pending_buy = square.id
+                ctx.emit("can_buy", player.id, square=square.id, price=square.price)
+            else:
+                ctx.emit("cannot_afford", player.id, square=square.id, price=square.price)
+        elif prop.owner == player.id:
+            pass
+        elif prop.mortgaged:
+            ctx.emit("rent_waived", player.id, square=square.id, reason="mortgaged")
+        else:
+            rent = compute_rent(ctx.board, s, square, dice_total, rent_multiplier, dice_multiplier)
+            if rent > 0:
+                _pay(ctx, player, rent, prop.owner, "rent", square=square.id)
+
+
+def _after_move(ctx: _Ctx) -> None:
+    s = ctx.state
+    player = s.current_player
+    if player.bankrupt or s.finished:
+        return
+    if player.in_jail:
+        s.extra_roll = False
+        s.pending_buy = None
+        s.phase = Phase.MANAGE
+    elif s.pending_buy:
+        s.phase = Phase.AWAITING_BUY
+    elif s.extra_roll:
+        s.phase = Phase.AWAITING_ROLL
+    else:
+        s.phase = Phase.MANAGE
+
+
+def _send_to_jail(ctx: _Ctx, player: PlayerState, reason: str) -> None:
+    s = ctx.state
+    player.position = ctx.board.jail_index
+    player.in_jail = True
+    player.jail_attempts = 0
+    s.doubles_count = 0
+    s.extra_roll = False
+    s.pending_buy = None
+    ctx.emit("went_to_jail", player.id, reason=reason)
+
+
+def _release(ctx: _Ctx, player: PlayerState, method: str, **extra) -> None:
+    player.in_jail = False
+    player.jail_attempts = 0
+    ctx.emit("left_jail", player.id, method=method, **extra)
+
+
+# --------------------------------------------------------------------------
+# Cards
+# --------------------------------------------------------------------------
+
+
+def _draw_card(ctx: _Ctx, player: PlayerState, deck_id: str, dice_total: int) -> None:
+    s = ctx.state
+    deck_state = s.decks[deck_id]
+    held = {cid for p in s.players for cid in p.jail_cards}
+    card_id = None
+    for _ in range(len(deck_state.order)):
+        candidate = deck_state.order[deck_state.position]
+        deck_state.position = (deck_state.position + 1) % len(deck_state.order)
+        if candidate not in held:
+            card_id = candidate
+            break
+    if card_id is None:  # every card is held as a get-out card; extremely unlikely
+        return
+    card: Card = next(c for c in ctx.board.decks[deck_id].cards if c.id == card_id)
+    ctx.emit("card_drawn", player.id, deck=deck_id, card=card.id)
+    _apply_card(ctx, player, card, dice_total)
+
+
+def _apply_card(ctx: _Ctx, player: PlayerState, card: Card, dice_total: int) -> None:
+    s = ctx.state
+    e = card.effect
+    if isinstance(e, MoveTo):
+        _move_to(ctx, player, ctx.board.index_of(e.target), e.collect_salary)
+        _land(ctx, player, dice_total)
+    elif isinstance(e, MoveBy):
+        if e.steps >= 0:
+            _move_by(ctx, player, e.steps)
+        else:
+            _move_to(ctx, player, (player.position + e.steps) % ctx.board.size, collect_salary=False)
+        _land(ctx, player, dice_total)
+    elif isinstance(e, MoveToNearest):
+        size = ctx.board.size
+        for step in range(1, size + 1):
+            idx = (player.position + step) % size
+            if ctx.board.squares[idx].type.value == e.square_type:
+                _move_by(ctx, player, step)
+                _land(ctx, player, dice_total, e.rent_multiplier, e.dice_multiplier)
+                break
+    elif isinstance(e, Collect):
+        player.cash += e.amount
+        ctx.emit("collected", player.id, amount=e.amount, **{"from": None}, reason="card")
+    elif isinstance(e, Pay):
+        _pay(ctx, player, e.amount, None, "card")
+    elif isinstance(e, PayEach):
+        for other in [p for p in s.players if p.id != player.id and not p.bankrupt]:
+            if not _pay(ctx, player, e.amount, other.id, "card"):
+                break
+    elif isinstance(e, CollectEach):
+        for other in [p for p in s.players if p.id != player.id and not p.bankrupt]:
+            _pay(ctx, other, e.amount, player.id, "card")
+    elif isinstance(e, GoToJail):
+        _send_to_jail(ctx, player, "card")
+    elif isinstance(e, GetOutCard):
+        player.jail_cards.append(card.id)
+    elif isinstance(e, Repairs):
+        houses = hotels = 0
+        for sid in s.owned_by(player.id):
+            level = s.properties[sid].level
+            if level == HOTEL_LEVEL:
+                hotels += 1
+            else:
+                houses += level
+        amount = houses * e.per_house + hotels * e.per_hotel
+        if amount:
+            _pay(ctx, player, amount, None, "repairs")
+
+
+# --------------------------------------------------------------------------
+# Money, liquidation and bankruptcy
+# --------------------------------------------------------------------------
+
+
+def _pay(
+    ctx: _Ctx,
+    payer: PlayerState,
+    amount: int,
+    creditor: str | None,
+    reason: str,
+    square: str | None = None,
+) -> bool:
+    """Charge ``payer``. Raises funds automatically; declares bankruptcy if impossible.
+
+    Returns True if the debt was paid in full.
+    """
+    if payer.bankrupt or amount <= 0:
+        return not payer.bankrupt
+    if payer.cash < amount:
+        _raise_funds(ctx, payer, amount)
+    if payer.cash >= amount:
+        payer.cash -= amount
+        if creditor:
+            ctx.state.player(creditor).cash += amount
+        ctx.emit("paid", payer.id, amount=amount, to=creditor, reason=reason, square=square)
+        return True
+    _declare_bankrupt(ctx, payer, creditor)
+    return False
+
+
+def _raise_funds(ctx: _Ctx, player: PlayerState, target: int) -> None:
+    """Automatic, deterministic liquidation.
+
+    Order chosen to minimise losses: first mortgage unimproved properties (cheapest
+    first, no value lost except future interest), then sell buildings one level at a
+    time (keeping groups even), mortgaging again as groups become unimproved.
+    """
+    board, s = ctx.board, ctx.state
+    while player.cash < target:
+        mortgageable = []
+        for sid in s.owned_by(player.id):
+            try:
+                value = building.check_mortgage(board, s, player.id, sid)
+            except InvalidAction:
+                continue
+            mortgageable.append((value, board.index_of(sid), sid))
+        if mortgageable:
+            value, _, sid = min(mortgageable)
+            s.properties[sid].mortgaged = True
+            player.cash += value
+            ctx.emit("mortgaged", player.id, square=sid, amount=value, forced=True)
+            continue
+        sellable = []
+        for sid in s.owned_by(player.id):
+            prop = s.properties[sid]
+            if prop.level > 0:
+                sellable.append((-prop.level, board.index_of(sid), sid))
+        if not sellable:
+            return
+        _, _, sid = min(sellable)
+        sq = board.square(sid)
+        assert sq.group
+        cost = board.group(sq.group).build_cost
+        try:
+            refund = building.check_sell(board, s, player.id, sid)
+            building.apply_sell(s, sid)
+        except InvalidAction:
+            # limited supply and a hotel cannot be broken into houses: sell it entirely
+            levels = s.properties[sid].level
+            refund = levels * cost // 2
+            s.properties[sid].level = 0
+            s.hotels_left += 1
+        player.cash += refund
+        ctx.emit(
+            "building_sold", player.id, square=sid, level=s.properties[sid].level, refund=refund, forced=True
+        )
+
+
+def _declare_bankrupt(ctx: _Ctx, player: PlayerState, creditor: str | None) -> None:
+    s = ctx.state
+    remaining = player.cash
+    player.cash = 0
+    player.bankrupt = True
+    player.jail_cards.clear()
+    player.in_jail = False
+    for sid in s.owned_by(player.id):
+        prop = s.properties[sid]
+        if prop.level:
+            # return buildings to the supply
+            if prop.level == HOTEL_LEVEL:
+                s.hotels_left += 1
+            else:
+                s.houses_left += prop.level
+            prop.level = 0
+        if creditor:
+            prop.owner = creditor
+        else:
+            prop.owner = None
+            prop.mortgaged = False
+    if creditor and remaining:
+        s.player(creditor).cash += remaining
+    ctx.emit("bankrupt", player.id, creditor=creditor, cash_transferred=remaining if creditor else 0)
+    _check_last_standing(ctx)
+
+
+def _resign(ctx: _Ctx, player: PlayerState) -> None:
+    ctx.emit("resigned", player.id)
+    _declare_bankrupt(ctx, player, None)
+
+
+def _check_last_standing(ctx: _Ctx) -> None:
+    s = ctx.state
+    active = s.active_players()
+    if len(active) <= 1 and not s.finished:
+        _finish(ctx, active[0].id if active else None, "last_standing")
+
+
+def _finish(ctx: _Ctx, winner: str | None, reason: str) -> None:
+    s = ctx.state
+    s.phase = Phase.FINISHED
+    s.winner = winner
+    s.pending_buy = None
+    worth = {p.id: net_worth(ctx.board, s, p.id) for p in s.players if not p.bankrupt}
+    ctx.emit("game_finished", winner, reason=reason, net_worth=worth)
+
+
+# --------------------------------------------------------------------------
+# Turn flow
+# --------------------------------------------------------------------------
+
+
+def _settle(ctx: _Ctx) -> None:
+    """Called after every handler: if the active player went bankrupt, pass the turn."""
+    s = ctx.state
+    if not s.finished and s.current_player.bankrupt:
+        _advance_turn(ctx)
+
+
+def _advance_turn(ctx: _Ctx) -> None:
+    s = ctx.state
+    n = len(s.players)
+    idx = s.current
+    for _ in range(n):
+        idx = (idx + 1) % n
+        if not s.players[idx].bankrupt:
+            break
+    s.doubles_count = 0
+    s.extra_roll = False
+    s.pending_buy = None
+    s.last_roll = None
+    if idx <= s.current:
+        s.round += 1
+        if s.rules.max_rounds and s.round > s.rules.max_rounds:
+            richest = max(
+                (p for p in s.players if not p.bankrupt),
+                key=lambda p: net_worth(ctx.board, s, p.id),
+            )
+            s.turn_number += 1
+            _finish(ctx, richest.id, "max_rounds")
+            return
+    s.current = idx
+    s.turn_number += 1
+    player = s.current_player
+    s.phase = Phase.IN_JAIL if player.in_jail else Phase.AWAITING_ROLL
+    ctx.emit("turn_started", player.id, turn=s.turn_number, round=s.round)
+
+
+def _find_player(state: GameState, player_id: str) -> PlayerState:
+    try:
+        return state.player(player_id)
+    except KeyError:
+        raise InvalidAction("not_in_game") from None

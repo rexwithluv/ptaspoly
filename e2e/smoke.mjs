@@ -193,6 +193,23 @@ await bea.page.getByRole('tab', { name: 'Historial' }).click();
 assert((await bea.page.locator('.history').innerText()).includes('Intercambiaste con Ana'), 'personalised trade in history');
 log('trade offer proposed by Ana and accepted by Bea');
 
+// ---------------------------------------------------------------- game wall (in-app only)
+await open(ana, gameUrl);
+await ana.page.getByRole('tab', { name: 'Mural' }).click();
+await ana.page.getByLabel('Escribe en el mural').fill('¿Alguien me vende #Teis? <b>no es html</b>');
+await ana.page.getByRole('button', { name: 'Enviar' }).click();
+await ana.page.locator('.wall li').first().waitFor();
+await open(bea, gameUrl);
+const wallTab = bea.page.getByRole('tab', { name: /Mural/ });
+assert((await wallTab.innerText()).includes('1'), 'unread message counter on the wall tab');
+await wallTab.click();
+const firstMessage = bea.page.locator('.wall li').first();
+await firstMessage.waitFor();
+assert((await firstMessage.innerText()).includes('<b>no es html</b>'), 'messages are plain text');
+assert(await firstMessage.locator('button.chip', { hasText: 'Teis' }).count() === 1, '#Teis becomes a square chip');
+await axe(bea.page, 'wall');
+log('wall message posted by Ana, unread for Bea, plain text with a square chip');
+
 // personalised, past-tense history
 await open(ana, gameUrl);
 await ana.page.getByRole('tab', { name: 'Historial' }).click();
@@ -282,6 +299,24 @@ await open(cris, gameUrl);
 await cris.page.getByRole('tab', { name: 'Historial' }).click();
 assert((await cris.page.locator('.history').innerText()).includes('Quenda de'), 'history in Galician');
 log('language switched to Galician');
+
+// ---------------------------------------------------------------- another board
+await ana.page.goto(`${BASE}/games/new`);
+await ana.page.getByLabel('Nombre de la partida').waitFor();
+await ana.page.getByRole('radio', { name: /Campus USC/ }).check();
+await axe(ana.page, 'new game: board picker');
+await ana.page.getByLabel('Nombre de la partida').fill('Na USC');
+await ana.page.getByRole('button', { name: 'Crear partida' }).click();
+await ana.page.waitForURL(/\/games\/(?!new$)[\w-]+$/);
+const uscUrl = ana.page.url();
+await bea.page.goto(uscUrl);
+await bea.page.getByRole('button', { name: 'Unirme' }).click();
+await ana.page.getByText('Bea', { exact: true }).waitFor({ timeout: 8000 });
+await ana.page.getByRole('button', { name: 'Empezar partida' }).click();
+await ana.page.getByRole('tab', { name: 'Historial' }).waitFor();
+await dismiss(ana.page);
+assert(await ana.page.getByRole('button', { name: /^Matrícula/ }).count() === 1, 'USC board in play');
+log('game created on the USC board');
 
 await cris.page.goto(`${BASE}/help`);
 await cris.page.waitForTimeout(500);

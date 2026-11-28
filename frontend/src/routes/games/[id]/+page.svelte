@@ -16,6 +16,7 @@
   import SquareSheet from '$lib/components/SquareSheet.svelte';
   import TitleDeed from '$lib/components/TitleDeed.svelte';
   import TradePanel from '$lib/components/TradePanel.svelte';
+  import Wall from '$lib/components/Wall.svelte';
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
   import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
@@ -37,8 +38,8 @@
   let notFound = $state(false);
   let busy = $state(false);
   let selected = $state<number | null>(null);
-  const TABS = ['players', 'props', 'trades', 'history'] as const;
-  const TAB_LABEL = { players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', history: 'game.history' } as const;
+  const TABS = ['players', 'props', 'trades', 'wall', 'history'] as const;
+  const TAB_LABEL = { players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', wall: 'wall.title', history: 'game.history' } as const;
   let tab = $state<(typeof TABS)[number]>('players');
   /** arrow keys move between tabs (WAI-ARIA tabs pattern) */
   function tabKeys(e: KeyboardEvent) {
@@ -515,7 +516,7 @@
         {#each TABS as key (key)}
           <button role="tab" id="tab-{key}" aria-controls="tabpanel" class:active={tab === key} aria-selected={tab === key}
             tabindex={tab === key ? 0 : -1} onclick={() => (tab = key)}>
-            {t(TAB_LABEL[key])}{#if key === 'trades' && game.trades_pending.incoming}<span class="count">{game.trades_pending.incoming}</span>{/if}
+            {t(TAB_LABEL[key])}{#if key === 'trades' && game.trades_pending.incoming}<span class="count">{game.trades_pending.incoming}</span>{/if}{#if key === 'wall' && game.unread_messages}<span class="count" aria-label={t('games.messages', { n: game.unread_messages })}>{game.unread_messages}</span>{/if}
           </button>
         {/each}
       </div>
@@ -605,6 +606,8 @@
             </ul>
           {/if}
         </div>
+      {:else if tab === 'wall'}
+        <Wall {game} board={board!} visible={tab === 'wall'} onread={() => game && (game = { ...game, unread_messages: 0 })} />
       {:else if tab === 'trades'}
         <div class="card"><TradePanel {game} {board} onchanged={(g) => (g ? applyUpdate(g) : poll())} /></div>
       {:else}

@@ -38,3 +38,11 @@ Podes propoñer un intercambio **cando queiras**, aínda que non sexa a túa que
 - **Modo vacacións**: no teu perfil. As túas quendas xógase soas axiña e non che chegan avisos.
 - **Horas de silencio**: os avisos agardan a que rematen.
 - Podes construír, hipotecar e negociar tamén cando non é a túa quenda.
+- **Xogar en automático** (lapela Xogadoras): as túas quendas desa partida xóganse soas aos dous minutos, sen sacarte dela. Quítao cando queiras.
+- No teu perfil podes escoller a **velocidade das animacións** (tamén **paso a paso**) e **rematar a quenda soa** cando non queda nada que decidir.
+
+## Mural
+Cada partida ten un mural para falar entre vós. Escribe `#` e o nome dunha casa (por exemplo `#Teis`) para que apareza como tarxetiña. As mensaxes só se ven dentro da app: non mandan avisos.
+
+## Taboleiros
+Ao crear unha sala escolles o taboleiro: **Tui e Vigo**, **Campus USC** ou **Tui**. Todos teñen os mesmos prezos e alugueres; cambian os lugares e as cartas.

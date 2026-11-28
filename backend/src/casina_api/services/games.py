@@ -626,6 +626,9 @@ def serialize_game(
         latest = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0
         data["latest_seq"] = latest
         data["unread"] = unread_count(db, game, me) if me else 0
+        from .messages import unread_messages  # noqa: PLC0415 - messages imports this module
+
+        data["unread_messages"] = unread_messages(db, game, me) if me else 0
     if include_board:
         data["board"] = game.board_snapshot
     return data

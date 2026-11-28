@@ -17,6 +17,7 @@ from ..db import utcnow
 from ..models import (
     EmailToken,
     GameEvent,
+    GameMessage,
     GameParticipant,
     Invitation,
     LegalAcceptance,
@@ -114,6 +115,11 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
                 "joined_at": iso(p.joined_at),
                 "my_events": [{"seq": e.seq, "kind": e.kind, "data": e.payload, "at": iso(e.created_at)}
                               for e in events],
+                "my_wall_messages": [
+                    {"text": m.text, "at": iso(m.created_at), "deleted_at": iso(m.deleted_at)}
+                    for m in db.scalars(select(GameMessage).where(GameMessage.participant_id == p.id)
+                                        .order_by(GameMessage.id))
+                ],
             }
         )
     return {
@@ -160,6 +166,12 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
 def delete_account(db: Session, user: User, request: Request, dice: Dice) -> None:
     """Right to erasure: resign from games, anonymise seats, delete personal data."""
     resign_everywhere(db, user, dice)
+    # wall messages are personal data: erase their text (the seat itself stays, anonymised)
+    seats = select(GameParticipant.id).where(GameParticipant.user_id == user.id)
+    db.execute(
+        GameMessage.__table__.update().where(GameMessage.participant_id.in_(seats))
+        .values(text="", deleted_at=utcnow())
+    )
     db.execute(
         GameParticipant.__table__.update().where(GameParticipant.user_id == user.id).values(user_id=None)
     )

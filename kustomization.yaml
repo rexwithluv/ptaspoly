@@ -45,10 +45,21 @@ configMapGenerator:
       - CASINA_DB_NAME=casina
       - CASINA_DB_USER=casina
   # Editable game content: change the YAML in ./config and re-apply; pods restart automatically
+  # every file in config/boards and config/cards must be listed here and in the backend and
+  # worker volumes (backend/tests/test_deploy_config.py checks it)
   - name: casina-boards
-    files: [config/boards/default.yaml]
+    files:
+      - config/boards/default.yaml
+      - config/boards/tui.yaml
+      - config/boards/usc.yaml
   - name: casina-cards
-    files: [config/cards/chance.yaml, config/cards/community.yaml]
+    files:
+      - config/cards/chance.yaml
+      - config/cards/community.yaml
+      - config/cards/tui-chance.yaml
+      - config/cards/tui-community.yaml
+      - config/cards/usc-chance.yaml
+      - config/cards/usc-community.yaml
   - name: casina-help
     files:
       - es-rules.md=config/help/es/rules.md

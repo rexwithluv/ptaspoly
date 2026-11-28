@@ -120,6 +120,7 @@ export type Game = {
   last_seen_seq: number;
   latest_seq?: number;
   unread?: number;
+  unread_messages?: number;
 };
 
 export type GameEvent = {
@@ -130,4 +131,14 @@ export type GameEvent = {
   data: Record<string, any>;
   auto: boolean;
   at: string;
+};
+
+export type WallMessage = {
+  id: number;
+  /** participant id */
+  author: number;
+  text: string | null;
+  deleted: boolean;
+  mine: boolean;
+  created_at: string;
 };

@@ -186,6 +186,7 @@ class GameParticipant(Base):
     watching_until: Mapped[datetime | None] = mapped_column(DateTime)
     # "play for me": the worker plays this player's turns without removing them from the game
     autopilot: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    last_read_message_id: Mapped[int] = mapped_column(BigId, default=0, server_default="0")  # game wall
 
     game: Mapped[Game] = relationship(back_populates="participants")
     user: Mapped[User | None] = relationship()
@@ -193,6 +194,20 @@ class GameParticipant(Base):
     @property
     def engine_id(self) -> str:
         return f"p{self.id}"
+
+
+class GameMessage(Base):
+    """The game wall: short messages between players. Only shown in the app (no push)."""
+
+    __tablename__ = "game_messages"
+    __table_args__ = (Index("ix_game_messages_game_id_id", "game_id", "id"),)
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
+    participant_id: Mapped[int] = mapped_column(ForeignKey("game_participants.id", ondelete="CASCADE"))
+    text: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime)  # the text is erased on delete
 
 
 class GameEvent(Base):

@@ -717,7 +717,8 @@
   :global(:root[data-skin='moderno']) .history h3 { color: var(--accent-2); }
   .history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
   .history li.mine { font-weight: 800; }
-  .banner {
+  /* announcements never cover or block the board */
+  .banner { pointer-events: none;
     position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top)); z-index: 70; transform: translateX(-50%);
     background: var(--accent); color: var(--accent-ink); padding: 10px 24px; border-radius: 999px; box-shadow: var(--shadow);
     font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case);

@@ -20,7 +20,11 @@ const axeChecked = new Set();
 async function axe(page, where) {
   if (axeChecked.has(where)) return;
   axeChecked.add(where);
-  await page.waitForTimeout(350); // let transitions settle: axe reads the colours on screen
+  // axe reads colours and positions as they are on screen: wait until animations, the turn
+  // banner and the money floats are gone (mid-fade they are transiently low-contrast)
+  await page.locator('.layout[data-animating="true"]').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('.banner, .float'), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(350);
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();

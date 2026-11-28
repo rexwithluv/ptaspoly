@@ -2,6 +2,7 @@
 
     python -m casina_api.cli create-invite --admin --uses 1 --days 7
     python -m casina_api.cli check-worker     # liveness probe for the worker
+    python -m casina_api.cli check-games      # every saved game loads and plays (run before a release starts)
 """
 
 from __future__ import annotations
@@ -40,6 +41,21 @@ def check_worker(max_age_seconds: int) -> int:
     return 0 if (utcnow() - last).total_seconds() < max_age_seconds else 1
 
 
+def check_games() -> int:
+    from .services.integrity import check_games as run
+
+    with get_sessionmaker()() as db:
+        checked, problems = run(db)
+    for p in problems:
+        print(f"BROKEN game {p.game} ({p.status}): {p.problem}", file=sys.stderr)
+    if problems:
+        games = len({p.game for p in problems})
+        print(f"{games} of {checked} games would break with this release; not starting it.", file=sys.stderr)
+        return 1
+    print(f"OK: {checked} games load and play with this release.")
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="casina")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -49,11 +65,14 @@ def main() -> None:
     inv.add_argument("--days", type=int, default=7)
     chk = sub.add_parser("check-worker", help="exit 0 if the worker heartbeat is fresh")
     chk.add_argument("--max-age", type=int, default=120)
+    sub.add_parser("check-games", help="exit 1 if any saved game does not load or breaks the rules")
     args = parser.parse_args()
     if args.command == "create-invite":
         create_invite(args.admin, args.uses, args.days)
     elif args.command == "check-worker":
         sys.exit(check_worker(args.max_age))
+    elif args.command == "check-games":
+        sys.exit(check_games())
 
 
 if __name__ == "__main__":

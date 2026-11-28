@@ -5,8 +5,9 @@ from .board import Board, SquareType
 from .config_loader import list_boards, load_board
 from .dice import Dice, FixedDice, SecureDice, SeededDice
 from .engine import ActionResult, allowed_actions, apply_action, max_raisable, new_game, square_actions
+from .invariants import check_invariants
 from .rent import compute_rent, net_worth
-from .state import GameState, Phase, Rules
+from .state import RULES_VERSION, GameState, Phase, Rules
 from .trades import check_trade, mortgage_interest
 
 __all__ = [
@@ -22,6 +23,7 @@ __all__ = [
     "InvalidAction",
     "Phase",
     "Rules",
+    "RULES_VERSION",
     "SYSTEM_PLAYER",
     "SecureDice",
     "SeededDice",
@@ -29,6 +31,7 @@ __all__ = [
     "TradeOffer",
     "allowed_actions",
     "apply_action",
+    "check_invariants",
     "check_trade",
     "compute_rent",
     "list_boards",

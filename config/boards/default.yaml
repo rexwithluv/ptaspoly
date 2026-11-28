@@ -5,12 +5,12 @@
 #   owner has the whole colour group and nothing is built.
 # - Transit rents: by how many transit squares the owner has (1..4).
 # - Utility multipliers: dice total × multiplier, by how many utilities the owner has (1..2).
-# - Place names are just examples (Tui, Vigo and around) to be replaced.
+# - Place names: Tui, Vigo and around. Other boards: usc.yaml (Santiago), tui.yaml (only Tui).
 # - Optional per square: `short` (name shown on small screens) and `icon` (go, chest, clover, coins,
 #   ticket, train, bus, ferry, plane, tap, bulb, disco, cunca, taxi).
 id: default
 version: 1
-name: { es: "Tablero de ejemplo (Tui–Vigo)", gl: "Taboleiro de exemplo (Tui–Vigo)" }
+name: { es: "Tui y Vigo", gl: "Tui e Vigo" }
 
 decks:
   chance: chance.yaml

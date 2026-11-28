@@ -3,10 +3,16 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { api, ApiError } from '$lib/api';
+  import BoardPreview from '$lib/components/BoardPreview.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
 
-  let boards = $state<{ id: string; name: Record<string, string> }[]>([]);
+  type BoardOption = {
+    id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number;
+    groups: { id: string; color: string; name: Record<string, string> }[];
+    squares: { type: string; group: string | null; name: Record<string, string> }[];
+  };
+  let boards = $state<BoardOption[]>([]);
   let name = $state('');
   let boardId = $state('default');
   let timeout = $state(1440);
@@ -18,7 +24,11 @@
   let busy = $state(false);
   const TIMEOUTS = [60, 240, 720, 1440, 2880, 4320];
 
-  onMount(async () => { boards = await api('/boards'); });
+  onMount(async () => {
+    boards = await api<BoardOption[]>('/boards');
+    boardId = boards.find((b) => b.default)?.id ?? boards[0]?.id ?? 'default';
+  });
+  const streets = (b: BoardOption) => b.squares.filter((s) => s.group).map((s) => loc(s.name));
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -53,9 +63,20 @@
   <form class="card stack" onsubmit={submit}>
     <ErrorBox message={error} />
     <label>{t('new.name')}<input required maxlength="60" placeholder={t('new.name_placeholder')} bind:value={name} /></label>
-    {#if boards.length > 1}
-      <label>{t('new.board')}<select bind:value={boardId}>{#each boards as b}<option value={b.id}>{loc(b.name)}</option>{/each}</select></label>
-    {/if}
+    <fieldset class="boards">
+      <legend>{t('new.board')}</legend>
+      {#each boards as b (b.id)}
+        <label class="board-option" class:on={boardId === b.id}>
+          <input type="radio" name="board" value={b.id} bind:group={boardId} />
+          <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} /></span>
+          <span class="info">
+            <strong>{loc(b.name)}</strong>
+            <span class="muted small">{t('new.board_info', { n: b.size, min: b.price_min, max: b.price_max })}</span>
+            <span class="muted small sample">{streets(b).slice(0, 4).join(' · ')}…</span>
+          </span>
+        </label>
+      {/each}
+    </fieldset>
     <label>{t('new.timeout')}<select bind:value={timeout}>{#each TIMEOUTS as m}<option value={m}>{label(m)}</option>{/each}</select></label>
     <label>{t('new.starting_cash')}<input type="number" min="500" max="10000" step="100" bind:value={cash} /></label>
     <label>{t('new.max_rounds')}
@@ -70,3 +91,17 @@
     <button type="submit" disabled={busy}>{t('new.create')}</button>
   </form>
 </div>
+
+<style>
+  .boards { border: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .boards legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
+  .board-option {
+    display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; padding: 10px;
+    border: 1.5px solid var(--control); border-radius: var(--radius-sm); cursor: pointer; font-weight: 400;
+  }
+  .board-option.on { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+  .board-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .board-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .info { display: grid; gap: 2px; min-width: 0; }
+  .sample { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>

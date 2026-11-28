@@ -14,6 +14,7 @@ from ..notifications.dispatcher import enqueue
 from ..security import check_rate_limit, get_current_user
 from ..services import auctions as auction_svc
 from ..services import games as svc
+from ..services import messages as messages_svc
 from ..services import trades as trade_svc
 from ..settings import get_settings
 from .background import dispatch_now
@@ -57,10 +58,24 @@ def _visible_game(db: Session, public_id: str, user: User) -> Game:
 
 @router.get("/boards")
 def boards(user: User = Depends(get_current_user)):
+    """Boards to choose from when creating a game, with enough data for a small preview."""
     cfg = get_settings()
-    return [
-        {"id": b, "name": load_board(cfg.config_dir, b).name} for b in list_boards(cfg.config_dir)
-    ]
+    result = []
+    for board_id in list_boards(cfg.config_dir):
+        board = load_board(cfg.config_dir, board_id)
+        prices = [s.price for s in board.squares if s.price]
+        result.append({
+            "id": board_id,
+            "name": board.name,
+            "default": board_id == cfg.default_board,
+            "size": board.size,
+            "price_min": min(prices, default=0),
+            "price_max": max(prices, default=0),
+            "groups": [{"id": g.id, "color": g.color, "name": g.name} for g in board.groups],
+            "squares": [{"type": s.type, "group": s.group, "name": s.name} for s in board.squares],
+        })
+    # the default board first, then by name
+    return sorted(result, key=lambda b: (not b["default"], b["name"].get("es", b["id"])))
 
 
 @router.get("/games")
@@ -88,6 +103,7 @@ def my_games(user: User = Depends(get_current_user), db: Session = Depends(get_d
                 "players": [svc.display_name(p, user.locale) for p in g.participants],
                 "my_status": me.status if me else None,
                 "unread": svc.unread_count(db, g, me) if me and g.status != "lobby" else 0,
+                "unread_messages": messages_svc.unread_messages(db, g, me) if me else 0,
                 "open_auctions": sum(1 for a in g.auctions if a.status == "open"),
                 "incoming_trades": sum(1 for o in g.trade_offers
                                        if o.status == "pending" and me and o.to_participant_id == me.id),
@@ -204,6 +220,51 @@ def mark_seen(public_id: str, body: SeenIn, user: User = Depends(get_current_use
         latest = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0
         me.last_seen_seq = max(me.last_seen_seq, min(body.seq, latest))
         db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class MessageIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)  # trimmed to 500 characters after cleaning
+
+
+class ReadIn(BaseModel):
+    id: int = Field(ge=0)
+
+
+@router.get("/games/{public_id}/messages")
+def get_messages(
+    public_id: str,
+    after: int = Query(default=0, ge=0),
+    before: int | None = Query(default=None, ge=1),
+    limit: int = Query(default=100, ge=1, le=200),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    game = _visible_game(db, public_id, user)
+    return messages_svc.list_messages(db, game, user, after, before, limit)
+
+
+@router.post("/games/{public_id}/messages", status_code=status.HTTP_201_CREATED)
+def post_message(public_id: str, body: MessageIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    game = _visible_game(db, public_id, user)
+    message = messages_svc.post_message(db, game, user, body.text)
+    db.commit()
+    return messages_svc.serialize(message, svc.participant_of(game, user))
+
+
+@router.delete("/games/{public_id}/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_message(public_id: str, message_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    game = _visible_game(db, public_id, user)
+    messages_svc.delete_message(db, game, user, message_id)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/games/{public_id}/messages/read", status_code=status.HTTP_204_NO_CONTENT)
+def read_messages(public_id: str, body: ReadIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    game = _visible_game(db, public_id, user)
+    messages_svc.mark_read(db, game, user, body.id)
+    db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

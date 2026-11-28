@@ -38,3 +38,11 @@ Puedes proponer un intercambio **cuando quieras**, aunque no sea tu turno: peset
 - **Modo vacaciones**: en tu perfil. Tus turnos se juegan solos enseguida y no te llegan avisos.
 - **Horas de silencio**: los avisos esperan a que acaben.
 - Puedes construir, hipotecar y negociar también cuando no es tu turno.
+- **Jugar en automático** (pestaña Jugadoras): tus turnos de esa partida se juegan solos a los dos minutos, sin sacarte de ella. Quítalo cuando quieras.
+- En tu perfil puedes elegir la **velocidad de las animaciones** (también **paso a paso**) y **terminar el turno solo** cuando no queda nada que decidir.
+
+## Mural
+Cada partida tiene un mural para hablar entre vosotras. Escribe `#` y el nombre de una casilla (por ejemplo `#Teis`) para que aparezca como tarjetita. Los mensajes solo se ven dentro de la app: no mandan avisos.
+
+## Tableros
+Al crear una sala eliges el tablero: **Tui y Vigo**, **Campus USC** o **Tui**. Todos tienen los mismos precios y alquileres; cambian los lugares y las cartas.

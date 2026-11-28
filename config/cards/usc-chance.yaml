@@ -1,0 +1,74 @@
+# "Suerte" deck for the USC board (same effects as chance.yaml, campus jokes). See chance.yaml for the format.
+id: chance
+name: { es: "Suerte", gl: "Sorte" }
+cards:
+  - id: ch_go
+    text:
+      es: "Se abre el plazo de matrícula y por fin te acuerdas de la contraseña. Vas directa a Matrícula."
+      gl: "Ábrese o prazo de matrícula e por fin lembras o contrasinal. Vas directa a Matrícula."
+    effect: { type: move_to, target: go }
+  - id: ch_islands
+    text:
+      es: "Llega el turista con mochila y concha preguntando por la catedral. Lo acompañas hasta la Praza do Obradoiro."
+      gl: "Chega o turista con mochila e cuncha preguntando pola catedral. Acompáñalo ata a Praza do Obradoiro."
+    effect: { type: move_to, target: s22 }
+  - id: ch_principe
+    text:
+      es: "Hay pulpo en el Mercado de Abastos y ya es jueves. Avanza hasta el Mercado de Abastos."
+      gl: "Hai polbo no Mercado de Abastos e xa é xoves. Avanza ata o Mercado de Abastos."
+    effect: { type: move_to, target: s17 }
+  - id: ch_transit
+    text:
+      es: "Llueve en Santiago (sorpresa). Corres al transporte más cercano; si tiene dueña, paga el doble por el drama."
+      gl: "Chove en Santiago (sorpresa). Corres ao transporte máis próximo; se ten dona, paga o dobre polo drama."
+    effect: { type: move_to_nearest, square_type: transit, rent_multiplier: 2 }
+  - id: ch_utility
+    text:
+      es: "Entregas el TFG a las 23:58 y se cae eduroam. Ve al servicio más cercano; si tiene dueña, paga 10 veces los dados."
+      gl: "Entregas o TFG ás 23:58 e cae eduroam. Vai ao servizo máis próximo; se ten dona, paga 10 veces os dados."
+    effect: { type: move_to_nearest, square_type: utility, dice_multiplier: 10 }
+  - id: ch_back3
+    text:
+      es: "Te dejaste los apuntes en la cafetería. Retrocede 3 casillas."
+      gl: "Deixaches os apuntamentos na cafetaría. Retrocede 3 casas."
+    effect: { type: move_by, steps: -3 }
+  - id: ch_cruising
+    text:
+      es: "«Solo una y a estudiar», dijiste el miércoles universitario. ¡Te fuiste de Cruising! Directa, sin pasar por Matrícula."
+      gl: "«Só unha e a estudar», dixeches o mércores universitario. ¡Marchaches de Cruising! Directa, sen pasar por Matrícula."
+    effect: { type: go_to_jail }
+  - id: ch_out
+    text:
+      es: "La profesora pasa lista pero firma tu compañera por ti. Guarda esta carta para salir de Cruising."
+      gl: "A profesora pasa lista pero asina a túa compañeira por ti. Garda esta carta para saír de Cruising."
+    effect: { type: get_out_card }
+  - id: ch_lottery
+    text:
+      es: "Te dan la beca (con seis meses de retraso). Cobra 50 pesetas."
+      gl: "Dánche a bolsa (con seis meses de atraso). Cobra 50 pesetas."
+    effect: { type: collect, amount: 50 }
+  - id: ch_octopus
+    text:
+      es: "Vendes los apuntes de primero a toda la promoción. Cobra 150 pesetas."
+      gl: "Vendes os apuntamentos de primeiro a toda a promoción. Cobra 150 pesetas."
+    effect: { type: collect, amount: 150 }
+  - id: ch_ora
+    text:
+      es: "Devuelves tarde el libro de la biblioteca. Paga 15 pesetas."
+      gl: "Devolves tarde o libro da biblioteca. Paga 15 pesetas."
+    effect: { type: pay, amount: 15 }
+  - id: ch_repairs
+    text:
+      es: "Goteras en el piso compartido otra vez. Paga 25 pesetas por casiña y 100 por piso universitario."
+      gl: "Pingueiras no piso compartido outra vez. Paga 25 pesetas por casiña e 100 por piso universitario."
+    effect: { type: repairs, per_house: 25, per_hotel: 100 }
+  - id: ch_round
+    text:
+      es: "Apruebas Estadística y pagas los cafés de todo el grupo. Paga 50 pesetas a cada jugadora."
+      gl: "Aprobas Estatística e pagas os cafés de todo o grupo. Paga 50 pesetas a cada xogadora."
+    effect: { type: pay_each, amount: 50 }
+  - id: ch_ladeira
+    text:
+      es: "Manifestación en la Praza Roxa: te unes a la pancarta. Avanza hasta Rúa do Hórreo."
+      gl: "Manifestación na Praza Roxa: únete á pancarta. Avanza ata a Rúa do Hórreo."
+    effect: { type: move_to, target: s09 }

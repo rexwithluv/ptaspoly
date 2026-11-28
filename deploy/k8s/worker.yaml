@@ -68,12 +68,19 @@ spec:
             sources:
               - configMap:
                   name: casina-boards
-                  items: [{ key: default.yaml, path: boards/default.yaml }]
+                  items:
+                    - { key: default.yaml, path: boards/default.yaml }
+                    - { key: tui.yaml, path: boards/tui.yaml }
+                    - { key: usc.yaml, path: boards/usc.yaml }
               - configMap:
                   name: casina-cards
                   items:
                     - { key: chance.yaml, path: cards/chance.yaml }
                     - { key: community.yaml, path: cards/community.yaml }
+                    - { key: tui-chance.yaml, path: cards/tui-chance.yaml }
+                    - { key: tui-community.yaml, path: cards/tui-community.yaml }
+                    - { key: usc-chance.yaml, path: cards/usc-chance.yaml }
+                    - { key: usc-community.yaml, path: cards/usc-community.yaml }
               - configMap:
                   name: casina-legal
                   items:

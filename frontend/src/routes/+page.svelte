@@ -10,7 +10,7 @@
   type Row = {
     id: string; name: string; status: string; my_turn: boolean; turn_deadline: string | null;
     current_player: string | null; players: string[]; winner: string | null;
-    unread: number; open_auctions: number; incoming_trades: number;
+    unread: number; unread_messages: number; open_auctions: number; incoming_trades: number;
   };
   let games = $state<Row[] | null>(null);
   let inviteLink = $state<string | null>(null);
@@ -75,9 +75,10 @@
               {#if g.winner}{t('games.winner', { name: g.winner })} · {/if}
               {g.players.join(', ')}
             </div>
-            {#if g.unread || g.open_auctions || g.incoming_trades}
+            {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades}
               <div class="row flags">
                 {#if g.unread}<span class="badge info">{t('games.unread', { n: g.unread })}</span>{/if}
+                {#if g.unread_messages}<span class="badge">{t('games.messages', { n: g.unread_messages })}</span>{/if}
                 {#if g.open_auctions}<span class="badge warn">{t('games.auctions', { n: g.open_auctions })}</span>{/if}
                 {#if g.incoming_trades}<span class="badge turn">{t('games.trades', { n: g.incoming_trades })}</span>{/if}
               </div>

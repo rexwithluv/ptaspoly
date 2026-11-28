@@ -222,3 +222,20 @@ def test_autopilot_needs_a_running_game(register):
     assert a.post(f"{API}/games/{lobby}/autopilot", json={"on": True}).status_code == 409
     outsider = register("Dora")
     assert outsider.post(f"{API}/games/{gid}/autopilot", json={"on": True}).status_code == 403
+
+
+def test_boards_to_choose_from(register, dice):
+    a = register("Ana")
+    boards = a.get(f"{API}/boards").json()
+    ids = [b["id"] for b in boards]
+    assert ids[0] == "default" and {"usc", "tui"} <= set(ids)
+    usc = next(b for b in boards if b["id"] == "usc")
+    assert usc["size"] == 40 and len(usc["squares"]) == 40 and usc["price_min"] < usc["price_max"]
+    # a game on another board uses that board's squares and cards
+    b = register("Bea")
+    gid = a.post(f"{API}/games", json={"name": "Na USC", "board_id": "usc"}).json()["id"]
+    b.post(f"{API}/games/{gid}/join", json={})
+    game = a.post(f"{API}/games/{gid}/start").json()
+    assert game["board"]["id"] == "usc"
+    assert game["board"]["squares"][0]["name"]["es"] == "Matrícula"
+    assert any("TFG" in c["text"]["es"] for c in game["board"]["decks"]["chance"]["cards"])

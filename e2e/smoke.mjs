@@ -24,6 +24,8 @@ async function axe(page, where) {
   // banner and the money floats are gone (mid-fade they are transiently low-contrast)
   await page.locator('.layout[data-animating="true"]').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector('.banner, .float'), null, { timeout: 5000 }).catch(() => {});
+  // from the top of the page: a square scrolled under the sticky header is not covered for real
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(350);
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -160,6 +162,12 @@ for (let turn = 1; turn <= 4; turn++) {
     await axe(p.page, 'game (default theme)');
   }
   log(`turn ${turn} played by ${p.name}${opened ? ' (sent a property to auction)' : ''}`);
+}
+
+// the game screen on every device (iPhone, desktop, Pixel), whoever played turn 1
+for (const [p, device] of [[ana, 'iphone'], [bea, 'desktop'], [cris, 'pixel']]) {
+  await open(p, gameUrl);
+  await axe(p.page, `game ${device}`);
 }
 
 // ---------------------------------------------------------------- sealed auction

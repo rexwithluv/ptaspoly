@@ -29,6 +29,19 @@ async function axe(page, where) {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   for (const v of result.violations) {
+    if (v.id === 'target-size') {
+      // say what is covering each target, to make the report actionable
+      const covers = await page.evaluate((selectors) => selectors.map((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return `${sel}: gone`;
+        const r = el.getBoundingClientRect();
+        const top = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+          .filter((e) => e !== el && !el.contains(e)).slice(0, 2)
+          .map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`);
+        return `${sel} covered by ${top.join(' > ') || 'nothing'}`;
+      }), v.nodes.map((n) => n.target.join(' ')));
+      axeFailures.push(`${where}: target-size details\n      ${covers.join('\n      ')}`);
+    }
     const nodes = v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')}${n.failureSummary ? ` [${n.failureSummary.split('\n').slice(1, 2).join('').trim()}]` : ''}`);
     axeFailures.push(`${where}: ${v.id} (${v.impact}) ${v.help}\n      ${nodes.join('\n      ')}`);
   }

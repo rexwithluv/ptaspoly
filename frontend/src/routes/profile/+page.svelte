@@ -162,7 +162,7 @@
           <tr><td>{t(`profile.kind.${k}`)}</td>
             {#each ['push', 'email'] as c}
               {@const p = pref(c, k)}
-              <td>{#if p}<input type="checkbox" bind:checked={p.enabled} />{/if}</td>
+              <td>{#if p}<input type="checkbox" bind:checked={p.enabled} aria-label={`${t(`profile.kind.${k}`)}: ${t(`profile.channel.${c}`)}`} />{/if}</td>
             {/each}
           </tr>
         {/each}

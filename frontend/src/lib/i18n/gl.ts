@@ -331,6 +331,7 @@ export const gl: Dict = {
   'game.autopilot_help': 'A banca xoga as túas quendas con prudencia aos poucos minutos de comezar. Segues na partida e podes quitalo cando queiras.',
   'game.autopilot_on': 'As túas quendas xóganse en automático.',
   'game.autopilot_badge': 'En automático',
+  'game.sections': 'Seccións da partida',
   'chip.open': (p: P) => `Ver ${p.sq}`,
   'props.filter': 'Que propiedades ver',
   'props.mine': 'Miñas',

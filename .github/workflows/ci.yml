@@ -82,8 +82,37 @@ jobs:
           curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
           ./kubeconform -summary -ignore-missing-schemas rendered.yaml
 
+  e2e:
+    # the whole app in docker compose, played by three browsers; every screen is checked
+    # with axe (WCAG 2.2 AA) in the four themes, light and dark
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm, cache-dependency-path: e2e/package-lock.json }
+      - name: Start the stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --build
+          for i in $(seq 60); do curl -fsS http://localhost:8080/casina/api/readyz >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS http://localhost:8080/casina/ >/dev/null
+      - name: Install Playwright
+        working-directory: e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Theme colours meet WCAG AA
+        run: node e2e/contrast.mjs
+      - name: End-to-end game and accessibility
+        run: node e2e/smoke.mjs
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail=200 backend worker
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: e2e-screenshots, path: e2e/screenshots, retention-days: 7 }
+
   images:
-    needs: [backend, frontend, manifests]
+    needs: [backend, frontend, manifests, e2e]
     # pull requests only check that the images build; main and version tags publish them
     runs-on: ubuntu-latest
     permissions:

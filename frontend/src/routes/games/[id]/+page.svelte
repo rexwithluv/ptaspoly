@@ -37,7 +37,18 @@
   let notFound = $state(false);
   let busy = $state(false);
   let selected = $state<number | null>(null);
-  let tab = $state<'players' | 'props' | 'trades' | 'history'>('players');
+  const TABS = ['players', 'props', 'trades', 'history'] as const;
+  const TAB_LABEL = { players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', history: 'game.history' } as const;
+  let tab = $state<(typeof TABS)[number]>('players');
+  /** arrow keys move between tabs (WAI-ARIA tabs pattern) */
+  function tabKeys(e: KeyboardEvent) {
+    const i = TABS.indexOf(tab);
+    const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : null;
+    if (next === null) return;
+    e.preventDefault();
+    tab = TABS[(next + TABS.length) % TABS.length];
+    document.getElementById(`tab-${tab}`)?.focus();
+  }
   let zoom = $state(false);
   // animation state
   let positions = $state<Record<string, number>>({});
@@ -431,7 +442,7 @@
 
     <section class="side">
       {#if game.status === 'active'}
-        <div class="card status">
+        <div class="card status" aria-live="polite">
           <span class="row">
             {#if current}<Piece piece={current.piece} color={current.color} size={24} />{/if}
             <strong>{game.my_turn ? t('game.your_turn') : t('game.turn_of', { name: current?.name ?? '' })}</strong>
@@ -500,15 +511,16 @@
         <AuctionCard {auction} {game} {board} onchanged={(g) => applyUpdate(g)} />
       {/each}
 
-      <div class="tabs" role="tablist">
-        <button role="tab" class:active={tab === 'players'} aria-selected={tab === 'players'} onclick={() => (tab = 'players')}>{t('game.players')}</button>
-        <button role="tab" class:active={tab === 'props'} aria-selected={tab === 'props'} onclick={() => (tab = 'props')}>{t('game.tab_props')}</button>
-        <button role="tab" class:active={tab === 'trades'} aria-selected={tab === 'trades'} onclick={() => (tab = 'trades')}>
-          {t('game.tab_trades')}{#if game.trades_pending.incoming}<span class="count">{game.trades_pending.incoming}</span>{/if}
-        </button>
-        <button role="tab" class:active={tab === 'history'} aria-selected={tab === 'history'} onclick={() => (tab = 'history')}>{t('game.history')}</button>
+      <div class="tabs" role="tablist" aria-label={t('game.sections')} tabindex="-1" onkeydown={tabKeys}>
+        {#each TABS as key (key)}
+          <button role="tab" id="tab-{key}" aria-controls="tabpanel" class:active={tab === key} aria-selected={tab === key}
+            tabindex={tab === key ? 0 : -1} onclick={() => (tab = key)}>
+            {t(TAB_LABEL[key])}{#if key === 'trades' && game.trades_pending.incoming}<span class="count">{game.trades_pending.incoming}</span>{/if}
+          </button>
+        {/each}
       </div>
 
+      <div role="tabpanel" id="tabpanel" aria-labelledby="tab-{tab}">
       {#if tab === 'players'}
         <ul class="card players">
           {#each game.participants as p (p.id)}
@@ -611,6 +623,7 @@
           {/each}
         </div>
       {/if}
+      </div>
     </section>
   </div>
 
@@ -659,16 +672,17 @@
   .big { font-size: 1.2em; font-weight: 800; margin: 0; }
   .highlight { margin: 0; max-width: 92%; color: var(--muted); }
   .decks { display: flex; gap: 10%; width: 64%; justify-content: center; }
-  .deck { flex: 1; max-width: 36%; aspect-ratio: 1.45; border-radius: 6px; display: grid; place-items: center; color: #fff; box-shadow: 2px 2px 0 rgb(0 0 0 / 0.15), 4px 4px 0 rgb(0 0 0 / 0.08); }
-  .deck.a { background: var(--deck-a); transform: rotate(-6deg); }
-  .deck.b { background: var(--deck-b); transform: rotate(5deg); }
-  .deck :global(svg) { --icon: #fff; --icon-2: #fff; --icon-fill: transparent; color: #fff; }
+  .deck { flex: 1; max-width: 36%; aspect-ratio: 1.45; border-radius: 6px; display: grid; place-items: center; box-shadow: 2px 2px 0 rgb(0 0 0 / 0.15), 4px 4px 0 rgb(0 0 0 / 0.08); }
+  .deck.a { color: var(--deck-a-ink); --icon: var(--deck-a-ink); background: var(--deck-a); transform: rotate(-6deg); }
+  .deck.b { color: var(--deck-b-ink); --icon: var(--deck-b-ink); background: var(--deck-b); transform: rotate(5deg); }
+  .deck :global(svg) { --icon-2: currentColor; --icon-fill: transparent; color: currentColor; }
   :global(:root[data-skin='minimal']) .deck { background: transparent; color: var(--text); border: 1px solid var(--text); box-shadow: none; transform: none; }
   :global(:root[data-skin='minimal']) .deck :global(svg) { color: var(--text); --icon: var(--text); }
   :global(:root[data-skin='tradicional']) .deck { border: 2px solid var(--board-line); box-shadow: 3px 3px 0 var(--board-line); }
   .seg { display: flex; flex-wrap: wrap; gap: 4px; }
   .seg button { min-height: 44px; padding: 6px 12px; border-radius: 999px; background: transparent; color: var(--text); border: 1px solid var(--line); }
   .seg button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .seg button.on .muted { color: inherit; }
   .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .stepbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
     display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
@@ -680,7 +694,7 @@
   :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='minimal']) .tabs { border-radius: 8px; }
   .tabs button { flex: 1; background: none; color: var(--muted); min-height: 36px; padding: 6px 4px; font-size: 0.85rem; box-shadow: none; border: 0; border-radius: inherit; text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
   .tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
-  .count { background: var(--bad); color: #fff; border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
+  .count { background: var(--bad); color: var(--bad-ink); border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
   .players { list-style: none; margin: 0; display: grid; gap: 6px; }
   .players li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--radius-sm); }
   .players li.current { background: var(--surface-2); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent); }

@@ -1,0 +1,14 @@
+{
+  "name": "casina-e2e",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end and accessibility checks against the docker compose stack",
+  "scripts": {
+    "smoke": "node smoke.mjs",
+    "contrast": "node contrast.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright": "1.63.0"
+  }
+}

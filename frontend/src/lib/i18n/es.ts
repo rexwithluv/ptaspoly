@@ -338,6 +338,7 @@ export const es = {
   'game.autopilot_help': 'La banca juega tus turnos con prudencia a los pocos minutos de empezar. Sigues en la partida y puedes quitarlo cuando quieras.',
   'game.autopilot_on': 'Tus turnos se juegan en automático.',
   'game.autopilot_badge': 'En automático',
+  'game.sections': 'Secciones de la partida',
   'chip.open': (p: P) => `Ver ${p.sq}`,
   'props.filter': 'Qué propiedades ver',
   'props.mine': 'Mías',

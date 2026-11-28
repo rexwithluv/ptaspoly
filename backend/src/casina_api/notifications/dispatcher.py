@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from ..db import utcnow
 from ..i18n import t
-from ..models import Notification, NotificationPreference, PushSubscription, User
+from ..models import GameParticipant, Notification, NotificationPreference, PushSubscription, User
 from ..settings import Settings, get_settings
 from .base import Delivery, Message, Notifier, Recipient
 from .email import EmailNotifier
@@ -63,6 +63,15 @@ def quiet_until(user: User, now_utc: datetime) -> datetime | None:
     if end_local <= local:
         end_local += timedelta(days=1)
     return end_local.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+
+
+def is_watching(db: Session, game_id: int, user_id: int, now: datetime) -> bool:
+    until = db.scalar(
+        select(GameParticipant.watching_until).where(
+            GameParticipant.game_id == game_id, GameParticipant.user_id == user_id
+        )
+    )
+    return bool(until and until > now)
 
 
 def enqueue(
@@ -183,6 +192,9 @@ class Dispatcher:
         if note.kind in GAME_KINDS:
             if user.away_until and user.away_until > now:
                 note.status, note.last_error = "skipped", "away"  # vacation mode
+                return
+            if note.game_id is not None and is_watching(db, note.game_id, user.id, now):
+                note.status, note.last_error = "skipped", "watching"  # the game is open on their screen
                 return
             until = quiet_until(user, now)
             if until is not None:

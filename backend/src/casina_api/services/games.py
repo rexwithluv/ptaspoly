@@ -165,6 +165,7 @@ def join_game(db: Session, game: Game, user: User, piece: str | None) -> GamePar
         raise error("game_full", status.HTTP_409_CONFLICT)
     participant = _add_participant(db, game, user, piece)
     game.version += 1
+    game.activity = (game.activity or 0) + 1  # the lobby updates live for everyone waiting
     return participant
 
 
@@ -176,6 +177,7 @@ def leave_lobby(db: Session, game: Game, user: User) -> None:
         raise error("game_already_started", status.HTTP_409_CONFLICT)
     game.participants.remove(participant)
     game.version += 1
+    game.activity = (game.activity or 0) + 1
     if not game.participants:
         db.delete(game)
     elif game.created_by == user.id:

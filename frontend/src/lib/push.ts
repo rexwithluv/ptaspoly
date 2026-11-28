@@ -72,3 +72,20 @@ export async function disablePush(): Promise<void> {
   await api('/push/subscriptions', { method: 'DELETE', body: { endpoint: sub.endpoint } }).catch(() => {});
   await sub.unsubscribe();
 }
+
+/**
+ * Remove this device's notifications about a game (tags end in ":<game id>"), e.g. once it
+ * is open on screen or the turn has been played. Other devices clear theirs when opened.
+ */
+export async function clearGameNotifications(gameId: string): Promise<void> {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const list = (await reg?.getNotifications()) ?? [];
+    for (const n of list) {
+      if (n.tag?.endsWith(`:${gameId}`) || n.data?.url?.endsWith(`/games/${gameId}`)) n.close();
+    }
+  } catch {
+    /* not supported here */
+  }
+}

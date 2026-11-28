@@ -18,13 +18,14 @@
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
   import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { liveUpdates } from '$lib/live';
+  import { clearGameNotifications } from '$lib/push';
   import { play } from '$lib/sound';
   import { reducedMotion, setUi, ui } from '$lib/theme.svelte';
   import { toast } from '$lib/toast.svelte';
   import type { Board as BoardT, Game, GameEvent, GameState } from '$lib/types';
   import Lobby from './Lobby.svelte';
 
-  const POLL_MS = 4000;
   const id = page.params.id ?? '';
   let game = $state<Game | null>(null);
   let board = $state<BoardT | null>(null);
@@ -108,13 +109,18 @@
   }
 
   function markSeen() {
+    if (document.visibilityState === 'visible') clearGameNotifications(id);
     if (lastSeq && document.visibilityState === 'visible') {
       api(`/games/${id}/seen`, { method: 'POST', body: { seq: lastSeq } }).catch(() => {});
     }
   }
 
   async function poll() {
-    if (!game || document.visibilityState !== 'visible' || busy || animating) return;
+    if (!game || document.visibilityState !== 'visible') return;
+    if (busy || animating) {
+      pollAgain = true; // check again once the current action or animation ends
+      return;
+    }
     try {
       const g = await api<Game | null>(`/games/${id}/state?since=${game.activity}`);
       if (!g) return;
@@ -138,15 +144,14 @@
     markSeen();
   }
 
+  let pollAgain = false;
   onMount(() => {
     loadAll();
-    const timer = setInterval(poll, POLL_MS);
-    const onVisible = () => document.visibilityState === 'visible' && poll();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
+    clearGameNotifications(id);
+    // live while on screen: the stream says when this game changed; poll() then fetches it
+    return liveUpdates((changed) => {
+      if (changed === null || changed.includes(id)) poll();
+    }, id);
   });
 
   // ------------------------------------------------------------------ animations
@@ -179,6 +184,7 @@
       positions = statePositions(after);
       hopping = null;
       animating = false;
+      flushPoll();
     }
     if (before) moneyFloats(before, after);
   }
@@ -245,6 +251,15 @@
       if (code === 'stale_version') await loadAll();
     } finally {
       busy = false;
+      clearGameNotifications(id); // you just played: the "your turn" notice is stale
+      flushPoll();
+    }
+  }
+
+  function flushPoll() {
+    if (pollAgain && !busy && !animating) {
+      pollAgain = false;
+      poll();
     }
   }
 

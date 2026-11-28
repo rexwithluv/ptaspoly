@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { api } from '$lib/api';
+  import { liveUpdates } from '$lib/live';
   import { formatDateTime, t } from '$lib/i18n/index.svelte';
 
   type Row = {
@@ -28,8 +29,11 @@
       document.title = turns ? `(${turns}) Casiña` : 'Casiña';
     };
     refresh();
-    const id = setInterval(() => document.visibilityState === 'visible' && refresh(), 20_000);
-    return () => clearInterval(id);
+    // the list refreshes as soon as any of your games changes (live stream, polling as fallback)
+    let pending: ReturnType<typeof setTimeout> | null = null;
+    return liveUpdates(() => {
+      pending ??= setTimeout(() => { pending = null; refresh(); }, 300);
+    });
   });
 
   async function invite() {

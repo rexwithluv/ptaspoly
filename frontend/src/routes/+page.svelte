@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -26,7 +27,7 @@
       const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
       if (turns) nav.setAppBadge?.(turns).catch(() => {});
       else nav.clearAppBadge?.().catch(() => {});
-      document.title = turns ? `(${turns}) Casiña` : 'Casiña';
+      document.title = turns ? `(${turns}) ${APP_NAME}` : APP_NAME;
     };
     refresh();
     // the list refreshes as soon as any of your games changes (live stream, polling as fallback)

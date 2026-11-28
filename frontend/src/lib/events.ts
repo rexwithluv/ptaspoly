@@ -1,4 +1,5 @@
 import { loc, t } from './i18n/index.svelte';
+import { CHIP } from './squares';
 import type { Board, GameEvent, Participant } from './types';
 
 type Side = { cash?: number; squares?: string[]; jail_cards?: number };
@@ -11,14 +12,17 @@ export function describeEvent(
   ev: GameEvent,
   board: Board,
   participants: Participant[],
-  me: string | null = null
+  me: string | null = null,
+  /** mark squares so <RichText> renders them as square chips */
+  chips = false
 ): string | null {
   const name = (engineId: string | null | undefined) =>
     participants.find((p) => p.engine_id === engineId)?.name ?? '—';
   const sq = (id: string | number | null | undefined) => {
     if (id == null) return '';
     const s = typeof id === 'number' ? board.squares[id] : board.squares.find((x) => x.id === id);
-    return s ? loc(s.name) : String(id);
+    if (!s) return String(id);
+    return chips ? CHIP(s.id) : loc(s.name);
   };
   const d = ev.data;
   const you = me != null && ev.player === me;

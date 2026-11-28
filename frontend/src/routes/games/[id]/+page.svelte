@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -18,6 +19,9 @@
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
   import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { askConfirm } from '$lib/confirm.svelte';
+  import RichText from '$lib/components/RichText.svelte';
+  import { groupColor as groupColorOf, provideSquareOpener } from '$lib/squares';
   import { liveUpdates } from '$lib/live';
   import { clearGameNotifications } from '$lib/push';
   import { play } from '$lib/sound';
@@ -61,9 +65,19 @@
   const highlight = $derived.by(() => {
     if (!board || !game) return null;
     for (let i = events.length - 1; i >= 0; i--) {
-      if (HIGHLIGHT_KINDS.has(events[i].kind)) return describeEvent(events[i], board, game.participants, myId);
+      if (HIGHLIGHT_KINDS.has(events[i].kind)) return describeEvent(events[i], board, game.participants, myId, true);
     }
     return null;
+  });
+  let propFilter = $state<'mine' | 'free' | 'others'>('mine');
+  const auctioned = $derived(new Set(Object.values(gs?.auctions ?? {}).map((a) => a.square)));
+  const propLists = $derived.by(() => {
+    const ownable = board && gs ? board.squares.filter((s) => gs.properties[s.id]) : [];
+    return {
+      mine: ownable.filter((s) => myId && gs?.properties[s.id]?.owner === myId),
+      free: ownable.filter((s) => !gs?.properties[s.id]?.owner),
+      others: ownable.filter((s) => gs?.properties[s.id]?.owner && gs.properties[s.id].owner !== myId)
+    };
   });
   const myProperties = $derived(board && gs && myId ? board.squares.filter((s) => gs.properties[s.id]?.owner === myId) : []);
   const debtTo = $derived(gs?.debt?.creditor ? game?.participants.find((p) => p.engine_id === gs.debt?.creditor)?.name : null);
@@ -76,7 +90,7 @@
         if (ev.kind === 'turn_started') continue;
       }
       if (ev.kind === 'can_buy') continue;
-      const text = describeEvent(ev, board, game.participants, myId);
+      const text = describeEvent(ev, board, game.participants, myId, true);
       if (text) groups[groups.length - 1].items.push({ ev, text });
     }
     return groups.reverse();
@@ -354,19 +368,27 @@
     }
   }
 
-  function resign() {
-    if (confirm(t('game.resign_confirm'))) act('resign');
+  async function resign() {
+    const ok = await askConfirm({ title: t('confirm.resign.title'), body: t('game.resign_confirm'), confirm: t('game.resign'), danger: true });
+    if (ok) act('resign');
+  }
+
+  async function autoLiquidate() {
+    const ok = await askConfirm({ title: t('confirm.liquidate.title'), body: t('confirm.liquidate.body'), confirm: t('debt.auto'), danger: true });
+    if (ok) act('auto_liquidate');
   }
 
   const cashOf = (engineId: string) => gs?.players.find((p) => p.id === engineId)?.cash ?? 0;
   const ownedBy = (engineId: string) => (board && gs ? board.squares.filter((s) => gs.properties[s.id]?.owner === engineId) : []);
-  const groupColor = (gid?: string | null) => {
-    const i = board?.groups.findIndex((g) => g.id === gid) ?? -1;
-    return i >= 0 && board ? `var(--g${i + 1}, ${board.groups[i].color})` : 'var(--muted)';
-  };
+  const groupColor = (gid?: string | null) => groupColorOf(board, gid);
+  provideSquareOpener((squareId) => {
+    if (!board) return;
+    catchUp = null;
+    selected = board.squares.findIndex((s) => s.id === squareId);
+  });
 </script>
 
-<svelte:head><title>{game ? `${game.my_turn ? '● ' : ''}${game.name} · Casiña` : 'Casiña'}</title></svelte:head>
+<svelte:head><title>{game ? `${game.my_turn ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
 
 {#if notFound}
   <div class="narrow"><div class="card">404</div></div>
@@ -389,7 +411,7 @@
       <Board {board} state={gs} participants={game.participants} {positions} activeId={gs.players[gs.current]?.id ?? null}
         {hopping} {flash} {zoom} onselect={(i) => (selected = i)}>
         {#snippet center()}
-          <div class="logo">Casiña</div>
+          <div class="logo">{APP_NAME}</div>
           {#if game?.status === 'finished'}
             <p class="big">{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</p>
           {:else if game?.my_turn}
@@ -401,7 +423,7 @@
             <span class="deck a"><Icon name="clover" size="2.2em" /></span>
             <span class="deck b"><Icon name="chest" size="2.2em" /></span>
           </div>
-          {#if highlight}<p class="highlight">{highlight}</p>{/if}
+          {#if highlight && board}<p class="highlight"><RichText text={highlight} {board} /></p>{/if}
         {/snippet}
       </Board>
       <div class="dice-layer" class:shown={lastRoll}><Dice3D roll={lastRoll} {rolling} /></div>
@@ -436,7 +458,7 @@
           {/each}
           <div class="row">
             {#if allowed.has('pay_debt')}<button disabled={busy || animating} onclick={() => act('pay_debt')}>{t('debt.pay', { amount: gs.debt.amount })}</button>{/if}
-            <button class="secondary" disabled={busy || animating} onclick={() => act('auto_liquidate')}>{t('debt.auto')}</button>
+            <button class="secondary" disabled={busy || animating} onclick={autoLiquidate}>{t('debt.auto')}</button>
           </div>
           {#if game.turn_deadline}<p class="muted small">{t('debt.deadline', { when: formatDateTime(game.turn_deadline) })}</p>{/if}
         </div>
@@ -525,22 +547,50 @@
         {/if}
       {:else if tab === 'props'}
         <div class="card stack">
-          {#if gs.rules.off_turn_management !== false && !game.my_turn}<p class="muted small">{t('game.off_turn_hint')}</p>{/if}
-          {#if myProperties.length === 0}
-            <p class="muted">{t('game.no_properties')}</p>
-          {:else}
-            {#each myProperties as sq (sq.id)}
-              {@const prop = gs.properties[sq.id]}
-              <div class="prop-row">
-                <button class="plain row name" onclick={() => (selected = board!.squares.indexOf(sq))}>
-                  <i class="dot" style="background:{groupColor(sq.group)}"></i>{loc(sq.name)}
-                  <span class="muted small">{#if prop.mortgaged}{t('game.mortgaged')}{:else if prop.level}{t('game.level', { n: prop.level })}{/if}</span>
-                </button>
-                {#if (game.square_actions[sq.id] ?? []).length}
-                  <SquareActions {board} state={gs} squareId={sq.id} actions={game.square_actions[sq.id]} busy={busy || animating} onact={(a, s) => act(a, s)} />
-                {/if}
-              </div>
+          <div class="seg" role="radiogroup" aria-label={t('props.filter')}>
+            {#each ['mine', 'free', 'others'] as const as f (f)}
+              <button type="button" role="radio" aria-checked={propFilter === f} class:on={propFilter === f} onclick={() => (propFilter = f)}>
+                {t(`props.${f}`)} <span class="muted">({propLists[f].length})</span>
+              </button>
             {/each}
+          </div>
+          {#if propFilter === 'mine'}
+            {#if gs.rules.off_turn_management !== false && !game.my_turn}<p class="muted small">{t('game.off_turn_hint')}</p>{/if}
+            {#if myProperties.length === 0}
+              <p class="muted">{t('game.no_properties')}</p>
+            {:else}
+              {#each myProperties as sq (sq.id)}
+                {@const prop = gs.properties[sq.id]}
+                <div class="prop-row">
+                  <button class="plain row name" onclick={() => (selected = board!.squares.indexOf(sq))}>
+                    <i class="dot" style="background:{groupColor(sq.group)}"></i>{loc(sq.name)}
+                    <span class="muted small">{#if prop.mortgaged}{t('game.mortgaged')}{:else if prop.level}{t('game.level', { n: prop.level })}{/if}</span>
+                  </button>
+                  {#if (game.square_actions[sq.id] ?? []).length}
+                    <SquareActions {board} state={gs} squareId={sq.id} actions={game.square_actions[sq.id]} busy={busy || animating} onact={(a, s) => act(a, s)} />
+                  {/if}
+                </div>
+              {/each}
+            {/if}
+          {:else}
+            {#if propLists[propFilter].length === 0}
+              <p class="muted">{t(propFilter === 'free' ? 'props.none_free' : 'props.none_others')}</p>
+            {/if}
+            <ul class="plain-list">
+              {#each propLists[propFilter] as sq (sq.id)}
+                {@const prop = gs.properties[sq.id]}
+                {@const owner = game.participants.find((p) => p.engine_id === prop?.owner)}
+                <li>
+                  <button class="plain row name" onclick={() => (selected = board!.squares.indexOf(sq))}>
+                    <i class="dot" style="background:{groupColor(sq.group)}"></i>{loc(sq.name)}
+                    <span class="muted small">
+                      {#if propFilter === 'free'}{t('game.price', { n: sq.price ?? 0 })}{:else}{owner?.name ?? '—'}{#if prop?.mortgaged} · {t('game.mortgaged')}{:else if prop?.level} · {t('game.level', { n: prop.level })}{/if}{/if}
+                    </span>
+                    {#if auctioned.has(sq.id)}<span class="badge warn">{t('auction.title')}</span>{/if}
+                  </button>
+                </li>
+              {/each}
+            </ul>
           {/if}
         </div>
       {:else if tab === 'trades'}
@@ -553,7 +603,7 @@
               <ul>
                 {#each [...group.items].reverse() as { ev, text } (ev.seq)}
                   <li class:mine={ev.player === myId || ev.data.to === myId} title={formatDateTime(ev.at)}>
-                    {text}{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
+                    <RichText {text} board={board!} />{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
                   </li>
                 {/each}
               </ul>
@@ -616,6 +666,10 @@
   :global(:root[data-skin='minimal']) .deck { background: transparent; color: var(--text); border: 1px solid var(--text); box-shadow: none; transform: none; }
   :global(:root[data-skin='minimal']) .deck :global(svg) { color: var(--text); --icon: var(--text); }
   :global(:root[data-skin='tradicional']) .deck { border: 2px solid var(--board-line); box-shadow: 3px 3px 0 var(--board-line); }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button { min-height: 44px; padding: 6px 12px; border-radius: 999px; background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .stepbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
     display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
   .auto-end { gap: 8px; }

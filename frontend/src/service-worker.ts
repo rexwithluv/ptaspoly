@@ -3,6 +3,7 @@
 /// <reference lib="esnext" />
 /// <reference lib="webworker" />
 import { base, build, files, version } from '$service-worker';
+import { APP_NAME } from '$lib/brand';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `casina-${version}`;
@@ -39,7 +40,7 @@ sw.addEventListener('fetch', (event) => {
 type PushPayload = { title: string; body: string; url?: string; tag?: string };
 
 sw.addEventListener('push', (event) => {
-  let data: PushPayload = { title: 'Casiña', body: '' };
+  let data: PushPayload = { title: APP_NAME, body: '' };
   try {
     data = event.data?.json() ?? data;
   } catch {

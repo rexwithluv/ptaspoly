@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -37,7 +38,7 @@
 <div class="narrow stack">
   <div class="center">
     <svg width="72" height="72" aria-hidden="true"><use href="#i-logo" /></svg>
-    <h1>Casiña</h1>
+    <h1>{APP_NAME}</h1>
     <p class="muted">{t('app.tagline')}</p>
   </div>
   <form class="card stack" onsubmit={submit}>

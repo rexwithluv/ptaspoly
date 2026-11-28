@@ -7,10 +7,14 @@ export type UiPrefs = {
   sound: boolean;
   motion: 'full' | 'reduced';
   dark: 'auto' | 'light' | 'dark';
+  /** animation pace; "step" waits for a tap after each move */
+  speed: 'normal' | 'slow' | 'step';
+  /** end the turn by itself after rolling when there is nothing left to decide */
+  auto_end: boolean;
 };
 
 export const SKINS: Skin[] = ['tradicional', 'ria', 'minimal', 'moderno'];
-const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: false, motion: 'full', dark: 'auto' };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false };
 const KEY = 'casina.ui';
 
 function load(): UiPrefs {

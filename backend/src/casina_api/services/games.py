@@ -58,6 +58,7 @@ class GameSettings(BaseModel):
 
 
 AWAY_TURN_MINUTES = 10  # vacation mode: turns are auto-played this soon
+AUTOPILOT_TURN_MINUTES = 2  # "play for me" in one game
 
 
 def is_away(user: User | None, now: datetime | None = None) -> bool:
@@ -280,12 +281,38 @@ def run_timeouts(db: Session, dice: Dice, now: datetime | None = None, limit: in
         result = apply_action(
             game_board(game), state, Action(type=ActionType.TIMEOUT, player=current.engine_id), dice
         )
-        current.consecutive_timeouts += 1
-        if current.consecutive_timeouts >= settings.dormant_after_timeouts and current.status == "active":
-            current.status = "dormant"
+        if not current.autopilot:  # asked for it: not a sign of having left
+            current.consecutive_timeouts += 1
+            if current.consecutive_timeouts >= settings.dormant_after_timeouts and current.status == "active":
+                current.status = "dormant"
         _persist(db, game, result.state, result.events, auto=True, previous_turn=state.turn_number)
     db.commit()
     return len(games)
+
+
+def set_autopilot(db: Session, game: Game, user: User, on: bool) -> None:
+    """Let the server play this player's turns soon after they start, without leaving the game."""
+    me = participant_of(game, user)
+    if me is None:
+        raise error("not_in_game", status.HTTP_403_FORBIDDEN)
+    if game.status != "active" or me.status in ("bankrupt", "left"):
+        raise error("game_not_active", status.HTTP_409_CONFLICT)
+    if me.autopilot == on:
+        return
+    me.autopilot = on
+    if on and me.status == "dormant":
+        me.status = "active"
+    if game.current_participant_id == me.id:
+        now = utcnow()
+        if on:
+            deadline = now + timedelta(minutes=AUTOPILOT_TURN_MINUTES)
+            if game.turn_deadline is None or game.turn_deadline > deadline:
+                game.turn_deadline = deadline
+            game.reminder_at = None
+        else:
+            settings = GameSettings.model_validate(game.settings)
+            game.turn_deadline = now + timedelta(minutes=settings.turn_timeout_minutes)
+    game.activity = (game.activity or 0) + 1
 
 
 def send_reminders(db: Session, now: datetime | None = None, limit: int = 50) -> int:
@@ -409,8 +436,10 @@ def _persist(
     current = _participant_by_engine_id(game, state.current_player.id)
     assert current is not None
     if state.turn_number != previous_turn or game.current_participant_id != current.id:
-        away = is_away(current.user, now)
-        if away:
+        away = is_away(current.user, now) or current.autopilot
+        if current.autopilot:
+            minutes = AUTOPILOT_TURN_MINUTES
+        elif away:
             minutes = AWAY_TURN_MINUTES
         elif current.status == "dormant":
             minutes = settings.dormant_timeout_minutes
@@ -517,6 +546,7 @@ def serialize_participant(
         "color": (colors or {}).get(p.id) or (p.user.avatar_color if p.user else "#8a8178"),
         "seat": p.seat,
         "status": p.status,
+        "autopilot": p.autopilot,
         "is_me": p.user_id == viewer.id,
         "is_creator": p.user_id is not None and p.user_id == game.created_by,
     }

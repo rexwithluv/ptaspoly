@@ -207,6 +207,21 @@ def mark_seen(public_id: str, body: SeenIn, user: User = Depends(get_current_use
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+class AutopilotIn(BaseModel):
+    on: bool
+
+
+@router.post("/games/{public_id}/autopilot")
+def set_autopilot(
+    public_id: str, body: AutopilotIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    game = svc.get_game(db, public_id, lock=True)
+    svc.set_autopilot(db, game, user, body.on)
+    db.commit()
+    db.refresh(game)
+    return svc.serialize_game(game, user, db=db)
+
+
 @router.post("/games/{public_id}/rematch", status_code=status.HTTP_201_CREATED)
 def rematch(public_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """New lobby with the same settings and the same players (they can leave if they don't want to)."""

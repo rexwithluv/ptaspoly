@@ -82,7 +82,8 @@
     return groups.reverse();
   });
 
-  const wait = (ms: number) => new Promise((r) => setTimeout(r, reducedMotion() ? Math.min(ms, 40) : ms));
+  const wait = (ms: number) =>
+    new Promise((r) => setTimeout(r, reducedMotion() || skipping ? Math.min(ms, 40) : ms * pace()));
   const statePositions = (s: GameState) => Object.fromEntries(s.players.map((p) => [p.id, p.position]));
 
   // ------------------------------------------------------------------ loading and polling
@@ -134,14 +135,25 @@
     }
   }
 
+  /**
+   * Show a new server state. The screen keeps showing the previous state (money, owners,
+   * history, actions) while the new events are animated one by one, so nobody learns where
+   * a piece lands before it gets there; the new state appears when the animation ends.
+   */
   async function applyUpdate(g: Game, known: GameEvent[] | null = null) {
     const before = game?.state ?? null;
     const fresh = known ?? (g.status !== 'lobby' ? await api<GameEvent[]>(`/games/${id}/events?after=${lastSeq}`) : []);
-    game = { ...g, board: undefined };
     const newOnes = fresh.filter((e) => e.seq > lastSeq);
-    events = [...events, ...newOnes];
+    if (!newOnes.length || !before || !g.state || !board) {
+      game = { ...g, board: undefined };
+      events = [...events, ...newOnes];
+      markSeen();
+      return;
+    }
     await playEvents(newOnes, before, g.state);
+    game = { ...g, board: undefined };
     markSeen();
+    if (before) moneyFloats(before, g.state);
   }
 
   let pollAgain = false;
@@ -156,11 +168,38 @@
 
   // ------------------------------------------------------------------ animations
 
+  // pace: "slow" stretches every pause, "step" also waits for a tap after each move
+  const pace = () => (ui.speed === 'slow' ? 1.8 : 1);
+  let skipping = false;
+  let stepWaiting = $state(false);
+  let stepResolve: (() => void) | null = null;
+  const STEP_KINDS = new Set(['moved', 'card_drawn', 'paid', 'bought', 'went_to_jail', 'auction_opened', 'auction_won', 'built', 'bankrupt']);
+
+  function nextStep() {
+    stepResolve?.();
+  }
+  function skipAnimation() {
+    skipping = true;
+    stepResolve?.();
+  }
+  async function stepPause(ev: GameEvent) {
+    if (ui.speed !== 'step' || skipping || reducedMotion() || !STEP_KINDS.has(ev.kind)) return;
+    stepWaiting = true;
+    await new Promise<void>((resolve) => (stepResolve = resolve));
+    stepResolve = null;
+    stepWaiting = false;
+  }
+
   async function playEvents(list: GameEvent[], before: GameState | null, after: GameState | null) {
     if (!board || !after) return;
     animating = true;
+    skipping = false;
     try {
       for (const ev of list) {
+        if (skipping) {
+          events = [...events, ev];
+          continue;
+        }
         if (ev.kind === 'dice_rolled') {
           lastRoll = [ev.data.dice[0], ev.data.dice[1]];
           rolling++;
@@ -179,19 +218,23 @@
         } else if (ev.kind === 'turn_started' && ev.player === myId) {
           showBanner(t('game.your_turn'));
         }
+        // the history and the board centre only learn about an event once it has been shown
+        events = [...events, ev];
+        await stepPause(ev);
       }
     } finally {
       positions = statePositions(after);
       hopping = null;
       animating = false;
+      stepWaiting = false;
       flushPoll();
     }
-    if (before) moneyFloats(before, after);
   }
 
   async function animateMove(player: string, to: number, steps: number | null) {
     const from = positions[player] ?? 0;
-    const forward = (to - from + 40) % 40;
+    const size = board?.squares.length ?? 40;
+    const forward = (to - from + size) % size;
     const count = steps && steps > 0 ? steps : forward > 0 && forward <= 12 ? forward : 0;
     if (!count || reducedMotion()) {
       positions[player] = to;
@@ -199,7 +242,7 @@
       return;
     }
     for (let k = 1; k <= count; k++) {
-      positions[player] = (from + k) % 40;
+      positions[player] = (from + k) % size;
       hopping = null;
       await tick();
       hopping = player;
@@ -231,6 +274,7 @@
 
   async function act(type: string, square: string | null = null) {
     if (!game || busy) return;
+    cancelAutoEnd();
     busy = true;
     try {
       const r = await api<{ game: Game; events: GameEvent[] }>(`/games/${id}/actions`, {
@@ -254,6 +298,32 @@
       clearGameNotifications(id); // you just played: the "your turn" notice is stale
       flushPoll();
     }
+    if (type === 'roll' || type === 'pay_jail_fine' || type === 'use_jail_card') maybeAutoEnd();
+  }
+
+  // "end the turn by myself": after rolling, if nothing is left to decide, end it in 3 s
+  const AUTO_END_SECONDS = 3;
+  let autoEndIn = $state<number | null>(null);
+  let autoEndTimer: ReturnType<typeof setInterval> | null = null;
+
+  function maybeAutoEnd() {
+    if (!ui.auto_end || !game?.my_turn || !gs) return;
+    const nothingToDecide = gs.phase === 'manage' && !gs.extra_roll && !gs.debt && !gs.pending_buy;
+    if (!nothingToDecide || !allowed.has('end_turn') || allowed.has('roll')) return;
+    autoEndIn = AUTO_END_SECONDS;
+    autoEndTimer = setInterval(() => {
+      if (autoEndIn === null) return;
+      autoEndIn -= 1;
+      if (autoEndIn <= 0) {
+        cancelAutoEnd();
+        act('end_turn');
+      }
+    }, 1000);
+  }
+  function cancelAutoEnd() {
+    if (autoEndTimer) clearInterval(autoEndTimer);
+    autoEndTimer = null;
+    autoEndIn = null;
   }
 
   function flushPoll() {
@@ -269,6 +339,18 @@
       goto(`${base}/games/${g.id}`);
     } catch (err) {
       toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
+    }
+  }
+
+  async function setAutopilot(on: boolean) {
+    if (busy) return;
+    busy = true;
+    try {
+      game = await api<Game>(`/games/${id}/autopilot`, { method: 'POST', body: { on } });
+    } catch (err) {
+      toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
+    } finally {
+      busy = false;
     }
   }
 
@@ -381,6 +463,12 @@
           {/if}
           {#if allowed.has('pay_jail_fine')}<button class="secondary" disabled={busy || animating} onclick={() => act('pay_jail_fine')}>{t('game.pay_fine', { n: gs.rules.jail_fine })}</button>{/if}
           {#if allowed.has('use_jail_card')}<button class="secondary" disabled={busy || animating} onclick={() => act('use_jail_card')}>{t('game.use_card')}</button>{/if}
+          {#if autoEndIn !== null}
+            <p class="row auto-end" role="status">
+              {t('game.auto_end_in', { n: autoEndIn })}
+              <button class="small secondary" onclick={cancelAutoEnd}>{t('common.cancel')}</button>
+            </p>
+          {/if}
           {#if allowed.has('end_turn')}<button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} ➜</button>{/if}
           <p class="muted small">{t('game.auto_soon')}</p>
         </div>
@@ -410,6 +498,7 @@
                 <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}</span>
                 <span class="tags">
                   {#if p.status === 'dormant'}<span class="badge">{t('game.dormant')}</span>{/if}
+                  {#if p.autopilot}<span class="badge">{t('game.autopilot_badge')}</span>{/if}
                   {#if pl?.bankrupt}<span class="badge">{p.status === 'left' ? t('game.left') : t('game.bankrupt')}</span>{/if}
                   {#if pl?.in_jail}<span class="badge">{t('game.in_jail')}</span>{/if}
                   {#if pl?.jail_cards.length}<span class="badge" title={t('game.cards_held', { n: pl.jail_cards.length })}>🃏 {pl.jail_cards.length}</span>{/if}
@@ -424,7 +513,14 @@
             </li>
           {/each}
         </ul>
-        {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt}
+        {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
+          <div class="autopilot stack">
+            <label class="check">
+              <input type="checkbox" checked={me.autopilot} disabled={busy} onchange={(e) => setAutopilot(e.currentTarget.checked)} aria-describedby="autopilot-help" />
+              {t('game.autopilot')}
+            </label>
+            <p id="autopilot-help" class="muted small">{t('game.autopilot_help')}</p>
+          </div>
           <button class="link small" onclick={resign}>{t('game.resign')}</button>
         {/if}
       {:else if tab === 'props'}
@@ -469,6 +565,13 @@
   </div>
 
   {#if banner}<div class="banner" role="status">{banner}</div>{/if}
+  {#if stepWaiting}
+    <div class="stepbar" role="group" aria-label={t('game.step_label')}>
+      <!-- svelte-ignore a11y_autofocus -->
+      <button autofocus onclick={nextStep}>{t('game.step_next')} ▸</button>
+      <button class="secondary" onclick={skipAnimation}>{t('game.step_skip')}</button>
+    </div>
+  {/if}
   {#if selected !== null}
     <SquareSheet {board} state={gs} participants={game.participants} index={selected} {busy}
       actions={game.square_actions[board.squares[selected].id] ?? []} onact={(a, s) => act(a, s)} onclose={() => (selected = null)} />
@@ -513,6 +616,9 @@
   :global(:root[data-skin='minimal']) .deck { background: transparent; color: var(--text); border: 1px solid var(--text); box-shadow: none; transform: none; }
   :global(:root[data-skin='minimal']) .deck :global(svg) { color: var(--text); --icon: var(--text); }
   :global(:root[data-skin='tradicional']) .deck { border: 2px solid var(--board-line); box-shadow: 3px 3px 0 var(--board-line); }
+  .stepbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
+    display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
+  .auto-end { gap: 8px; }
   .dice-layer { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity 0.3s; }
   .dice-layer.shown { opacity: 1; }
   :global(:root[data-view='3d']) .dice-layer { top: 46%; }

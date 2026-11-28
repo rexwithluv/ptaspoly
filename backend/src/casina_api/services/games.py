@@ -21,6 +21,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from casina_engine import (
+    RULES_VERSION,
     Action,
     ActionType,
     Board,
@@ -191,7 +192,9 @@ def start_game(db: Session, game: Game, user: User, dice: Dice) -> list[GameEven
         raise error("not_enough_players")
     settings = GameSettings.model_validate(game.settings)
     board = game_board(game)
-    result = new_game(board, [p.engine_id for p in game.participants], settings.rules, dice)
+    # new games get the current rules; running ones keep the version they started with
+    rules = settings.rules.model_copy(update={"rules_version": RULES_VERSION})
+    result = new_game(board, [p.engine_id for p in game.participants], rules, dice)
     for seat, player in enumerate(result.state.players):
         p = _participant_by_engine_id(game, player.id)
         assert p is not None

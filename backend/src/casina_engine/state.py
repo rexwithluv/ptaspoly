@@ -20,9 +20,20 @@ class Phase(StrEnum):
 HOTEL_LEVEL = 5
 
 
-class Rules(BaseModel):
-    """Per-game settings that affect the rules engine."""
+# Bump when a release changes how games are played (money, board, rules). Games keep the
+# version they were created with; see "Partidas en curso y actualizaciones" in docs/DESIGN.md.
+RULES_VERSION = 1
 
+
+class Rules(BaseModel):
+    """Per-game settings that affect the rules engine.
+
+    Saved inside every game. A field added later must default to the behaviour games had
+    before it existed, so loading an older game never changes how it plays; new games get
+    the new behaviour explicitly (tests/compat/test_saved_games.py guards this).
+    """
+
+    rules_version: int = 1
     starting_cash: int = Field(default=1500, ge=100, le=100_000)
     salary: int = Field(default=200, ge=0, le=10_000)
     jail_fine: int = Field(default=50, ge=0, le=10_000)

@@ -43,16 +43,19 @@ jobs:
           # fewer random simulated games on pull requests; the full set runs on main
           CASINA_SIM_SEEDS: ${{ github.event_name == 'pull_request' && '30' || '120' }}
         run: pytest tests/engine -q -n auto
+      - name: Games saved by earlier releases still load and play
+        run: pytest tests/compat -q -n auto
       - name: API tests (MariaDB)
         env:
           TEST_DATABASE_URL: mysql+pymysql://casina:casina@127.0.0.1:3306/casina_test?charset=utf8mb4
         run: pytest tests/api -q
-      - name: Migrations apply cleanly
+      - name: Migrations keep running games intact and match the models
         env:
           CASINA_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/casina_test?charset=utf8mb4
         run: |
           mysql -h127.0.0.1 -uroot -proot -e "DROP DATABASE casina_test; CREATE DATABASE casina_test"
-          alembic upgrade head
+          # first schema + games from the first release -> every migration -> check-games
+          python tests/compat/migrate_with_games.py
           alembic check
       - name: Dependency audit (report only, see Dependabot alerts)
         continue-on-error: true

@@ -150,6 +150,38 @@ Columnas nuevas de la fase 2: `games.activity`, `game_participants.last_seen_seq
 - Las preferencias de apariencia se guardan en la cuenta (`users.ui_prefs`) y en el navegador, para aplicarlas sin parpadeo.
 - La galería interactiva para elegir temas está en `design/theme-gallery.html`.
 
+## 6 ter. Partidas en curso y actualizaciones
+
+Una actualización **nunca cambia cómo se juega una partida ya empezada**. Al empezar, cada partida guarda en su estado:
+
+- una copia de su tablero y sus cartas (`board_snapshot`);
+- sus reglas (`state.rules`), con `rules_version`.
+
+**Qué llega a las partidas en curso y qué no:**
+
+| Tipo de cambio | Partidas en curso | Partidas nuevas |
+|---|---|---|
+| Interfaz: temas, animaciones, chat, avisos, accesibilidad, ayudas visuales | Sí | Sí |
+| Correcciones de errores que no mueven dinero ni propiedades | Sí | Sí |
+| Reglas, precios, cartas, casillas, dinero inicial o cualquier cosa que dé ventaja o desventaja | **No** | Sí |
+
+**Cómo se hace en el código:**
+
+- **Nueva regla:**
+  1. Añade un campo a `Rules` cuyo valor por defecto sea *el comportamiento de antes*, para que una partida guardada sin ese campo siga igual.
+  2. Añádelo a `backend/tests/compat/rules_defaults.json`.
+  3. Da el comportamiento nuevo a las partidas nuevas de forma explícita (en `GameSettings` o en `start_game`) y sube `RULES_VERSION`.
+
+  El test `test_rule_defaults_never_change` falla si cambia un valor por defecto o aparece un campo sin registrar.
+- **Cambio de tablero o cartas:** los YAML de `config/` solo afectan a las partidas que se crean después.
+- **Cambio en el formato del estado:** los campos nuevos de `GameState` llevan siempre un valor por defecto.
+
+**Cómo se comprueba:**
+
+- `backend/tests/compat/saved/` guarda estados reales generados por el motor de cada versión publicada (MVP y fase 2), creados con `make_fixtures.py`. Cada versión nueva debe cargarlos sin cambiar nada y seguir jugándolos 300 acciones con los invariantes en orden (`casina_engine.invariants`). Cuando una versión cambia el formato, se le añaden sus propios estados **y se conservan los viejos**.
+- En el CI, `migrate_with_games.py` crea el esquema de la primera versión con partidas dentro, aplica todas las migraciones y ejecuta `check-games`.
+- En producción, `check-games` corre antes de que arranque cada versión nueva (ver `docs/DEPLOY.md`, sección 5) y la para si rompería alguna partida.
+
 ## 7. Estructura
 
 ```

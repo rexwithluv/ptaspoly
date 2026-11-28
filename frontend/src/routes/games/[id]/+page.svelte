@@ -670,7 +670,7 @@
   :global(:root[data-skin='tradicional']) .logo { background: var(--surface); border: 2px solid var(--board-line); padding: 0.15em 0.5em 0.05em; transform: rotate(-4deg); box-shadow: 3px 3px 0 var(--board-line); color: var(--accent); }
   .whose { justify-content: center; }
   .big { font-size: 1.2em; font-weight: 800; margin: 0; }
-  .highlight { margin: 0; max-width: 92%; color: var(--muted); }
+  .highlight { margin: 0; max-width: 100%; color: var(--muted); overflow-wrap: anywhere; }
   .decks { display: flex; gap: 10%; width: 64%; justify-content: center; }
   .deck { flex: 1; max-width: 36%; aspect-ratio: 1.45; border-radius: 6px; display: grid; place-items: center; box-shadow: 2px 2px 0 rgb(0 0 0 / 0.15), 4px 4px 0 rgb(0 0 0 / 0.08); }
   .deck.a { color: var(--deck-a-ink); --icon: var(--deck-a-ink); background: var(--deck-a); transform: rotate(-6deg); }

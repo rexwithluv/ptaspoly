@@ -222,6 +222,7 @@
   .center {
     grid-row: 2 / 11; grid-column: 2 / 11; background-color: var(--center-bg); display: grid; place-items: center;
     align-content: center; gap: 5%; padding: 5%; text-align: center; position: relative; font-size: 14px; min-width: 0;
+    overflow: hidden; /* nothing in the centre may cover the squares around it */
   }
   @container (max-width: 480px) { .center { font-size: 12px; gap: 4%; } }
   :global(:root[data-skin='moderno']) .center { background-color: var(--bg); }

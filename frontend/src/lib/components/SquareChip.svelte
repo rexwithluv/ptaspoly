@@ -29,7 +29,4 @@
   }
   button.chip { cursor: pointer; }
   button.chip:hover { background: var(--surface-2); }
-  /* bigger tap target without changing the look */
-  button.chip { position: relative; }
-  button.chip::after { content: ''; position: absolute; inset: -8px -2px; }
 </style>

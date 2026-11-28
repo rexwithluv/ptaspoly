@@ -13,11 +13,12 @@ from casina_engine import (
     SeededDice,
     allowed_actions,
     apply_action,
+    invariants,
     list_boards,
     load_board,
     new_game,
 )
-from casina_engine.state import HOTEL_LEVEL, Phase
+from casina_engine.state import Phase
 
 from .conftest import CONFIG_DIR
 
@@ -26,19 +27,7 @@ SEEDS = int(os.environ.get("CASINA_SIM_SEEDS", "120"))
 
 
 def check_invariants(board, state):
-    for sid, prop in state.properties.items():
-        assert 0 <= prop.level <= HOTEL_LEVEL
-        if prop.owner is not None:
-            assert not state.player(prop.owner).bankrupt, f"{sid} owned by bankrupt player"
-        if prop.level:
-            assert prop.owner is not None and not prop.mortgaged
-    for p in state.players:
-        assert p.cash >= 0
-        assert 0 <= p.position < board.size
-        if p.bankrupt:
-            assert p.cash == 0
-    if not state.finished:
-        assert not state.current_player.bankrupt
+    assert not invariants.check_invariants(board, state)
 
 
 @pytest.mark.parametrize("seed", range(SEEDS))

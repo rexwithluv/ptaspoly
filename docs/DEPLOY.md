@@ -138,17 +138,82 @@ Si ya tienes una MariaDB, puedes prescindir del StatefulSet:
   kubectl apply -k .
   ```
 
-Las migraciones de base de datos se ejecutan solas en el initContainer `migrate` del backend. Por ejemplo, al pasar de la fase 1 a la 2 se crean las tablas de intercambios y subastas, y las partidas en curso siguen funcionando.
+### Qué pasa al arrancar una versión nueva
+
+Antes de que la versión nueva atienda a nadie, el backend ejecuta tres pasos (initContainers):
+
+1. **`backup`:** una copia de la base de datos tal como estaba (`pre-release-*.sql.gz`; se guardan las 5 últimas).
+2. **`migrate`:** las migraciones (`alembic upgrade head`).
+3. **`check-games`:** carga **todas** las partidas guardadas con el código nuevo y comprueba que se pueden seguir jugando (dinero, dueños, turnos, subastas…).
+
+Si cualquiera falla, el pod nuevo no arranca y **la versión anterior sigue sirviendo**; nadie nota nada. Para ver qué partida falla y por qué:
+
+```bash
+kubectl -n casina logs deploy/backend -c check-games
+```
+
+Las migraciones siempre son compatibles con la versión anterior (solo añaden columnas o tablas), así que la versión vieja funciona sobre la base de datos ya migrada. Si quieres volver al estado exacto de antes, restaura la copia `pre-release` (sección 6).
 
 ## 6. Copias de seguridad
 
-Haz una copia de MariaDB antes de cada actualización y, por ejemplo, cada noche:
+Son automáticas:
+
+- **Cada noche a las 04:17** (hora de Madrid), el CronJob `backup` guarda `casina-AAAAMMDD-HHMMSS.sql.gz` y conserva las **14** últimas.
+- **Antes de cada actualización**, el paso `backup` guarda `pre-release-*.sql.gz` y conserva las **5** últimas.
+
+`mariadb-dump --single-transaction` lee una foto coherente sin bloquear la partida, así que se puede hacer con gente jugando. Una copia a medias se descarta (falla el job) y las anteriores se mantienen.
+
+Las copias viven en el PVC `casina-backups` (2Gi), que está **en el mismo disco del VPS**: protegen de errores y de actualizaciones fallidas, no de perder el disco. Para tener una copia fuera, descárgala de vez en cuando a tu ordenador.
+
+**Ver las copias y si la última salió bien:**
 
 ```bash
-kubectl -n casina exec mariadb-0 -- sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction casina' | gzip > casina-$(date +%F).sql.gz
+kubectl -n casina get cronjob backup
 ```
 
-El PVC usa `local-path`: los datos viven en el disco del nodo (`/var/lib/rancher/k3s/storage/…`). Si borras el namespace, se borran los datos.
+```bash
+kubectl -n casina get jobs -l app.kubernetes.io/name=backup
+```
+
+**Hacer una copia ahora mismo:**
+
+```bash
+kubectl -n casina create job --from=cronjob/backup backup-manual-$(date +%s)
+```
+
+**Descargar una copia a tu ordenador.** Abre un pod temporal con el volumen montado:
+
+```bash
+kubectl -n casina run backup-shell --rm -i --tty --restart=Never --image=busybox:1.36 --overrides='{"spec":{"securityContext":{"runAsUser":10001,"runAsGroup":10001},"volumes":[{"name":"b","persistentVolumeClaim":{"claimName":"casina-backups"}}],"containers":[{"name":"backup-shell","image":"busybox:1.36","stdin":true,"tty":true,"command":["sh"],"volumeMounts":[{"name":"b","mountPath":"/backups"}]}]}}'
+```
+
+Dentro verás los ficheros con `ls -lh /backups`. Desde otra terminal, cópialo (cambia el nombre por el que quieras):
+
+```bash
+kubectl -n casina cp backup-shell:/backups/casina-20261128-041700.sql.gz ./casina-20261128-041700.sql.gz
+```
+
+Sal del pod con `exit` y se borra solo.
+
+**Restaurar una copia.** Para el backend y el worker para que nadie juegue mientras tanto:
+
+```bash
+kubectl -n casina scale deploy/backend deploy/worker --replicas=0
+```
+
+Carga la copia que descargaste:
+
+```bash
+gunzip -c casina-20261128-041700.sql.gz | kubectl -n casina exec -i mariadb-0 -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" casina'
+```
+
+Vuelve a arrancar. `check-games` revisará las partidas restauradas antes de abrir:
+
+```bash
+kubectl -n casina scale deploy/backend deploy/worker --replicas=1
+```
+
+El volumen de MariaDB usa `local-path`: los datos viven en el disco del nodo (`/var/lib/rancher/k3s/storage/…`). Si borras el namespace, se borran los datos **y las copias**.
 
 ## 7. Recursos
 
@@ -158,6 +223,7 @@ El PVC usa `local-path`: los datos viven en el disco del nodo (`/var/lib/rancher
 | worker | 20m / 96Mi | 300m / 192Mi |
 | frontend | 10m / 16Mi | 100m / 64Mi |
 | mariadb | 50m / 192Mi | — / 512Mi |
+| backup (unos segundos al día) | 20m / 64Mi | 500m / 256Mi |
 
 ## 8. Problemas frecuentes
 
@@ -172,6 +238,13 @@ El PVC usa `local-path`: los datos viven en el disco del nodo (`/var/lib/rancher
 
   ```bash
   kubectl -n casina logs deploy/backend -c migrate
+  ```
+
+- **El backend nuevo no arranca y `check-games` dice `BROKEN game …`:** esa versión rompería esa partida, así que no se ha puesto en marcha y sigue la anterior. Vuelve a fijar el tag anterior en `kustomization.yaml` y avísame con el log.
+- **El job `backup` falla:** mira su log. Si usas una MariaDB externa, ajusta la NetworkPolicy `backup-egress`.
+
+  ```bash
+  kubectl -n casina logs job/<nombre-del-job>
   ```
 
 - **No llegan avisos push:** revisa los logs del worker y que las claves VAPID estén en el Secret. En iPhone, la app tiene que estar añadida a la pantalla de inicio.

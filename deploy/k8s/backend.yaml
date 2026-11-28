@@ -1,4 +1,8 @@
-# API (FastAPI). Runs DB migrations in an init container before starting.
+# API (FastAPI). Before a new release starts serving, its init containers
+#   1. back up the database (pre-release copies, the last 5 are kept),
+#   2. run the migrations,
+#   3. check that every saved game still loads and plays (check-games).
+# If any step fails the new pod never becomes ready and the previous release keeps serving.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,8 +22,32 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
+        fsGroup: 10001  # the backups volume
         seccompProfile: { type: RuntimeDefault }
       initContainers:
+        - name: backup
+          image: mariadb:11.4
+          command: ["bash", "/scripts/backup.sh", "pre-release", "5"]
+          env:
+            - name: DB_HOST
+              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_HOST } }
+            - name: DB_NAME
+              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_NAME } }
+            - name: DB_USER
+              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_USER } }
+            - name: MYSQL_PWD
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_PASSWORD } }
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: backups, mountPath: /backups }
+            - { name: backup-script, mountPath: /scripts, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
         - name: migrate
           image: ghcr.io/rexwithluv/casina-backend:latest
           command: ["alembic", "upgrade", "head"]
@@ -55,6 +83,14 @@ spec:
           volumeMounts: &mounts
             - { name: tmp, mountPath: /tmp }
             - { name: game-config, mountPath: /app/config, readOnly: true }
+        - name: check-games
+          image: ghcr.io/rexwithluv/casina-backend:latest
+          command: ["python", "-m", "casina_api.cli", "check-games"]
+          envFrom: *envfrom
+          env: *env
+          resources: *res
+          securityContext: *csec
+          volumeMounts: *mounts
       containers:
         - name: api
           image: ghcr.io/rexwithluv/casina-backend:latest
@@ -73,6 +109,10 @@ spec:
           volumeMounts: *mounts
       volumes: &volumes
         - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
+        - name: backups
+          persistentVolumeClaim: { claimName: casina-backups }
+        - name: backup-script
+          configMap: { name: casina-backup-script }
         - name: game-config
           projected:
             sources:

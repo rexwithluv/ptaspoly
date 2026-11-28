@@ -38,3 +38,23 @@ spec:
         - podSelector:
             matchLabels: { casina/db-client: "true" }
       ports: [{ port: 3306, protocol: TCP }]
+---
+# Backup pods may only reach MariaDB and DNS. With an external MariaDB, change the
+# destination here (or delete this policy).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backup-egress
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: backup }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: mariadb }
+      ports: [{ port: 3306, protocol: TCP }]
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]

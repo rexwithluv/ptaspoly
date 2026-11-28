@@ -1,0 +1,17 @@
+{
+  "rules_version": 1,
+  "starting_cash": 1500,
+  "salary": 200,
+  "jail_fine": 50,
+  "max_jail_attempts": 3,
+  "unmortgage_interest_pct": 10,
+  "max_rounds": null,
+  "limited_buildings": false,
+  "house_supply": 32,
+  "hotel_supply": 12,
+  "auction_mode": "sealed",
+  "auction_min_bid": 10,
+  "mortgaged_transfer_interest": true,
+  "off_turn_management": true,
+  "manual_debts": true
+}

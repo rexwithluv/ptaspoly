@@ -17,8 +17,10 @@ html, body {
 }
 
 body { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+/* the app header is sticky: whatever gets focus or is scrolled to stays below it (WCAG 2.4.11) */
+html { scroll-padding-top: 72px; }
 
-a { color: var(--accent-2); }
+a { color: var(--link); }
 h1, h2, h3 {
   line-height: 1.2; margin: 0 0 0.5em; font-family: var(--f-display); font-weight: var(--display-weight);
   text-wrap: balance;
@@ -79,9 +81,9 @@ button:hover:not(:disabled), .btn:hover { filter: brightness(1.06); }
 button:active, .btn:active { transform: scale(0.97); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.secondary, .btn.secondary { background: var(--surface-2); color: var(--text); }
-button.ria { background: var(--accent-2); color: #fff; }
-button.danger { background: var(--bad); color: #fff; }
-button.link { background: none; color: var(--accent-2); padding: 4px; min-height: auto; box-shadow: none; }
+button.ria { background: var(--accent-2); color: var(--accent-2-ink); }
+button.danger { background: var(--bad); color: var(--bad-ink); }
+button.link { background: none; color: var(--link); padding: 4px; min-height: auto; box-shadow: none; }
 button.small, .btn.small { padding: 6px 12px; min-height: 34px; font-size: 0.85rem; }
 button.big { width: 100%; min-height: 54px; font-size: 1.1rem; }
 button.plain { background: none; color: inherit; padding: 0; min-height: 0; border-radius: 0; }
@@ -93,14 +95,14 @@ input, select, textarea {
   margin-top: 4px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--control);
   background: var(--surface-2);
   color: var(--text);
   min-height: 44px;
 }
-input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-2); border-color: var(--accent-2); }
-input[type='checkbox'], input[type='radio'] { width: auto; min-height: auto; margin: 0 8px 0 0; accent-color: var(--accent); }
-input[type='range'] { padding: 0; accent-color: var(--accent); }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); border-color: var(--focus); }
+input[type='checkbox'], input[type='radio'] { width: auto; min-height: auto; margin: 0 8px 0 0; accent-color: var(--control-accent); }
+input[type='range'] { padding: 0; accent-color: var(--control-accent); }
 .check { display: flex; align-items: flex-start; font-weight: 400; }
 
 .error { background: var(--bad-soft); color: var(--on-soft); border-radius: var(--radius-sm); padding: 10px 12px; border-left: 4px solid var(--bad); }
@@ -110,10 +112,10 @@ input[type='range'] { padding: 0; accent-color: var(--accent); }
   background: var(--surface-2); color: var(--text); border: 1px solid var(--line); white-space: nowrap;
 }
 .badge.turn { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-.badge.warn { background: var(--warn); color: #fff; border-color: transparent; }
-.badge.info { background: var(--accent-2); color: #fff; border-color: transparent; }
+.badge.warn { background: var(--warn); color: var(--warn-ink); border-color: transparent; }
+.badge.info { background: var(--accent-2); color: var(--accent-2-ink); border-color: transparent; }
 
-:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }

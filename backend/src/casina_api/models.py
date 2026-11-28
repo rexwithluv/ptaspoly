@@ -182,6 +182,10 @@ class GameParticipant(Base):
     consecutive_timeouts: Mapped[int] = mapped_column(Integer, default=0)
     joined_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_seen_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # for "while you were away"
+    # set while the player has the game open (live stream): no push about it meanwhile
+    watching_until: Mapped[datetime | None] = mapped_column(DateTime)
+    # "play for me": the worker plays this player's turns without removing them from the game
+    autopilot: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     game: Mapped[Game] = relationship(back_populates="participants")
     user: Mapped[User | None] = relationship()

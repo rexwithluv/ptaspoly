@@ -1,7 +1,9 @@
 // End-to-end smoke test against the docker compose stack.
 //   docker compose up -d && node e2e/smoke.mjs
-// Needs: playwright (npx playwright install chromium) and `docker compose` for invitations / DB tweaks.
+// Needs: `npm ci` in e2e/ (playwright + axe), a Chromium for playwright, and `docker compose`
+// for invitations / DB tweaks. Every screen is also checked with axe (WCAG 2.2 A/AA).
 import { execSync } from 'node:child_process';
+import AxeBuilder from '@axe-core/playwright';
 import { chromium, devices } from 'playwright';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
@@ -12,6 +14,41 @@ const sql = (q) => sh(`docker compose exec -T mariadb mariadb -ucasina -p"$\{MAR
 const assert = (cond, msg) => { if (!cond) throw new Error('ASSERTION FAILED: ' + msg); };
 const log = (msg) => console.log('✓ ' + msg);
 
+const axeFailures = [];
+const axeChecked = new Set();
+/** accessibility check of what is on screen now (each screen/theme combination once) */
+async function axe(page, where) {
+  if (axeChecked.has(where)) return;
+  axeChecked.add(where);
+  // axe reads colours and positions as they are on screen: wait until animations, the turn
+  // banner and the money floats are gone (mid-fade they are transiently low-contrast)
+  await page.locator('.layout[data-animating="true"]').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('.banner, .float'), null, { timeout: 5000 }).catch(() => {});
+  // from the top of the page: a square scrolled under the sticky header is not covered for real
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(350);
+  const result = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  for (const v of result.violations) {
+    if (v.id === 'target-size') {
+      // say what is covering each target, to make the report actionable
+      const covers = await page.evaluate((selectors) => selectors.map((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return `${sel}: gone`;
+        const r = el.getBoundingClientRect();
+        const top = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+          .filter((e) => e !== el && !el.contains(e)).slice(0, 2)
+          .map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`);
+        return `${sel} covered by ${top.join(' > ') || 'nothing'}`;
+      }), v.nodes.map((n) => n.target.join(' ')));
+      axeFailures.push(`${where}: target-size details\n      ${covers.join('\n      ')}`);
+    }
+    const nodes = v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')}${n.failureSummary ? ` [${n.failureSummary.split('\n').slice(1, 2).join('').trim()}]` : ''}`);
+    axeFailures.push(`${where}: ${v.id} (${v.impact}) ${v.help}\n      ${nodes.join('\n      ')}`);
+  }
+}
+
 sql('DELETE FROM rate_limit_hits'); // the test registers many accounts from one IP
 const browser = await chromium.launch();
 const stamp = Date.now();
@@ -21,14 +58,18 @@ async function newPlayer(name, device) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error(`[${name}] page error:`, e.message));
   await page.goto(`${BASE}/invite/${invite()}`);
+  await page.getByLabel('Nombre visible').waitFor();
+  await axe(page, 'invite');
   await page.getByLabel('Nombre visible').fill(name);
   await page.getByLabel('Correo electrónico').fill(`${name.toLowerCase()}.${stamp}@example.com`);
   await page.getByLabel('Contraseña').fill('una frase bastante larga');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
+  await axe(page, 'welcome');
   await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
   await page.waitForURL(new RegExp(`${BASE}/?$`));
+  await axe(page, 'games list (empty)');
   return { name, ctx, page };
 }
 
@@ -63,16 +104,21 @@ const cris = await newPlayer('Cris', 'Pixel 7');
 log('3 accounts registered through invitations');
 
 await ana.page.getByRole('link', { name: /Nueva partida/ }).click();
+await ana.page.getByLabel('Nombre de la partida').waitFor();
+await axe(ana.page, 'new game');
 await ana.page.getByLabel('Nombre de la partida').fill('Partida E2E');
 await ana.page.getByRole('button', { name: 'Crear partida' }).click();
 await ana.page.waitForURL(/\/games\/(?!new$)[\w-]+$/);
 const gameUrl = ana.page.url();
+await axe(ana.page, 'lobby');
 for (const p of [bea, cris]) {
   await p.page.goto(gameUrl);
   await p.page.getByRole('button', { name: 'Unirme' }).click();
   await p.page.getByText('Esperando a que quien creó').waitFor();
 }
-await ana.page.reload();
+// Ana's lobby updates by itself (live stream): no reload
+await ana.page.getByText('Cris', { exact: true }).waitFor({ timeout: 8000 });
+log('lobby updated live when the others joined');
 await ana.page.getByRole('button', { name: 'Empezar partida' }).click();
 await ana.page.getByRole('tab', { name: 'Historial' }).waitFor();
 log('game created, joined and started');
@@ -96,7 +142,7 @@ async function playTurn(p, { auction = false } = {}) {
     const roll = p.page.getByRole('button', { name: /Tirar los dados|Tira otra vez/ });
     const end = p.page.getByRole('button', { name: /Terminar turno/ });
     const bank = p.page.getByRole('button', { name: 'Que lo haga el banco' });
-    if (await bank.isVisible()) await bank.click();
+    if (await bank.isVisible()) { await bank.click(); await p.page.getByRole('alertdialog').getByRole('button', { name: 'Que lo haga el banco' }).click(); }
     else if (await sale.isVisible() && (auction || !(await buy.isEnabled()))) { await sale.click(); auctioned = true; }
     else if (await buy.isVisible() && await buy.isEnabled()) await buy.click();
     else if (await roll.isVisible()) await roll.click();
@@ -111,8 +157,17 @@ for (let turn = 1; turn <= 4; turn++) {
   const p = await whoseTurn();
   const opened = await playTurn(p, { auction: !auctionOpened });
   auctionOpened ||= opened;
-  if (turn === 1) await p.page.screenshot({ path: `${SHOTS}/turn-${p.name}.png`, fullPage: true });
+  if (turn === 1) {
+    await p.page.screenshot({ path: `${SHOTS}/turn-${p.name}.png`, fullPage: true });
+    await axe(p.page, 'game (default theme)');
+  }
   log(`turn ${turn} played by ${p.name}${opened ? ' (sent a property to auction)' : ''}`);
+}
+
+// the game screen on every device (iPhone, desktop, Pixel), whoever played turn 1
+for (const [p, device] of [[ana, 'iphone'], [bea, 'desktop'], [cris, 'pixel']]) {
+  await open(p, gameUrl);
+  await axe(p.page, `game ${device}`);
 }
 
 // ---------------------------------------------------------------- sealed auction
@@ -147,7 +202,13 @@ await ana.page.getByText('Oferta enviada').waitFor();
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: /Tratos/ }).click();
 await bea.page.getByText('«Para un café»').waitFor();
+await axe(bea.page, 'trades tab');
 await bea.page.getByRole('button', { name: 'Aceptar' }).click();
+// accepting asks first, explaining what changes hands
+const dialog = bea.page.getByRole('alertdialog');
+assert((await dialog.innerText()).includes('50 pesetas'), 'trade confirmation says what you get');
+await axe(bea.page, 'confirm dialog');
+await dialog.getByRole('button', { name: 'Aceptar' }).click();
 await bea.page.getByText('¡Intercambio hecho!').waitFor();
 await bea.page.getByRole('tab', { name: 'Historial' }).click();
 assert((await bea.page.locator('.history').innerText()).includes('Intercambiaste con Ana'), 'personalised trade in history');
@@ -174,16 +235,54 @@ log('expired turn auto-played by the worker');
 // ---------------------------------------------------------------- themes, 3D and language
 const themes = [['Ría', 'ria'], ['Minimal', 'minimal'], ['Moderno', 'moderno'], ['Tradicional', 'tradicional']];
 for (const [label, key] of themes) {
-  for (const p of [ana, bea]) {
-    await p.page.goto(`${BASE}/profile`);
-    await p.page.getByRole('radio', { name: new RegExp(label) }).click();
-    await open(p, gameUrl);
-    const skin = await p.page.evaluate(() => document.documentElement.dataset.skin);
-    assert(skin === key, `theme ${key} applied`);
-    await p.page.screenshot({ path: `${SHOTS}/theme-${key}-${p === ana ? 'mobile' : 'desktop'}.png`, fullPage: p === ana });
+  for (const mode of ['light', 'dark']) {
+    for (const p of [ana, bea]) {
+      await p.page.goto(`${BASE}/profile`);
+      await p.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+      await p.page.getByRole('radio', { name: new RegExp(label) }).click();
+      await p.page.getByLabel('Modo oscuro').selectOption(mode);
+      if (p === bea) await axe(p.page, `profile ${key}/${mode}`);
+      await open(p, gameUrl);
+      const root = await p.page.evaluate(() => ({ ...document.documentElement.dataset }));
+      assert(root.skin === key && root.mode === mode, `theme ${key}/${mode} applied`);
+      const device = p === ana ? 'mobile' : 'desktop';
+      await p.page.screenshot({ path: `${SHOTS}/theme-${key}-${mode}-${device}.png`, fullPage: p === ana });
+      await axe(p.page, `game ${key}/${mode} ${device}`);
+      if (p === bea) {
+        await p.page.getByRole('tab', { name: 'Propiedades' }).click();
+        await axe(p.page, `properties ${key}/${mode}`);
+        await p.page.getByRole('tab', { name: 'Historial' }).click();
+        await axe(p.page, `history ${key}/${mode}`);
+      }
+    }
   }
 }
-log('four themes applied and captured (mobile and desktop)');
+log('four themes in light and dark applied, captured and checked with axe (mobile and desktop)');
+
+// ---------------------------------------------------------------- free properties, square chips, autopilot
+await bea.page.goto(`${BASE}/profile`);
+await bea.page.getByRole('radio', { name: /Tradicional/ }).click();
+await bea.page.getByLabel('Modo oscuro').selectOption('auto');
+await open(bea, gameUrl);
+await bea.page.getByRole('tab', { name: 'Propiedades' }).click();
+await bea.page.getByRole('radio', { name: /Libres/ }).click();
+assert(await bea.page.getByText(/Precio: \d+/).first().isVisible(), 'free properties listed with their price');
+log('free properties listed');
+await bea.page.getByRole('tab', { name: 'Historial' }).click();
+const chip = bea.page.locator('.history button.chip').first();
+if (await chip.count()) {
+  await chip.click();
+  await bea.page.getByRole('dialog').waitFor();
+  await axe(bea.page, 'square sheet from a chip');
+  await bea.page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
+  log('square chip in the history opens the square');
+}
+await bea.page.getByRole('tab', { name: 'Jugadoras' }).click();
+await bea.page.getByLabel('Jugar en automático').check();
+await bea.page.getByText('En automático').first().waitFor();
+assert(sql("SELECT autopilot FROM game_participants p JOIN users u ON u.id = p.user_id WHERE u.display_name = 'Bea' ORDER BY p.id DESC LIMIT 1").trim() === '1', 'autopilot stored');
+await bea.page.getByLabel('Jugar en automático').uncheck();
+log('autopilot switched on and off without leaving the game');
 
 await bea.page.goto(`${BASE}/profile`);
 await bea.page.getByRole('radio', { name: /Moderno/ }).click();
@@ -205,5 +304,14 @@ await cris.page.getByRole('tab', { name: 'Historial' }).click();
 assert((await cris.page.locator('.history').innerText()).includes('Quenda de'), 'history in Galician');
 log('language switched to Galician');
 
+await cris.page.goto(`${BASE}/help`);
+await cris.page.waitForTimeout(500);
+await axe(cris.page, 'help (gl)');
+
 await browser.close();
+if (axeFailures.length) {
+  console.error(`\nAccessibility (axe, WCAG 2.2 AA): ${axeFailures.length} problems\n  - ${axeFailures.join('\n  - ')}`);
+  process.exit(1);
+}
+console.log(`✓ axe: no WCAG 2.2 A/AA problems in ${axeChecked.size} screens`);
 console.log('ALL GOOD');

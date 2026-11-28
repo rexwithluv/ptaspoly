@@ -32,8 +32,8 @@
   .in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.3, 0.9, 0.3, 1); }
   .flip.on .in { transform: rotateY(180deg); }
   .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 18px; display: grid; place-items: center; padding: 22px; text-align: center; }
-  .back { background: var(--deck-a); color: #fff; font-family: var(--f-display); font-weight: var(--display-weight); font-size: 1.6rem; text-transform: var(--display-case); }
-  .back.b { background: var(--deck-b); }
+  .back { background: var(--deck-a); color: var(--deck-a-ink); font-family: var(--f-display); font-weight: var(--display-weight); font-size: 1.6rem; text-transform: var(--display-case); }
+  .back.b { background: var(--deck-b); color: var(--deck-b-ink); }
   .front { transform: rotateY(180deg); background: var(--surface-2); color: var(--text); border: 3px solid var(--deck-a); align-content: center; gap: 12px; }
   .front.b { border-color: var(--deck-b); }
   .front small { font-family: var(--f-label); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 800; }

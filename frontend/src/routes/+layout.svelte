@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import '../app.css';
   import { onMount } from 'svelte';
   import { goto, onNavigate } from '$app/navigation';
@@ -7,6 +8,7 @@
   import { api } from '$lib/api';
   import { i18n, setLocale, t } from '$lib/i18n/index.svelte';
   import { loadMe, session, setMe } from '$lib/session.svelte';
+  import ConfirmHost from '$lib/components/ConfirmHost.svelte';
   import Toasts from '$lib/components/Toasts.svelte';
   import IconSprite from '$lib/icons/IconSprite.svelte';
   import { adoptServerPrefs, applyTheme } from '$lib/theme.svelte';
@@ -63,7 +65,7 @@
 <header>
   <a class="brand" href="{base}/">
     <svg width="30" height="30" aria-hidden="true"><use href="#i-logo" /></svg>
-    <span>Casiña</span>
+    <span>{APP_NAME}</span>
   </a>
   <nav>
     {#if session.me}
@@ -104,6 +106,7 @@
 {/if}
 
 <Toasts />
+<ConfirmHost />
 
 <footer class="muted small">
   <a href="{base}/help">{t('nav.help')}</a> ·

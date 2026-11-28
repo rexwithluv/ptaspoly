@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import { api } from '$lib/api';
   import Markdown from '$lib/components/Markdown.svelte';
   import { i18n, t } from '$lib/i18n/index.svelte';
@@ -10,7 +11,7 @@
   });
 </script>
 
-<svelte:head><title>{t('nav.help')} · Casiña</title></svelte:head>
+<svelte:head><title>{t('nav.help')} · {APP_NAME}</title></svelte:head>
 <article class="container card" style="margin-top:16px; max-width: 760px">
   {#if markdown}<Markdown source={markdown} />{:else}<p class="muted">{t('common.loading')}</p>{/if}
 </article>

@@ -7,7 +7,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from .routers import auth, games, health, invitations, legal, me, push
+from .routers import auth, games, health, invitations, legal, me, push, stream
 from .security import csrf_problem
 from .settings import get_settings
 
@@ -44,7 +44,7 @@ def create_app() -> FastAPI:
             response.headers.setdefault(key, value)
         return response
 
-    for module in (auth, me, invitations, push, games, legal, health):
+    for module in (auth, me, invitations, push, games, stream, legal, health):
         app.include_router(module.router, prefix=prefix)
     app.include_router(legal.help_router, prefix=prefix)
     # unprefixed probes for Kubernetes

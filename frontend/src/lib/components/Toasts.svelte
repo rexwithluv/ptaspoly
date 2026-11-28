@@ -17,7 +17,7 @@
     background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: var(--radius); box-shadow: var(--shadow);
     font-weight: 700; animation: in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  .toast.error { background: var(--bad); color: #fff; }
-  .toast.good { background: var(--good); color: #fff; }
+  .toast.error { background: var(--bad); color: var(--bad-ink); }
+  .toast.good { background: var(--good); color: var(--good-ink); }
   @keyframes in { from { transform: translateY(20px); opacity: 0; } }
 </style>

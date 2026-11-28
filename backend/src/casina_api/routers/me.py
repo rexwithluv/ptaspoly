@@ -65,15 +65,17 @@ def serialize_me(db: Session, user: User) -> dict:
     }
 
 
-DEFAULT_UI = {"theme": "tradicional", "view": "2d", "sound": False, "motion": "full", "dark": "auto"}
-
-
 class UiPrefs(BaseModel):
     theme: Literal["ria", "minimal", "moderno", "tradicional"] = "tradicional"
     view: Literal["2d", "3d"] = "2d"
-    sound: bool = False
+    sound: bool = True
     motion: Literal["full", "reduced"] = "full"
     dark: Literal["auto", "light", "dark"] = "auto"
+    speed: Literal["normal", "slow", "step"] = "normal"  # "step": wait for a tap after each move
+    auto_end: bool = False  # end the turn by itself when there is nothing left to decide
+
+
+DEFAULT_UI = UiPrefs().model_dump()
 
 
 class ProfileIn(BaseModel):

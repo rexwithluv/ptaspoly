@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -18,13 +19,17 @@
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
   import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { askConfirm } from '$lib/confirm.svelte';
+  import RichText from '$lib/components/RichText.svelte';
+  import { groupColor as groupColorOf, provideSquareOpener } from '$lib/squares';
+  import { liveUpdates } from '$lib/live';
+  import { clearGameNotifications } from '$lib/push';
   import { play } from '$lib/sound';
   import { reducedMotion, setUi, ui } from '$lib/theme.svelte';
   import { toast } from '$lib/toast.svelte';
   import type { Board as BoardT, Game, GameEvent, GameState } from '$lib/types';
   import Lobby from './Lobby.svelte';
 
-  const POLL_MS = 4000;
   const id = page.params.id ?? '';
   let game = $state<Game | null>(null);
   let board = $state<BoardT | null>(null);
@@ -32,7 +37,18 @@
   let notFound = $state(false);
   let busy = $state(false);
   let selected = $state<number | null>(null);
-  let tab = $state<'players' | 'props' | 'trades' | 'history'>('players');
+  const TABS = ['players', 'props', 'trades', 'history'] as const;
+  const TAB_LABEL = { players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', history: 'game.history' } as const;
+  let tab = $state<(typeof TABS)[number]>('players');
+  /** arrow keys move between tabs (WAI-ARIA tabs pattern) */
+  function tabKeys(e: KeyboardEvent) {
+    const i = TABS.indexOf(tab);
+    const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : null;
+    if (next === null) return;
+    e.preventDefault();
+    tab = TABS[(next + TABS.length) % TABS.length];
+    document.getElementById(`tab-${tab}`)?.focus();
+  }
   let zoom = $state(false);
   // animation state
   let positions = $state<Record<string, number>>({});
@@ -60,9 +76,19 @@
   const highlight = $derived.by(() => {
     if (!board || !game) return null;
     for (let i = events.length - 1; i >= 0; i--) {
-      if (HIGHLIGHT_KINDS.has(events[i].kind)) return describeEvent(events[i], board, game.participants, myId);
+      if (HIGHLIGHT_KINDS.has(events[i].kind)) return describeEvent(events[i], board, game.participants, myId, true);
     }
     return null;
+  });
+  let propFilter = $state<'mine' | 'free' | 'others'>('mine');
+  const auctioned = $derived(new Set(Object.values(gs?.auctions ?? {}).map((a) => a.square)));
+  const propLists = $derived.by(() => {
+    const ownable = board && gs ? board.squares.filter((s) => gs.properties[s.id]) : [];
+    return {
+      mine: ownable.filter((s) => myId && gs?.properties[s.id]?.owner === myId),
+      free: ownable.filter((s) => !gs?.properties[s.id]?.owner),
+      others: ownable.filter((s) => gs?.properties[s.id]?.owner && gs.properties[s.id].owner !== myId)
+    };
   });
   const myProperties = $derived(board && gs && myId ? board.squares.filter((s) => gs.properties[s.id]?.owner === myId) : []);
   const debtTo = $derived(gs?.debt?.creditor ? game?.participants.find((p) => p.engine_id === gs.debt?.creditor)?.name : null);
@@ -75,13 +101,14 @@
         if (ev.kind === 'turn_started') continue;
       }
       if (ev.kind === 'can_buy') continue;
-      const text = describeEvent(ev, board, game.participants, myId);
+      const text = describeEvent(ev, board, game.participants, myId, true);
       if (text) groups[groups.length - 1].items.push({ ev, text });
     }
     return groups.reverse();
   });
 
-  const wait = (ms: number) => new Promise((r) => setTimeout(r, reducedMotion() ? Math.min(ms, 40) : ms));
+  const wait = (ms: number) =>
+    new Promise((r) => setTimeout(r, reducedMotion() || skipping ? Math.min(ms, 40) : ms * pace()));
   const statePositions = (s: GameState) => Object.fromEntries(s.players.map((p) => [p.id, p.position]));
 
   // ------------------------------------------------------------------ loading and polling
@@ -108,13 +135,18 @@
   }
 
   function markSeen() {
+    if (document.visibilityState === 'visible') clearGameNotifications(id);
     if (lastSeq && document.visibilityState === 'visible') {
       api(`/games/${id}/seen`, { method: 'POST', body: { seq: lastSeq } }).catch(() => {});
     }
   }
 
   async function poll() {
-    if (!game || document.visibilityState !== 'visible' || busy || animating) return;
+    if (!game || document.visibilityState !== 'visible') return;
+    if (busy || animating) {
+      pollAgain = true; // check again once the current action or animation ends
+      return;
+    }
     try {
       const g = await api<Game | null>(`/games/${id}/state?since=${game.activity}`);
       if (!g) return;
@@ -128,34 +160,71 @@
     }
   }
 
+  /**
+   * Show a new server state. The screen keeps showing the previous state (money, owners,
+   * history, actions) while the new events are animated one by one, so nobody learns where
+   * a piece lands before it gets there; the new state appears when the animation ends.
+   */
   async function applyUpdate(g: Game, known: GameEvent[] | null = null) {
     const before = game?.state ?? null;
     const fresh = known ?? (g.status !== 'lobby' ? await api<GameEvent[]>(`/games/${id}/events?after=${lastSeq}`) : []);
-    game = { ...g, board: undefined };
     const newOnes = fresh.filter((e) => e.seq > lastSeq);
-    events = [...events, ...newOnes];
+    if (!newOnes.length || !before || !g.state || !board) {
+      game = { ...g, board: undefined };
+      events = [...events, ...newOnes];
+      markSeen();
+      return;
+    }
     await playEvents(newOnes, before, g.state);
+    game = { ...g, board: undefined };
     markSeen();
+    if (before) moneyFloats(before, g.state);
   }
 
+  let pollAgain = false;
   onMount(() => {
     loadAll();
-    const timer = setInterval(poll, POLL_MS);
-    const onVisible = () => document.visibilityState === 'visible' && poll();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
+    clearGameNotifications(id);
+    // live while on screen: the stream says when this game changed; poll() then fetches it
+    return liveUpdates((changed) => {
+      if (changed === null || changed.includes(id)) poll();
+    }, id);
   });
 
   // ------------------------------------------------------------------ animations
 
+  // pace: "slow" stretches every pause, "step" also waits for a tap after each move
+  const pace = () => (ui.speed === 'slow' ? 1.8 : 1);
+  let skipping = false;
+  let stepWaiting = $state(false);
+  let stepResolve: (() => void) | null = null;
+  const STEP_KINDS = new Set(['moved', 'card_drawn', 'paid', 'bought', 'went_to_jail', 'auction_opened', 'auction_won', 'built', 'bankrupt']);
+
+  function nextStep() {
+    stepResolve?.();
+  }
+  function skipAnimation() {
+    skipping = true;
+    stepResolve?.();
+  }
+  async function stepPause(ev: GameEvent) {
+    if (ui.speed !== 'step' || skipping || reducedMotion() || !STEP_KINDS.has(ev.kind)) return;
+    stepWaiting = true;
+    await new Promise<void>((resolve) => (stepResolve = resolve));
+    stepResolve = null;
+    stepWaiting = false;
+  }
+
   async function playEvents(list: GameEvent[], before: GameState | null, after: GameState | null) {
     if (!board || !after) return;
     animating = true;
+    skipping = false;
     try {
       for (const ev of list) {
+        if (skipping) {
+          events = [...events, ev];
+          continue;
+        }
         if (ev.kind === 'dice_rolled') {
           lastRoll = [ev.data.dice[0], ev.data.dice[1]];
           rolling++;
@@ -174,18 +243,23 @@
         } else if (ev.kind === 'turn_started' && ev.player === myId) {
           showBanner(t('game.your_turn'));
         }
+        // the history and the board centre only learn about an event once it has been shown
+        events = [...events, ev];
+        await stepPause(ev);
       }
     } finally {
       positions = statePositions(after);
       hopping = null;
       animating = false;
+      stepWaiting = false;
+      flushPoll();
     }
-    if (before) moneyFloats(before, after);
   }
 
   async function animateMove(player: string, to: number, steps: number | null) {
     const from = positions[player] ?? 0;
-    const forward = (to - from + 40) % 40;
+    const size = board?.squares.length ?? 40;
+    const forward = (to - from + size) % size;
     const count = steps && steps > 0 ? steps : forward > 0 && forward <= 12 ? forward : 0;
     if (!count || reducedMotion()) {
       positions[player] = to;
@@ -193,7 +267,7 @@
       return;
     }
     for (let k = 1; k <= count; k++) {
-      positions[player] = (from + k) % 40;
+      positions[player] = (from + k) % size;
       hopping = null;
       await tick();
       hopping = player;
@@ -225,6 +299,7 @@
 
   async function act(type: string, square: string | null = null) {
     if (!game || busy) return;
+    cancelAutoEnd();
     busy = true;
     try {
       const r = await api<{ game: Game; events: GameEvent[] }>(`/games/${id}/actions`, {
@@ -245,6 +320,41 @@
       if (code === 'stale_version') await loadAll();
     } finally {
       busy = false;
+      clearGameNotifications(id); // you just played: the "your turn" notice is stale
+      flushPoll();
+    }
+    if (type === 'roll' || type === 'pay_jail_fine' || type === 'use_jail_card') maybeAutoEnd();
+  }
+
+  // "end the turn by myself": after rolling, if nothing is left to decide, end it in 3 s
+  const AUTO_END_SECONDS = 3;
+  let autoEndIn = $state<number | null>(null);
+  let autoEndTimer: ReturnType<typeof setInterval> | null = null;
+
+  function maybeAutoEnd() {
+    if (!ui.auto_end || !game?.my_turn || !gs) return;
+    const nothingToDecide = gs.phase === 'manage' && !gs.extra_roll && !gs.debt && !gs.pending_buy;
+    if (!nothingToDecide || !allowed.has('end_turn') || allowed.has('roll')) return;
+    autoEndIn = AUTO_END_SECONDS;
+    autoEndTimer = setInterval(() => {
+      if (autoEndIn === null) return;
+      autoEndIn -= 1;
+      if (autoEndIn <= 0) {
+        cancelAutoEnd();
+        act('end_turn');
+      }
+    }, 1000);
+  }
+  function cancelAutoEnd() {
+    if (autoEndTimer) clearInterval(autoEndTimer);
+    autoEndTimer = null;
+    autoEndIn = null;
+  }
+
+  function flushPoll() {
+    if (pollAgain && !busy && !animating) {
+      pollAgain = false;
+      poll();
     }
   }
 
@@ -257,19 +367,39 @@
     }
   }
 
-  function resign() {
-    if (confirm(t('game.resign_confirm'))) act('resign');
+  async function setAutopilot(on: boolean) {
+    if (busy) return;
+    busy = true;
+    try {
+      game = await api<Game>(`/games/${id}/autopilot`, { method: 'POST', body: { on } });
+    } catch (err) {
+      toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function resign() {
+    const ok = await askConfirm({ title: t('confirm.resign.title'), body: t('game.resign_confirm'), confirm: t('game.resign'), danger: true });
+    if (ok) act('resign');
+  }
+
+  async function autoLiquidate() {
+    const ok = await askConfirm({ title: t('confirm.liquidate.title'), body: t('confirm.liquidate.body'), confirm: t('debt.auto'), danger: true });
+    if (ok) act('auto_liquidate');
   }
 
   const cashOf = (engineId: string) => gs?.players.find((p) => p.id === engineId)?.cash ?? 0;
   const ownedBy = (engineId: string) => (board && gs ? board.squares.filter((s) => gs.properties[s.id]?.owner === engineId) : []);
-  const groupColor = (gid?: string | null) => {
-    const i = board?.groups.findIndex((g) => g.id === gid) ?? -1;
-    return i >= 0 && board ? `var(--g${i + 1}, ${board.groups[i].color})` : 'var(--muted)';
-  };
+  const groupColor = (gid?: string | null) => groupColorOf(board, gid);
+  provideSquareOpener((squareId) => {
+    if (!board) return;
+    catchUp = null;
+    selected = board.squares.findIndex((s) => s.id === squareId);
+  });
 </script>
 
-<svelte:head><title>{game ? `${game.my_turn ? '● ' : ''}${game.name} · Casiña` : 'Casiña'}</title></svelte:head>
+<svelte:head><title>{game ? `${game.my_turn ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
 
 {#if notFound}
   <div class="narrow"><div class="card">404</div></div>
@@ -292,7 +422,7 @@
       <Board {board} state={gs} participants={game.participants} {positions} activeId={gs.players[gs.current]?.id ?? null}
         {hopping} {flash} {zoom} onselect={(i) => (selected = i)}>
         {#snippet center()}
-          <div class="logo">Casiña</div>
+          <div class="logo">{APP_NAME}</div>
           {#if game?.status === 'finished'}
             <p class="big">{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</p>
           {:else if game?.my_turn}
@@ -304,7 +434,7 @@
             <span class="deck a"><Icon name="clover" size="2.2em" /></span>
             <span class="deck b"><Icon name="chest" size="2.2em" /></span>
           </div>
-          {#if highlight}<p class="highlight">{highlight}</p>{/if}
+          {#if highlight && board}<p class="highlight"><RichText text={highlight} {board} /></p>{/if}
         {/snippet}
       </Board>
       <div class="dice-layer" class:shown={lastRoll}><Dice3D roll={lastRoll} {rolling} /></div>
@@ -312,7 +442,7 @@
 
     <section class="side">
       {#if game.status === 'active'}
-        <div class="card status">
+        <div class="card status" aria-live="polite">
           <span class="row">
             {#if current}<Piece piece={current.piece} color={current.color} size={24} />{/if}
             <strong>{game.my_turn ? t('game.your_turn') : t('game.turn_of', { name: current?.name ?? '' })}</strong>
@@ -339,7 +469,7 @@
           {/each}
           <div class="row">
             {#if allowed.has('pay_debt')}<button disabled={busy || animating} onclick={() => act('pay_debt')}>{t('debt.pay', { amount: gs.debt.amount })}</button>{/if}
-            <button class="secondary" disabled={busy || animating} onclick={() => act('auto_liquidate')}>{t('debt.auto')}</button>
+            <button class="secondary" disabled={busy || animating} onclick={autoLiquidate}>{t('debt.auto')}</button>
           </div>
           {#if game.turn_deadline}<p class="muted small">{t('debt.deadline', { when: formatDateTime(game.turn_deadline) })}</p>{/if}
         </div>
@@ -366,6 +496,12 @@
           {/if}
           {#if allowed.has('pay_jail_fine')}<button class="secondary" disabled={busy || animating} onclick={() => act('pay_jail_fine')}>{t('game.pay_fine', { n: gs.rules.jail_fine })}</button>{/if}
           {#if allowed.has('use_jail_card')}<button class="secondary" disabled={busy || animating} onclick={() => act('use_jail_card')}>{t('game.use_card')}</button>{/if}
+          {#if autoEndIn !== null}
+            <p class="row auto-end" role="status">
+              {t('game.auto_end_in', { n: autoEndIn })}
+              <button class="small secondary" onclick={cancelAutoEnd}>{t('common.cancel')}</button>
+            </p>
+          {/if}
           {#if allowed.has('end_turn')}<button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} ➜</button>{/if}
           <p class="muted small">{t('game.auto_soon')}</p>
         </div>
@@ -375,15 +511,16 @@
         <AuctionCard {auction} {game} {board} onchanged={(g) => applyUpdate(g)} />
       {/each}
 
-      <div class="tabs" role="tablist">
-        <button role="tab" class:active={tab === 'players'} aria-selected={tab === 'players'} onclick={() => (tab = 'players')}>{t('game.players')}</button>
-        <button role="tab" class:active={tab === 'props'} aria-selected={tab === 'props'} onclick={() => (tab = 'props')}>{t('game.tab_props')}</button>
-        <button role="tab" class:active={tab === 'trades'} aria-selected={tab === 'trades'} onclick={() => (tab = 'trades')}>
-          {t('game.tab_trades')}{#if game.trades_pending.incoming}<span class="count">{game.trades_pending.incoming}</span>{/if}
-        </button>
-        <button role="tab" class:active={tab === 'history'} aria-selected={tab === 'history'} onclick={() => (tab = 'history')}>{t('game.history')}</button>
+      <div class="tabs" role="tablist" aria-label={t('game.sections')} tabindex="-1" onkeydown={tabKeys}>
+        {#each TABS as key (key)}
+          <button role="tab" id="tab-{key}" aria-controls="tabpanel" class:active={tab === key} aria-selected={tab === key}
+            tabindex={tab === key ? 0 : -1} onclick={() => (tab = key)}>
+            {t(TAB_LABEL[key])}{#if key === 'trades' && game.trades_pending.incoming}<span class="count">{game.trades_pending.incoming}</span>{/if}
+          </button>
+        {/each}
       </div>
 
+      <div role="tabpanel" id="tabpanel" aria-labelledby="tab-{tab}">
       {#if tab === 'players'}
         <ul class="card players">
           {#each game.participants as p (p.id)}
@@ -395,6 +532,7 @@
                 <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}</span>
                 <span class="tags">
                   {#if p.status === 'dormant'}<span class="badge">{t('game.dormant')}</span>{/if}
+                  {#if p.autopilot}<span class="badge">{t('game.autopilot_badge')}</span>{/if}
                   {#if pl?.bankrupt}<span class="badge">{p.status === 'left' ? t('game.left') : t('game.bankrupt')}</span>{/if}
                   {#if pl?.in_jail}<span class="badge">{t('game.in_jail')}</span>{/if}
                   {#if pl?.jail_cards.length}<span class="badge" title={t('game.cards_held', { n: pl.jail_cards.length })}>🃏 {pl.jail_cards.length}</span>{/if}
@@ -409,27 +547,62 @@
             </li>
           {/each}
         </ul>
-        {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt}
+        {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
+          <div class="autopilot stack">
+            <label class="check">
+              <input type="checkbox" checked={me.autopilot} disabled={busy} onchange={(e) => setAutopilot(e.currentTarget.checked)} aria-describedby="autopilot-help" />
+              {t('game.autopilot')}
+            </label>
+            <p id="autopilot-help" class="muted small">{t('game.autopilot_help')}</p>
+          </div>
           <button class="link small" onclick={resign}>{t('game.resign')}</button>
         {/if}
       {:else if tab === 'props'}
         <div class="card stack">
-          {#if gs.rules.off_turn_management !== false && !game.my_turn}<p class="muted small">{t('game.off_turn_hint')}</p>{/if}
-          {#if myProperties.length === 0}
-            <p class="muted">{t('game.no_properties')}</p>
-          {:else}
-            {#each myProperties as sq (sq.id)}
-              {@const prop = gs.properties[sq.id]}
-              <div class="prop-row">
-                <button class="plain row name" onclick={() => (selected = board!.squares.indexOf(sq))}>
-                  <i class="dot" style="background:{groupColor(sq.group)}"></i>{loc(sq.name)}
-                  <span class="muted small">{#if prop.mortgaged}{t('game.mortgaged')}{:else if prop.level}{t('game.level', { n: prop.level })}{/if}</span>
-                </button>
-                {#if (game.square_actions[sq.id] ?? []).length}
-                  <SquareActions {board} state={gs} squareId={sq.id} actions={game.square_actions[sq.id]} busy={busy || animating} onact={(a, s) => act(a, s)} />
-                {/if}
-              </div>
+          <div class="seg" role="radiogroup" aria-label={t('props.filter')}>
+            {#each ['mine', 'free', 'others'] as const as f (f)}
+              <button type="button" role="radio" aria-checked={propFilter === f} class:on={propFilter === f} onclick={() => (propFilter = f)}>
+                {t(`props.${f}`)} <span class="muted">({propLists[f].length})</span>
+              </button>
             {/each}
+          </div>
+          {#if propFilter === 'mine'}
+            {#if gs.rules.off_turn_management !== false && !game.my_turn}<p class="muted small">{t('game.off_turn_hint')}</p>{/if}
+            {#if myProperties.length === 0}
+              <p class="muted">{t('game.no_properties')}</p>
+            {:else}
+              {#each myProperties as sq (sq.id)}
+                {@const prop = gs.properties[sq.id]}
+                <div class="prop-row">
+                  <button class="plain row name" onclick={() => (selected = board!.squares.indexOf(sq))}>
+                    <i class="dot" style="background:{groupColor(sq.group)}"></i>{loc(sq.name)}
+                    <span class="muted small">{#if prop.mortgaged}{t('game.mortgaged')}{:else if prop.level}{t('game.level', { n: prop.level })}{/if}</span>
+                  </button>
+                  {#if (game.square_actions[sq.id] ?? []).length}
+                    <SquareActions {board} state={gs} squareId={sq.id} actions={game.square_actions[sq.id]} busy={busy || animating} onact={(a, s) => act(a, s)} />
+                  {/if}
+                </div>
+              {/each}
+            {/if}
+          {:else}
+            {#if propLists[propFilter].length === 0}
+              <p class="muted">{t(propFilter === 'free' ? 'props.none_free' : 'props.none_others')}</p>
+            {/if}
+            <ul class="plain-list">
+              {#each propLists[propFilter] as sq (sq.id)}
+                {@const prop = gs.properties[sq.id]}
+                {@const owner = game.participants.find((p) => p.engine_id === prop?.owner)}
+                <li>
+                  <button class="plain row name" onclick={() => (selected = board!.squares.indexOf(sq))}>
+                    <i class="dot" style="background:{groupColor(sq.group)}"></i>{loc(sq.name)}
+                    <span class="muted small">
+                      {#if propFilter === 'free'}{t('game.price', { n: sq.price ?? 0 })}{:else}{owner?.name ?? '—'}{#if prop?.mortgaged} · {t('game.mortgaged')}{:else if prop?.level} · {t('game.level', { n: prop.level })}{/if}{/if}
+                    </span>
+                    {#if auctioned.has(sq.id)}<span class="badge warn">{t('auction.title')}</span>{/if}
+                  </button>
+                </li>
+              {/each}
+            </ul>
           {/if}
         </div>
       {:else if tab === 'trades'}
@@ -442,7 +615,7 @@
               <ul>
                 {#each [...group.items].reverse() as { ev, text } (ev.seq)}
                   <li class:mine={ev.player === myId || ev.data.to === myId} title={formatDateTime(ev.at)}>
-                    {text}{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
+                    <RichText {text} board={board!} />{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
                   </li>
                 {/each}
               </ul>
@@ -450,10 +623,18 @@
           {/each}
         </div>
       {/if}
+      </div>
     </section>
   </div>
 
   {#if banner}<div class="banner" role="status">{banner}</div>{/if}
+  {#if stepWaiting}
+    <div class="stepbar" role="group" aria-label={t('game.step_label')}>
+      <!-- svelte-ignore a11y_autofocus -->
+      <button autofocus onclick={nextStep}>{t('game.step_next')} ▸</button>
+      <button class="secondary" onclick={skipAnimation}>{t('game.step_skip')}</button>
+    </div>
+  {/if}
   {#if selected !== null}
     <SquareSheet {board} state={gs} participants={game.participants} index={selected} {busy}
       actions={game.square_actions[board.squares[selected].id] ?? []} onact={(a, s) => act(a, s)} onclose={() => (selected = null)} />
@@ -489,15 +670,23 @@
   :global(:root[data-skin='tradicional']) .logo { background: var(--surface); border: 2px solid var(--board-line); padding: 0.15em 0.5em 0.05em; transform: rotate(-4deg); box-shadow: 3px 3px 0 var(--board-line); color: var(--accent); }
   .whose { justify-content: center; }
   .big { font-size: 1.2em; font-weight: 800; margin: 0; }
-  .highlight { margin: 0; max-width: 92%; color: var(--muted); }
+  .highlight { margin: 0; max-width: 100%; color: var(--muted); overflow-wrap: anywhere; }
   .decks { display: flex; gap: 10%; width: 64%; justify-content: center; }
-  .deck { flex: 1; max-width: 36%; aspect-ratio: 1.45; border-radius: 6px; display: grid; place-items: center; color: #fff; box-shadow: 2px 2px 0 rgb(0 0 0 / 0.15), 4px 4px 0 rgb(0 0 0 / 0.08); }
-  .deck.a { background: var(--deck-a); transform: rotate(-6deg); }
-  .deck.b { background: var(--deck-b); transform: rotate(5deg); }
-  .deck :global(svg) { --icon: #fff; --icon-2: #fff; --icon-fill: transparent; color: #fff; }
+  .deck { flex: 1; max-width: 36%; aspect-ratio: 1.45; border-radius: 6px; display: grid; place-items: center; box-shadow: 2px 2px 0 rgb(0 0 0 / 0.15), 4px 4px 0 rgb(0 0 0 / 0.08); }
+  .deck.a { color: var(--deck-a-ink); --icon: var(--deck-a-ink); background: var(--deck-a); transform: rotate(-6deg); }
+  .deck.b { color: var(--deck-b-ink); --icon: var(--deck-b-ink); background: var(--deck-b); transform: rotate(5deg); }
+  .deck :global(svg) { --icon-2: currentColor; --icon-fill: transparent; color: currentColor; }
   :global(:root[data-skin='minimal']) .deck { background: transparent; color: var(--text); border: 1px solid var(--text); box-shadow: none; transform: none; }
   :global(:root[data-skin='minimal']) .deck :global(svg) { color: var(--text); --icon: var(--text); }
   :global(:root[data-skin='tradicional']) .deck { border: 2px solid var(--board-line); box-shadow: 3px 3px 0 var(--board-line); }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button { min-height: 44px; padding: 6px 12px; border-radius: 999px; background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .seg button.on .muted { color: inherit; }
+  .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .stepbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
+    display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
+  .auto-end { gap: 8px; }
   .dice-layer { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity 0.3s; }
   .dice-layer.shown { opacity: 1; }
   :global(:root[data-view='3d']) .dice-layer { top: 46%; }
@@ -505,7 +694,7 @@
   :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='minimal']) .tabs { border-radius: 8px; }
   .tabs button { flex: 1; background: none; color: var(--muted); min-height: 36px; padding: 6px 4px; font-size: 0.85rem; box-shadow: none; border: 0; border-radius: inherit; text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
   .tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
-  .count { background: var(--bad); color: #fff; border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
+  .count { background: var(--bad); color: var(--bad-ink); border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
   .players { list-style: none; margin: 0; display: grid; gap: 6px; }
   .players li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--radius-sm); }
   .players li.current { background: var(--surface-2); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent); }
@@ -528,7 +717,8 @@
   :global(:root[data-skin='moderno']) .history h3 { color: var(--accent-2); }
   .history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
   .history li.mine { font-weight: 800; }
-  .banner {
+  /* announcements never cover or block the board */
+  .banner { pointer-events: none;
     position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top)); z-index: 70; transform: translateX(-50%);
     background: var(--accent); color: var(--accent-ink); padding: 10px 24px; border-radius: 999px; box-shadow: var(--shadow);
     font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case);

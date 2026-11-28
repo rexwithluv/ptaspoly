@@ -44,11 +44,11 @@
     <button onclick={join}>{t('lobby.join')}</button>
   {:else}
     <div class="card stack">
-      <p class="small">{t('lobby.share')}</p>
-      <input readonly value={shareLink} onfocus={(e) => e.currentTarget.select()} />
+      <label class="small" for="share-link">{t('lobby.share')}</label>
+      <input id="share-link" readonly value={shareLink} onfocus={(e) => e.currentTarget.select()} />
       <p class="small">{t('lobby.invite_new')}</p>
       <button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>
-      {#if invite}<input readonly value={invite} onfocus={(e) => e.currentTarget.select()} />{/if}
+      {#if invite}<input readonly value={invite} aria-label={t('lobby.create_invite')} onfocus={(e) => e.currentTarget.select()} />{/if}
     </div>
     {#if me.is_creator}
       <button onclick={start} disabled={game.participants.length < 2}>{t('lobby.start')}</button>

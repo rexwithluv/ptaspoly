@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { askConfirm } from '$lib/confirm.svelte';
+  import { CHIP_RE, CHIP } from '$lib/squares';
+  import RichText from './RichText.svelte';
   import { api, ApiError } from '$lib/api';
   import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
   import { play } from '$lib/sound';
@@ -77,19 +80,31 @@
     toast(t('trade.sent'), 'good');
     onchanged();
   });
-  const accept = (o: TradeOffer) => run(async () => {
+  const accept = async (o: TradeOffer) => {
+    const ok = await askConfirm({
+      title: t('confirm.trade_accept.title'),
+      body: t('confirm.trade_accept.body', { name: nameOf(o.from), get: plain(summary(o.give)), give: plain(summary(o.receive)) }),
+      confirm: t('trade.accept')
+    });
+    if (ok) await doAccept(o);
+  };
+  const doAccept = (o: TradeOffer) => run(async () => {
     const r = await api<{ game: Game }>(`/trades/${o.id}/accept`, { method: 'POST' });
     play('coin');
     toast(t('trade.done'), 'good');
     onchanged(r.game);
   });
   const reject = (o: TradeOffer) => run(async () => { await api(`/trades/${o.id}/reject`, { method: 'POST' }); onchanged(); });
-  const cancel = (o: TradeOffer) => run(async () => { await api(`/trades/${o.id}/cancel`, { method: 'POST' }); onchanged(); });
+  const cancel = async (o: TradeOffer) => {
+    const ok = await askConfirm({ title: t('confirm.trade_cancel.title'), body: t('confirm.trade_cancel.body', { name: nameOf(o.to) }), confirm: t('trade.cancel') });
+    if (ok) await run(async () => { await api(`/trades/${o.id}/cancel`, { method: 'POST' }); onchanged(); });
+  };
 
+  const plain = (text: string) => text.replace(CHIP_RE, (_, id: string) => sqName(id));
   const pending = $derived(offers.filter((o) => o.status === 'pending'));
   const past = $derived(offers.filter((o) => o.status !== 'pending'));
   function summary(side: TradeSide) {
-    const parts = side.squares.map(sqName);
+    const parts = side.squares.map((id) => CHIP(id));
     if (side.cash) parts.push(`${side.cash} pesetas`);
     if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards }));
     return parts.length ? parts.join(', ') : t('common.nothing');
@@ -107,9 +122,9 @@
           <span class="muted small">{t('trade.expires', { when: formatDateTime(o.expires_at) })}</span>
         </div>
         <div class="swap">
-          <div><small class="muted">{o.incoming ? t('trade.you_get') : t('trade.you_give')}</small><span>{summary(o.give)}</span></div>
+          <div><small class="muted">{o.incoming ? t('trade.you_get') : t('trade.you_give')}</small><span><RichText text={summary(o.give)} {board} /></span></div>
           <span aria-hidden="true">⇄</span>
-          <div><small class="muted">{o.incoming ? t('trade.you_give') : t('trade.you_get')}</small><span>{summary(o.receive)}</span></div>
+          <div><small class="muted">{o.incoming ? t('trade.you_give') : t('trade.you_get')}</small><span><RichText text={summary(o.receive)} {board} /></span></div>
         </div>
         {#if o.note}<p class="note">«{o.note}»</p>{/if}
         <div class="row">

@@ -4,7 +4,9 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { play } from '$lib/sound';
   import { toast } from '$lib/toast.svelte';
+  import { CHIP } from '$lib/squares';
   import type { Auction, Board, Game } from '$lib/types';
+  import RichText from './RichText.svelte';
 
   let { auction, game, board, onchanged }: { auction: Auction; game: Game; board: Board; onchanged: (g: Game) => void } = $props();
   const square = $derived(board.squares.find((s) => s.id === auction.square));
@@ -38,7 +40,7 @@
 
 <div class="auction card" class:answered>
   <div class="spread">
-    <strong class="row title"><Icon name="gavel" />{t('auction.heading', { sq: loc(square?.name) })}</strong>
+    <strong class="row title"><Icon name="gavel" /><RichText text={t('auction.heading', { sq: CHIP(auction.square) })} {board} /></strong>
     {#if square?.price}<span class="badge num">{square.price} pta</span>{/if}
   </div>
   <div class="spread small muted">

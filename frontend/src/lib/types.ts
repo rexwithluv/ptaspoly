@@ -90,6 +90,8 @@ export type Participant = {
   color: string;
   seat: number | null;
   status: 'active' | 'dormant' | 'bankrupt' | 'left';
+  /** the server plays this player's turns (they asked for it; they are still in the game) */
+  autopilot: boolean;
   is_me: boolean;
   is_creator: boolean;
 };

@@ -57,6 +57,25 @@
     return prefix ? name.slice(prefix.length) : name;
   }
 
+  /**
+   * Screen-reader name of a square: starts with exactly what is printed on it (WCAG 2.5.3),
+   * then the full name, its group (colour is not the only clue) and its state.
+   */
+  function squareLabel(sq: Square, prop: { level: number; mortgaged: boolean } | undefined, owner: string | null, i: number): string {
+    const visible = [shortName(sq)];
+    if (sq.price && i % SIDE !== 0) visible.push(String(sq.price));
+    if (i === 0) visible.push(`+${state.rules.salary}`);
+    const extra: string[] = [];
+    if (loc(sq.name) !== visible[0]) extra.push(loc(sq.name));
+    const group = board.groups.find((g) => g.id === sq.group);
+    if (group) extra.push(loc(group.name));
+    if (owner) extra.push(t('game.owner', { name: owner }));
+    if (prop?.mortgaged) extra.push(t('game.mortgaged'));
+    else if (prop?.level) extra.push(t('game.level', { n: prop.level }));
+    if (auctioned.has(sq.id)) extra.push(t('auction.title'));
+    return [visible.join(' '), ...extra].join(', ');
+  }
+
   const groupIndex = $derived(new Map(board.groups.map((g, i) => [g.id, i + 1])));
   const groupColor = (id?: string | null) => {
     if (!id) return undefined;
@@ -90,7 +109,7 @@
 
 {#if board.squares.length === 4 * SIDE}
   <div class="board-wrap" class:zoom>
-    <div class="board paper" role="grid" aria-label={loc(board.name)} style="--rot: {rotation}">
+    <div class="board paper" role="group" aria-label={loc(board.name)} style="--rot: {rotation}">
       {#each board.squares as square, i (square.id)}
         {@const c = cell(i)}
         {@const prop = state.properties[square.id]}
@@ -104,7 +123,7 @@
           class:flash={flash === square.id}
           style="grid-row:{c.row};grid-column:{c.col};{square.group ? `--gc:${groupColor(square.group)};` : ''}{owner ? `--oc:${owner.color}` : ''}"
           onclick={() => onselect(i)}
-          aria-label={loc(square.name)}
+          aria-label={squareLabel(square, prop, owner?.name ?? null, i)}
         >
           {#if square.group}<span class="band"></span>{/if}
           <span class="body">
@@ -203,6 +222,7 @@
   .center {
     grid-row: 2 / 11; grid-column: 2 / 11; background-color: var(--center-bg); display: grid; place-items: center;
     align-content: center; gap: 5%; padding: 5%; text-align: center; position: relative; font-size: 14px; min-width: 0;
+    overflow: hidden; /* nothing in the centre may cover the squares around it */
   }
   @container (max-width: 480px) { .center { font-size: 12px; gap: 4%; } }
   :global(:root[data-skin='moderno']) .center { background-color: var(--bg); }

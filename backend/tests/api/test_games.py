@@ -194,3 +194,31 @@ def test_notification_preferences(register):
 def test_legal_documents(client):
     r = client.get(f"{API}/legal/privacy", params={"locale": "gl"})
     assert r.status_code == 200 and r.json()["version"] == 1
+
+
+def test_autopilot_plays_my_turns_without_leaving(register, db, dice):
+    gid, (a, b, c), game = setup_game(register, {"dormant_after_timeouts": 1})
+    r = a.post(f"{API}/games/{gid}/autopilot", json={"on": True})
+    assert r.status_code == 200, r.text
+    me = next(p for p in r.json()["participants"] if p["is_me"])
+    assert me["autopilot"]
+    # Ana's running turn now ends within minutes
+    db.rollback()
+    g = db.scalar(select(Game).where(Game.public_id == gid))
+    assert g.turn_deadline <= utcnow() + timedelta(minutes=3)
+    # the worker plays it: Ana is not marked dormant, and her next turns are short too
+    assert run_timeouts(db, dice, now=utcnow() + timedelta(minutes=3)) == 1
+    ana = next(p for p in g.participants if p.user and p.user.display_name == "Ana")
+    db.refresh(ana)
+    assert ana.status == "active" and ana.consecutive_timeouts == 0
+    # turning it off restores the normal timeout on her turn
+    r = a.post(f"{API}/games/{gid}/autopilot", json={"on": False})
+    assert not next(p for p in r.json()["participants"] if p["is_me"])["autopilot"]
+
+
+def test_autopilot_needs_a_running_game(register):
+    gid, (a, _, _), _ = setup_game(register)
+    lobby = a.post(f"{API}/games", json={"name": "Sala"}).json()["id"]
+    assert a.post(f"{API}/games/{lobby}/autopilot", json={"on": True}).status_code == 409
+    outsider = register("Dora")
+    assert outsider.post(f"{API}/games/{gid}/autopilot", json={"on": True}).status_code == 403

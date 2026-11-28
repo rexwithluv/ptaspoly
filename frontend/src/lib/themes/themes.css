@@ -44,6 +44,11 @@
   --p-fallback: var(--c-ink-soft); --stamp: var(--c-red); --deck-a: var(--c-orange); --deck-b: var(--c-blue);
   --die-face: #fffaf2; --die-pip: var(--c-ink); --die-line: #cdbca2;
   --price-prefix: '';
+  /* text on coloured backgrounds, links, control borders and focus ring (WCAG AA, see e2e/contrast.mjs) */
+  --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff; --warn-ink: var(--c-ink);
+  --deck-a-ink: var(--c-ink); --deck-b-ink: #ffffff;
+  --link: var(--accent-2); --control: var(--c-ink-soft); --focus: var(--accent-2); --center-solid: var(--center-bg);
+  --control-accent: var(--accent);
   color-scheme: light;
 
   /* legacy aliases used by older components */
@@ -58,6 +63,9 @@
   --c-paper: #1c1612; --c-ink: #f1e6d6; --c-ink-soft: #b8a592;
   --c-red: #f4806f; --c-orange: #f39a55; --c-yellow: #ecc04a; --c-green: #8cc777; --c-blue: #82b1ec;
   --c-violet: #c99ae6; --c-teal: #6cc5bd;
+  /* light colours in the dark: text on them is dark */
+  --accent-2-ink: #1c1612; --bad-ink: #1c1612; --good-ink: #1c1612; --warn-ink: #1c1612;
+  --deck-a-ink: #1c1612; --deck-b-ink: #1c1612; --control: #a08d7a;
 }
 
 :root[data-skin='ria'][data-mode='dark'] {
@@ -78,13 +86,13 @@
   --f-label: 'Manrope', system-ui, sans-serif; --f-num: 'IBM Plex Mono', ui-monospace, monospace;
   --label-weight: 600; --label-track: 0.01em; --display-case: lowercase;
   --icon: #1f1915; --icon-2: var(--c-red); --icon-fill: transparent; --icon-sw: 1.3;
-  --stamp: var(--c-red); --deck-a: #1f1915; --deck-b: #1f1915; --die-face: #ffffff; --die-pip: #1f1915; --die-line: #cfc5b5;
+  --stamp: var(--c-red); --deck-a: #1f1915; --deck-b: #1f1915; --deck-a-ink: #ffffff; --deck-b-ink: #ffffff; --die-face: #ffffff; --die-pip: #1f1915; --die-line: #cfc5b5;
 }
 :root[data-skin='minimal'][data-mode='dark'] {
   --bg: #161210; --surface: #1f1915; --surface-2: #2a221c; --text: var(--c-ink); --line: #352b24; --accent-ink: #161210;
   --bad-soft: #4a231e; --good-soft: #23361b; --on-soft: var(--c-ink);
   --board-line: #352b24; --board-frame: #4a3d33; --sq-bg: #1c1612; --corner-bg: #1f1915; --center-bg: #181310;
-  --icon: var(--c-ink); --deck-a: var(--c-ink); --deck-b: var(--c-ink);
+  --icon: var(--c-ink); --deck-a: var(--c-ink); --deck-b: var(--c-ink); --deck-a-ink: #161210; --deck-b-ink: #161210;
   --die-face: var(--c-ink); --die-pip: #161210; --die-line: #4a3d33; --g8: #a89584;
   color-scheme: dark;
 }
@@ -103,19 +111,20 @@
   --icon: var(--c-ink); --icon-2: var(--c-red); --icon-fill: var(--c-paper); --icon-sw: 1.6;
   --stamp: var(--c-red); --deck-a: var(--c-red); --deck-b: var(--c-blue);
   --die-face: #fbf6ec; --die-pip: var(--c-ink); --die-line: var(--c-ink);
-  --dots: rgb(42 32 25 / 0.09);
+  --dots: rgb(42 32 25 / 0.09); --center-solid: var(--bg); --control: var(--c-ink); --control-accent: var(--c-red);
+  --deck-a-ink: #ffffff;
 }
 :root[data-skin='moderno'][data-mode='dark'] {
   --surface: #272019; --surface-2: #312820; --line: #8a7a68; --accent-ink: #1c1612;
   --bad-soft: #4a231e; --good-soft: #23361b; --on-soft: var(--c-ink);
   --board-line: #8a7a68; --board-frame: var(--c-ink); --sq-bg: #272019; --corner-bg: #221b15;
   --icon-fill: #312820; --die-face: var(--c-ink); --die-pip: var(--c-paper); --die-line: var(--c-ink);
-  --g8: #a89584; --dots: rgb(241 230 214 / 0.07);
+  --g8: #a89584; --dots: rgb(241 230 214 / 0.07); --control: #a08d7a; --deck-a-ink: #1c1612; --control-accent: var(--c-orange);
   color-scheme: dark;
 }
 
 :root[data-skin='tradicional'] {
-  --bg: #cdb98f; --surface: #f6eedb; --surface-2: #efe3c3; --text: #1f1a14; --muted: #5e5243; --line: #d7c7a1;
+  --bg: #cdb98f; --surface: #f6eedb; --surface-2: #efe3c3; --text: #1f1a14; --muted: #4d4236; --line: #d7c7a1;
   --accent: #8c1c2c; --accent-ink: #f6eedb; --accent-2: #2b4e9b; --bad: #8c1c2c; --good: #2f6b3f;
   --bad-soft: #f1d6d0; --good-soft: #dfe8cf; --on-soft: #1f1a14;
   --board-line: #1f1a14; --board-frame: #1f1a14; --sq-bg: #f6eedb; --corner-bg: #efe3c3; --center-bg: #efe3c3;
@@ -127,13 +136,23 @@
   --g1: #c8962e; --g2: #c0532d; --g3: #7d8b2a; --g4: #2f6b3f; --g5: #2a8c8c; --g6: #2b4e9b; --g7: #6b3a7a; --g8: #8c1c2c;
   --stamp: #8c1c2c; --deck-a: #c0532d; --deck-b: #2b4e9b; --die-face: #f6eedb; --die-pip: #1f1a14; --die-line: #1f1a14;
   --price-prefix: '₧';
+  --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff; --deck-a-ink: #1f1a14; --deck-b-ink: #ffffff;
+  --control: #6b5d4c; --link: #1f3b7a;
 }
 :root[data-skin='tradicional'][data-mode='dark'] {
   /* the board stays paper; the table underneath becomes dark wood */
   --bg: #2a1f17; --surface: #3a2c22; --surface-2: #47372a; --text: #f3ead2; --muted: #cdbb9a; --line: #5a4635;
   --accent: #d9a441; --accent-ink: #2a1f17; --bad-soft: #4a2622; --good-soft: #263a26; --on-soft: #f3ead2;
+  --accent-2: #8fb0f0; --accent-2-ink: #2a1f17; --bad: #f08a7a; --bad-ink: #2a1f17; --good: #8cc777; --good-ink: #2a1f17;
+  --warn-ink: #2a1f17; --control: #a8927a; --link: #8fb0f0;
   --shadow: 0 6px 0 rgb(0 0 0 / 0.35);
   color-scheme: dark;
+}
+/* the board and the title deeds stay printed paper in the dark: keep their ink dark */
+:root[data-skin='tradicional'][data-mode='dark'] .paper {
+  --text: #1f1a14; --muted: #4d4236; --good: #2f6b3f; --bad: #8c1c2c; --surface: #f6eedb; --surface-2: #efe3c3;
+  --line: #d7c7a1; --accent-2: #2b4e9b; --link: #2b4e9b; --focus: #2b4e9b; --warn: #b5541f;
+  color: var(--text);
 }
 
 /* paper grain for the traditional board */

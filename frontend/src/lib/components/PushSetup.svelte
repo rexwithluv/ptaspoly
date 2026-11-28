@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import { onMount } from 'svelte';
   import { api } from '$lib/api';
   import { t } from '$lib/i18n/index.svelte';
@@ -47,7 +48,7 @@
           <li>{t('welcome.ios_step1')}</li>
           <li>{t('welcome.ios_step2')}</li>
           <li>{t('welcome.ios_step3')}</li>
-          <li>{t('welcome.ios_step4')}</li>
+          <li>{t('welcome.ios_step4', { app: APP_NAME })}</li>
         </ol>
         <p class="muted small">{t('welcome.ios_old')}</p>
       {/if}

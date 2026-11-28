@@ -110,6 +110,13 @@
     <label class="check"><input type="checkbox" checked={ui.view === '3d'} onchange={(e) => setUi({ view: e.currentTarget.checked ? '3d' : '2d' })} /> {t('appearance.view3d')}</label>
     <label class="check"><input type="checkbox" checked={ui.sound} onchange={(e) => setUi({ sound: e.currentTarget.checked })} /> {t('appearance.sound')}</label>
     <label class="check"><input type="checkbox" checked={ui.motion === 'reduced'} onchange={(e) => setUi({ motion: e.currentTarget.checked ? 'reduced' : 'full' })} /> {t('appearance.motion')}</label>
+    <h3>{t('appearance.play')}</h3>
+    <label>{t('appearance.speed')}
+      <select value={ui.speed} onchange={(e) => setUi({ speed: (e.currentTarget as HTMLSelectElement).value as 'normal' | 'slow' | 'step' })}>
+        <option value="normal">{t('speed.normal')}</option><option value="slow">{t('speed.slow')}</option><option value="step">{t('speed.step')}</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" checked={ui.auto_end} onchange={(e) => setUi({ auto_end: e.currentTarget.checked })} /> {t('appearance.auto_end')}</label>
   </section>
 
   <section class="card stack">
@@ -155,7 +162,7 @@
           <tr><td>{t(`profile.kind.${k}`)}</td>
             {#each ['push', 'email'] as c}
               {@const p = pref(c, k)}
-              <td>{#if p}<input type="checkbox" bind:checked={p.enabled} />{/if}</td>
+              <td>{#if p}<input type="checkbox" bind:checked={p.enabled} aria-label={`${t(`profile.kind.${k}`)}: ${t(`profile.channel.${c}`)}`} />{/if}</td>
             {/each}
           </tr>
         {/each}

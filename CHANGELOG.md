@@ -11,6 +11,10 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
+Nada todavía.
+
+## [v1.2.0] — 2026-11-29
+
 **Al desplegar:** revisa en tu `deploy/instance.env` que `CASINA_DATA_CONTROLLER` tenga tu nombre (sale en la política de privacidad como responsable). Los ConfigMaps antiguos `casina-boards-…`, `casina-cards-…`, `casina-help-…` y `casina-legal-…` ya no se usan; puedes dejarlos (no molestan) o borrarlos con:
 
 ```bash

@@ -440,14 +440,19 @@
           {:else if current}
             <span class="row whose"><Piece piece={current.piece} color={current.color} size={20} />{t('game.turn_of', { name: current.name })}</span>
           {/if}
-          <div class="decks" aria-hidden="true">
-            <span class="deck a"><Icon name="clover" size="2.2em" /></span>
-            <span class="deck b"><Icon name="chest" size="2.2em" /></span>
-          </div>
+          {#if lastRoll && ui.view !== '3d'}
+            <!-- flat board: the dice take the decks' place, so they never cover the texts around them -->
+            <div class="dice-inline"><Dice3D roll={lastRoll} {rolling} /></div>
+          {:else}
+            <div class="decks" aria-hidden="true">
+              <span class="deck a"><Icon name="clover" size="2.2em" /></span>
+              <span class="deck b"><Icon name="chest" size="2.2em" /></span>
+            </div>
+          {/if}
           {#if highlight && board}<p class="highlight"><RichText text={highlight} {board} /></p>{/if}
         {/snippet}
       </Board>
-      <div class="dice-layer" class:shown={lastRoll}><Dice3D roll={lastRoll} {rolling} /></div>
+      {#if ui.view === '3d'}<div class="dice-layer" class:shown={lastRoll}><Dice3D roll={lastRoll} {rolling} /></div>{/if}
     </section>
 
     <section class="side">
@@ -658,7 +663,8 @@
 {/if}
 
 <style>
-  .layout { display: grid; gap: 16px; }
+  /* minmax(0, 1fr): on a phone the column never grows past the screen (no sideways scroll) */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   @media (min-width: 900px) {
     .layout { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); align-items: start; }
     .side { position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow: auto; padding-bottom: 8px; }
@@ -684,6 +690,7 @@
   .big { font-size: 1.2em; font-weight: 800; margin: 0; }
   .highlight { margin: 0; max-width: 100%; color: var(--muted); overflow-wrap: anywhere; }
   .decks { display: flex; gap: 10%; width: 64%; justify-content: center; }
+  .dice-inline { display: flex; justify-content: center; min-height: 3.4em; }
   .deck { flex: 1; max-width: 36%; aspect-ratio: 1.45; border-radius: 6px; display: grid; place-items: center; box-shadow: 2px 2px 0 rgb(0 0 0 / 0.15), 4px 4px 0 rgb(0 0 0 / 0.08); }
   .deck.a { color: var(--deck-a-ink); --icon: var(--deck-a-ink); background: var(--deck-a); transform: rotate(-6deg); }
   .deck.b { color: var(--deck-b-ink); --icon: var(--deck-b-ink); background: var(--deck-b); transform: rotate(5deg); }
@@ -702,10 +709,12 @@
   .dice-layer { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity 0.3s; }
   .dice-layer.shown { opacity: 1; }
   :global(:root[data-view='3d']) .dice-layer { top: 46%; }
-  .tabs { display: flex; gap: 4px; background: var(--surface-2); border-radius: 999px; padding: 4px; }
+  .tabs { display: flex; gap: 4px; background: var(--surface-2); border-radius: 999px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
   :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='minimal']) .tabs { border-radius: 8px; }
   .tabs button { flex: 1; background: none; color: var(--muted); min-height: 36px; padding: 6px 4px; font-size: 0.85rem; box-shadow: none; border: 0; border-radius: inherit; text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
   .tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  /* five tabs on a phone: smaller type so the last one is not cut (themes style buttons with a stronger selector) */
+  @media (max-width: 480px) { :global(:root[data-skin]) .tabs button { font-size: 0.72rem; letter-spacing: 0; padding-inline: 3px; } }
   .count { background: var(--bad); color: var(--bad-ink); border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
   .players { list-style: none; margin: 0; display: grid; gap: 6px; }
   .players li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--radius-sm); }

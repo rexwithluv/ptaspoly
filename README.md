@@ -83,16 +83,17 @@ node e2e/smoke.mjs
 
 ## Editar el tablero y las cartas
 
-- `config/boards/default.yaml`: casillas, grupos de color, precios y alquileres.
-- `config/cards/chance.yaml` y `config/cards/community.yaml`: textos y efectos de las cartas.
+- `config/boards/*.yaml`: casillas, grupos de color, precios y alquileres de cada tablero.
+- `config/cards/*.yaml`: textos y efectos de las cartas.
 - `config/help/{es,gl}/rules.md`: la página «Cómo se juega».
+- `config/legal/`: textos legales (ver `docs/PRIVACY-OPS.md`).
 
 Cada partida guarda una copia del tablero al crearse, así que los cambios no afectan a las partidas que ya están en marcha.
 
 - **En local:** reinicia el backend.
-- **En Kubernetes:** vuelve a ejecutar `kubectl apply -k .`. El ConfigMap cambia de nombre (hash) y los pods se reinician solos.
+- **En Kubernetes:** `config/` va **dentro de la imagen del backend**, así que llega con la siguiente versión (`docs/DEPLOY.md`, 5). Así los textos siempre corresponden a la versión desplegada: un `git pull` no cambia lo que ven las jugadoras.
 
-Para añadir otro tablero, crea `config/boards/otro.yaml` (con `id: otro`) y añádelo al `configMapGenerator` de `kustomization.yaml`. Aparecerá como opción al crear una partida.
+Para añadir otro tablero, crea `config/boards/otro.yaml` (con `id: otro`). Aparecerá como opción al crear una partida.
 
 ## Licencia
 

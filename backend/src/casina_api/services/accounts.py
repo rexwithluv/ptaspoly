@@ -133,6 +133,10 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
             "locale": user.locale,
             "created_at": iso(user.created_at),
             "last_seen_at": iso(user.last_seen_at),
+            "interface_preferences": user.ui_prefs or {},
+            "timezone": user.timezone,
+            "quiet_hours": {"start_minute": user.quiet_start, "end_minute": user.quiet_end},
+            "away_until": iso(user.away_until),
         },
         "legal_acceptances": [
             {"document": a.document, "version": a.version, "accepted_at": iso(a.accepted_at)}

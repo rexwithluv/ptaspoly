@@ -197,7 +197,9 @@
   .body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 0; padding: 1px; color: var(--icon); }
   .name {
     color: var(--text); font-family: var(--f-label); font-weight: var(--label-weight); text-transform: var(--label-case);
-    letter-spacing: var(--label-track); line-height: 1.05; overflow-wrap: break-word; hyphens: auto; display: -webkit-box;
+    letter-spacing: var(--label-track); line-height: 1.12; overflow-wrap: break-word; hyphens: auto; display: -webkit-box;
+    /* room above capitals: the clamp clips at the padding box and would cut Ó, Ñ, Ç... */
+    padding-block: 0.12em;
     -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .corner .name { font-size: 1.05em; }

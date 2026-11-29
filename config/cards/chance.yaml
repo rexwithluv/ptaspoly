@@ -49,28 +49,28 @@ cards:
     effect: { type: get_out_card }
   - id: ch_lottery
     text:
-      es: "Te toca la pedrea de Navidad. Cobra 50 pesetas."
-      gl: "Tócache a pedra do Nadal. Cobra 50 pesetas."
+      es: "Te toca la pedrea de Navidad. Cobra 50 ptas."
+      gl: "Tócache a pedra do Nadal. Cobra 50 ptas."
     effect: { type: collect, amount: 50 }
   - id: ch_octopus
     text:
-      es: "Montas un puesto de pulpo en la fiesta del pueblo. Cobra 150 pesetas."
-      gl: "Montas un posto de polbo na festa da aldea. Cobra 150 pesetas."
+      es: "Montas un puesto de pulpo en la fiesta del pueblo. Cobra 150 ptas."
+      gl: "Montas un posto de polbo na festa da aldea. Cobra 150 ptas."
     effect: { type: collect, amount: 150 }
   - id: ch_ora
     text:
-      es: "Aparcaste «cinco minutos» en doble fila. Paga 15 pesetas."
-      gl: "Aparcaches «cinco minutos» en dobre fila. Paga 15 pesetas."
+      es: "Aparcaste «cinco minutos» en doble fila. Paga 15 ptas."
+      gl: "Aparcaches «cinco minutos» en dobre fila. Paga 15 ptas."
     effect: { type: pay, amount: 15 }
   - id: ch_repairs
     text:
-      es: "Humedades por todas partes. Paga 25 pesetas por casiña y 100 por piso universitario."
-      gl: "Humidades por todas partes. Paga 25 pesetas por casiña e 100 por piso universitario."
+      es: "Humedades por todas partes. Paga 25 ptas por casiña y 100 ptas por piso universitario."
+      gl: "Humidades por todas partes. Paga 25 ptas por casiña e 100 ptas por piso universitario."
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:
-      es: "Te toca pagar la ronda de vermú. Paga 50 pesetas a cada jugadora."
-      gl: "Tócache pagar a rolda de vermú. Paga 50 pesetas a cada xogadora."
+      es: "Te toca pagar la ronda de vermú. Paga 50 ptas a cada jugadora."
+      gl: "Tócache pagar a rolda de vermú. Paga 50 ptas a cada xogadora."
     effect: { type: pay_each, amount: 50 }
   - id: ch_ladeira
     text:

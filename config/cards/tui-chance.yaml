@@ -44,28 +44,28 @@ cards:
     effect: { type: get_out_card }
   - id: ch_lottery
     text:
-      es: "Te toca la pedrea de Navidad en el estanco de la Alameda. Cobra 50 pesetas."
-      gl: "Tócache a pedrea de Nadal no estanco da Alameda. Cobra 50 pesetas."
+      es: "Te toca la pedrea de Navidad en el estanco de la Alameda. Cobra 50 ptas."
+      gl: "Tócache a pedrea de Nadal no estanco da Alameda. Cobra 50 ptas."
     effect: { type: collect, amount: 50 }
   - id: ch_octopus
     text:
-      es: "Montas un puesto de lamprea en la feria. Cobra 150 pesetas."
-      gl: "Montas un posto de lamprea na feira. Cobra 150 pesetas."
+      es: "Montas un puesto de lamprea en la feria. Cobra 150 ptas."
+      gl: "Montas un posto de lamprea na feira. Cobra 150 ptas."
     effect: { type: collect, amount: 150 }
   - id: ch_ora
     text:
-      es: "Aparcaste «cinco minutos» en el casco histórico. Paga 15 pesetas."
-      gl: "Aparcaches «cinco minutos» no casco histórico. Paga 15 pesetas."
+      es: "Aparcaste «cinco minutos» en el casco histórico. Paga 15 ptas."
+      gl: "Aparcaches «cinco minutos» no casco histórico. Paga 15 ptas."
     effect: { type: pay, amount: 15 }
   - id: ch_repairs
     text:
-      es: "Humedad de río en todas las paredes. Paga 25 pesetas por casiña y 100 por piso universitario."
-      gl: "Humidade de río en todas as paredes. Paga 25 pesetas por casiña e 100 por piso universitario."
+      es: "Humedad de río en todas las paredes. Paga 25 ptas por casiña y 100 ptas por piso universitario."
+      gl: "Humidade de río en todas as paredes. Paga 25 ptas por casiña e 100 ptas por piso universitario."
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:
-      es: "Te toca pagar la ronda de vermú en la Praza de San Fernando. Paga 50 pesetas a cada jugadora."
-      gl: "Tócache pagar a rolda de vermú na Praza de San Fernando. Paga 50 pesetas a cada xogadora."
+      es: "Te toca pagar la ronda de vermú en la Praza de San Fernando. Paga 50 ptas a cada jugadora."
+      gl: "Tócache pagar a rolda de vermú na Praza de San Fernando. Paga 50 ptas a cada xogadora."
     effect: { type: pay_each, amount: 50 }
   - id: ch_ladeira
     text:

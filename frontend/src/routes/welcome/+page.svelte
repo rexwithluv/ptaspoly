@@ -24,10 +24,10 @@
     <h2>{t('welcome.how_title')}</h2>
     <PushSetup />
   </div>
-  {#if session.me && !session.me.email_verified}
+  {#if session.me?.email_available && !session.me.email_verified}
     <p class="muted small">{t('welcome.verify_email')}</p>
   {/if}
   <button class:secondary={!needsInstallForPush()} onclick={done}>
-    {needsInstallForPush() ? t('welcome.skip_install') : t('welcome.continue')}
+    {needsInstallForPush() ? t(session.me?.email_available ? 'welcome.skip_install' : 'welcome.skip_install_no_email') : t('welcome.continue')}
   </button>
 </div>

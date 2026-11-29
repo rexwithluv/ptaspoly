@@ -31,7 +31,7 @@
   "auction_opened.title": "Poxa aberta 🔨",
   "auction_opened.body": "{square} sae a poxa en «{game}». Poxa (en segredo) antes do {ends}.",
   "auction_won.title": "¡Gañaches a poxa!",
-  "auction_won.body": "{square} é túa por {price} pesetas en «{game}».",
+  "auction_won.body": "{square} é túa por {price} en «{game}».",
   "game_invite.title": "¿Revancha?",
   "game_invite.body": "{from} invítate a «{game}». Entra para escoller ficha ou saír da sala."
 }

@@ -31,7 +31,7 @@
   "auction_opened.title": "Subasta abierta 🔨",
   "auction_opened.body": "{square} sale a subasta en «{game}». Puja (en secreto) antes del {ends}.",
   "auction_won.title": "¡Ganaste la subasta!",
-  "auction_won.body": "{square} es tuya por {price} pesetas en «{game}».",
+  "auction_won.body": "{square} es tuya por {price} en «{game}».",
   "game_invite.title": "¿Revancha?",
   "game_invite.body": "{from} te invita a «{game}». Entra para elegir ficha o salir de la sala."
 }

@@ -173,6 +173,8 @@ def test_export_and_delete_account(register, db):
     gid, (a, b, c), g = setup_game(register)
     export = b.get(f"{API}/me/export")
     assert export.status_code == 200 and export.json()["profile"]["display_name"] == "Bea"
+    # everything the privacy policy lists is in the export, settings included
+    assert {"interface_preferences", "timezone", "quiet_hours", "away_until"} <= set(export.json()["profile"])
     assert b.request("DELETE", f"{API}/me", json={"password": "mala"}).status_code == 403
     assert b.request("DELETE", f"{API}/me", json={"password": PASSWORD}).status_code == 204
     g = a.get(f"{API}/games/{gid}").json()
@@ -193,7 +195,7 @@ def test_notification_preferences(register):
 
 def test_legal_documents(client):
     r = client.get(f"{API}/legal/privacy", params={"locale": "gl"})
-    assert r.status_code == 200 and r.json()["version"] == 2  # 2: retention periods (issue #36)
+    assert r.status_code == 200 and r.json()["version"] == 3  # 2: retention periods (#36); 3: full data list
 
 
 def test_autopilot_plays_my_turns_without_leaving(register, db, dice):

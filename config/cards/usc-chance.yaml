@@ -44,28 +44,28 @@ cards:
     effect: { type: get_out_card }
   - id: ch_lottery
     text:
-      es: "Te dan la beca (con seis meses de retraso). Cobra 50 pesetas."
-      gl: "Dánche a bolsa (con seis meses de atraso). Cobra 50 pesetas."
+      es: "Te dan la beca (con seis meses de retraso). Cobra 50 ptas."
+      gl: "Dánche a bolsa (con seis meses de atraso). Cobra 50 ptas."
     effect: { type: collect, amount: 50 }
   - id: ch_octopus
     text:
-      es: "Vendes los apuntes de primero a toda la promoción. Cobra 150 pesetas."
-      gl: "Vendes os apuntamentos de primeiro a toda a promoción. Cobra 150 pesetas."
+      es: "Vendes los apuntes de primero a toda la promoción. Cobra 150 ptas."
+      gl: "Vendes os apuntamentos de primeiro a toda a promoción. Cobra 150 ptas."
     effect: { type: collect, amount: 150 }
   - id: ch_ora
     text:
-      es: "Devuelves tarde el libro de la biblioteca. Paga 15 pesetas."
-      gl: "Devolves tarde o libro da biblioteca. Paga 15 pesetas."
+      es: "Devuelves tarde el libro de la biblioteca. Paga 15 ptas."
+      gl: "Devolves tarde o libro da biblioteca. Paga 15 ptas."
     effect: { type: pay, amount: 15 }
   - id: ch_repairs
     text:
-      es: "Goteras en el piso compartido otra vez. Paga 25 pesetas por casiña y 100 por piso universitario."
-      gl: "Pingueiras no piso compartido outra vez. Paga 25 pesetas por casiña e 100 por piso universitario."
+      es: "Goteras en el piso compartido otra vez. Paga 25 ptas por casiña y 100 ptas por piso universitario."
+      gl: "Pingueiras no piso compartido outra vez. Paga 25 ptas por casiña e 100 ptas por piso universitario."
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:
-      es: "Apruebas Estadística y pagas los cafés de todo el grupo. Paga 50 pesetas a cada jugadora."
-      gl: "Aprobas Estatística e pagas os cafés de todo o grupo. Paga 50 pesetas a cada xogadora."
+      es: "Apruebas Estadística y pagas los cafés de todo el grupo. Paga 50 ptas a cada jugadora."
+      gl: "Aprobas Estatística e pagas os cafés de todo o grupo. Paga 50 ptas a cada xogadora."
     effect: { type: pay_each, amount: 50 }
   - id: ch_ladeira
     text:

@@ -1,51 +1,55 @@
 # Política de privacidade
 
-_Versión 1. Modelo orientativo: revísao e adáptao antes de publicalo._
+_Última actualización: 29 de novembro de 2026._
 
-**{app}** é un xogo de mesa por quendas entre amigas, sen ánimo de lucro, sen publicidade e sen diñeiro real.
+**{app}** é un xogo de mesa por quendas entre amigas: sen ánimo de lucro, sen publicidade e sen diñeiro real.
 
 ## Quen trata os teus datos
-Responsable: {controller}. Contacto para calquera cuestión de privacidade: **{contact}**.
+Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{contact}**.
 
 ## Que datos tratamos e para que
 | Dato | Para que | Base legal |
 |---|---|---|
-| Correo electrónico | Iniciar sesión, recuperar o contrasinal e, se o permites, avisarte da túa quenda | Execución do servizo que pides (art. 6.1.b RXPD) |
-| Contrasinal (só un *hash* argon2id, nunca o contrasinal) | Protexer a túa conta | Execución do servizo |
+| Correo electrónico | Iniciar sesión, recuperar o contrasinal e, se o activas, avisarte da túa quenda | Execución do servizo que pides (art. 6.1.b RXPD) |
+| Contrasinal (só un *hash* argon2id, nunca o contrasinal en claro) | Protexer a túa conta | Execución do servizo |
 | Nome visible, ficha, cor e idioma | Amosarte nas partidas | Execución do servizo |
 | Partidas, xogadas e historial | Que o xogo funcione | Execución do servizo |
-| Subscrición a avisos push do navegador | Avisarte de que che toca | Consentimento (dáso ao premer «Activar avisos»; retíralo dende o perfil ou o navegador) |
-| Sesións abertas: navegador e parte da IP (truncada) | Seguridade: que poidas ver e pechar as túas sesións | Interese lexítimo en protexer as contas (art. 6.1.f) |
-| Rexistro de seguridade (inicios de sesión, cambios de contrasinal…) con IP truncada | Detectar accesos indebidos | Interese lexítimo |
+| Mensaxes do mural de cada partida | Falar coas demais xogadoras desa partida | Execución do servizo |
+| Axustes: tema, vista do taboleiro, son, animacións, fuso horario, horas de silencio e modo vacacións | Que a app funcione como a configuraches | Execución do servizo |
+| Invitacións que creas | Invitar a outras persoas | Execución do servizo |
+| Subscrición aos avisos do navegador (push) | Avisarte de que che toca | Consentimento: dáso ao premer «Activar avisos» e retíralo dende o teu perfil ou o navegador |
+| Sesións abertas: navegador e parte da IP (truncada) | Que poidas ver e pechar as túas sesións | Interese lexítimo en protexer as contas (art. 6.1.f RXPD) |
+| Rexistro de seguridade (inicios de sesión, cambios de contrasinal…) coa IP truncada | Detectar accesos indebidos | Interese lexítimo |
+| Enderezo IP completo, durante un día como máximo | Limitar os intentos de acceso e de rexistro para frear abusos | Interese lexítimo |
 
 Non usamos analítica, rastrexadores, publicidade nin perfís. Non vendemos nin cedemos datos.
 
 ## Con quen se comparten
-Só con quen fai falta para que funcione o servizo (encargados do tratamento):
-- **Provedor do servidor** onde se aloxa a aplicación.
-- **Provedor de correo (SMTP)** que envía os correos.
-- **Servizos de avisos do navegador** (Apple, Google ou Mozilla, segundo o teu dispositivo): reciben un aviso **cifrado de extremo a extremo** que non poden ler.
+Só con quen fai falta para que o servizo funcione (encargados do tratamento):
+- O **provedor do servidor** onde se aloxa a aplicación.
+- O **provedor de correo (SMTP)** que envía os correos.
+- Os **servizos de avisos do navegador** (Apple, Google ou Mozilla, segundo o teu dispositivo). Reciben o aviso **cifrado de extremo a extremo** e non poden lelo.
 
-As demais xogadoras dunha partida ven o teu nome visible, a túa ficha e as túas xogadas nesa partida. Nunca ven o teu correo.
+As demais xogadoras dunha partida ven o teu nome visible, a túa ficha, as túas xogadas e as túas mensaxes do mural nesa partida. Nunca ven o teu correo.
 
 ## Canto tempo os gardamos
-- Conta e partidas comezadas ou rematadas: mentres teñas a conta (son o teu historial e o das demais).
-- Salas que nunca comezaron: bórranse tras {lobby_days} días sen actividade (ninguén entra nin escribe).
+- Conta e partidas comezadas ou rematadas: mentres teñas a conta, porque son o teu historial e o das demais.
+- Salas que nunca comezaron: bórranse tras {lobby_days} días sen actividade (se ninguén entra nin escribe).
 - Contas que nunca verificaron o correo nin xogaron ningunha partida: bórranse aos {unverified_days} días.
 - Sesións: ata que caducan ({session_days} días sen uso) ou as pechas.
 - Rexistro de seguridade: {security_days} días.
 - Avisos xa enviados: {notification_days} días.
-- Límites de intentos (para frear abusos): 1 día.
-- Ligazóns dun só uso (verificar correo, recuperar contrasinal): ata que caducan.
+- Límites de intentos: 1 día.
+- Ligazóns dun só uso (verificar o correo, recuperar o contrasinal): ata que caducan.
 
 A limpeza é automática e faise varias veces ao día.
 
-Se borras a túa conta, eliminamos os teus datos persoais. Nas partidas compartidas a túa praza queda como «Xogadora retirada», sen nada que te identifique, para que o historial das demais siga tendo sentido.
+Se borras a túa conta, eliminamos os teus datos persoais e o texto das túas mensaxes do mural. Nas partidas compartidas a túa praza queda como «Xogadora retirada», sen nada que te identifique, para que o historial das demais siga tendo sentido.
 
 ## Os teus dereitos
-Podes acceder, rectificar, suprimir, opoñerte, limitar o tratamento e levar os teus datos (portabilidade):
-- **Descargar os teus datos** e **borrar a túa conta** directamente dende o teu perfil.
-- Para calquera outra petición, escribe a {contact}.
+Podes acceder aos teus datos, rectificalos, suprimilos, opoñerte ao seu tratamento, limitalo e levalos contigo (portabilidade):
+- **Descargar os teus datos** e **borrar a túa conta**: directamente dende o teu perfil.
+- Calquera outra petición: escribe a {contact}.
 
 Se cres que non tratamos ben os teus datos, podes reclamar ante a **Axencia Española de Protección de Datos** (www.aepd.es).
 

@@ -44,7 +44,10 @@
 
 <div class="narrow stack">
   {#if invalid}
-    <div class="card"><p>{t('auth.invalid_invite')}</p></div>
+    <div class="card stack">
+      <p>{t('auth.invalid_invite')}</p>
+      <a href="{base}/login">{t('auth.login')}</a>
+    </div>
   {:else if info}
     <div class="center">
       <h1>{t('auth.register_title')}</h1>

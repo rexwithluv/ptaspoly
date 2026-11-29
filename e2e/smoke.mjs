@@ -206,7 +206,7 @@ await axe(bea.page, 'trades tab');
 await bea.page.getByRole('button', { name: 'Aceptar' }).click();
 // accepting asks first, explaining what changes hands
 const dialog = bea.page.getByRole('alertdialog');
-assert((await dialog.innerText()).includes('50 pesetas'), 'trade confirmation says what you get');
+assert((await dialog.innerText()).includes('50 ptas'), 'trade confirmation says what you get');
 await axe(bea.page, 'confirm dialog');
 await dialog.getByRole('button', { name: 'Aceptar' }).click();
 await bea.page.getByText('¡Intercambio hecho!').waitFor();

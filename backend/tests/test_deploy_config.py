@@ -1,4 +1,4 @@
-"""Every game config file must reach the pods: listed in kustomization.yaml and mounted."""
+"""What kustomization.yaml and the manifests deploy (config, pinned images, instance settings)."""
 
 from pathlib import Path
 
@@ -12,28 +12,25 @@ def _docs(path: Path):
     return [d for d in yaml.safe_load_all(path.read_text()) if d]
 
 
-def _mounted(deployment: Path, configmap: str) -> set[str]:
-    for doc in _docs(deployment):
-        if doc.get("kind") != "Deployment":
-            continue
-        for volume in doc["spec"]["template"]["spec"]["volumes"]:
-            for source in volume.get("projected", {}).get("sources", []):
-                cm = source.get("configMap", {})
-                if cm.get("name") == configmap:
-                    return {item["path"] for item in cm["items"]}
-    return set()
+def _deployments():
+    for name in ("backend.yaml", "worker.yaml"):
+        for doc in _docs(ROOT / "deploy" / "k8s" / name):
+            if doc.get("kind") == "Deployment":
+                yield name, doc["spec"]["template"]["spec"]
 
 
-@pytest.mark.parametrize("folder", ["boards", "cards"])
-def test_config_files_are_deployed(folder):
-    files = {p.name for p in (ROOT / "config" / folder).glob("*.yaml")}
+def test_game_content_ships_inside_the_image():
+    """config/ (boards, cards, help, legal texts) is baked into the backend image, so it always
+    matches the pinned release. A ConfigMap mounted over it would serve whatever `git pull`
+    brought, e.g. a privacy policy describing features the running version does not have."""
+    assert "COPY config ./config" in (ROOT / "backend" / "Dockerfile").read_text()
     kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
-    generator = next(g for g in kustomization["configMapGenerator"] if g["name"] == f"casina-{folder}")
-    listed = {Path(f).name for f in generator["files"]}
-    assert listed == files, f"kustomization.yaml casina-{folder}: missing {files - listed}, extra {listed - files}"
-    for deployment in ("backend.yaml", "worker.yaml"):
-        mounted = _mounted(ROOT / "deploy" / "k8s" / deployment, f"casina-{folder}")
-        assert mounted == {f"{folder}/{name}" for name in files}, f"{deployment}: {folder} not mounted as in config/"
+    names = {g["name"] for g in kustomization["configMapGenerator"]}
+    assert not names & {"casina-boards", "casina-cards", "casina-help", "casina-legal"}, names
+    for name, spec in _deployments():
+        for container in [*spec.get("initContainers", []), *spec["containers"]]:
+            paths = {m["mountPath"] for m in container.get("volumeMounts", [])}
+            assert not any(p.startswith("/app/config") for p in paths), f"{name}: {container['name']} {paths}"
 
 
 def test_both_images_are_pinned_to_the_same_release():

@@ -142,7 +142,7 @@ async function act(p, gid, button) {
     ['inicio-sin-sesion', '/'], ['entrar', '/login'], ['recuperar-contrasena', '/forgot'],
     ['nueva-contrasena', '/reset?token=invalido'], ['confirmar-correo-malo', '/verify?token=invalido'],
     ['invitacion', `/invite/${code}`], ['invitacion-caducada', '/invite/NOVALE'],
-    ['como-se-juega', '/help'], ['privacidad', '/privacy'], ['condiciones', '/terms'], ['cookies', '/cookies'],
+    ['como-se-juega', '/help'], ['novedades', '/news'], ['privacidad', '/privacy'], ['condiciones', '/terms'], ['cookies', '/cookies'],
     ['pagina-que-no-existe', '/esto-no-existe']
   ]) {
     for (const page of Object.values(pages)) {

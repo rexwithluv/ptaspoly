@@ -15,7 +15,7 @@
   import { turns, watchTurns } from '$lib/turns.svelte';
 
   let { children } = $props();
-  const PUBLIC = ['/login', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help'];
+  const PUBLIC = ['/login', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
   const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)));
   let loadError = $state(false);
 
@@ -65,6 +65,12 @@
     goto(`${base}/login`);
   }
 
+  // "what's new" notice: a card above the page, never in the way of playing (issue #62)
+  const showNews = $derived(!!session.me?.news.length && !isPublic && !session.me.legal_pending.length);
+  async function dismissNews() {
+    setMe(await api('/me/news-seen', { method: 'POST' }));
+  }
+
   async function acceptLegal() {
     const me = await api('/me/legal-acceptances', { method: 'POST', body: { documents: session.me?.legal_pending } });
     setMe(me);
@@ -104,6 +110,14 @@
   {:else if !session.loaded && !isPublic}
     <p class="center muted" style="margin-top:20vh">{t('common.loading')}</p>
   {:else if session.me || isPublic}
+    {#if showNews && session.me}
+      <aside class="news card row" aria-label={t('news.title')}>
+        <span aria-hidden="true">✨</span>
+        <span class="grow">{t('news.notice', { app: APP_NAME, v: session.me.news[0], n: session.me.news.length })}</span>
+        <a href="{base}/news">{t('news.see')}</a>
+        <button class="secondary small" onclick={dismissNews}>{t('news.dismiss')}</button>
+      </aside>
+    {/if}
     {@render children()}
   {/if}
 </main>
@@ -132,7 +146,7 @@
   <a href="{base}/terms">{t('legal.terms')}</a> ·
   <a href="{base}/cookies">{t('legal.cookies')}</a>
   <div>{t('footer.made_with')}</div>
-  <div class="version">{APP_NAME} {APP_VERSION}</div>
+  <div class="version"><a href="{base}/news" title={t('news.title')}>{APP_NAME} {APP_VERSION}</a></div>
 </footer>
 
 <style>
@@ -164,6 +178,9 @@
   main { min-height: 70dvh; }
   footer { text-align: center; padding: 24px 16px 32px; }
   footer a { color: var(--muted); }
+  .news { max-width: 960px; margin: 12px auto 0; width: calc(100% - 32px); gap: 10px; padding: 10px 14px; }
+  .news .grow { flex: 1; min-width: 12em; }
+  .version a { text-decoration: none; }
   .version { margin-top: 4px; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
   .modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.4); display: grid; place-items: center; z-index: 50; padding: 16px; }
   .modal { max-width: 420px; width: 100%; }

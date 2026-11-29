@@ -11,6 +11,8 @@ export type Me = {
   locale: Locale;
   is_admin: boolean;
   legal_pending: string[];
+  /** released versions with news this player has not seen yet, newest first (issue #62) */
+  news: string[];
   push_available: boolean;
   email_available: boolean;
   ui_prefs: import('./theme.svelte').UiPrefs;

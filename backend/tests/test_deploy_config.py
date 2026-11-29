@@ -23,7 +23,9 @@ def test_game_content_ships_inside_the_image():
     """config/ (boards, cards, help, legal texts) is baked into the backend image, so it always
     matches the pinned release. A ConfigMap mounted over it would serve whatever `git pull`
     brought, e.g. a privacy policy describing features the running version does not have."""
-    assert "COPY config ./config" in (ROOT / "backend" / "Dockerfile").read_text()
+    dockerfile = (ROOT / "backend" / "Dockerfile").read_text()
+    assert "COPY config ./config" in dockerfile
+    assert "COPY CHANGELOG.md ./" in dockerfile  # the "what's new" page (issue #62)
     kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
     names = {g["name"] for g in kustomization["configMapGenerator"]}
     assert not names & {"casina-boards", "casina-cards", "casina-help", "casina-legal"}, names

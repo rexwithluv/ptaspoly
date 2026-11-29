@@ -22,6 +22,7 @@ from ..security import (
     verify_password,
 )
 from ..services.accounts import accept_legal, consume_token, send_email_token
+from ..services.changelog import parse_version
 from ..services.games import error
 from ..settings import get_settings
 from .me import serialize_me
@@ -94,6 +95,8 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
         locale=body.locale,
         piece=body.piece if body.piece in PIECES else "octopus",
         is_admin=inv.grants_admin,
+        # a new account has nothing "new" to be told about
+        last_seen_version=get_settings().version if parse_version(get_settings().version) else None,
     )
     db.add(user)
     db.flush()

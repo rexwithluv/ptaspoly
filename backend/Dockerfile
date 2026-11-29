@@ -19,6 +19,8 @@ COPY --from=build /venv /venv
 COPY backend/alembic.ini ./
 COPY backend/alembic ./alembic
 COPY config ./config
+# the "what's new" page reads the released versions from it
+COPY CHANGELOG.md ./
 USER 10001
 EXPOSE 8000
 # The same image runs the API (default), the worker (python -m casina_api.worker) and migrations.

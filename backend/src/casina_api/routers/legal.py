@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter
 
 from ..services.accounts import legal_versions
+from ..services.changelog import released_versions
 from ..services.games import error
 from ..settings import get_settings
 
@@ -29,6 +30,12 @@ def _render(path, s) -> str:
 
 
 help_router = APIRouter(prefix="/help", tags=["help"])
+
+
+@help_router.get("/changelog")
+def get_changelog():
+    """Released versions, newest first, as players read them (issue #62)."""
+    return {"running": get_settings().version, "versions": released_versions()}
 
 
 @help_router.get("/rules")

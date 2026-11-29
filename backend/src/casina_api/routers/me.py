@@ -35,6 +35,7 @@ from ..services.accounts import (
     pending_legal,
     send_email_token,
 )
+from ..services.changelog import parse_version, unseen
 from ..services.games import AWAY_TURN_MINUTES, error
 from ..settings import get_settings
 
@@ -55,6 +56,7 @@ def serialize_me(db: Session, user: User) -> dict:
         "locale": user.locale,
         "is_admin": user.is_admin,
         "legal_pending": pending_legal(db, user),
+        "news": [v["version"] for v in unseen(user.last_seen_version)],
         "push_available": s.push_enabled,
         "email_available": s.email_enabled,
         "ui_prefs": {**DEFAULT_UI, **(user.ui_prefs or {})},
@@ -121,6 +123,15 @@ class LegalIn(BaseModel):
 
 @router.get("")
 def get_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return serialize_me(db, user)
+
+
+@router.post("/news-seen")
+def news_seen(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The player read (or dismissed) the "what's new" notice of the running version."""
+    if parse_version(get_settings().version):
+        user.last_seen_version = get_settings().version
+        db.commit()
     return serialize_me(db, user)
 
 

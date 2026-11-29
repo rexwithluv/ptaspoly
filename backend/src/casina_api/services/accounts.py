@@ -181,10 +181,3 @@ def delete_account(db: Session, user: User, request: Request, dice: Dice) -> Non
     db.execute(SecurityEvent.__table__.delete().where(SecurityEvent.user_id == user.id))
     log_security_event(db, request, "account_deleted", None)
     db.delete(user)
-
-
-def purge_expired(db: Session) -> None:
-    now = utcnow()
-    db.execute(delete(UserSession).where(UserSession.expires_at < now))
-    db.execute(delete(EmailToken).where(EmailToken.expires_at < now - timedelta(days=1)))
-    db.execute(delete(SecurityEvent).where(SecurityEvent.created_at < now - timedelta(days=90)))

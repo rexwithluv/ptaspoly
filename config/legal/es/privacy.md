@@ -29,11 +29,16 @@ Solo con quien hace falta para que funcione el servicio (encargados del tratamie
 Las demás jugadoras de una partida ven tu nombre visible, tu ficha y tus jugadas en esa partida. Nunca ven tu email.
 
 ## Cuánto tiempo los guardamos
-- Cuenta y partidas: mientras tengas la cuenta.
-- Sesiones: hasta que caducan (60 días sin uso) o las cierras.
-- Registro de seguridad: 90 días.
-- Avisos ya enviados: 30 días.
+- Cuenta y partidas empezadas o terminadas: mientras tengas la cuenta (son tu historial y el de las demás).
+- Salas que nunca empezaron: se borran tras {lobby_days} días sin actividad (nadie entra ni escribe).
+- Cuentas que nunca verificaron el correo ni jugaron ninguna partida: se borran a los {unverified_days} días.
+- Sesiones: hasta que caducan ({session_days} días sin uso) o las cierras.
+- Registro de seguridad: {security_days} días.
+- Avisos ya enviados: {notification_days} días.
+- Límites de intentos (para frenar abusos): 1 día.
 - Enlaces de un solo uso (verificar correo, recuperar contraseña): hasta que caducan.
+
+La limpieza es automática y se hace varias veces al día.
 
 Si borras tu cuenta, eliminamos tus datos personales. En las partidas compartidas tu plaza queda como «Jugadora retirada», sin nada que te identifique, para que el historial de las demás siga teniendo sentido.
 

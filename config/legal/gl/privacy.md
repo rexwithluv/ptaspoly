@@ -29,11 +29,16 @@ Só con quen fai falta para que funcione o servizo (encargados do tratamento):
 As demais xogadoras dunha partida ven o teu nome visible, a túa ficha e as túas xogadas nesa partida. Nunca ven o teu correo.
 
 ## Canto tempo os gardamos
-- Conta e partidas: mentres teñas a conta.
-- Sesións: ata que caducan (60 días sen uso) ou as pechas.
-- Rexistro de seguridade: 90 días.
-- Avisos xa enviados: 30 días.
+- Conta e partidas comezadas ou rematadas: mentres teñas a conta (son o teu historial e o das demais).
+- Salas que nunca comezaron: bórranse tras {lobby_days} días sen actividade (ninguén entra nin escribe).
+- Contas que nunca verificaron o correo nin xogaron ningunha partida: bórranse aos {unverified_days} días.
+- Sesións: ata que caducan ({session_days} días sen uso) ou as pechas.
+- Rexistro de seguridade: {security_days} días.
+- Avisos xa enviados: {notification_days} días.
+- Límites de intentos (para frear abusos): 1 día.
 - Ligazóns dun só uso (verificar correo, recuperar contrasinal): ata que caducan.
+
+A limpeza é automática e faise varias veces ao día.
 
 Se borras a túa conta, eliminamos os teus datos persoais. Nas partidas compartidas a túa praza queda como «Xogadora retirada», sen nada que te identifique, para que o historial das demais siga tendo sentido.
 

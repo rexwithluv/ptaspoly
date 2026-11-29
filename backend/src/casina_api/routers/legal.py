@@ -18,6 +18,11 @@ def _render(path, s) -> str:
         "{controller}": s.data_controller,
         "{contact}": s.privacy_contact,
         "{url}": s.public_url,
+        "{session_days}": str(s.session_days),
+        "{security_days}": str(s.retention_security_days),
+        "{notification_days}": str(s.retention_notification_days),
+        "{lobby_days}": str(s.retention_lobby_days),
+        "{unverified_days}": str(s.retention_unverified_days),
     }.items():
         text = text.replace(key, value)
     return text

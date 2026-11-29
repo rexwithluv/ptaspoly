@@ -84,6 +84,9 @@ jobs:
           kubectl kustomize . > rendered.yaml
           curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
           ./kubeconform -summary -ignore-missing-schemas rendered.yaml
+          ./kubeconform -summary deploy/restore-job.yaml
+      - name: Deploy scripts
+        run: shellcheck scripts/*.sh
 
   e2e:
     # the whole app in docker compose, played by three browsers; every screen is checked

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Pin the version deployed by `kubectl apply -k .` to the images of one commit.
+#
+#   scripts/release.sh              # the latest commit on origin/main
+#   scripts/release.sh 5147d4a      # a specific commit (its images must exist: CI publishes
+#                                   # ghcr.io/rexwithluv/casina-{backend,frontend}:sha-<7 chars>)
+#
+# It edits kustomization.yaml, checks that it still renders and commits the change.
+# Then: git push && kubectl apply -k .
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+if [[ $# -ge 1 ]]; then
+  sha=$(git rev-parse --short=7 "$1^{commit}")
+else
+  git fetch -q origin main
+  sha=$(git rev-parse --short=7 origin/main)
+fi
+tag="sha-$sha"
+current=$(sed -n 's/^ *newTag: *//p' kustomization.yaml | sort -u)
+if [[ "$current" == "$tag" ]]; then
+  echo "kustomization.yaml already deploys $tag"
+  exit 0
+fi
+
+# both images (backend and frontend) always move together
+sed -i.bak -E "s/^( *newTag:).*/\1 $tag/" kustomization.yaml && rm kustomization.yaml.bak
+if command -v kubectl >/dev/null; then
+  kubectl kustomize . >/dev/null
+fi
+git add kustomization.yaml
+git commit -q -m "Release $tag" -m "Deploys the images built from $(git log -1 --format='%h %s' "$sha")"
+echo "kustomization.yaml now deploys $tag (was: ${current//$'\n'/, })"
+echo "Next: git push && kubectl apply -k ."

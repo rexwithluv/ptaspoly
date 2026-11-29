@@ -34,3 +34,13 @@ def test_config_files_are_deployed(folder):
     for deployment in ("backend.yaml", "worker.yaml"):
         mounted = _mounted(ROOT / "deploy" / "k8s" / deployment, f"casina-{folder}")
         assert mounted == {f"{folder}/{name}" for name in files}, f"{deployment}: {folder} not mounted as in config/"
+
+
+def test_both_images_are_pinned_to_the_same_release():
+    """kustomization.yaml deploys one commit's images (scripts/release.sh keeps them together)."""
+    import re
+
+    kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
+    tags = {image["newTag"] for image in kustomization["images"]}
+    assert len(tags) == 1, f"backend and frontend must deploy the same release: {tags}"
+    assert re.fullmatch(r"sha-[0-9a-f]{7}", tags.pop()), "pin a sha-xxxxxxx tag, not latest"

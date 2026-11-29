@@ -24,6 +24,7 @@
   import RichText from '$lib/components/RichText.svelte';
   import { groupColor as groupColorOf, provideSquareOpener } from '$lib/squares';
   import { liveUpdates } from '$lib/live';
+  import { ptas } from '$lib/money';
   import { clearGameNotifications } from '$lib/push';
   import { play } from '$lib/sound';
   import { reducedMotion, setUi, ui } from '$lib/theme.svelte';
@@ -548,7 +549,7 @@
                 </span>
                 <span class="dots">{#each owned as sq (sq.id)}<i style="background:{groupColor(sq.group)}" class:mort={gs.properties[sq.id]?.mortgaged} title={loc(sq.name)}></i>{/each}</span>
               </div>
-              <span class="cash num">{cashOf(p.engine_id).toLocaleString()} pta
+              <span class="cash num">{ptas(cashOf(p.engine_id))}
                 {#each floats.filter((f) => f.player === p.engine_id) as f (f.id)}
                   <span class="float" class:neg={f.amount < 0}>{f.amount > 0 ? '+' : '−'}{Math.abs(f.amount)}</span>
                 {/each}

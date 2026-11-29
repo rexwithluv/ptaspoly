@@ -43,7 +43,6 @@
   --g5: var(--c-teal); --g6: var(--c-blue); --g7: var(--c-red); --g8: var(--c-ink);
   --p-fallback: var(--c-ink-soft); --stamp: var(--c-red); --deck-a: var(--c-orange); --deck-b: var(--c-blue);
   --die-face: #fffaf2; --die-pip: var(--c-ink); --die-line: #cdbca2;
-  --price-prefix: '';
   /* text on coloured backgrounds, links, control borders and focus ring (WCAG AA, see e2e/contrast.mjs) */
   --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff; --warn-ink: var(--c-ink);
   --deck-a-ink: var(--c-ink); --deck-b-ink: #ffffff;
@@ -135,7 +134,6 @@
   --icon: #1f1a14; --icon-2: #8c1c2c; --icon-fill: #efe3c3; --icon-sw: 1.6;
   --g1: #c8962e; --g2: #c0532d; --g3: #7d8b2a; --g4: #2f6b3f; --g5: #2a8c8c; --g6: #2b4e9b; --g7: #6b3a7a; --g8: #8c1c2c;
   --stamp: #8c1c2c; --deck-a: #c0532d; --deck-b: #2b4e9b; --die-face: #f6eedb; --die-pip: #1f1a14; --die-line: #1f1a14;
-  --price-prefix: '₧';
   --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff; --deck-a-ink: #1f1a14; --deck-b-ink: #ffffff;
   --control: #6b5d4c; --link: #1f3b7a;
 }

@@ -163,7 +163,7 @@ log(`${Q.name} played step by step and the turn ended by itself`);
 // ---------------------------------------------------------------- leave Cruising by paying
 await open(P, A.gid);
 assert(await P.page.getByText('Estás de Cruising').isVisible(), 'in-Cruising hint');
-await P.page.getByRole('button', { name: /^Pagar 50 pta del taxi/ }).click();
+await P.page.getByRole('button', { name: /^Pagar 50 ptas del taxi/ }).click();
 await dismiss(P.page);
 assert(!playerIn(await stateOf(P, A.gid), pid).in_jail, 'paid the taxi');
 log(`${P.name} paid the taxi out of Cruising`);

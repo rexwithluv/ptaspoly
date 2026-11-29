@@ -44,6 +44,8 @@ def test_json_formatter_includes_request_id_and_extras():
 def test_worker_pings_and_reports_failures(monkeypatch):
     calls = []
     monkeypatch.setattr(worker_module.httpx, "get", lambda url, timeout: calls.append(url))
+    # a machine that booted a minute ago: the first ping must not wait for the interval
+    monkeypatch.setattr(worker_module.time, "monotonic", lambda: 60.0)
     w = worker_module.Worker()
     w.settings = w.settings.model_copy(update={"healthcheck_worker_url": "https://hc.example/abc"})
     w.ping()

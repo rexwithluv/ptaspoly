@@ -39,7 +39,7 @@ class Worker:
         self.sessions = get_sessionmaker()
         self.running = True
         self.last_purge = 0.0
-        self.last_ping = 0.0
+        self.last_ping = float("-inf")  # the first ping goes out at once, whatever the uptime
         self.failing = False
 
     def ping(self, failed: bool = False) -> None:

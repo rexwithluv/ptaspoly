@@ -11,15 +11,13 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
-### Cambiado
-- La configuración de tu instancia (URL, SMTP, contactos, base de datos) pasa a `deploy/instance.env`, fuera de git, para que `git pull` no choque con ella (#43). **Al desplegar:** migración única explicada en `docs/DEPLOY.md`, sección 3.
-
-### Añadido
-- La versión se ve en el pie de la app y en `/healthz`, y las versiones se publican como releases de GitHub con notas automáticas (#44).
+Nada todavía.
 
 ## [v1.0.0] — 2026-11-29
 
 Primera versión numerada: todo lo hecho hasta ahora.
+
+**Al desplegar desde una versión anterior:** la configuración de tu instancia pasa de `kustomization.yaml` a `deploy/instance.env`. Haz la migración única de `docs/DEPLOY.md`, sección 3, **antes** de `git pull`.
 
 ### Juego
 - Partidas asíncronas de 2 a 6 jugadoras, con plazos por turno, recordatorios y piloto automático si se acaba el tiempo.
@@ -40,6 +38,8 @@ Primera versión numerada: todo lo hecho hasta ahora.
 - Cada versión se ensaya sobre una copia de los datos reales y comprueba todas las partidas antes de arrancar. Si algo falla, sigue la versión anterior.
 - Versión fijada en `kustomization.yaml`, con `scripts/release.sh` para actualizar y `scripts/rollback.sh` (también con `--with-data`) para volver atrás.
 - Monitorización opcional: logs JSON con un identificador por petición y avisos de vida a Healthchecks.io.
+- La configuración de la instancia vive en `deploy/instance.env`, fuera de git (#43).
+- La versión se ve en el pie de la app y en `/healthz`, y cada versión se publica como release de GitHub (#44).
 
 [Sin publicar]: https://github.com/rexwithluv/casina/compare/v1.0.0...HEAD
 [v1.0.0]: https://github.com/rexwithluv/casina/releases/tag/v1.0.0

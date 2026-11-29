@@ -1,0 +1,69 @@
+# Restore the database from a copy in the casina-backups volume. Used by scripts/rollback.sh
+# (which fills in __JOB__, __ENV__ and __FILE__); not part of kustomization.yaml.
+# __FILE__ empty = the most recent pre-release copy.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: __JOB__
+  labels: { app.kubernetes.io/name: backup, app.kubernetes.io/part-of: casina }
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: backup, app.kubernetes.io/part-of: casina, casina/db-client: "true" }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: restore
+          image: mariadb:11.4
+          command:
+            - bash
+            - -c
+            - |
+              set -euo pipefail
+              file="${FILE:-$(ls -1t /backups/pre-release-*.sql.gz | head -1)}"
+              file="/backups/$(basename "$file")"
+              [[ -f "$file" ]] || { echo "copy not found: $file"; ls -lh /backups; exit 1; }
+              gzip -t "$file"
+              # keep what is there now, in case the rollback itself was a mistake
+              safety="/backups/pre-rollback-$(date -u +%Y%m%d-%H%M%S).sql.gz"
+              mariadb-dump -h "$DB_HOST" -u root --single-transaction --routines --no-tablespaces "$DB_NAME" | gzip > "$safety"
+              echo "current data saved to $safety"
+              # empty the database (tables added by newer versions too), then load the copy
+              tables=$(mariadb -h "$DB_HOST" -u root -N -e "SELECT GROUP_CONCAT(CONCAT('\`', table_name, '\`')) FROM information_schema.tables WHERE table_schema = '$DB_NAME'")
+              if [[ "$tables" != "NULL" ]]; then
+                mariadb -h "$DB_HOST" -u root "$DB_NAME" -e "SET FOREIGN_KEY_CHECKS = 0; DROP TABLE $tables;"
+              fi
+              echo "restoring $file into $DB_NAME"
+              gzip -dc "$file" | mariadb -h "$DB_HOST" -u root "$DB_NAME"
+              echo "restored $file"
+          env:
+            - { name: FILE, value: "__FILE__" }
+            - name: DB_HOST
+              valueFrom: { configMapKeyRef: { name: __ENV__, key: CASINA_DB_HOST } }
+            - name: DB_NAME
+              valueFrom: { configMapKeyRef: { name: __ENV__, key: CASINA_DB_NAME } }
+            - name: MYSQL_PWD
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_ROOT_PASSWORD } }
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: backups, mountPath: /backups }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: backups
+          persistentVolumeClaim: { claimName: casina-backups }
+        - { name: tmp, emptyDir: { sizeLimit: 16Mi } }

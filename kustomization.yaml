@@ -18,12 +18,13 @@ resources:
 labels:
   - pairs: { app.kubernetes.io/part-of: casina }
 
-# Pin the release here (e.g. a commit SHA tag pushed by GitHub Actions)
+# The version deployed: images built by CI from one commit (sha-<7 chars>). Change it with
+# scripts/release.sh and go back with scripts/rollback.sh (docs/DEPLOY.md, section 5).
 images:
   - name: ghcr.io/rexwithluv/casina-backend
-    newTag: latest
+    newTag: sha-5147d4a
   - name: ghcr.io/rexwithluv/casina-frontend
-    newTag: latest
+    newTag: sha-5147d4a
 
 configMapGenerator:
   # Non-secret settings

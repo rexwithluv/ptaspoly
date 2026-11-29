@@ -124,19 +124,47 @@ Si ya tienes una MariaDB, puedes prescindir del StatefulSet:
 3. Quita `deploy/k8s/mariadb.yaml` de `resources` y la NetworkPolicy `mariadb-clients` de `deploy/k8s/networkpolicies.yaml`.
 4. Si la base de datos está fuera del clúster, comprueba que el VPS puede llegar a ella.
 
-## 5. Actualizar
+## 5. Actualizar y volver atrás
 
-- **Rápido:** con `newTag: latest`, reinicia los Deployments después de que el CI publique.
+`kustomization.yaml` fija la versión desplegada con el tag `sha-xxxxxxx` de las imágenes que el CI publica en cada push a `main`. Así `kubectl apply -k .` despliega exactamente esa versión, y un pod que se reinicia nunca coge por sorpresa otra distinta.
 
-  ```bash
-  kubectl -n casina rollout restart deploy/backend deploy/worker deploy/frontend
-  ```
+**Actualizar a lo último de `main`.** Primero espera a que el CI de `main` esté en verde, porque publica las imágenes. Después, desde la raíz del repo:
 
-- **Reproducible (recomendado):** fija en `kustomization.yaml` el tag `sha-xxxxxxx` del commit y vuelve a aplicar:
+```bash
+scripts/release.sh
+```
 
-  ```bash
-  kubectl apply -k .
-  ```
+```bash
+git push
+```
+
+```bash
+kubectl apply -k .
+```
+
+`scripts/release.sh <commit>` despliega un commit concreto. El script cambia el tag de las dos imágenes, comprueba que Kustomize sigue funcionando y hace el commit.
+
+**Volver a la versión anterior** (cambia el tag, hace el commit y aplica):
+
+```bash
+scripts/rollback.sh
+```
+
+Las migraciones solo añaden tablas y columnas, así que la versión anterior funciona con la base de datos tal y como está. Si ejecutas el script dos veces, vuelves a donde estabas.
+
+**Volver atrás también con los datos**, si los datos se han estropeado:
+
+```bash
+scripts/rollback.sh --with-data
+```
+
+1. Pide confirmación escribiendo `restaurar`.
+2. Para el backend y el worker.
+3. Guarda el estado actual como `pre-rollback-*.sql.gz`, por si te arrepientes.
+4. Vacía la base y carga la copia `pre-release-*` más reciente, la que se hizo justo antes de arrancar la versión actual.
+5. Vuelve a la versión anterior.
+
+**Se pierde lo jugado desde esa copia.** Ojo: si el backend se reinició después de la actualización (un reinicio del VPS, por ejemplo), la copia `pre-release` más reciente ya es posterior a la actualización; en ese caso elige una anterior. Para elegir otra copia, añade `--file casina-AAAAMMDD-HHMMSS.sql.gz`; la sección 6 explica cómo ver las que hay.
 
 ### Qué pasa al arrancar una versión nueva
 
@@ -195,7 +223,7 @@ kubectl -n casina cp backup-shell:/backups/casina-20261128-041700.sql.gz ./casin
 
 Sal del pod con `exit` y se borra solo.
 
-**Restaurar una copia.** Para el backend y el worker para que nadie juegue mientras tanto:
+**Restaurar una copia.** Lo más fácil es `scripts/rollback.sh --with-data` (sección 5). A mano: para el backend y el worker para que nadie juegue mientras tanto:
 
 ```bash
 kubectl -n casina scale deploy/backend deploy/worker --replicas=0

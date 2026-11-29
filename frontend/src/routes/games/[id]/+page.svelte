@@ -114,6 +114,14 @@
 
   // ------------------------------------------------------------------ loading and polling
 
+  /** add events once each, in seq order (the first load and the first live update can overlap) */
+  function mergeEvents(current: GameEvent[], incoming: GameEvent[]): GameEvent[] {
+    const seen = new Set(current.map((e) => e.seq));
+    const fresh = incoming.filter((e) => !seen.has(e.seq));
+    if (!fresh.length) return current;
+    return [...current, ...fresh].sort((a, b) => a.seq - b.seq);
+  }
+
   async function loadAll() {
     try {
       const g = await api<Game>(`/games/${id}`);
@@ -124,7 +132,7 @@
         lastRoll = g.state.last_roll;
       }
       if (g.status !== 'lobby') {
-        events = await api<GameEvent[]>(`/games/${id}/events?before=2147483647&limit=300`);
+        events = mergeEvents(events, await api<GameEvent[]>(`/games/${id}/events?before=2147483647&limit=300`));
         const unseen = events.filter((e) => e.seq > g.last_seen_seq && e.player !== g.participants.find((p) => p.is_me)?.engine_id && !QUIET_KINDS.has(e.kind));
         if (g.last_seen_seq > 0 && unseen.length > 0) catchUp = events.filter((e) => e.seq > g.last_seen_seq);
         markSeen();
@@ -172,7 +180,7 @@
     const newOnes = fresh.filter((e) => e.seq > lastSeq);
     if (!newOnes.length || !before || !g.state || !board) {
       game = { ...g, board: undefined };
-      events = [...events, ...newOnes];
+      events = mergeEvents(events, newOnes);
       markSeen();
       return;
     }
@@ -223,7 +231,7 @@
     try {
       for (const ev of list) {
         if (skipping) {
-          events = [...events, ev];
+          events = mergeEvents(events, [ev]);
           continue;
         }
         if (ev.kind === 'dice_rolled') {
@@ -245,7 +253,7 @@
           showBanner(t('game.your_turn'));
         }
         // the history and the board centre only learn about an event once it has been shown
-        events = [...events, ev];
+        events = mergeEvents(events, [ev]);
         await stepPause(ev);
       }
     } finally {

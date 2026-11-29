@@ -79,6 +79,16 @@ def create_app() -> FastAPI:
     for module in (auth, me, invitations, push, games, stream, legal, health):
         app.include_router(module.router, prefix=prefix)
     app.include_router(legal.help_router, prefix=prefix)
+    if settings.test_mode:
+        # e2e helpers (scripted dice, game set-up): only ever on a localhost stack
+        if not settings.test_mode_allowed:
+            raise RuntimeError("CASINA_TEST_MODE is only allowed when CASINA_PUBLIC_URL is localhost")
+        from . import deps
+        from .routers import testing
+
+        app.include_router(testing.router, prefix=prefix)
+        app.dependency_overrides[deps.get_dice] = lambda: testing.dice
+        logging.getLogger("casina").warning("TEST MODE: scripted dice and /test endpoints are enabled")
     # unprefixed probes for Kubernetes
     app.include_router(health.router)
     return app

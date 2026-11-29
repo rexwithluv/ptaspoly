@@ -120,6 +120,7 @@ jobs:
       - name: Start the stack
         run: |
           cp .env.example .env
+          echo "CASINA_TEST_MODE=true" >> .env  # scripted dice for e2e/scenarios.mjs (localhost only)
           docker compose up -d --build
           for i in $(seq 60); do curl -fsS http://localhost:8080/casina/api/readyz >/dev/null 2>&1 && break; sleep 2; done
           curl -fsS http://localhost:8080/casina/ >/dev/null
@@ -130,6 +131,8 @@ jobs:
         run: node e2e/contrast.mjs
       - name: End-to-end game and accessibility
         run: node e2e/smoke.mjs
+      - name: Rule scenarios (Cruising, building, debts, bankruptcy, step by step)
+        run: node e2e/scenarios.mjs
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail=200 backend worker

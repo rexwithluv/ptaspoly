@@ -1,0 +1,226 @@
+// Rule scenarios against the docker compose stack started with CASINA_TEST_MODE=true:
+//   CASINA_TEST_MODE=true docker compose up -d && node e2e/scenarios.mjs
+// Scripted dice (POST /test/dice) and game set-up (POST /test/games/<id>/state) reach rare
+// situations at once: Cruising, building and selling, a debt the bank settles, step-by-step
+// animations with "end the turn by itself", and a bankruptcy that ends the game (on the Tui
+// board) followed by a rematch. Everything is still played through the real interface.
+import { execSync } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
+const API = `${new URL(BASE).pathname}/api`;
+const SHOTS = process.env.SHOTS_DIR ?? 'e2e/screenshots';
+const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
+const invite = () => sh('docker compose exec -T backend python -m casina_api.cli create-invite').match(/Code: (\S+)/)[1];
+const assert = (cond, msg) => { if (!cond) throw new Error('ASSERTION FAILED: ' + msg); };
+const log = (msg) => console.log('✓ ' + msg);
+const sql = (q) => sh(`docker compose exec -T mariadb mariadb -ucasina -p"$\{MARIADB_PASSWORD:-casina-dev-password\}" casina -N -e "${q}"`);
+const stamp = Date.now();
+sql('DELETE FROM rate_limit_hits'); // registrations are limited per IP
+const browser = await chromium.launch();
+
+async function newPlayer(name) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.error(`[${name}] page error:`, e.message));
+  await page.goto(`${BASE}/invite/${invite()}`);
+  await page.getByLabel('Nombre visible').fill(name);
+  await page.getByLabel('Correo electrónico').fill(`${name.toLowerCase()}.sc.${stamp}@example.com`);
+  await page.getByLabel('Contraseña').fill('una frase bastante larga');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.waitForURL(/\/welcome/);
+  await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
+  await page.waitForURL(new RegExp(`${BASE}/?$`));
+  return { name, page };
+}
+
+/** call the API as this player (same session cookie) */
+async function api(p, method, path, body) {
+  const res = await p.page.evaluate(async ([url, method, body]) => {
+    const r = await fetch(url, {
+      method, credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'casina', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const text = await r.text();
+    return { status: r.status, body: text ? JSON.parse(text) : null };
+  }, [`${API}${path}`, method, body ?? null]);
+  assert(res.status < 300, `${method} ${path} -> ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body;
+}
+
+/** click a game action and wait until its animation has played */
+async function act(page, name) {
+  await page.getByRole('button', { name }).click();
+  await page.locator('.layout[data-animating="true"]').waitFor({ timeout: 5000 }).catch(() => {});
+  await dismiss(page);
+}
+
+/** wait for animations, then close card / "while you were away" overlays */
+async function dismiss(page) {
+  // a player with step-by-step animations: skip to the end
+  const skip = page.getByRole('button', { name: 'Ver el final' });
+  for (let i = 0; i < 20 && !(await page.locator('.layout[data-animating="false"]').count()); i++) {
+    if (await skip.isVisible().catch(() => false)) await skip.click().catch(() => {});
+    await page.waitForTimeout(250);
+  }
+  await page.locator('.layout[data-animating="false"]').waitFor({ timeout: 20000 }).catch(() => {});
+  for (let i = 0; i < 12; i++) {
+    let closed = false;
+    for (const label of ['Vale', 'Entendido']) {
+      const b = page.getByRole('button', { name: label, exact: true });
+      if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); closed = true; }
+    }
+    if (!closed && !(await page.locator('[role=dialog]').count())) return;
+    await page.waitForTimeout(300);
+  }
+}
+
+async function open(p, gid) {
+  await p.page.goto(`${BASE}/games/${gid}`);
+  await p.page.getByRole('tab', { name: 'Historial' }).waitFor();
+  await p.page.waitForTimeout(300);
+  await dismiss(p.page);
+}
+
+/** a started two-player game: returns ids and who plays first */
+async function startGame(players, boardId = 'default') {
+  const [ana, bea] = players;
+  const { id } = await api(ana, 'POST', '/games', { name: `Escenario ${boardId}`, board_id: boardId });
+  await api(bea, 'POST', `/games/${id}/join`, {});
+  const game = await api(ana, 'POST', `/games/${id}/start`);
+  const engine = (p) => game.participants.find((x) => x.name === p.name).engine_id;
+  const currentName = game.participants.find((x) => x.id === game.current_participant_id).name;
+  const first = players.find((p) => p.name === currentName);
+  const second = players.find((p) => p !== first);
+  return { gid: id, first, second, eid: { [first.name]: engine(first), [second.name]: engine(second) } };
+}
+
+/** poll until fn returns something truthy (or give up after ms) */
+async function until(fn, ms) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const value = await fn();
+    if (value || Date.now() > end) return value;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+const stateOf = async (p, gid) => (await api(p, 'GET', `/games/${gid}`)).state;
+const playerIn = (state, eid) => state.players.find((x) => x.id === eid);
+
+const ana = await newPlayer('Ana');
+const bea = await newPlayer('Bea');
+// on any failure, keep a picture of both screens
+process.on('uncaughtException', async (e) => {
+  console.error(e);
+  for (const p of [ana, bea]) await p.page.screenshot({ path: `${SHOTS}/fail-scenario-${p.name}.png`, fullPage: true }).catch(() => {});
+  process.exit(1);
+});
+log('2 accounts registered');
+
+// ================================================================ game A: default board
+const A = await startGame([ana, bea]);
+const P = A.first, Q = A.second;
+const pid = A.eid[P.name], qid = A.eid[Q.name];
+
+// ---------------------------------------------------------------- Cruising
+await api(P, 'POST', `/test/games/${A.gid}/state`, { players: { [pid]: { position: 26 } } });
+await api(P, 'POST', '/test/dice', { rolls: [[2, 2]] });
+await open(P, A.gid);
+await act(P.page, 'Tirar los dados');
+let state = await stateOf(P, A.gid);
+assert(playerIn(state, pid).in_jail, 'landing on "¡A Cruising!" sends you to Cruising');
+await P.page.getByRole('tab', { name: 'Historial' }).click();
+await P.page.locator('.history').getByText('¡Te fuiste de Cruising!').first().waitFor({ timeout: 10000 });
+await act(P.page, /^Terminar turno/);
+log(`${P.name} went to Cruising`);
+
+// ---------------------------------------------------------------- step by step + end the turn by itself
+await Q.page.goto(`${BASE}/profile`);
+await Q.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+await Q.page.getByLabel('Velocidad de las animaciones').selectOption('step');
+await Q.page.getByLabel(/Terminar el turno solo/).check();
+await api(Q, 'POST', '/test/dice', { rolls: [[1, 3]] }); // 0 -> 4: a tax, nothing to decide
+await open(Q, A.gid);
+await Q.page.getByRole('button', { name: 'Tirar los dados' }).click();
+const next = Q.page.getByRole('button', { name: /^Siguiente/ });
+await next.waitFor({ timeout: 10000 });
+await Q.page.screenshot({ path: `${SHOTS}/scenario-step.png` });
+for (let i = 0; i < 10 && (await next.isVisible().catch(() => false)); i++) {
+  await next.click();
+  await Q.page.waitForTimeout(300);
+}
+await Q.page.getByText(/Terminando el turno en/).waitFor({ timeout: 10000 });
+state = await until(async () => {
+  const st = await stateOf(Q, A.gid);
+  return st.players[st.current].id === pid ? st : null;
+}, 15000);
+assert(state, 'the turn ended by itself');
+log(`${Q.name} played step by step and the turn ended by itself`);
+
+// ---------------------------------------------------------------- leave Cruising by paying
+await open(P, A.gid);
+assert(await P.page.getByText('Estás de Cruising').isVisible(), 'in-Cruising hint');
+await P.page.getByRole('button', { name: /^Pagar 50 pta del taxi/ }).click();
+await dismiss(P.page);
+assert(!playerIn(await stateOf(P, A.gid), pid).in_jail, 'paid the taxi');
+log(`${P.name} paid the taxi out of Cruising`);
+
+// ---------------------------------------------------------------- build, then sell (with confirmation)
+await api(P, 'POST', `/test/games/${A.gid}/state`, {
+  properties: { s03: { owner: pid }, s04: { owner: pid }, s05: { owner: pid } }
+});
+await open(P, A.gid);
+await P.page.getByRole('tab', { name: 'Propiedades' }).click();
+const row = P.page.locator('.prop-row', { hasText: 'Paseo da Corredoira' });
+await row.getByRole('button', { name: /^\+ casiña/ }).click();
+assert(await until(async () => (await stateOf(P, A.gid)).properties.s03.level === 1, 8000), 'built a casiña');
+await row.getByRole('button', { name: /^Vender/ }).click();
+const confirm = P.page.getByRole('alertdialog');
+assert((await confirm.innerText()).includes('la mitad de lo que costó'), 'selling explains what you lose');
+await confirm.getByRole('button', { name: /^Vender/ }).click();
+assert(await until(async () => (await stateOf(P, A.gid)).properties.s03.level === 0, 8000), 'sold it back');
+log(`${P.name} built a casiña and sold it after confirming`);
+
+// ---------------------------------------------------------------- a debt the bank settles
+await api(P, 'POST', `/test/games/${A.gid}/state`, {
+  players: { [pid]: { cash: 600 } },
+  properties: { s07: { owner: qid, level: 5 }, s21: { owner: pid } }
+});
+await api(P, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 10 -> 13: Bea's piso universitario
+await open(P, A.gid);
+await act(P.page, 'Tirar los dados');
+await P.page.getByText('Te toca pagar').waitFor();
+await P.page.screenshot({ path: `${SHOTS}/scenario-debt.png` });
+await P.page.getByRole('button', { name: 'Que lo haga el banco' }).click();
+await P.page.getByRole('alertdialog').getByRole('button', { name: 'Que lo haga el banco' }).click();
+await dismiss(P.page);
+state = await stateOf(P, A.gid);
+assert(!state.debt && playerIn(state, pid).cash >= 0 && !playerIn(state, pid).bankrupt, 'debt paid');
+assert(Object.values(state.properties).some((x) => x.owner === pid && x.mortgaged), 'by mortgaging');
+log(`${P.name} owed 705 pesetas and the bank settled it by mortgaging`);
+
+// ================================================================ game B: Tui board, bankruptcy and rematch
+const B = await startGame([ana, bea], 'tui');
+const P2 = B.first, Q2 = B.second;
+await api(P2, 'POST', `/test/games/${B.gid}/state`, {
+  players: { [B.eid[P2.name]]: { cash: 0 } },
+  properties: { s02: { owner: B.eid[Q2.name], level: 5 } }
+});
+await api(P2, 'POST', '/test/dice', { rolls: [[1, 2]] });
+await open(P2, B.gid);
+assert(await P2.page.getByRole('button', { name: /^Catedral/ }).count() === 1, 'Tui board in play');
+// nothing to sell or mortgage: the debt cannot be paid, so bankruptcy is immediate
+await act(P2.page, 'Tirar los dados');
+await P2.page.getByText(`¡Ganó ${Q2.name}!`).first().waitFor({ timeout: 15000 });
+await P2.page.screenshot({ path: `${SHOTS}/scenario-finished.png` });
+log(`${P2.name} went bankrupt on the Tui board and ${Q2.name} won`);
+await P2.page.getByRole('button', { name: '¡Revancha!' }).click();
+await P2.page.waitForURL((url) => !url.pathname.endsWith(B.gid), { timeout: 10000 });
+await P2.page.getByRole('button', { name: /Empezar partida|Unirme/ }).first().waitFor();
+log('rematch created a new room');
+
+await browser.close();
+console.log('ALL SCENARIOS GOOD');

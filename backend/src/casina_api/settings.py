@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     # worker
     worker_poll_seconds: float = Field(default=5.0, gt=0)
 
+    # e2e only: scripted dice and game set-up endpoints under /test. Refused unless the app
+    # runs on localhost (see casina_api.routers.testing); never set it in production.
+    test_mode: bool = False
+
     # the running release, set when the image is built (v1.2.3 or sha-xxxxxxx; "dev" locally)
     version: str = "dev"
 
@@ -61,6 +65,11 @@ class Settings(BaseSettings):
     log_format: Literal["text", "json"] = "text"
     # dead man's switch (e.g. Healthchecks.io): the worker pings this URL every few minutes
     healthcheck_worker_url: str = ""
+
+    @property
+    def test_mode_allowed(self) -> bool:
+        """Test endpoints only ever exist for a local public URL (the docker compose e2e stack)."""
+        return urlsplit(self.public_url).hostname in {"localhost", "127.0.0.1"}
 
     @property
     def base_path(self) -> str:

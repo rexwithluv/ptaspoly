@@ -27,7 +27,7 @@ Hipotecar te da la mitad del precio. Una calle hipotecada **no cobra alquiler**.
 Si te toca pagar y no te llega el dinero, **eliges tú qué vender o hipotecar** durante un rato. Si no lo haces a tiempo, el banco lo hace por ti. Si ni vendiéndolo todo llega, es **bancarrota** y tus bienes pasan a quien le debías.
 
 ## Subastas (selladas)
-Cuando nadie compra una calle, sale a subasta. Cada jugadora puja **en secreto** (puede cambiar su puja hasta el cierre) o pasa. Gana la puja más alta al acabar el plazo, o antes si ya ha respondido todo el mundo. En caso de empate gana quien pujó antes. Al cerrar se ven todas las pujas.
+Cuando nadie compra una calle, sale a subasta. Cada jugadora, **también quien no la quiso comprar**, puja **en secreto** (puede cambiar su puja hasta el cierre) o pasa. Gana la puja más alta al acabar el plazo, o antes si ya ha respondido todo el mundo. En caso de empate gana quien pujó antes. Al cerrar se ven todas las pujas.
 
 ## Intercambios
 Puedes proponer un intercambio **cuando quieras**, aunque no sea tu turno: pesetas, calles y cartas de Cruising. La otra jugadora acepta, rechaza o hace una contraoferta cuando entre. Las ofertas caducan a los dos días. No se pueden cambiar calles de un grupo con edificios.

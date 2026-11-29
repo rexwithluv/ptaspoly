@@ -27,7 +27,7 @@ Hipotecar dáche a metade do prezo. Unha rúa hipotecada **non cobra aluguer**. 
 Se che toca pagar e non che chega o diñeiro, **escolles ti que vender ou hipotecar** durante un anaco. Se non o fas a tempo, o banco faino por ti. Se nin vendéndoo todo chega, é **bancarrota** e os teus bens pasan a quen lle debías.
 
 ## Poxas (seladas)
-Cando ninguén merca unha rúa, sae a poxa. Cada xogadora poxa **en segredo** (pode cambiar a súa poxa ata o peche) ou pasa. Gaña a poxa máis alta ao rematar o prazo, ou antes se xa respondeu todo o mundo. En caso de empate gaña quen poxou antes. Ao pechar vense todas as poxas.
+Cando ninguén merca unha rúa, sae a poxa. Cada xogadora, **tamén quen non a quixo mercar**, poxa **en segredo** (pode cambiar a súa poxa ata o peche) ou pasa. Gaña a poxa máis alta ao rematar o prazo, ou antes se xa respondeu todo o mundo. En caso de empate gaña quen poxou antes. Ao pechar vense todas as poxas.
 
 ## Intercambios
 Podes propoñer un intercambio **cando queiras**, aínda que non sexa a túa quenda: pesetas, rúas e cartas de Cruising. A outra xogadora acepta, rexeita ou fai unha contraoferta cando entre. As ofertas caducan aos dous días. Non se poden cambiar rúas dun grupo con edificios.

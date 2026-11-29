@@ -32,26 +32,31 @@ services:
       timeout: 5s
       retries: 20
 
+  # migrate, backend and worker run the same image: it is built once (by backend)
   migrate:
-    build: { context: ., dockerfile: backend/Dockerfile }
+    image: casina-backend:dev
+    pull_policy: never
     command: ["alembic", "upgrade", "head"]
     environment: *backend-env
     depends_on: { mariadb: { condition: service_healthy } }
 
   backend:
+    image: casina-backend:dev
     build: { context: ., dockerfile: backend/Dockerfile }
     environment: *backend-env
     volumes: ["./config:/app/config:ro"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   worker:
-    build: { context: ., dockerfile: backend/Dockerfile }
+    image: casina-backend:dev
+    pull_policy: never
     command: ["python", "-m", "casina_api.worker"]
     environment: *backend-env
     volumes: ["./config:/app/config:ro"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   frontend:
+    image: casina-frontend:dev
     build: { context: ./frontend }
 
   proxy:

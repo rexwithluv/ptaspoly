@@ -27,6 +27,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Para quien administra
 
+- CI más rápido (#52): el e2e corre en dos tandas en paralelo (juego + capturas), las imágenes del stack se construyen una sola vez y con caché, y los PR que solo tocan `docs/` o el README no lanzan el pipeline. En local, `docker compose` construye la imagen del backend una vez para `migrate`, `backend` y `worker`.
 - La app abre un solo canal de actualizaciones en vivo (SSE) por pestaña, compartido por la barra, la lista y la partida.
 - Migración nueva: `users.last_seen_version` (columna opcional; no toca las partidas). El backend lee `CHANGELOG.md` desde la imagen.
 

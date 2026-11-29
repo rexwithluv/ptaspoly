@@ -259,7 +259,45 @@ kubectl -n casina scale deploy/backend deploy/worker --replicas=1
 
 El volumen de MariaDB usa `local-path`: los datos viven en el disco del nodo (`/var/lib/rancher/k3s/storage/…`). Si borras el namespace, se borran los datos **y las copias**.
 
-## 7. Recursos
+## 7. Monitorización (opcional, gratis)
+
+Tres avisos te dicen si algo se para, sin tener que estar mirando. Se configuran una vez y tardan unos 10 minutos.
+
+**1. Que la app responde (UptimeRobot, gratis):**
+1. Crea una cuenta en uptimerobot.com y añade un monitor **HTTP(s)** con la URL `https://rexwithluv.dev/casina/api/readyz`, cada 5 minutos.
+2. Elige cómo avisarte: email o la app del móvil.
+
+`readyz` responde `200` solo si el backend funciona y llega a la base de datos.
+
+**2. Que el worker trabaja y 3. que la copia nocturna se hizo (Healthchecks.io, gratis):**
+1. Crea una cuenta en healthchecks.io.
+2. Crea dos *checks*:
+   - **worker:** periodo 5 minutos, margen 10 minutos;
+   - **copia nocturna:** horario cron `17 4 * * *`, zona `Europe/Madrid`, margen 1 hora.
+3. Copia la URL de cada uno (`https://hc-ping.com/…`) y añádelas al Secret:
+
+   ```bash
+   kubectl -n casina patch secret casina-secrets --type merge -p '{"stringData":{"CASINA_HEALTHCHECK_WORKER_URL":"https://hc-ping.com/…","CASINA_HEALTHCHECK_BACKUP_URL":"https://hc-ping.com/…"}}'
+   ```
+
+   ```bash
+   kubectl -n casina rollout restart deploy/worker
+   ```
+
+A partir de ahí:
+- el worker avisa cada 5 minutos de que sigue vivo, y al momento si una vuelta falla (`/fail`);
+- la copia avisa solo cuando terminó bien;
+- si un aviso no llega a tiempo, Healthchecks.io te escribe.
+
+Sin estas URLs no se envía nada.
+
+**Logs.** En producción el backend y el worker escriben una línea JSON por evento. Cada petición lleva un `request_id`, que también se devuelve en la cabecera `X-Request-ID`. Para ver los errores recientes:
+
+```bash
+kubectl -n casina logs deploy/backend -c api --since=1h | grep -E '"level": "(warning|error)"'
+```
+
+## 8. Recursos
 
 | Pod | requests | limits |
 |---|---|---|
@@ -269,7 +307,7 @@ El volumen de MariaDB usa `local-path`: los datos viven en el disco del nodo (`/
 | mariadb | 50m / 192Mi | — / 512Mi |
 | backup (unos segundos al día) | 20m / 64Mi | 500m / 256Mi |
 
-## 8. Problemas frecuentes
+## 9. Problemas frecuentes
 
 - **`ImagePullBackOff`:** los paquetes de GHCR son privados (ver el paso 1).
 - **Error 502 o timeout desde fuera:** comprueba la NetworkPolicy `allow-traefik` (paso 0.2). Para descartarla, bórrala temporalmente:

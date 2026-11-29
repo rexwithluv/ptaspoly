@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field
@@ -52,6 +53,11 @@ class Settings(BaseSettings):
 
     # worker
     worker_poll_seconds: float = Field(default=5.0, gt=0)
+
+    # monitoring: "json" in production (one JSON object per log line)
+    log_format: Literal["text", "json"] = "text"
+    # dead man's switch (e.g. Healthchecks.io): the worker pings this URL every few minutes
+    healthcheck_worker_url: str = ""
 
     @property
     def base_path(self) -> str:

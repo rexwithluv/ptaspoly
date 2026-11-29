@@ -37,7 +37,8 @@ spec:
             runAsGroup: 10001
             fsGroup: 10001
             seccompProfile: { type: RuntimeDefault }
-          containers:
+          # the copy runs first; only when it succeeded the ping tells the monitor (if configured)
+          initContainers:
             - name: dump
               image: mariadb:11.4
               command: ["bash", "/scripts/backup.sh", "casina", "14"]
@@ -61,6 +62,23 @@ spec:
                 - { name: backups, mountPath: /backups }
                 - { name: scripts, mountPath: /scripts, readOnly: true }
                 - { name: tmp, mountPath: /tmp }
+          containers:
+            - name: ping
+              image: curlimages/curl:8.11.1
+              command:
+                - sh
+                - -c
+                - 'if [ -n "$URL" ]; then curl -fsS -m 10 --retry 3 -o /dev/null "$URL" && echo "pinged monitor" || echo "monitor ping failed (the copy itself is fine)"; else echo "no monitor configured"; fi'
+              env:
+                - name: URL
+                  valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_HEALTHCHECK_BACKUP_URL, optional: true } }
+              resources:
+                requests: { cpu: 5m, memory: 16Mi }
+                limits: { cpu: 100m, memory: 32Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: ["ALL"] }
           volumes:
             - name: backups
               persistentVolumeClaim: { claimName: casina-backups }

@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import logging
+import re
+import time
+import uuid
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from .logs import request_id, setup_logging
 from .routers import auth, games, health, invitations, legal, me, push, stream
 from .security import csrf_problem
 from .settings import get_settings
@@ -22,9 +26,12 @@ SECURITY_HEADERS = {
 }
 
 
+REQUEST_ID_RE = re.compile(r"[A-Za-z0-9._-]{8,64}")
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    setup_logging(settings.log_format)
     prefix = settings.api_prefix
     app = FastAPI(
         title=f"{settings.app_name} API",
@@ -32,6 +39,31 @@ def create_app() -> FastAPI:
         docs_url=f"{prefix}/docs",
         redoc_url=None,
     )
+
+    access = logging.getLogger("casina.access")
+    quiet_paths = {"/healthz", "/readyz", f"{prefix}/healthz", f"{prefix}/readyz"}
+
+    @app.middleware("http")
+    async def request_log_middleware(request: Request, call_next):
+        """One log line per request (method, path, status, duration) tagged with a request id."""
+        incoming = request.headers.get("x-request-id", "")
+        rid = incoming if REQUEST_ID_RE.fullmatch(incoming) else uuid.uuid4().hex[:16]
+        token = request_id.set(rid)
+        started = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            response.headers["X-Request-ID"] = rid
+            return response
+        finally:
+            if request.url.path not in quiet_paths:
+                level = logging.WARNING if status >= 500 else logging.INFO
+                access.log(level, "%s %s %s", request.method, request.url.path, status, extra={
+                    "method": request.method, "path": request.url.path, "status": status,
+                    "ms": round((time.perf_counter() - started) * 1000, 1),
+                })
+            request_id.reset(token)
 
     @app.middleware("http")
     async def security_middleware(request: Request, call_next):

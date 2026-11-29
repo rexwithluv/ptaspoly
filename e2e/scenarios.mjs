@@ -222,5 +222,31 @@ await P2.page.waitForURL((url) => !url.pathname.endsWith(B.gid), { timeout: 1000
 await P2.page.getByRole('button', { name: /Empezar partida|Unirme/ }).first().waitFor();
 log('rematch created a new room');
 
+// ================================================================ game C: your turn in another game (issue #53)
+const C = await startGame([ana, bea]);
+const X = C.first, Y = C.second;
+// Y is looking at a different room when X finishes a turn in C
+const { id: elsewhere } = await api(Y, 'POST', '/games', { name: 'Otra sala' });
+await Y.page.goto(`${BASE}/games/${elsewhere}`);
+await Y.page.getByRole('button', { name: /Empezar partida|Salir de la sala/ }).first().waitFor();
+await Y.page.waitForTimeout(1500); // the header has loaded the games that were already waiting
+const play = async (type) => {
+  const g = await api(X, 'GET', `/games/${C.gid}`);
+  return api(X, 'POST', `/games/${C.gid}/actions`, { type, version: g.version });
+};
+await api(X, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 0 -> 3: a street, not bought
+await play('roll');
+await play('decline');
+await play('end_turn');
+// a toast that opens the game, and the header says it is your turn somewhere else
+const note = Y.page.locator(`.toast[href$="/games/${C.gid}"]`);
+await note.waitFor({ timeout: 15000 });
+assert((await note.innerText()).includes('¡Te toca en «Escenario default»!'), 'the toast names the game');
+await Y.page.locator('header a.turns').getByText(/Te toca en/).waitFor();
+await Y.page.screenshot({ path: `${SHOTS}/scenario-turn-elsewhere.png` });
+await note.click();
+await Y.page.waitForURL((url) => url.pathname.endsWith(C.gid));
+log(`${Y.name} heard it was their turn in another game and went there from the toast`);
+
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

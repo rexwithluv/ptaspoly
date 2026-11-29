@@ -193,7 +193,7 @@ def test_notification_preferences(register):
 
 def test_legal_documents(client):
     r = client.get(f"{API}/legal/privacy", params={"locale": "gl"})
-    assert r.status_code == 200 and r.json()["version"] == 1
+    assert r.status_code == 200 and r.json()["version"] == 2  # 2: retention periods (issue #36)
 
 
 def test_autopilot_plays_my_turns_without_leaving(register, db, dice):

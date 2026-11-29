@@ -17,9 +17,8 @@ from casina_engine import SecureDice
 
 from .db import get_sessionmaker, utcnow
 from .logs import setup_logging
-from .notifications.dispatcher import Dispatcher, purge_old_notifications
-from .security import purge_rate_limits
-from .services.accounts import purge_expired
+from .notifications.dispatcher import Dispatcher
+from .services import retention
 from .services.auctions import resolve_due
 from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
@@ -76,12 +75,10 @@ class Worker:
             self.dispatcher.process_pending(db)
         if time.monotonic() - self.last_purge > PURGE_EVERY_SECONDS:
             with self.sessions() as db:
-                purge_expired(db)
-                purge_old_notifications(db)
-                purge_rate_limits(db)
+                removed = retention.purge(db, self.settings)
                 db.commit()
             self.last_purge = time.monotonic()
-            log.info("purged expired data")
+            log.info("purged old data: %s", ", ".join(f"{k}={v}" for k, v in removed.items() if v) or "nothing")
 
     def run(self) -> None:
         log.info(

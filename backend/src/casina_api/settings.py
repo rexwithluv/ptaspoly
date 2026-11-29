@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     # sessions & security
     session_cookie: str = "casina_session"
     session_days: int = 60
+
+    # data retention, in days (issue #36; shown in the privacy policy)
+    retention_notification_days: int = 30  # notifications already sent / failed
+    retention_security_days: int = 90  # security log (logins, password changes...)
+    retention_lobby_days: int = 30  # rooms that never started, with no activity
+    retention_unverified_days: int = 7  # e-mail never verified and never played (only with SMTP)
     cookie_secure: bool = True
     # extra origins allowed for state-changing requests (comma separated), besides public_url
     extra_allowed_origins: str = ""

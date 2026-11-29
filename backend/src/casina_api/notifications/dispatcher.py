@@ -17,7 +17,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -292,11 +292,3 @@ class Dispatcher:
                     note.status = "failed"
         db.commit()
         return len(notes)
-
-
-def purge_old_notifications(db: Session, days: int = 30) -> None:
-    db.execute(
-        delete(Notification).where(
-            Notification.status != "pending", Notification.created_at < utcnow() - timedelta(days=days)
-        )
-    )

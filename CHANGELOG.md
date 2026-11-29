@@ -11,7 +11,13 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
-Nada todavía.
+### Añadido
+
+- Limpieza automática de datos (#36): el worker borra varias veces al día los avisos enviados hace más de 30 días, las sesiones caducadas, el registro de seguridad de más de 90 días, los límites de intentos de más de un día, las salas que nunca empezaron tras 30 días sin actividad y las cuentas que no verificaron el correo en 7 días **y nunca jugaron** (solo con correo configurado). Las partidas empezadas o terminadas no se tocan nunca. Plazos configurables con `CASINA_RETENTION_*` (ver `deploy/instance.env.example`).
+
+### Cambiado
+
+- La política de privacidad (versión 2) detalla esos plazos; al entrar, cada jugadora verá el aviso de «documentos actualizados» una vez.
 
 ## [v1.1.0] — 2026-11-29
 

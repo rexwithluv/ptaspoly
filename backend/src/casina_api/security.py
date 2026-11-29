@@ -138,10 +138,6 @@ def check_rate_limit(db: Session, bucket: str, limit: int, window_seconds: int) 
     db.flush()
 
 
-def purge_rate_limits(db: Session, older_than: timedelta = timedelta(days=1)) -> None:
-    db.execute(delete(RateLimitHit).where(RateLimitHit.created_at < utcnow() - older_than))
-
-
 # ---------------------------------------------------------------- sessions
 
 

@@ -11,6 +11,12 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
+Nada todavía.
+
+## [v1.1.0] — 2026-11-29
+
+Se despliega como siempre: ningún paso nuevo.
+
 ### Cambiado
 
 - El dinero se escribe siempre en «ptas» (`1.500 ptas`), también en las escrituras y las subastas (#49).

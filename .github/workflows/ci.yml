@@ -100,6 +100,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Render and validate Kubernetes manifests
         run: |
+          cp deploy/instance.env.example deploy/instance.env  # the instance's own file is not in git
           kubectl kustomize . > rendered.yaml
           curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
           ./kubeconform -summary -ignore-missing-schemas rendered.yaml

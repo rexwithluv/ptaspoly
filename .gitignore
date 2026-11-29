@@ -12,3 +12,4 @@ secret.env
 *.local.env
 .DS_Store
 dist/
+deploy/instance.env

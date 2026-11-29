@@ -3,7 +3,7 @@
 Juego de mesa web de compra-venta de propiedades, **por turnos y asíncrono**, para un grupo pequeño de amigas (3-6). Cada una juega su turno cuando puede y la app avisa con un «¡te toca!». Mecánicas clásicas de este tipo de juegos, con tablero, cartas y textos propios, en tono gallego y con humor.
 
 > «Casiña» es un nombre provisional. Para cambiarlo hay que tocar dos sitios con el mismo valor:
-> - `CASINA_APP_NAME` en el backend (`kustomization.yaml` o `docker-compose.yml`): emails y avisos push.
+> - `CASINA_APP_NAME` en el backend (`deploy/instance.env` o `docker-compose.yml`): emails y avisos push.
 > - `APP_NAME` al construir la imagen del frontend (`build-args` en `.github/workflows/ci.yml`; en local, `PUBLIC_APP_NAME=… npm run build`): la interfaz, la pestaña del navegador y el icono instalado.
 
 ## Qué hay

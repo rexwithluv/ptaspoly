@@ -44,3 +44,16 @@ def test_both_images_are_pinned_to_the_same_release():
     tags = {image["newTag"] for image in kustomization["images"]}
     assert len(tags) == 1, f"backend and frontend must deploy the same release: {tags}"
     assert re.fullmatch(r"sha-[0-9a-f]{7}", tags.pop()), "pin a sha-xxxxxxx tag, not latest"
+
+
+def test_instance_settings_are_not_in_git():
+    """Your SMTP, contacts and URL live in deploy/instance.env (ignored), never in kustomization.yaml."""
+    kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
+    env = next(g for g in kustomization["configMapGenerator"] if g["name"] == "casina-env")
+    assert env["envs"] == ["deploy/instance.env"]
+    literals = {item.split("=", 1)[0] for item in env.get("literals", [])}
+    assert literals <= {"CASINA_COOKIE_SECURE", "CASINA_LOG_FORMAT"}, literals
+    assert "deploy/instance.env" in (ROOT / ".gitignore").read_text().splitlines()
+    example = (ROOT / "deploy" / "instance.env.example").read_text()
+    for key in ("CASINA_PUBLIC_URL", "CASINA_SMTP_HOST", "CASINA_DB_HOST", "CASINA_PRIVACY_CONTACT"):
+        assert f"\n{key}=" in example, key

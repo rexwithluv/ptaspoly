@@ -25,8 +25,15 @@ fi
 
 # both images (backend and frontend) always move together
 sed -i.bak -E "s/^( *newTag:).*/\1 $tag/" kustomization.yaml && rm kustomization.yaml.bak
+# check it still renders (with your deploy/instance.env if there is one, else the example)
 if command -v kubectl >/dev/null; then
-  kubectl kustomize . >/dev/null
+  if [[ -f deploy/instance.env ]]; then
+    kubectl kustomize . >/dev/null
+  else
+    cp deploy/instance.env.example deploy/instance.env
+    kubectl kustomize . >/dev/null || { rm deploy/instance.env; exit 1; }
+    rm deploy/instance.env
+  fi
 fi
 git add kustomization.yaml
 git commit -q -m "Release $tag" -m "Deploys the images built from $(git log -1 --format='%h %s' "$sha")"

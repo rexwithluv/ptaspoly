@@ -4,37 +4,19 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { api } from '$lib/api';
-  import { liveUpdates } from '$lib/live';
   import { formatDateTime, t } from '$lib/i18n/index.svelte';
+  import { turns } from '$lib/turns.svelte';
 
-  type Row = {
-    id: string; name: string; status: string; my_turn: boolean; turn_deadline: string | null;
-    current_player: string | null; players: string[]; winner: string | null;
-    unread: number; unread_messages: number; open_auctions: number; incoming_trades: number;
-  };
-  let games = $state<Row[] | null>(null);
+  // the layout keeps your games fresh (live stream) for the header too: the list just shows them
+  const games = $derived(turns.loaded ? turns.games : null);
+  const waiting = $derived(games?.filter((g) => g.my_turn).length ?? 0);
   let inviteLink = $state<string | null>(null);
   let copied = $state(false);
 
   onMount(() => {
     let onboarded = false;
     try { onboarded = localStorage.getItem('casina.onboarding') === 'done'; } catch { /* ignore */ }
-    if (!onboarded) { goto(`${base}/welcome`, { replaceState: true }); return; }
-    const refresh = async () => {
-      games = await api<Row[]>('/games').catch(() => games);
-      const turns = games?.filter((g) => g.my_turn).length ?? 0;
-      // app icon badge (installed PWA) and tab title show how many games are waiting for you
-      const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
-      if (turns) nav.setAppBadge?.(turns).catch(() => {});
-      else nav.clearAppBadge?.().catch(() => {});
-      document.title = turns ? `(${turns}) ${APP_NAME}` : APP_NAME;
-    };
-    refresh();
-    // the list refreshes as soon as any of your games changes (live stream, polling as fallback)
-    let pending: ReturnType<typeof setTimeout> | null = null;
-    return liveUpdates(() => {
-      pending ??= setTimeout(() => { pending = null; refresh(); }, 300);
-    });
+    if (!onboarded) goto(`${base}/welcome`, { replaceState: true });
   });
 
   async function invite() {
@@ -47,6 +29,8 @@
     copied = true;
   }
 </script>
+
+<svelte:head><title>{waiting ? `(${waiting}) ` : ''}{APP_NAME}</title></svelte:head>
 
 <div class="container stack">
   <div class="row" style="justify-content:space-between">

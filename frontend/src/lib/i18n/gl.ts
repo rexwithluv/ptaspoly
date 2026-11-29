@@ -23,6 +23,8 @@ export const gl: Dict = {
   'lang.es': 'Castellano',
   'lang.gl': 'Galego',
   'lang.label': 'Idioma',
+  'turns.label': (p: P) => (p.n === 1 ? 'Tócache noutra partida' : `Tócache en ${p.n} partidas`),
+  'turns.toast': (p: P) => `¡Tócache en «${p.game}»!`,
   'notfound.title': 'Esta páxina non existe',
   'notfound.text': 'Pode que a ligazón estea mal copiada ou que a partida xa non exista.',
   'notfound.home': 'Ir ás miñas partidas',

@@ -22,6 +22,8 @@ export const es = {
   'lang.es': 'Castellano',
   'lang.gl': 'Galego',
   'lang.label': 'Idioma',
+  'turns.label': (p: P) => (p.n === 1 ? 'Te toca en otra partida' : `Te toca en ${p.n} partidas`),
+  'turns.toast': (p: P) => `¡Te toca en «${p.game}»!`,
   'notfound.title': 'Esta página no existe',
   'notfound.text': 'Puede que el enlace esté mal copiado o que la partida ya no exista.',
   'notfound.home': 'Ir a mis partidas',

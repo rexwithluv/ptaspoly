@@ -11,7 +11,13 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Te enteras de tus turnos en otras partidas** (#53): estés en la lista o dentro de otra partida, suena un aviso (si tienes los sonidos activados) y sale un mensaje «¡Te toca en «X»!» que te lleva a ella. En la barra de arriba aparece «🎲 Te toca en N partidas» mientras alguna te espere. Con varias pestañas abiertas solo avisa una, y el número del icono de la app instalada se actualiza estés donde estés.
+
 ### Cambiado
+
+- La app abre un solo canal de actualizaciones en vivo por pestaña, compartido por la barra, la lista y la partida (antes, uno por pantalla).
 
 - La ayuda aclara que en una subasta puede pujar también quien no quiso comprar la calle (como en las reglas oficiales; el juego ya lo permitía).
 

@@ -211,3 +211,79 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+
+  auto-release:
+    # main only. When the newest released version in CHANGELOG.md (## [vX.Y.Z]) has no tag
+    # yet, publish it from this commit: images X.Y.Z (built with that version shown in the
+    # app), the vX.Y.Z tag and a GitHub Release whose notes are that CHANGELOG section.
+    # So a release is just a merged PR that moves "Sin publicar" into a version section.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [images]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - id: version
+        name: Is there a version to publish?
+        run: |
+          v=$(grep -oE '^## \[v[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | head -1 | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' || true)
+          if [ -n "$v" ] && ! git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
+            echo "new=$v" >> "$GITHUB_OUTPUT"; echo "Publishing $v"
+          else
+            echo "Nothing to publish (newest: ${v:-none}, already tagged)"
+          fi
+      - if: steps.version.outputs.new
+        uses: docker/setup-buildx-action@v4
+      - if: steps.version.outputs.new
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: steps.version.outputs.new
+        name: Backend image X.Y.Z
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/casina-backend:${{ steps.version.outputs.new }}
+          build-args: VERSION=${{ steps.version.outputs.new }}
+          cache-from: type=gha,scope=casina-backend
+      - if: steps.version.outputs.new
+        name: Frontend image X.Y.Z
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          file: frontend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/casina-frontend:${{ steps.version.outputs.new }}
+          build-args: VERSION=${{ steps.version.outputs.new }}
+          cache-from: type=gha,scope=casina-frontend
+      - if: steps.version.outputs.new
+        name: Images also as X.Y.Z without the v (what scripts/release.sh pins)
+        env:
+          V: ${{ steps.version.outputs.new }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          for img in casina-backend casina-frontend; do
+            docker buildx imagetools create -t "ghcr.io/$OWNER/$img:${V#v}" "ghcr.io/$OWNER/$img:$V"
+          done
+      - if: steps.version.outputs.new
+        name: Tag and GitHub Release (notes from CHANGELOG.md)
+        env:
+          V: ${{ steps.version.outputs.new }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$V" -m "$V"
+          git push origin "$V"
+          # the section of this version, without its heading
+          awk -v v="$V" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on && !/^\[[^]]*\]: http/' CHANGELOG.md > notes.md
+          gh release create "$V" --verify-tag --title "$V" --notes-file notes.md

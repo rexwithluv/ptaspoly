@@ -11,12 +11,7 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
-### Arreglado
-- La revancha llevaba a la sala nueva, pero la pantalla seguía mostrando la partida terminada hasta recargar.
-- Al abrir una partida, el historial podía mostrar eventos repetidos («¡Empezó la partida!» dos veces).
-
-### Calidad
-- Escenarios e2e de reglas con dados programados (solo en el entorno local de pruebas): Cruising, construir y vender, deudas que salda el banco, paso a paso con fin de turno automático, bancarrota en el tablero de Tui y revancha (#30).
+Nada todavía.
 
 ## [v1.0.0] — 2026-11-29
 
@@ -44,7 +39,12 @@ Primera versión numerada: todo lo hecho hasta ahora.
 - Versión fijada en `kustomization.yaml`, con `scripts/release.sh` para actualizar y `scripts/rollback.sh` (también con `--with-data`) para volver atrás.
 - Monitorización opcional: logs JSON con un identificador por petición y avisos de vida a Healthchecks.io.
 - La configuración de la instancia vive en `deploy/instance.env`, fuera de git (#43).
-- La versión se ve en el pie de la app y en `/healthz`, y cada versión se publica como release de GitHub (#44).
+- La versión se ve en el pie de la app y en `/healthz`, y cada versión se publica sola como release de GitHub al fusionar el PR que la añade a este fichero (#44).
+- Escenarios e2e de reglas con dados programados (solo en el entorno local de pruebas): Cruising, construir y vender, deudas que salda el banco, paso a paso con fin de turno automático, bancarrota en el tablero de Tui y revancha (#30).
+
+### Arreglado antes de publicar
+- La revancha llevaba a la sala nueva, pero la pantalla seguía mostrando la partida terminada hasta recargar.
+- Al abrir una partida, el historial podía mostrar eventos repetidos.
 
 [Sin publicar]: https://github.com/rexwithluv/casina/compare/v1.0.0...HEAD
 [v1.0.0]: https://github.com/rexwithluv/casina/releases/tag/v1.0.0

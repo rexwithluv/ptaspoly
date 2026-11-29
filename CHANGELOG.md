@@ -1,0 +1,45 @@
+# Cambios
+
+Este proyecto sigue [versionado semántico](https://semver.org/lang/es/): `vMAYOR.MENOR.PARCHE`.
+
+- **PARCHE** (`v1.0.1`): arreglos que no cambian nada al desplegar.
+- **MENOR** (`v1.1.0`): funciones nuevas compatibles; se despliega como siempre.
+- **MAYOR** (`v2.0.0`): algo exige un paso al desplegar (un fichero de configuración nuevo, un cambio en el Secret…). Ese paso se explica aquí.
+
+Las partidas en curso nunca cambian de reglas al actualizar, sea cual sea la versión (ver `docs/DESIGN.md`).
+Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
+
+## [Sin publicar]
+
+Nada todavía.
+
+## [v1.0.0] — 2026-11-29
+
+Primera versión numerada: todo lo hecho hasta ahora.
+
+**Al desplegar desde una versión anterior:** la configuración de tu instancia pasa de `kustomization.yaml` a `deploy/instance.env`. Haz la migración única de `docs/DEPLOY.md`, sección 3, **antes** de `git pull`.
+
+### Juego
+- Partidas asíncronas de 2 a 6 jugadoras, con plazos por turno, recordatorios y piloto automático si se acaba el tiempo.
+- Reglas completas: subastas selladas, intercambios con contraofertas, deudas con venta manual o automática, hipotecas, edificios limitados y gestión fuera de turno.
+- Tres tableros con sus cartas: Tui y Vigo, Campus USC y Tui.
+- Mural por partida con tarjetitas de casilla (`#Teis`), solo dentro de la app.
+- Jugar en automático sin abandonar la partida, terminar el turno solo y animaciones paso a paso.
+- Confirmación antes de hipotecar, vender, abandonar, «que lo haga el banco» y aceptar o retirar intercambios.
+
+### Interfaz
+- Cuatro temas (Tradicional, Ría, Minimal, Moderno) en claro y oscuro, vista 3D y animaciones que no adelantan el resultado.
+- Tiempo real con la app abierta y avisos push o email cuando no lo está, sin avisos de la partida que tienes en pantalla.
+- Castellano y gallego. Accesibilidad WCAG 2.2 AA comprobada con axe en 50 pantallas.
+
+### Despliegue y seguridad de los datos
+- Cuentas por invitación, sesiones httpOnly, argon2, protección CSRF y límites de peticiones. Exportación y borrado de datos (RGPD).
+- Copias automáticas: cada noche (se guardan 14) y antes de cada versión (se guardan 5).
+- Cada versión se ensaya sobre una copia de los datos reales y comprueba todas las partidas antes de arrancar. Si algo falla, sigue la versión anterior.
+- Versión fijada en `kustomization.yaml`, con `scripts/release.sh` para actualizar y `scripts/rollback.sh` (también con `--with-data`) para volver atrás.
+- Monitorización opcional: logs JSON con un identificador por petición y avisos de vida a Healthchecks.io.
+- La configuración de la instancia vive en `deploy/instance.env`, fuera de git (#43).
+- La versión se ve en el pie de la app y en `/healthz`, y cada versión se publica como release de GitHub (#44).
+
+[Sin publicar]: https://github.com/rexwithluv/casina/compare/v1.0.0...HEAD
+[v1.0.0]: https://github.com/rexwithluv/casina/releases/tag/v1.0.0

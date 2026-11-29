@@ -43,7 +43,7 @@ def test_both_images_are_pinned_to_the_same_release():
     kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
     tags = {image["newTag"] for image in kustomization["images"]}
     assert len(tags) == 1, f"backend and frontend must deploy the same release: {tags}"
-    assert re.fullmatch(r"sha-[0-9a-f]{7}", tags.pop()), "pin a sha-xxxxxxx tag, not latest"
+    assert re.fullmatch(r"sha-[0-9a-f]{7}|[0-9]+\.[0-9]+\.[0-9]+", tags.pop()), "pin sha-xxxxxxx or X.Y.Z, not latest"
 
 
 def test_instance_settings_are_not_in_git():

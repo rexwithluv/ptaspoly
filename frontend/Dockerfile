@@ -8,7 +8,9 @@ COPY . .
 ARG BASE_PATH=/casina
 # the app's name everywhere in the interface (keep it equal to CASINA_APP_NAME on the backend)
 ARG APP_NAME=Casiña
-ENV BASE_PATH=${BASE_PATH} PUBLIC_APP_NAME=${APP_NAME}
+# version shown in the footer (v1.2.3 for releases, sha-xxxxxxx otherwise)
+ARG VERSION=dev
+ENV BASE_PATH=${BASE_PATH} PUBLIC_APP_NAME=${APP_NAME} PUBLIC_APP_VERSION=${VERSION}
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine

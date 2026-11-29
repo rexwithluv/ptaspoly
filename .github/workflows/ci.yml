@@ -158,6 +158,11 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - id: version
+        name: Version shown in the app (v1.2.3 for a release tag, else sha-xxxxxxx)
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then echo "value=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else echo "value=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"; fi
       - id: meta
         uses: docker/metadata-action@v6
         with:
@@ -175,6 +180,8 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.value }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
       - name: Scan image (Trivy)
@@ -186,3 +193,18 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "0"
+
+  release:
+    # a v* tag (SemVer) publishes a GitHub Release with notes grouped by PR label
+    # (.github/release.yml); its images are tagged X.Y.Z by the images job
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: [images]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"

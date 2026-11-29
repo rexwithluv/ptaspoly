@@ -1,0 +1,18 @@
+# Groups of the automatic release notes (gh release create --generate-notes), by PR label
+changelog:
+  exclude:
+    labels: [ignore-for-release]
+    authors: [dependabot]
+  categories:
+    - title: Interfaz
+      labels: [interfaz]
+    - title: Social
+      labels: [social]
+    - title: Lanzamiento
+      labels: [lanzamiento]
+    - title: Infraestructura y despliegue
+      labels: [infra]
+    - title: Calidad y tests
+      labels: [calidad]
+    - title: Otros cambios
+      labels: ["*"]

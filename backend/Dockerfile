@@ -8,6 +8,9 @@ COPY backend/src ./src
 RUN python -m venv /venv && /venv/bin/pip install ".[api]"
 
 FROM python:3.13-slim
+# version shown in the app and in /healthz (v1.2.3 for releases, sha-xxxxxxx otherwise)
+ARG VERSION=dev
+ENV CASINA_VERSION=${VERSION}
 ENV PATH=/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     CASINA_CONFIG_DIR=/app/config
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin casina

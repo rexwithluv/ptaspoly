@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     # worker
     worker_poll_seconds: float = Field(default=5.0, gt=0)
 
+    # the running release, set when the image is built (v1.2.3 or sha-xxxxxxx; "dev" locally)
+    version: str = "dev"
+
     # monitoring: "json" in production (one JSON object per log line)
     log_format: Literal["text", "json"] = "text"
     # dead man's switch (e.g. Healthchecks.io): the worker pings this URL every few minutes

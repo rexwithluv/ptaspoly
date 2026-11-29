@@ -63,3 +63,8 @@ def test_worker_ping_never_breaks_the_worker(monkeypatch):
     w = worker_module.Worker()
     w.settings = w.settings.model_copy(update={"healthcheck_worker_url": "https://hc.example/abc"})
     w.ping()  # logs a warning, does not raise
+
+
+def test_health_reports_the_running_version(client):
+    assert client.get("/healthz").json() == {"status": "ok", "version": "dev"}
+    assert client.get("/readyz").json()["version"] == "dev"

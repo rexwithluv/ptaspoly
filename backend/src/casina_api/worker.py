@@ -11,9 +11,12 @@ import signal
 import time
 from pathlib import Path
 
+import httpx
+
 from casina_engine import SecureDice
 
 from .db import get_sessionmaker, utcnow
+from .logs import setup_logging
 from .notifications.dispatcher import Dispatcher, purge_old_notifications
 from .security import purge_rate_limits
 from .services.accounts import purge_expired
@@ -25,6 +28,7 @@ from .settings import get_settings
 log = logging.getLogger("casina.worker")
 HEARTBEAT = Path("/tmp/casina-worker-heartbeat")  # noqa: S108 - checked by the liveness probe
 PURGE_EVERY_SECONDS = 6 * 3600
+PING_EVERY_SECONDS = 5 * 60
 
 
 class Worker:
@@ -35,6 +39,25 @@ class Worker:
         self.sessions = get_sessionmaker()
         self.running = True
         self.last_purge = 0.0
+        self.last_ping = 0.0
+        self.failing = False
+
+    def ping(self, failed: bool = False) -> None:
+        """Tell the dead man's switch (Healthchecks.io style) we are alive, or that a tick failed.
+
+        Sent every PING_EVERY_SECONDS and whenever the state changes. Never raises.
+        """
+        url = self.settings.healthcheck_worker_url
+        if not url:
+            return
+        now = time.monotonic()
+        if failed == self.failing and now - self.last_ping < PING_EVERY_SECONDS:
+            return
+        try:
+            httpx.get(url.rstrip("/") + ("/fail" if failed else ""), timeout=10)
+            self.last_ping, self.failing = now, failed
+        except httpx.HTTPError as exc:
+            log.warning("health check ping failed: %s", exc)
 
     def tick(self) -> None:
         with self.sessions() as db:
@@ -69,8 +92,10 @@ class Worker:
             try:
                 self.tick()
                 HEARTBEAT.write_text(utcnow().isoformat())
+                self.ping()
             except Exception:
                 log.exception("worker tick failed")
+                self.ping(failed=True)
             elapsed = time.monotonic() - started
             time.sleep(max(0.5, self.settings.worker_poll_seconds - elapsed))
         log.info("worker stopped")
@@ -80,7 +105,7 @@ class Worker:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    setup_logging(get_settings().log_format)
     worker = Worker()
     signal.signal(signal.SIGTERM, worker.stop)
     signal.signal(signal.SIGINT, worker.stop)

@@ -19,4 +19,4 @@ COPY config ./config
 USER 10001
 EXPOSE 8000
 # The same image runs the API (default), the worker (python -m casina_api.worker) and migrations.
-CMD ["uvicorn", "casina_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header"]
+CMD ["uvicorn", "casina_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header", "--no-access-log"]

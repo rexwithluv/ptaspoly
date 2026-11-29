@@ -41,6 +41,7 @@ configMapGenerator:
       - CASINA_PRIVACY_CONTACT=change-me@example.com
       - CASINA_DATA_CONTROLLER=Nombre de quien administra la instancia
       - CASINA_TIMEZONE=Europe/Madrid
+      - CASINA_LOG_FORMAT=json
       # database (bundled StatefulSet). For an external MariaDB: change these, remove
       # deploy/k8s/mariadb.yaml from `resources` and its NetworkPolicy, and create the user/database there.
       - CASINA_DB_HOST=mariadb

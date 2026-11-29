@@ -39,8 +39,8 @@ spec:
             matchLabels: { casina/db-client: "true" }
       ports: [{ port: 3306, protocol: TCP }]
 ---
-# Backup pods may only reach MariaDB and DNS. With an external MariaDB, change the
-# destination here (or delete this policy).
+# Backup pods may only reach MariaDB, DNS and HTTPS (the monitor ping). With an external
+# MariaDB, change the destination here (or delete this policy).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -58,3 +58,5 @@ spec:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: kube-system }
       ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    # the "backup finished" ping to the monitor (Healthchecks.io or similar)
+    - ports: [{ port: 443, protocol: TCP }]

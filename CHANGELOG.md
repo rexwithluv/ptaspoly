@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+Nada todavía.
+
+## [v1.3.0] — 2026-11-29
+
+**Al desplegar:** como siempre (`git pull && kubectl apply -k .`). La migración nueva se ensaya y aplica sola antes de arrancar.
+
 ### Añadido
 
 - **Mejor como app instalada** (#56): en el móvil, la lista de partidas sugiere añadir la app a la pantalla de inicio y explica cómo (en Android, con un botón «Instalar»); se puede cerrar y no vuelve en 30 días. Si sale una versión nueva mientras la tienes abierta, te avisa para recargar.

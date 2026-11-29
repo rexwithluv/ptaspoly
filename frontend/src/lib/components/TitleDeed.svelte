@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ptas } from '$lib/money';
   import { loc, t } from '$lib/i18n/index.svelte';
   import type { Board, Square } from '$lib/types';
 
@@ -16,16 +17,16 @@
   {#if square.type === 'street' && square.rents}
     <table>
       <tbody>
-        <tr class:on={level === 0}><td>{t('game.rent_base')}</td><td class="num price">{square.rents[0]}</td></tr>
+        <tr class:on={level === 0}><td>{t('game.rent_base')}</td><td class="num price">{ptas(square.rents[0])}</td></tr>
         {#each [1, 2, 3, 4] as n (n)}
-          <tr class:on={level === n}><td>{t('game.rent_houses', { n })}</td><td class="num price">{square.rents[n]}</td></tr>
+          <tr class:on={level === n}><td>{t('game.rent_houses', { n })}</td><td class="num price">{ptas(square.rents[n])}</td></tr>
         {/each}
-        <tr class:on={level === 5}><td>{t('game.rent_hotel')}</td><td class="num price">{square.rents[5]}</td></tr>
+        <tr class:on={level === 5}><td>{t('game.rent_hotel')}</td><td class="num price">{ptas(square.rents[5])}</td></tr>
       </tbody>
     </table>
     <div class="foot small"><span>{t('deed.build', { n: group?.build_cost ?? 0 })}</span><span>{t('deed.mortgage', { n: Math.floor((square.price ?? 0) / 2) })}</span></div>
   {:else if square.type === 'transit' && square.rents}
-    <table><tbody>{#each square.rents as rent, i (i)}<tr><td>{t('game.transit_rent_row', { n: i + 1 })}</td><td class="num price">{rent}</td></tr>{/each}</tbody></table>
+    <table><tbody>{#each square.rents as rent, i (i)}<tr><td>{t('game.transit_rent_row', { n: i + 1 })}</td><td class="num price">{ptas(rent)}</td></tr>{/each}</tbody></table>
   {:else if square.type === 'utility' && square.multipliers}
     <table><tbody>{#each square.multipliers as mult, i (i)}<tr><td>{t('game.transit_rent_row', { n: i + 1 })}</td><td class="num">{mult} × 🎲</td></tr>{/each}</tbody></table>
   {/if}
@@ -46,7 +47,6 @@
   table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
   td { padding: 5px 12px; border-bottom: 1px solid var(--line); }
   td:last-child { text-align: right; font-weight: 800; }
-  .price::before { content: var(--price-prefix); }
   tr.on td { color: var(--accent); font-weight: 800; }
   .foot { padding: 8px 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
   .stamp {

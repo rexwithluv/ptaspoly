@@ -1,6 +1,8 @@
 /* Galego. Borrador: revísao! */
 import type { Dict } from './es';
 
+import { ptas } from '../money';
+
 type P = Record<string, any>;
 
 export const gl: Dict = {
@@ -16,7 +18,7 @@ export const gl: Dict = {
   'common.copy': 'Copiar',
   'common.copied': '¡Copiado!',
   'common.or': 'ou',
-  'common.pesetas': (p: P) => `${p.n} pta`,
+  'common.pesetas': (p: P) => `${ptas(p.n)}`,
   'common.retry': 'Tentar de novo',
   'lang.es': 'Castellano',
   'lang.gl': 'Galego',
@@ -85,7 +87,7 @@ export const gl: Dict = {
   'lobby.start': 'Comezar partida',
   'lobby.need_players': 'Fan falta polo menos 2 xogadoras (mellor 3 ou máis).',
   'lobby.waiting_creator': 'Agardando a que quen creou a partida a comece…',
-  'lobby.settings': (p: P) => `Quendas de ${p.timeout} · ${p.cash} pta iniciais`,
+  'lobby.settings': (p: P) => `Quendas de ${p.timeout} · ${ptas(p.cash)} iniciais`,
 
   'game.round': (p: P) => `Rolda ${p.n}`,
   'game.your_turn': '¡Tócache!',
@@ -94,10 +96,10 @@ export const gl: Dict = {
   'game.auto_soon': 'Se non xogas a tempo, xogaremos por ti con prudencia: tirar e non comprar.',
   'game.roll': 'Tirar os dados',
   'game.roll_again': '¡Dobres! Tira outra vez',
-  'game.buy': (p: P) => `Comprar ${p.name} (${p.price} pta)`,
+  'game.buy': (p: P) => `Comprar ${p.name} (${ptas(p.price)})`,
   'game.decline': 'Non comprar',
   'game.end_turn': 'Rematar quenda',
-  'game.pay_fine': (p: P) => `Pagar ${p.n} pta do taxi`,
+  'game.pay_fine': (p: P) => `Pagar ${ptas(p.n)} do taxi`,
   'game.use_card': 'Usar carta «Volver sen que se entere naide»',
   'game.in_jail_hint': 'Estás de Cruising. Saca dobres, paga o taxi ou usa unha carta.',
   'game.manage': 'As miñas propiedades',
@@ -119,15 +121,15 @@ export const gl: Dict = {
   'game.owner': (p: P) => `Dona: ${p.name}`,
   'game.unowned': 'Libre',
   'game.mortgaged': 'Hipotecada',
-  'game.price': (p: P) => `Prezo: ${p.n} pta`,
+  'game.price': (p: P) => `Prezo: ${ptas(p.n)}`,
   'game.rent_table': 'Alugueres',
   'game.rent_base': 'Sen construír',
   'game.rent_houses': (p: P) => `Con ${p.n} casiña${p.n > 1 ? 's' : ''}`,
   'game.rent_hotel': 'Con piso universitario',
-  'game.build_cost': (p: P) => `Cada casiña: ${p.n} pta`,
-  'game.transit_rent': (p: P) => `Con ${p.n}: ${p.rent} pta`,
+  'game.build_cost': (p: P) => `Cada casiña: ${ptas(p.n)}`,
+  'game.transit_rent': (p: P) => `Con ${p.n}: ${ptas(p.rent)}`,
   'game.utility_rent': (p: P) => `Con ${p.n}: ${p.mult} × dados`,
-  'game.tax': (p: P) => `Paga ${p.n} pta`,
+  'game.tax': (p: P) => `Paga ${ptas(p.n)}`,
   'game.level': (p: P) => (p.n === 5 ? 'Piso universitario' : `${p.n} casiña${p.n > 1 ? 's' : ''}`),
   'game.card_title': (p: P) => (p.deck === 'chance' ? 'Sorte' : 'Tesouro Público'),
   'game.updated': 'Hai novidades na partida.',
@@ -232,8 +234,8 @@ export const gl: Dict = {
   'nav.help': 'Como se xoga',
   'deed.title': 'Escritura',
   'deed.title_group': (p: P) => `Escritura · ${p.group}`,
-  'deed.build': (p: P) => `Cada casiña: ${p.n}`,
-  'deed.mortgage': (p: P) => `Hipoteca: ${p.n}`,
+  'deed.build': (p: P) => `Cada casiña: ${ptas(p.n)}`,
+  'deed.mortgage': (p: P) => `Hipoteca: ${ptas(p.n)}`,
   'deed.stamp': '¡Túa!',
   'game.transit_rent_row': (p: P) => (p.n === 1 ? 'Con 1' : `Con ${p.n}`),
   'game.auction_it': 'Que se poxe',
@@ -242,7 +244,7 @@ export const gl: Dict = {
   'game.tab_props': 'Propiedades',
   'game.tab_trades': 'Tratos',
   'game.off_turn_hint': 'Podes construír, hipotecar e negociar aínda que non sexa a túa quenda.',
-  'game.net_worth': (p: P) => `Patrimonio: ${p.n} pta`,
+  'game.net_worth': (p: P) => `Patrimonio: ${ptas(p.n)}`,
   'game.props_count': (p: P) => (p.n === 1 ? '1 propiedade' : `${p.n} propiedades`),
   'game.rematch': '¡Revancha!',
   'game.cards_held': (p: P) => (p.n === 1 ? '1 carta para saír de Cruising' : `${p.n} cartas para saír de Cruising`),

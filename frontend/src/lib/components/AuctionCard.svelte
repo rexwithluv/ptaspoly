@@ -4,6 +4,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { play } from '$lib/sound';
   import { toast } from '$lib/toast.svelte';
+  import { ptas } from '$lib/money';
   import { CHIP } from '$lib/squares';
   import type { Auction, Board, Game } from '$lib/types';
   import RichText from './RichText.svelte';
@@ -41,7 +42,7 @@
 <div class="auction card" class:answered>
   <div class="spread">
     <strong class="row title"><Icon name="gavel" /><RichText text={t('auction.heading', { sq: CHIP(auction.square) })} {board} /></strong>
-    {#if square?.price}<span class="badge num">{square.price} pta</span>{/if}
+    {#if square?.price}<span class="badge num">{ptas(square.price)}</span>{/if}
   </div>
   <div class="spread small muted">
     <span>{formatDateTime(auction.ends_at)} · {auction.responded.length}/{total}</span>

@@ -156,24 +156,22 @@ Si ya tienes una MariaDB, puedes prescindir del StatefulSet:
 
 `kustomization.yaml` fija la versión desplegada. Puede ser una **versión publicada** (`1.2.0`, de la etiqueta `v1.2.0`) o las imágenes de un commit (`sha-xxxxxxx`), que el CI publica en cada push a `main`. Así `kubectl apply -k .` despliega exactamente esa versión, y un pod que se reinicia nunca coge por sorpresa otra distinta. La versión que está funcionando se ve en el pie de la app y en `/healthz`.
 
-**Publicar una versión (SemVer).** Cuando `main` tiene un conjunto de cambios que merece número:
-1. Mueve en `CHANGELOG.md` lo de «Sin publicar» a una sección `[vX.Y.Z]` con la fecha.
-2. Crea la etiqueta y súbela:
+**Publicar una versión (SemVer).** Basta con un PR que, en `CHANGELOG.md`, mueva lo de «Sin publicar» a una sección `## [vX.Y.Z] — fecha`. Al fusionarlo, el CI de `main` (job `auto-release`):
+1. construye las imágenes `X.Y.Z` con esa versión visible en la app;
+2. crea la etiqueta `vX.Y.Z`;
+3. publica la release en GitHub con las notas de esa sección.
 
-   ```bash
-   git tag -a v1.1.0 -m "v1.1.0"
-   ```
+Cuando termine, fija esa versión:
 
-   ```bash
-   git push origin v1.1.0
-   ```
+```bash
+git pull
+```
 
-   El CI construye las imágenes `1.1.0` y publica la release en GitHub con las notas generadas a partir de los PRs.
-3. Cuando el CI termine, fija esa versión:
+```bash
+scripts/release.sh vX.Y.Z
+```
 
-   ```bash
-   scripts/release.sh v1.1.0
-   ```
+Subir a mano una etiqueta `v*` también funciona (`git tag -a vX.Y.Z -m vX.Y.Z` y `git push origin vX.Y.Z`).
 
 Para elegir el número:
 - `PARCHE` para arreglos;

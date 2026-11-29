@@ -154,9 +154,33 @@ Si ya tienes una MariaDB, puedes prescindir del StatefulSet:
 
 ## 5. Actualizar y volver atrás
 
-`kustomization.yaml` fija la versión desplegada con el tag `sha-xxxxxxx` de las imágenes que el CI publica en cada push a `main`. Así `kubectl apply -k .` despliega exactamente esa versión, y un pod que se reinicia nunca coge por sorpresa otra distinta.
+`kustomization.yaml` fija la versión desplegada. Puede ser una **versión publicada** (`1.2.0`, de la etiqueta `v1.2.0`) o las imágenes de un commit (`sha-xxxxxxx`), que el CI publica en cada push a `main`. Así `kubectl apply -k .` despliega exactamente esa versión, y un pod que se reinicia nunca coge por sorpresa otra distinta. La versión que está funcionando se ve en el pie de la app y en `/healthz`.
 
-**Actualizar a lo último de `main`.** Primero espera a que el CI de `main` esté en verde, porque publica las imágenes. Después, desde la raíz del repo:
+**Publicar una versión (SemVer).** Cuando `main` tiene un conjunto de cambios que merece número:
+1. Mueve en `CHANGELOG.md` lo de «Sin publicar» a una sección `[vX.Y.Z]` con la fecha.
+2. Crea la etiqueta y súbela:
+
+   ```bash
+   git tag -a v1.1.0 -m "v1.1.0"
+   ```
+
+   ```bash
+   git push origin v1.1.0
+   ```
+
+   El CI construye las imágenes `1.1.0` y publica la release en GitHub con las notas generadas a partir de los PRs.
+3. Cuando el CI termine, fija esa versión:
+
+   ```bash
+   scripts/release.sh v1.1.0
+   ```
+
+Para elegir el número:
+- `PARCHE` para arreglos;
+- `MENOR` para funciones nuevas;
+- `MAYOR` si el despliegue exige un paso manual (aparece en `CHANGELOG.md`).
+
+**Actualizar a lo último de `main`** (sin esperar a una versión): Primero espera a que el CI de `main` esté en verde, porque publica las imágenes. Después, desde la raíz del repo:
 
 ```bash
 scripts/release.sh

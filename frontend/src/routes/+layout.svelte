@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { APP_NAME } from '$lib/brand';
+  import { APP_NAME, APP_VERSION } from '$lib/brand';
   import '../app.css';
   import { onMount } from 'svelte';
   import { goto, onNavigate } from '$app/navigation';
@@ -114,6 +114,7 @@
   <a href="{base}/terms">{t('legal.terms')}</a> ·
   <a href="{base}/cookies">{t('legal.cookies')}</a>
   <div>{t('footer.made_with')}</div>
+  <div class="version">{APP_NAME} {APP_VERSION}</div>
 </footer>
 
 <style>
@@ -133,6 +134,7 @@
   main { min-height: 70dvh; }
   footer { text-align: center; padding: 24px 16px 32px; }
   footer a { color: var(--muted); }
+  .version { margin-top: 4px; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
   .modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.4); display: grid; place-items: center; z-index: 50; padding: 16px; }
   .modal { max-width: 420px; width: 100%; }
 </style>

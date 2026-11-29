@@ -9,38 +9,38 @@ cards:
     effect: { type: move_to, target: go }
   - id: cm_refund
     text:
-      es: "Te devuelven la fianza del piso de estudiantes. Cobra 100 pesetas."
-      gl: "Devólvenche a fianza do piso de estudantes. Cobra 100 pesetas."
+      es: "Te devuelven la fianza del piso de estudiantes. Cobra 100 ptas."
+      gl: "Devólvenche a fianza do piso de estudantes. Cobra 100 ptas."
     effect: { type: collect, amount: 100 }
   - id: cm_birthday
     text:
-      es: "¡Es tu cumpleaños! Cada jugadora te da 20 pesetas (y una tarta de Santiago, claro)."
-      gl: "¡É o teu aniversario! Cada xogadora dáche 20 pesetas (e unha torta de Santiago, claro)."
+      es: "¡Es tu cumpleaños! Cada jugadora te da 20 ptas (y una tarta de Santiago, claro)."
+      gl: "¡É o teu aniversario! Cada xogadora dáche 20 ptas (e unha torta de Santiago, claro)."
     effect: { type: collect_each, amount: 20 }
   - id: cm_empanada
     text:
-      es: "Ganas el concurso de empanadas de la Festa do Cocido de la facultad. Cobra 75 pesetas."
-      gl: "Gañas o concurso de empanadas da festa da facultade. Cobra 75 pesetas."
+      es: "Ganas el concurso de empanadas de la Festa do Cocido de la facultad. Cobra 75 ptas."
+      gl: "Gañas o concurso de empanadas da festa da facultade. Cobra 75 ptas."
     effect: { type: collect, amount: 75 }
   - id: cm_inheritance
     text:
-      es: "Te llega el paquete de casa con chorizos, queso y un billete escondido. Cobra 120 pesetas."
-      gl: "Chégache o paquete da casa con chourizos, queixo e un billete agochado. Cobra 120 pesetas."
+      es: "Te llega el paquete de casa con chorizos, queso y un billete escondido. Cobra 120 ptas."
+      gl: "Chégache o paquete da casa con chourizos, queixo e un billete agochado. Cobra 120 ptas."
     effect: { type: collect, amount: 120 }
   - id: cm_dentist
     text:
-      es: "El portátil decide morir en exámenes. Paga 60 pesetas."
-      gl: "O portátil decide morrer en exames. Paga 60 pesetas."
+      es: "El portátil decide morir en exámenes. Paga 60 ptas."
+      gl: "O portátil decide morrer en exames. Paga 60 ptas."
     effect: { type: pay, amount: 60 }
   - id: cm_umbrella
     text:
-      es: "Tercer paraguas roto este cuatrimestre. Paga 30 pesetas."
-      gl: "Terceiro paraugas roto este cuadrimestre. Paga 30 pesetas."
+      es: "Tercer paraguas roto este cuatrimestre. Paga 30 ptas."
+      gl: "Terceiro paraugas roto este cuadrimestre. Paga 30 ptas."
     effect: { type: pay, amount: 30 }
   - id: cm_gym
     text:
-      es: "Te apuntaste al gimnasio del campus en septiembre. Es mayo. Paga 45 pesetas."
-      gl: "Apuntácheste ao ximnasio do campus en setembro. É maio. Paga 45 pesetas."
+      es: "Te apuntaste al gimnasio del campus en septiembre. Es mayo. Paga 45 ptas."
+      gl: "Apuntácheste ao ximnasio do campus en setembro. É maio. Paga 45 ptas."
     effect: { type: pay, amount: 45 }
   - id: cm_cruising
     text:
@@ -54,13 +54,13 @@ cards:
     effect: { type: get_out_card }
   - id: cm_repairs
     text:
-      es: "Temporal en Compostela: tejas por los aires. Paga 40 pesetas por casiña y 115 por piso universitario."
-      gl: "Temporal en Compostela: tellas polo aire. Paga 40 pesetas por casiña e 115 por piso universitario."
+      es: "Temporal en Compostela: tejas por los aires. Paga 40 ptas por casiña y 115 ptas por piso universitario."
+      gl: "Temporal en Compostela: tellas polo aire. Paga 40 ptas por casiña e 115 ptas por piso universitario."
     effect: { type: repairs, per_house: 40, per_hotel: 115 }
   - id: cm_tax_return
     text:
-      es: "Te convalidan una asignatura y te devuelven parte de la matrícula. Cobra 20 pesetas."
-      gl: "Convalídanche unha materia e devólvenche parte da matrícula. Cobra 20 pesetas."
+      es: "Te convalidan una asignatura y te devuelven parte de la matrícula. Cobra 20 ptas."
+      gl: "Convalídanche unha materia e devólvenche parte da matrícula. Cobra 20 ptas."
     effect: { type: collect, amount: 20 }
   - id: cm_monterreal
     text:

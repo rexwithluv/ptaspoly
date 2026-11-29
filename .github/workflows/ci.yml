@@ -133,6 +133,10 @@ jobs:
         run: node e2e/smoke.mjs
       - name: Rule scenarios (Cruising, building, debts, bankruptcy, step by step)
         run: node e2e/scenarios.mjs
+      - name: Screenshot tour (every screen on a phone and a desktop, to review by eye)
+        env:
+          SHOTS_DIR: e2e/screenshots/screens
+        run: node e2e/screens.mjs
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail=200 backend worker

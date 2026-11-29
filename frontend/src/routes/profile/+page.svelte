@@ -6,6 +6,7 @@
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import PushSetup from '$lib/components/PushSetup.svelte';
+  import { describeAgent } from '$lib/device';
   import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
   import { session, setMe } from '$lib/session.svelte';
   import { SKINS, setUi, ui } from '$lib/theme.svelte';
@@ -151,16 +152,16 @@
     <h2>{t('profile.notifications')}</h2>
     <h3 class="small muted">{t('profile.this_device')}</h3>
     <PushSetup showInstructions={false} />
-    {#if !me.email_verified}
+    {#if me.email_available && !me.email_verified}
       <p class="muted small">{t('profile.email_unverified')}</p>
       <button class="secondary small" onclick={resend}>{t('profile.resend')}</button>
     {/if}
     <table class="prefs">
-      <thead><tr><th></th><th>{t('profile.channel.push')}</th><th>{t('profile.channel.email')}</th></tr></thead>
+      <thead><tr><th></th><th>{t('profile.channel.push')}</th>{#if me.email_available}<th>{t('profile.channel.email')}</th>{/if}</tr></thead>
       <tbody>
         {#each KINDS as k}
           <tr><td>{t(`profile.kind.${k}`)}</td>
-            {#each ['push', 'email'] as c}
+            {#each me.email_available ? ['push', 'email'] : ['push'] as c}
               {@const p = pref(c, k)}
               <td>{#if p}<input type="checkbox" bind:checked={p.enabled} aria-label={`${t(`profile.kind.${k}`)}: ${t(`profile.channel.${c}`)}`} />{/if}</td>
             {/each}
@@ -168,7 +169,7 @@
         {/each}
       </tbody>
     </table>
-    <p class="muted small">{t('profile.notif_help')}</p>
+    {#if me.email_available}<p class="muted small">{t('profile.notif_help')}</p>{/if}
     <button class="secondary" onclick={savePrefs}>{t('common.save')}</button>
   </section>
 
@@ -185,15 +186,17 @@
     <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" bind:value={pw.current_password} /></label>
     <label>{t('profile.new_password')}<input type="password" autocomplete="new-password" minlength="10" bind:value={pw.new_password} /></label>
     <button class="secondary" onclick={changePassword}>{t('profile.change_password')}</button>
+    {#if me.email_available}
     <h3>{t('profile.change_email')}</h3>
     <label>{t('profile.new_email')}<input type="email" bind:value={em.new_email} /></label>
     <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" bind:value={em.current_password} /></label>
     <button class="secondary" onclick={changeEmail}>{t('profile.change_email')}</button>
+    {/if}
     <h3>{t('profile.sessions')}</h3>
     <ul class="sessions">
       {#each sessions as s (s.id)}
         <li class="row" style="justify-content:space-between">
-          <span class="small">{(s.user_agent || '?').slice(0, 60)} · {formatDateTime(s.last_used_at)}
+          <span class="small">{describeAgent(s.user_agent)} · {formatDateTime(s.last_used_at)}
             {#if s.current}<span class="badge">{t('profile.current_session')}</span>{/if}</span>
           {#if !s.current}<button class="link small" onclick={() => closeSession(s.id)}>{t('profile.close_session')}</button>{/if}
         </li>

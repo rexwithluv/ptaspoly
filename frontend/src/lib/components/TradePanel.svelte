@@ -1,5 +1,6 @@
 <script lang="ts">
   import { askConfirm } from '$lib/confirm.svelte';
+  import { ptas } from '$lib/money';
   import { CHIP_RE, CHIP } from '$lib/squares';
   import RichText from './RichText.svelte';
   import { api, ApiError } from '$lib/api';
@@ -105,7 +106,7 @@
   const past = $derived(offers.filter((o) => o.status !== 'pending'));
   function summary(side: TradeSide) {
     const parts = side.squares.map((id) => CHIP(id));
-    if (side.cash) parts.push(`${side.cash} pesetas`);
+    if (side.cash) parts.push(ptas(side.cash));
     if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards }));
     return parts.length ? parts.join(', ') : t('common.nothing');
   }

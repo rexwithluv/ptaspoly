@@ -11,13 +11,32 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
+**Al desplegar:** revisa en tu `deploy/instance.env` que `CASINA_DATA_CONTROLLER` tenga tu nombre (sale en la política de privacidad como responsable). Los ConfigMaps antiguos `casina-boards-…`, `casina-cards-…`, `casina-help-…` y `casina-legal-…` ya no se usan; puedes dejarlos (no molestan) o borrarlos con:
+
+```bash
+kubectl -n casina get configmap -o name | grep -E 'casina-(boards|cards|help|legal)-' | xargs -r kubectl -n casina delete
+```
+
 ### Añadido
 
 - Limpieza automática de datos (#36): el worker borra varias veces al día los avisos enviados hace más de 30 días, las sesiones caducadas, el registro de seguridad de más de 90 días, los límites de intentos de más de un día, las salas que nunca empezaron tras 30 días sin actividad y las cuentas que no verificaron el correo en 7 días **y nunca jugaron** (solo con correo configurado). Las partidas empezadas o terminadas no se tocan nunca. Plazos configurables con `CASINA_RETENTION_*` (ver `deploy/instance.env.example`).
 
 ### Cambiado
 
-- La política de privacidad (versión 2) detalla esos plazos; al entrar, cada jugadora verá el aviso de «documentos actualizados» una vez.
+- Textos legales revisados (privacidad v3, condiciones v2): sin notas internas de borrador, con todos los datos que guardamos (mural, ajustes, invitaciones, IP de los límites de intentos) y los plazos de conservación rellenados desde la configuración. Al entrar, cada jugadora verá una vez el aviso de textos actualizados.
+- **Los textos legales, la ayuda, los tableros y las cartas van dentro de la imagen del backend** y ya no en un ConfigMap: lo que ven las jugadoras siempre corresponde a la versión desplegada (antes un `git pull` + `kubectl apply -k .` publicaba textos de una versión posterior; en producción salían `{lobby_days}` sin rellenar).
+- Todo el dinero en «ptas», también en el historial de la partida, las cartas, los botones (`+ casiña · 50 ptas`, `Pujar 120 ptas`), los intercambios y el aviso de subasta ganada.
+- La descarga de datos incluye también los ajustes (interfaz, zona horaria, horas de silencio, vacaciones).
+- Sin correo configurado, la app ya no promete avisos por email ni pide confirmar el correo.
+- Las sesiones abiertas se describen como «Chrome en Android» en lugar del User-Agent entero.
+- La subasta explica su cierre («Cierra lun 30 nov, 04:30 · han respondido 0 de 2») y la carta de Cruising se llama igual en todos los tableros.
+
+### Arreglado
+
+- En el móvil la pantalla de partida se salía 2 px por la derecha (scroll lateral) y la última pestaña se cortaba.
+- Las tildes de las casillas del tablero (ORDÓÑEZ, CÍES, VALENÇA) se cortaban.
+- Con el tablero plano los dados tapaban el rótulo «¡Te toca!» o el texto de la última jugada: ahora ocupan el sitio de los mazos.
+- Página propia para direcciones que no existen; la invitación caducada enlaza a «Entrar»; separación entre «Entrar» y «¿Olvidaste la contraseña?».
 
 ## [v1.1.0] — 2026-11-29
 

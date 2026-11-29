@@ -71,8 +71,8 @@
   {:else if status === 'denied'}
     <div class="error">{t('welcome.push_denied')}</div>
   {:else if status === 'unsupported'}
-    <p class="muted">{t('welcome.push_unsupported')}</p>
+    <p class="muted">{t(session.me?.email_available ? 'welcome.push_unsupported' : 'welcome.push_unsupported_no_email')}</p>
   {:else if status === 'unavailable'}
-    <p class="muted">{t('welcome.push_unavailable')}</p>
+    <p class="muted">{t(session.me?.email_available ? 'welcome.push_unavailable' : 'welcome.push_unavailable_no_email')}</p>
   {/if}
 </div>

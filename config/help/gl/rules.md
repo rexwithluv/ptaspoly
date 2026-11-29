@@ -1,7 +1,7 @@
 # Como se xoga a {app}
 
 ## A idea
-Compra rúas de Tui, Vigo e arredores, xunta grupos de cor e constrúe **casiñas** e **pisos universitarios** para cobrar alugueres máis altos. Gaña quen non se arruíne (ou quen teña máis patrimonio se a partida ten límite de roldas). O diñeiro son **pesetas**.
+Compra rúas de Tui, Vigo e arredores, xunta grupos de cor e constrúe **casiñas** e **pisos universitarios** para cobrar alugueres máis altos. Gaña quen non se arruíne (ou quen teña máis patrimonio se a partida ten límite de roldas). O diñeiro son **pesetas**, que se abrevian sempre «ptas»: comézase con 1.500 ptas e cóbranse 200 ptas ao pasar pola Saída.
 
 ## A túa quenda
 1. **Tira os dados** e avanza. Se pasas pola **Saída**, cobras.
@@ -12,7 +12,7 @@ Compra rúas de Tui, Vigo e arredores, xunta grupos de cor e constrúe **casiña
 Se sacas **dobres**, volves tirar. Con tres dobres seguidos… ¡marchaches de **Cruising**!
 
 ## Cruising (o cárcere)
-Para volver tes tres opcións: pagar o **taxi**, usar a carta «Volves para casa sen que se entere naide» ou sacar dobres. Ao terceiro intento sen dobres pagas o taxi e saes igualmente. Dende Cruising segues cobrando alugueres.
+Para volver tes tres opcións: pagar o **taxi** (50 ptas), usar unha das cartas que din «Garda esta carta para saír de Cruising» ou sacar dobres. Ao terceiro intento sen dobres pagas o taxi e saes igualmente. Dende Cruising segues cobrando alugueres.
 
 ## Grupos, casiñas e pisos universitarios
 - Con **todo un grupo de cor**, o aluguer sen construír **duplícase** e podes construír.

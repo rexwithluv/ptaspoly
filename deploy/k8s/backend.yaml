@@ -127,7 +127,6 @@ spec:
             capabilities: { drop: ["ALL"] }
           volumeMounts: &mounts
             - { name: tmp, mountPath: /tmp }
-            - { name: game-config, mountPath: /app/config, readOnly: true }
         - name: check-games
           image: ghcr.io/rexwithluv/casina-backend:latest
           command: ["python", "-m", "casina_api.cli", "check-games"]
@@ -158,39 +157,6 @@ spec:
           persistentVolumeClaim: { claimName: casina-backups }
         - name: backup-script
           configMap: { name: casina-backup-script }
-        - name: game-config
-          projected:
-            sources:
-              - configMap:
-                  name: casina-boards
-                  items:
-                    - { key: default.yaml, path: boards/default.yaml }
-                    - { key: tui.yaml, path: boards/tui.yaml }
-                    - { key: usc.yaml, path: boards/usc.yaml }
-              - configMap:
-                  name: casina-cards
-                  items:
-                    - { key: chance.yaml, path: cards/chance.yaml }
-                    - { key: community.yaml, path: cards/community.yaml }
-                    - { key: tui-chance.yaml, path: cards/tui-chance.yaml }
-                    - { key: tui-community.yaml, path: cards/tui-community.yaml }
-                    - { key: usc-chance.yaml, path: cards/usc-chance.yaml }
-                    - { key: usc-community.yaml, path: cards/usc-community.yaml }
-              - configMap:
-                  name: casina-legal
-                  items:
-                    - { key: versions.yaml, path: legal/versions.yaml }
-                    - { key: es-privacy.md, path: legal/es/privacy.md }
-                    - { key: es-terms.md, path: legal/es/terms.md }
-                    - { key: es-cookies.md, path: legal/es/cookies.md }
-                    - { key: gl-privacy.md, path: legal/gl/privacy.md }
-                    - { key: gl-terms.md, path: legal/gl/terms.md }
-                    - { key: gl-cookies.md, path: legal/gl/cookies.md }
-              - configMap:
-                  name: casina-help
-                  items:
-                    - { key: es-rules.md, path: help/es/rules.md }
-                    - { key: gl-rules.md, path: help/gl/rules.md }
 ---
 apiVersion: v1
 kind: Service

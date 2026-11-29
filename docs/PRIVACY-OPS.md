@@ -29,7 +29,9 @@
 ## Cambiar los textos legales
 
 1. Edita `config/legal/{es,gl}/*.md`.
-2. Si el cambio es relevante, sube la versión en `config/legal/versions.yaml`. Al entrar, cada usuaria verá un aviso para aceptar la nueva versión, y esa aceptación queda registrada en `legal_acceptances`.
+2. Si el cambio es relevante, sube la versión en `config/legal/versions.yaml` y la fecha de «Última actualización». Al entrar, cada usuaria verá un aviso para aceptar la nueva versión, y esa aceptación queda registrada en `legal_acceptances`.
+3. Los textos van dentro de la imagen: se publican con la siguiente versión, junto al código que describen. Los plazos de conservación (`{lobby_days}`…) salen de los ajustes `CASINA_RETENTION_*`.
+4. Nada de notas internas en los textos («plantilla», «revisa esto»…): `backend/tests/test_copy.py` lo comprueba.
 
 ## Cookies
 

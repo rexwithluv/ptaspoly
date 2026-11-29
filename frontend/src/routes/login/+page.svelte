@@ -45,8 +45,10 @@
     <ErrorBox message={error} />
     <label>{t('auth.email')}<input type="email" autocomplete="email" required bind:value={email} /></label>
     <label>{t('auth.password')}<input type="password" autocomplete="current-password" required bind:value={password} /></label>
-    <button type="submit" disabled={busy}>{t('auth.login')}</button>
-    <a href="{base}/forgot" class="small">{t('auth.forgot')}</a>
+    <div class="row actions">
+      <button type="submit" disabled={busy}>{t('auth.login')}</button>
+      <a href="{base}/forgot" class="small">{t('auth.forgot')}</a>
+    </div>
   </form>
   <form class="card stack" onsubmit={(e) => { e.preventDefault(); if (code.trim()) goto(`${base}/invite/${encodeURIComponent(code.trim().toUpperCase())}`); }}>
     <label>{t('login.have_code')}<input autocomplete="off" autocapitalize="characters" maxlength="32" placeholder={t('login.code')} bind:value={code} /></label>

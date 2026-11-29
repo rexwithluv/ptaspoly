@@ -1,3 +1,4 @@
+import { ptas } from './money';
 import { loc, t } from './i18n/index.svelte';
 import { CHIP } from './squares';
 import type { Board, GameEvent, Participant } from './types';
@@ -39,7 +40,7 @@ export function describeEvent(
   const p: Record<string, unknown> = { who: name(ev.player), ...d };
   const items = (side: Side) => {
     const parts = [...(side.squares ?? []).map((s) => sq(s))];
-    if (side.cash) parts.push(`${side.cash} pesetas`);
+    if (side.cash) parts.push(ptas(side.cash));
     if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards }));
     return parts.length ? parts.join(', ') : t('common.nothing');
   };

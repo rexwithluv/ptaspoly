@@ -104,6 +104,14 @@ def preferences(db: Session, user_id: int) -> dict[tuple[str, str], bool]:
     return prefs
 
 
+def ptas(amount) -> str:
+    """Money as the app shows it: "1.500 ptas" (dot for thousands, always "ptas")."""
+    try:
+        n = int(amount)
+    except (TypeError, ValueError):
+        return ""
+    return f"{n:,}".replace(",", ".") + " ptas"
+
 class Dispatcher:
     def __init__(self, settings: Settings | None = None, notifiers: dict[str, Notifier] | None = None):
         self.settings = settings or get_settings()
@@ -157,7 +165,7 @@ class Dispatcher:
             "from": p.get("from_name") or "—",
             "to": p.get("to_name") or "—",
             "square": sq.get(loc) or sq.get("es") or "",
-            "price": p.get("price", ""),
+            "price": ptas(p.get("price")),
             "ends": self._format_deadline(p.get("ends_at"), loc),
         }
         kind = note.kind

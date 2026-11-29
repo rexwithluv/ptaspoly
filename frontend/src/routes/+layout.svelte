@@ -73,7 +73,7 @@
       <a href="{base}/profile" aria-current={page.url.pathname.startsWith(base + '/profile') ? 'page' : undefined}>{t('nav.profile')}</a>
       <button class="link" onclick={logout}>{t('nav.logout')}</button>
     {:else}
-      <select aria-label="Idioma" value={i18n.locale} onchange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as 'es' | 'gl')}>
+      <select aria-label={t('lang.label')} value={i18n.locale} onchange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as 'es' | 'gl')}>
         <option value="es">ES</option><option value="gl">GL</option>
       </select>
     {/if}

@@ -42,10 +42,10 @@
 <div class="auction card" class:answered>
   <div class="spread">
     <strong class="row title"><Icon name="gavel" /><RichText text={t('auction.heading', { sq: CHIP(auction.square) })} {board} /></strong>
-    {#if square?.price}<span class="badge num">{ptas(square.price)}</span>{/if}
+    {#if square?.price}<span class="badge num">{t('game.price', { n: square.price })}</span>{/if}
   </div>
   <div class="spread small muted">
-    <span>{formatDateTime(auction.ends_at)} · {auction.responded.length}/{total}</span>
+    <span>{t('auction.summary', { when: formatDateTime(auction.ends_at), n: auction.responded.length, total })}</span>
     {#if auction.my_bid}
       <span>{auction.my_bid.amount == null ? t('auction.pass') : t('auction.bid', { n: auction.my_bid.amount })} ✓</span>
     {/if}
@@ -55,7 +55,7 @@
     {#if myCash >= min}
       <div class="bid">
         <input type="range" min={min} max={myCash} step="5" bind:value={amount} aria-label={t('auction.your_bid')} />
-        <output class="num">{amount}</output>
+        <output class="num">{ptas(amount)}</output>
       </div>
     {/if}
     <div class="row">

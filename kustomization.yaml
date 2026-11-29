@@ -22,9 +22,9 @@ labels:
 # scripts/release.sh and go back with scripts/rollback.sh (docs/DEPLOY.md, section 5).
 images:
   - name: ghcr.io/rexwithluv/casina-backend
-    newTag: sha-5147d4a
+    newTag: sha-301265c
   - name: ghcr.io/rexwithluv/casina-frontend
-    newTag: sha-5147d4a
+    newTag: sha-301265c
 
 configMapGenerator:
   # Non-secret settings

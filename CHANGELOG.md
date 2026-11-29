@@ -15,12 +15,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Añadido
 
+- **Mejor como app instalada** (#56): en el móvil, la lista de partidas sugiere añadir la app a la pantalla de inicio y explica cómo (en Android, con un botón «Instalar»); se puede cerrar y no vuelve en 30 días. Si sale una versión nueva mientras la tienes abierta, te avisa para recargar.
 - **Te enteras de tus turnos en otras partidas** (#53): estés en la lista o dentro de otra partida, suena un aviso (si tienes los sonidos activados) y sale un mensaje «¡Te toca en «X»!» que te lleva a ella. En la barra de arriba aparece «🎲 Te toca en N partidas» mientras alguna te espere. Con varias pestañas abiertas solo avisa una, y el número del icono de la app instalada se actualiza estés donde estés.
 - **Novedades dentro de la app** (#62): el número de versión del pie lleva a una página con lo que ha cambiado en cada versión, y al llegar una versión nueva te sale un aviso discreto arriba («Hay novedades…») hasta que lo veas.
 
 ### Cambiado
 
 - En la lista de partidas, las jugadas que aún no has visto se llaman «jugadas nuevas» (antes «novedades», que ahora es lo que cambia en la app).
+- En el iPhone, la app instalada ya no deja una franja blanca arriba: la barra de estado toma el color de la cabecera, y en el resto de móviles la barra del navegador también sigue el tema. En horizontal, nada queda bajo la muesca.
 - La ayuda aclara que en una subasta puede pujar también quien no quiso comprar la calle (como en las reglas oficiales; el juego ya lo permitía).
 
 ### Para quien administra

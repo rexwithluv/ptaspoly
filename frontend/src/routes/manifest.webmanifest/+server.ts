@@ -14,8 +14,8 @@ export function GET() {
     scope: `${base}/`,
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#f6eee1',
-    theme_color: '#366c29',
+    background_color: '#cdb98f', // the default theme's page colour: no white flash on the splash screen
+    theme_color: '#cdb98f',
     lang: 'es',
     icons: [
       { src: `${base}/icons/icon-192.png`, sizes: '192x192', type: 'image/png' },

@@ -48,7 +48,8 @@ export function applyTheme() {
   root.dataset.view = ui.view;
   root.dataset.motion = ui.motion;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--accent').trim() || '#5b7a3a');
+  // the browser / status bar takes the colour of the header, not a band of another colour
+  if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim() || '#cdb98f');
 }
 
 media?.addEventListener('change', () => applyTheme());

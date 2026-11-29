@@ -10,6 +10,8 @@
   import { loadMe, session, setMe } from '$lib/session.svelte';
   import ConfirmHost from '$lib/components/ConfirmHost.svelte';
   import Toasts from '$lib/components/Toasts.svelte';
+  import InstallBanner from '$lib/components/InstallBanner.svelte';
+  import UpdateNotice from '$lib/components/UpdateNotice.svelte';
   import IconSprite from '$lib/icons/IconSprite.svelte';
   import { adoptServerPrefs, applyTheme } from '$lib/theme.svelte';
   import { turns, watchTurns } from '$lib/turns.svelte';
@@ -118,6 +120,8 @@
         <button class="secondary small" onclick={dismissNews}>{t('news.dismiss')}</button>
       </aside>
     {/if}
+    <!-- only on the games list: inside a game it would push the board down -->
+    {#if session.me && onList}<InstallBanner />{/if}
     {@render children()}
   {/if}
 </main>
@@ -138,6 +142,7 @@
 {/if}
 
 <Toasts />
+<UpdateNotice />
 <ConfirmHost />
 
 <footer class="muted small">
@@ -153,7 +158,7 @@
   header {
     position: sticky; top: 0; z-index: 10;
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+    padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
     background: color-mix(in srgb, var(--bg) 92%, transparent);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
@@ -176,7 +181,7 @@
   }
   nav select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }
   main { min-height: 70dvh; }
-  footer { text-align: center; padding: 24px 16px 32px; }
+  footer { text-align: center; padding: 24px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
   footer a { color: var(--muted); }
   .news { max-width: 960px; margin: 12px auto 0; width: calc(100% - 32px); gap: 10px; padding: 10px 14px; }
   .news .grow { flex: 1; min-width: 12em; }

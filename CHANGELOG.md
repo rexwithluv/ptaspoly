@@ -11,7 +11,14 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
-Nada todavía.
+### Cambiado
+
+- El dinero se escribe siempre en «ptas» (`1.500 ptas`), también en las escrituras y las subastas (#49).
+- Con el tablero en 2D los dados son planos y barajan sus caras al tirar; los cubos 3D quedan para el tablero 3D (#50).
+
+### Arreglado
+
+- Entrar en `https://rexwithluv.dev/casina` (sin la barra final) u otras direcciones que redirigen ya no lleva a `:8080`: las redirecciones de nginx son relativas (#58).
 
 ## [v1.0.0] — 2026-11-29
 

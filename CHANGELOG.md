@@ -11,7 +11,12 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
-Nada todavía.
+### Arreglado
+- La revancha llevaba a la sala nueva, pero la pantalla seguía mostrando la partida terminada hasta recargar.
+- Al abrir una partida, el historial podía mostrar eventos repetidos («¡Empezó la partida!» dos veces).
+
+### Calidad
+- Escenarios e2e de reglas con dados programados (solo en el entorno local de pruebas): Cruising, construir y vender, deudas que salda el banco, paso a paso con fin de turno automático, bancarrota en el tablero de Tui y revancha (#30).
 
 ## [v1.0.0] — 2026-11-29
 

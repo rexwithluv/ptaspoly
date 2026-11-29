@@ -14,6 +14,8 @@ x-backend-env: &backend-env
   CASINA_SMTP_STARTTLS: ${CASINA_SMTP_STARTTLS:-false}
   CASINA_SMTP_FROM: ${CASINA_SMTP_FROM:-Casiña <no-reply@localhost>}
   CASINA_PRIVACY_CONTACT: ${CASINA_PRIVACY_CONTACT:-privacy@example.com}
+  # e2e only (e2e/scenarios.mjs): scripted dice and game set-up; refused unless the URL is localhost
+  CASINA_TEST_MODE: ${CASINA_TEST_MODE:-false}
 
 services:
   mariadb:

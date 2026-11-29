@@ -57,3 +57,9 @@ def test_instance_settings_are_not_in_git():
     example = (ROOT / "deploy" / "instance.env.example").read_text()
     for key in ("CASINA_PUBLIC_URL", "CASINA_SMTP_HOST", "CASINA_DB_HOST", "CASINA_PRIVACY_CONTACT"):
         assert f"\n{key}=" in example, key
+
+
+def test_production_never_enables_test_mode():
+    """Scripted dice must never reach the cluster (they are for the local e2e stack only)."""
+    for path in [ROOT / "kustomization.yaml", ROOT / "deploy" / "instance.env.example", *(ROOT / "deploy" / "k8s").glob("*.yaml")]:
+        assert "CASINA_TEST_MODE" not in path.read_text(), path

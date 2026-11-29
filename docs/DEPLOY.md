@@ -89,11 +89,39 @@ shred -u secret.env
 
 ## 3. Configuración no secreta
 
-Edita el bloque `casina-env` de `kustomization.yaml`:
+Los ajustes de tu instancia viven en `deploy/instance.env`, que git ignora: `git pull` nunca choca con ellos. Créalo una vez a partir del ejemplo:
+
+```bash
+cp deploy/instance.env.example deploy/instance.env
+```
+
+Edita en él:
 
 - `CASINA_VAPID_SUBJECT`: tu email, por ejemplo `mailto:tu@correo.com`.
 - `CASINA_SMTP_HOST`, `CASINA_SMTP_PORT`, `CASINA_SMTP_FROM`.
 - `CASINA_PRIVACY_CONTACT` y `CASINA_DATA_CONTROLLER`: aparecen en la política de privacidad.
+
+Sin ese fichero, `kubectl apply -k .` falla avisando de que falta `deploy/instance.env`. Así nunca se despliega con los valores de ejemplo por error.
+
+**Si ya tenías estos valores en `kustomization.yaml`** (antes de esta versión), haz esta migración una sola vez, **antes** de `git pull`:
+
+```bash
+git fetch origin
+```
+
+```bash
+git show origin/main:scripts/instance-env-from-kustomization.py | python3 - kustomization.yaml
+```
+
+```bash
+git checkout -- kustomization.yaml
+```
+
+```bash
+git pull
+```
+
+El script copia tus valores a `deploy/instance.env` y nunca sobrescribe uno que ya exista. Compruébalo con `cat deploy/instance.env` antes de aplicar.
 
 ## 4. Desplegar
 
@@ -120,7 +148,7 @@ Abre el enlace que imprime, regístrate y desde tu perfil invita a tus amigas.
 Si ya tienes una MariaDB, puedes prescindir del StatefulSet:
 
 1. Crea la base de datos y el usuario en ella. Usa una contraseña de letras y números y ponla en el Secret como `MARIADB_PASSWORD`.
-2. En `kustomization.yaml`, cambia `CASINA_DB_HOST`, `CASINA_DB_NAME` y `CASINA_DB_USER`.
+2. En `deploy/instance.env`, cambia `CASINA_DB_HOST`, `CASINA_DB_NAME` y `CASINA_DB_USER`.
 3. Quita `deploy/k8s/mariadb.yaml` de `resources` y la NetworkPolicy `mariadb-clients` de `deploy/k8s/networkpolicies.yaml`.
 4. Si la base de datos está fuera del clúster, comprueba que el VPS puede llegar a ella.
 

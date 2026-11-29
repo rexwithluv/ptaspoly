@@ -10,28 +10,6 @@ spec:
   storageClassName: local-path
   resources: { requests: { storage: 2Gi } }
 ---
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: casina-backup-script
-  labels: { app.kubernetes.io/name: backup }
-data:
-  # usage: backup.sh <prefix> <copies to keep>
-  backup.sh: |
-    #!/bin/bash
-    set -euo pipefail
-    prefix="$1"; keep="$2"
-    name="/backups/${prefix}-$(date -u +%Y%m%d-%H%M%S).sql.gz"
-    trap 'rm -f "$name.part"' EXIT
-    # MYSQL_PWD keeps the password out of the process list
-    mariadb-dump -h "$DB_HOST" -u "$DB_USER" --single-transaction --quick --routines \
-      --no-tablespaces --default-character-set=utf8mb4 "$DB_NAME" | gzip -9 > "$name.part"
-    # a dump that did not finish has no trailer: keep the previous copies and fail loudly
-    gzip -dc "$name.part" | tail -n 1 | grep -q "Dump completed"
-    mv "$name.part" "$name"
-    echo "saved $name ($(du -h "$name" | cut -f1))"
-    ls -1t /backups/"${prefix}"-*.sql.gz | tail -n +"$((keep + 1))" | xargs -r rm -v --
----
 apiVersion: batch/v1
 kind: CronJob
 metadata:

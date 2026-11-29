@@ -168,17 +168,33 @@ scripts/rollback.sh --with-data
 
 ### Qué pasa al arrancar una versión nueva
 
-Antes de que la versión nueva atienda a nadie, el backend ejecuta tres pasos (initContainers):
+Antes de que la versión nueva atienda a nadie, el backend ejecuta estos pasos (initContainers):
 
 1. **`backup`:** una copia de la base de datos tal como estaba (`pre-release-*.sql.gz`; se guardan las 5 últimas).
-2. **`migrate`:** las migraciones (`alembic upgrade head`).
-3. **`check-games`:** carga **todas** las partidas guardadas con el código nuevo y comprueba que se pueden seguir jugando (dinero, dueños, turnos, subastas…).
+2. **Ensayo** (`rehearsal-load`, `rehearsal`, `rehearsal-drop`):
+   - carga esa copia en una base temporal `casina_rehearsal`;
+   - aplica allí las migraciones de la versión nueva y comprueba todas las partidas;
+   - borra la base temporal.
+
+   Si algo falla aquí, **la base de datos real no se ha tocado**. Necesita `MARIADB_ROOT_PASSWORD` en el Secret: solo root puede crear otra base. Sin ella, el ensayo se salta.
+3. **`migrate`:** las migraciones en la base real (`alembic upgrade head`).
+4. **`check-games`:** carga **todas** las partidas guardadas con el código nuevo y comprueba que se pueden seguir jugando (dinero, dueños, turnos, subastas…).
 
 Si cualquiera falla, el pod nuevo no arranca y **la versión anterior sigue sirviendo**; nadie nota nada. Para ver qué partida falla y por qué:
 
 ```bash
-kubectl -n casina logs deploy/backend -c check-games
+kubectl -n casina get pods -l app.kubernetes.io/name=backend
 ```
+
+```bash
+kubectl -n casina logs <pod-nuevo> -c rehearsal
+```
+
+```bash
+kubectl -n casina logs <pod-nuevo> -c check-games
+```
+
+(Usa el nombre del pod más reciente: `logs deploy/backend` puede coger el antiguo.)
 
 Las migraciones siempre son compatibles con la versión anterior (solo añaden columnas o tablas), así que la versión vieja funciona sobre la base de datos ya migrada. Si quieres volver al estado exacto de antes, restaura la copia `pre-release` (sección 6).
 

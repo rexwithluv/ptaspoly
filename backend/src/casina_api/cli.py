@@ -3,6 +3,7 @@
     python -m casina_api.cli create-invite --admin --uses 1 --days 7
     python -m casina_api.cli check-worker     # liveness probe for the worker
     python -m casina_api.cli check-games      # every saved game loads and plays (run before a release starts)
+    python -m casina_api.cli rehearse         # migrations + check-games on a copy of the real data
 """
 
 from __future__ import annotations
@@ -56,6 +57,42 @@ def check_games() -> int:
     return 0
 
 
+def rehearse() -> int:
+    """Run this release's migrations and check-games on the rehearsal database (issue #32).
+
+    The init container before it loads the newest pre-release copy into that database, so a
+    migration or a game that would break is found before the real data is touched.
+    Needs DB_HOST and MARIADB_ROOT_PASSWORD; without the password it is skipped (exit 0).
+    """
+    import os
+    from urllib.parse import quote
+
+    password = os.environ.get("MARIADB_ROOT_PASSWORD", "")
+    host = os.environ.get("DB_HOST", "")
+    database = os.environ.get("REHEARSAL_DB", "casina_rehearsal")
+    if not password or not host:
+        print("rehearsal skipped: no MariaDB root password or host")
+        return 0
+    port = os.environ.get("DB_PORT", "3306")
+    os.environ["CASINA_DATABASE_URL"] = (
+        f"mysql+pymysql://root:{quote(password, safe='')}@{host}:{port}/{database}?charset=utf8mb4"
+    )
+    get_settings.cache_clear()
+    from alembic import command
+    from alembic.config import Config
+
+    from .db import get_engine
+
+    get_engine.cache_clear()
+    get_sessionmaker.cache_clear()
+    print(f"rehearsal: migrating a copy of the real data ({database})")
+    command.upgrade(Config(os.environ.get("ALEMBIC_CONFIG", "alembic.ini")), "head")
+    print("rehearsal: migrations applied; checking every game")
+    result = check_games()
+    print("rehearsal: OK, the real database can be upgraded" if result == 0 else "rehearsal: FAILED")
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="casina")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -66,6 +103,7 @@ def main() -> None:
     chk = sub.add_parser("check-worker", help="exit 0 if the worker heartbeat is fresh")
     chk.add_argument("--max-age", type=int, default=120)
     sub.add_parser("check-games", help="exit 1 if any saved game does not load or breaks the rules")
+    sub.add_parser("rehearse", help="migrations + check-games on the rehearsal copy of the database")
     args = parser.parse_args()
     if args.command == "create-invite":
         create_invite(args.admin, args.uses, args.days)
@@ -73,6 +111,8 @@ def main() -> None:
         sys.exit(check_worker(args.max_age))
     elif args.command == "check-games":
         sys.exit(check_games())
+    elif args.command == "rehearse":
+        sys.exit(rehearse())
 
 
 if __name__ == "__main__":

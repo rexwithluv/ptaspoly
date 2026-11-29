@@ -1,8 +1,11 @@
 # API (FastAPI). Before a new release starts serving, its init containers
 #   1. back up the database (pre-release copies, the last 5 are kept),
-#   2. run the migrations,
-#   3. check that every saved game still loads and plays (check-games).
-# If any step fails the new pod never becomes ready and the previous release keeps serving.
+#   2. rehearse the upgrade on that copy: load it into casina_rehearsal, run this release's
+#      migrations and check-games there, drop it (needs MARIADB_ROOT_PASSWORD; else skipped),
+#   3. run the migrations on the real database,
+#   4. check that every saved game still loads and plays (check-games).
+# If any step fails the new pod never becomes ready and the previous release keeps serving;
+# when the rehearsal fails, the real database has not been touched at all.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -48,6 +51,48 @@ spec:
             - { name: backups, mountPath: /backups }
             - { name: backup-script, mountPath: /scripts, readOnly: true }
             - { name: tmp, mountPath: /tmp }
+        - name: rehearsal-load
+          image: mariadb:11.4
+          command: ["bash", "/scripts/rehearsal.sh", "load"]
+          env: &rehearsal-env
+            - name: DB_HOST
+              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_HOST } }
+            - name: MYSQL_PWD
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_ROOT_PASSWORD, optional: true } }
+          resources: &dbtool-res
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext: &dbtool-sec
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts: &dbtool-mounts
+            - { name: backups, mountPath: /backups }
+            - { name: backup-script, mountPath: /scripts, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+        - name: rehearsal
+          image: ghcr.io/rexwithluv/casina-backend:latest
+          command: ["python", "-m", "casina_api.cli", "rehearse"]
+          envFrom:
+            - configMapRef: { name: casina-env }
+          env:
+            - name: DB_HOST
+              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_HOST } }
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_ROOT_PASSWORD, optional: true } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext: *dbtool-sec
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+        - name: rehearsal-drop
+          image: mariadb:11.4
+          command: ["bash", "/scripts/rehearsal.sh", "drop"]
+          env: *rehearsal-env
+          resources: *dbtool-res
+          securityContext: *dbtool-sec
+          volumeMounts: *dbtool-mounts
         - name: migrate
           image: ghcr.io/rexwithluv/casina-backend:latest
           command: ["alembic", "upgrade", "head"]

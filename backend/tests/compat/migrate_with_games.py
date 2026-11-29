@@ -15,10 +15,10 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from alembic import command
 from alembic.config import Config
 from sqlalchemy import MetaData, create_engine, insert
 
-from alembic import command
 from casina_api.cli import check_games
 from casina_api.settings import get_settings
 

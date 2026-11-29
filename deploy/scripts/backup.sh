@@ -1,0 +1,17 @@
+#!/bin/bash
+# Database copy into the backups volume. usage: backup.sh <prefix> <copies to keep>
+# Runs in the mariadb image: nightly (CronJob "backup", prefix "casina") and before every
+# release starts (backend init container "backup", prefix "pre-release").
+set -euo pipefail
+prefix="$1"; keep="$2"
+dir="${BACKUP_DIR:-/backups}"
+name="$dir/${prefix}-$(date -u +%Y%m%d-%H%M%S).sql.gz"
+trap 'rm -f "$name.part"' EXIT
+# MYSQL_PWD keeps the password out of the process list
+mariadb-dump -h "$DB_HOST" -u "$DB_USER" --single-transaction --quick --routines \
+  --no-tablespaces --default-character-set=utf8mb4 "$DB_NAME" | gzip -9 > "$name.part"
+# a dump that did not finish has no trailer: keep the previous copies and fail loudly
+gzip -dc "$name.part" | tail -n 1 | grep -q "Dump completed"
+mv "$name.part" "$name"
+echo "saved $name ($(du -h "$name" | cut -f1))"
+find "$dir" -maxdepth 1 -name "${prefix}-*.sql.gz" -printf '%T@ %p\n' | sort -rn | tail -n +"$((keep + 1))" | cut -d' ' -f2- | xargs -r rm -v --

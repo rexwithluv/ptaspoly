@@ -180,7 +180,7 @@ Una actualización **nunca cambia cómo se juega una partida ya empezada**. Al e
 
 - `backend/tests/compat/saved/` guarda estados reales generados por el motor de cada versión publicada (MVP y fase 2), creados con `make_fixtures.py`. Cada versión nueva debe cargarlos sin cambiar nada y seguir jugándolos 300 acciones con los invariantes en orden (`casina_engine.invariants`). Cuando una versión cambia el formato, se le añaden sus propios estados **y se conservan los viejos**.
 - En el CI, `migrate_with_games.py` crea el esquema de la primera versión con partidas dentro, aplica todas las migraciones y ejecuta `check-games`.
-- En producción, `check-games` corre antes de que arranque cada versión nueva (ver `docs/DEPLOY.md`, sección 5) y la para si rompería alguna partida.
+- En producción, antes de tocar la base real, cada versión se **ensaya sobre una copia de los datos reales**: migraciones y `check-games` en una base temporal. Después se migra de verdad y se vuelve a ejecutar `check-games`. Si algo falla, la versión no arranca (ver `docs/DEPLOY.md`, sección 5).
 
 ## 7. Estructura
 

@@ -11,7 +11,9 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
-Nada todavía.
+### Cambiado
+
+- La ayuda aclara que en una subasta puede pujar también quien no quiso comprar la calle (como en las reglas oficiales; el juego ya lo permitía).
 
 ## [v1.2.0] — 2026-11-29
 

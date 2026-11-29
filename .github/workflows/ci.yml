@@ -5,6 +5,8 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+    # documentation alone does not need the whole pipeline
+    paths-ignore: ["docs/**", "README.md"]
 
 permissions:
   contents: read
@@ -109,31 +111,48 @@ jobs:
         run: shellcheck scripts/*.sh
 
   e2e:
-    # the whole app in docker compose, played by three browsers; every screen is checked
-    # with axe (WCAG 2.2 AA) in the four themes, light and dark
+    # the whole app in docker compose, played by real browsers, in two suites side by side:
+    # "game" (every screen checked with axe in the four themes, light and dark, plus the rule
+    # scenarios) and "screens" (a picture of every screen on a phone and a desktop, to review)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [game, screens]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with: { node-version: 22, cache: npm, cache-dependency-path: e2e/package-lock.json }
+      - uses: docker/setup-buildx-action@v4
+      - name: Expose the GitHub Actions cache to buildx
+        uses: crazy-max/ghaction-github-runtime@v3
+      - name: Build the images (cached between runs)
+        run: |
+          docker buildx bake -f docker-compose.yml --load backend frontend \
+            --set 'backend.cache-from=type=gha,scope=e2e-backend' --set 'backend.cache-to=type=gha,mode=max,scope=e2e-backend' \
+            --set 'frontend.cache-from=type=gha,scope=e2e-frontend' --set 'frontend.cache-to=type=gha,mode=max,scope=e2e-frontend'
       - name: Start the stack
         run: |
           cp .env.example .env
           echo "CASINA_TEST_MODE=true" >> .env  # scripted dice for e2e/scenarios.mjs (localhost only)
-          docker compose up -d --build
+          docker compose up -d
           for i in $(seq 60); do curl -fsS http://localhost:8080/casina/api/readyz >/dev/null 2>&1 && break; sleep 2; done
           curl -fsS http://localhost:8080/casina/ >/dev/null
       - name: Install Playwright
         working-directory: e2e
         run: npm ci && npx playwright install --with-deps chromium
       - name: Theme colours meet WCAG AA
+        if: matrix.suite == 'game'
         run: node e2e/contrast.mjs
       - name: End-to-end game and accessibility
+        if: matrix.suite == 'game'
         run: node e2e/smoke.mjs
-      - name: Rule scenarios (Cruising, building, debts, bankruptcy, step by step)
+      - name: Rule scenarios (Cruising, building, debts, bankruptcy, step by step, turns elsewhere)
+        if: matrix.suite == 'game'
         run: node e2e/scenarios.mjs
       - name: Screenshot tour (every screen on a phone and a desktop, to review by eye)
+        if: matrix.suite == 'screens'
         env:
           SHOTS_DIR: e2e/screenshots/screens
         run: node e2e/screens.mjs
@@ -142,7 +161,10 @@ jobs:
         run: docker compose logs --tail=200 backend worker
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: e2e-screenshots, path: e2e/screenshots, retention-days: 7 }
+        with:
+          name: e2e-${{ matrix.suite }}
+          path: e2e/screenshots
+          retention-days: 7
 
   images:
     needs: [backend, frontend, manifests, e2e]

@@ -63,3 +63,10 @@ def test_production_never_enables_test_mode():
     """Scripted dice must never reach the cluster (they are for the local e2e stack only)."""
     for path in [ROOT / "kustomization.yaml", ROOT / "deploy" / "instance.env.example", *(ROOT / "deploy" / "k8s").glob("*.yaml")]:
         assert "CASINA_TEST_MODE" not in path.read_text(), path
+
+
+@pytest.mark.parametrize("conf", ["frontend/nginx.conf", "deploy/dev/proxy.conf"])
+def test_redirects_keep_the_public_address(conf):
+    """nginx sits behind Traefik on port 8080: an absolute redirect would send visitors to
+    http://rexwithluv.dev:8080/... (e.g. /casina -> /casina/), so redirects must be relative."""
+    assert "absolute_redirect off;" in (ROOT / conf).read_text()

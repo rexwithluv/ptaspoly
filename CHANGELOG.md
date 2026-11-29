@@ -11,7 +11,9 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 ## [Sin publicar]
 
-Nada todavía.
+### Arreglado
+
+- Entrar en `https://rexwithluv.dev/casina` (sin la barra final) u otras direcciones que redirigen ya no lleva a `:8080`: las redirecciones de nginx son relativas.
 
 ## [v1.0.0] — 2026-11-29
 

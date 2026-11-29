@@ -45,6 +45,11 @@ configMapGenerator:
       - CASINA_DB_HOST=mariadb
       - CASINA_DB_NAME=casina
       - CASINA_DB_USER=casina
+  # Scripts for backups, the release rehearsal and restores (mariadb image)
+  - name: casina-backup-script
+    files:
+      - deploy/scripts/backup.sh
+      - deploy/scripts/rehearsal.sh
   # Editable game content: change the YAML in ./config and re-apply; pods restart automatically
   # every file in config/boards and config/cards must be listed here and in the backend and
   # worker volumes (backend/tests/test_deploy_config.py checks it)

@@ -57,6 +57,25 @@ jobs:
           # first schema + games from the first release -> every migration -> check-games
           python tests/compat/migrate_with_games.py
           alembic check
+      - name: Release rehearsal on a copy of the data stops a bad release (issue #32)
+        env:
+          DB_HOST: 127.0.0.1
+          MARIADB_ROOT_PASSWORD: root
+          CASINA_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/casina_test?charset=utf8mb4
+        run: |
+          mkdir -p /tmp/backups && chmod 777 /tmp/backups
+          tool() { docker run --rm --network host -e DB_HOST -e DB_NAME=casina_test -e DB_USER=root -e MYSQL_PWD=root \
+            -v /tmp/backups:/backups -v "$GITHUB_WORKSPACE/deploy/scripts:/scripts:ro" mariadb:11.4 bash "/scripts/$1" "${@:2}"; }
+          # the init containers, in order: copy, load the copy, migrate + check it, drop it
+          tool backup.sh pre-release 5
+          tool rehearsal.sh load
+          python -m casina_api.cli rehearse
+          # a game that would break, in the copy only: the rehearsal must fail...
+          mysql -h127.0.0.1 -uroot -proot casina_rehearsal -e "UPDATE games SET state = JSON_SET(state, '\$.players[0].cash', -5) ORDER BY id LIMIT 1"
+          if python -m casina_api.cli rehearse; then echo "the rehearsal should have failed"; exit 1; fi
+          tool rehearsal.sh drop
+          # ...and the real data is untouched
+          python -m casina_api.cli check-games
       - name: Dependency audit (report only, see Dependabot alerts)
         continue-on-error: true
         run: pip-audit --strict --skip-editable

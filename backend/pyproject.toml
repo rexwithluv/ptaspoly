@@ -50,5 +50,9 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "S"]
 ignore = ["S101", "S311", "B008", "E501"]
 
+[tool.ruff.lint.isort]
+# backend/alembic (the migrations folder) is not the alembic package
+known-third-party = ["alembic"]
+
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106"]

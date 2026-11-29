@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     database_url: str = "mysql+pymysql://casina:casina@localhost:3306/casina?charset=utf8mb4"
     config_dir: Path = Path(__file__).resolve().parents[3] / "config"
     default_board: str = "default"
+    # CHANGELOG.md for the "what's new" page (default: next to config/, where the image puts it)
+    changelog_path: Path | None = None
 
     # sessions & security
     session_cookie: str = "casina_session"

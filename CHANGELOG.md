@@ -9,17 +9,24 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/): `vMAYO
 Las partidas en curso nunca cambian de reglas al actualizar, sea cual sea la versión (ver `docs/DESIGN.md`).
 Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
+Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
+
 ## [Sin publicar]
 
 ### Añadido
 
 - **Te enteras de tus turnos en otras partidas** (#53): estés en la lista o dentro de otra partida, suena un aviso (si tienes los sonidos activados) y sale un mensaje «¡Te toca en «X»!» que te lleva a ella. En la barra de arriba aparece «🎲 Te toca en N partidas» mientras alguna te espere. Con varias pestañas abiertas solo avisa una, y el número del icono de la app instalada se actualiza estés donde estés.
+- **Novedades dentro de la app** (#62): el número de versión del pie lleva a una página con lo que ha cambiado en cada versión, y al llegar una versión nueva te sale un aviso discreto arriba («Hay novedades…») hasta que lo veas.
 
 ### Cambiado
 
-- La app abre un solo canal de actualizaciones en vivo por pestaña, compartido por la barra, la lista y la partida (antes, uno por pantalla).
-
+- En la lista de partidas, las jugadas que aún no has visto se llaman «jugadas nuevas» (antes «novedades», que ahora es lo que cambia en la app).
 - La ayuda aclara que en una subasta puede pujar también quien no quiso comprar la calle (como en las reglas oficiales; el juego ya lo permitía).
+
+### Para quien administra
+
+- La app abre un solo canal de actualizaciones en vivo (SSE) por pestaña, compartido por la barra, la lista y la partida.
+- Migración nueva: `users.last_seen_version` (columna opcional; no toca las partidas). El backend lee `CHANGELOG.md` desde la imagen.
 
 ## [v1.2.0] — 2026-11-29
 
@@ -31,17 +38,15 @@ kubectl -n casina get configmap -o name | grep -E 'casina-(boards|cards|help|leg
 
 ### Añadido
 
-- Limpieza automática de datos (#36): el worker borra varias veces al día los avisos enviados hace más de 30 días, las sesiones caducadas, el registro de seguridad de más de 90 días, los límites de intentos de más de un día, las salas que nunca empezaron tras 30 días sin actividad y las cuentas que no verificaron el correo en 7 días **y nunca jugaron** (solo con correo configurado). Las partidas empezadas o terminadas no se tocan nunca. Plazos configurables con `CASINA_RETENTION_*` (ver `deploy/instance.env.example`).
+- Limpieza automática de datos (#36): se borran solos los avisos ya enviados (a los 30 días), las salas que nunca empezaron (tras 30 días sin actividad) y las cuentas que no confirmaron el correo ni jugaron nunca (a los 7 días). Las partidas empezadas o terminadas no se tocan nunca.
 
 ### Cambiado
 
-- Textos legales revisados (privacidad v3, condiciones v2): sin notas internas de borrador, con todos los datos que guardamos (mural, ajustes, invitaciones, IP de los límites de intentos) y los plazos de conservación rellenados desde la configuración. Al entrar, cada jugadora verá una vez el aviso de textos actualizados.
-- **Los textos legales, la ayuda, los tableros y las cartas van dentro de la imagen del backend** y ya no en un ConfigMap: lo que ven las jugadoras siempre corresponde a la versión desplegada (antes un `git pull` + `kubectl apply -k .` publicaba textos de una versión posterior; en producción salían `{lobby_days}` sin rellenar).
+- Política de privacidad y condiciones revisadas: explican todo lo que guardamos y cuánto tiempo. Verás una vez el aviso de textos actualizados.
 - Todo el dinero en «ptas», también en el historial de la partida, las cartas, los botones (`+ casiña · 50 ptas`, `Pujar 120 ptas`), los intercambios y el aviso de subasta ganada.
-- La descarga de datos incluye también los ajustes (interfaz, zona horaria, horas de silencio, vacaciones).
-- Sin correo configurado, la app ya no promete avisos por email ni pide confirmar el correo.
-- Las sesiones abiertas se describen como «Chrome en Android» en lugar del User-Agent entero.
-- La subasta explica su cierre («Cierra lun 30 nov, 04:30 · han respondido 0 de 2») y la carta de Cruising se llama igual en todos los tableros.
+- La descarga de tus datos incluye también tus ajustes (interfaz, zona horaria, horas de silencio, vacaciones).
+- Tus sesiones abiertas se ven como «Chrome en Android» en lugar de un código ilegible.
+- La subasta explica cuándo cierra y cuántas habéis respondido, y la carta para salir de Cruising se llama igual en todos los tableros.
 
 ### Arreglado
 
@@ -50,9 +55,15 @@ kubectl -n casina get configmap -o name | grep -E 'casina-(boards|cards|help|leg
 - Con el tablero plano los dados tapaban el rótulo «¡Te toca!» o el texto de la última jugada: ahora ocupan el sitio de los mazos.
 - Página propia para direcciones que no existen; la invitación caducada enlaza a «Entrar»; separación entre «Entrar» y «¿Olvidaste la contraseña?».
 
+### Para quien administra
+
+- **Los textos legales, la ayuda, los tableros y las cartas van dentro de la imagen del backend** y ya no en un ConfigMap: lo que ven las jugadoras siempre corresponde a la versión desplegada (antes un `git pull` + `kubectl apply -k .` publicaba textos de una versión posterior; en producción salían `{lobby_days}` sin rellenar).
+- Plazos de la limpieza configurables con `CASINA_RETENTION_*` (ver `deploy/instance.env.example`); las cuentas sin verificar solo se borran si hay correo configurado.
+- Sin correo configurado, la app ya no promete avisos por email ni pide confirmar el correo.
+
 ## [v1.1.0] — 2026-11-29
 
-Se despliega como siempre: ningún paso nuevo.
+**Al desplegar:** como siempre, ningún paso nuevo.
 
 ### Cambiado
 
@@ -61,7 +72,7 @@ Se despliega como siempre: ningún paso nuevo.
 
 ### Arreglado
 
-- Entrar en `https://rexwithluv.dev/casina` (sin la barra final) u otras direcciones que redirigen ya no lleva a `:8080`: las redirecciones de nginx son relativas (#58).
+- Entrar en la app sin la barra final de la dirección (u otras direcciones que redirigen) ya no lleva a una dirección rota con `:8080` (#58).
 
 ## [v1.0.0] — 2026-11-29
 
@@ -82,10 +93,13 @@ Primera versión numerada: todo lo hecho hasta ahora.
 - Tiempo real con la app abierta y avisos push o email cuando no lo está, sin avisos de la partida que tienes en pantalla.
 - Castellano y gallego. Accesibilidad WCAG 2.2 AA comprobada con axe en 50 pantallas.
 
-### Despliegue y seguridad de los datos
-- Cuentas por invitación, sesiones httpOnly, argon2, protección CSRF y límites de peticiones. Exportación y borrado de datos (RGPD).
-- Copias automáticas: cada noche (se guardan 14) y antes de cada versión (se guardan 5).
-- Cada versión se ensaya sobre una copia de los datos reales y comprueba todas las partidas antes de arrancar. Si algo falla, sigue la versión anterior.
+### Tus datos, a salvo
+- Cuentas por invitación, contraseñas protegidas y límites de intentos. Puedes descargar o borrar tus datos desde el perfil (RGPD).
+- Copias automáticas: cada noche y antes de cada versión.
+- Cada versión se ensaya sobre una copia de los datos y comprueba todas las partidas antes de arrancar. Si algo falla, sigue la versión anterior.
+
+### Para quien administra
+- Sesiones httpOnly, argon2, protección CSRF y límites de peticiones. Copias: se guardan 14 nocturnas y 5 previas a cada versión.
 - Versión fijada en `kustomization.yaml`, con `scripts/release.sh` para actualizar y `scripts/rollback.sh` (también con `--with-data`) para volver atrás.
 - Monitorización opcional: logs JSON con un identificador por petición y avisos de vida a Healthchecks.io.
 - La configuración de la instancia vive en `deploy/instance.env`, fuera de git (#43).

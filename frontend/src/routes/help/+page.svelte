@@ -1,5 +1,6 @@
 <script lang="ts">
   import { APP_NAME } from '$lib/brand';
+  import { base } from '$app/paths';
   import { api } from '$lib/api';
   import Markdown from '$lib/components/Markdown.svelte';
   import { i18n, t } from '$lib/i18n/index.svelte';
@@ -14,4 +15,5 @@
 <svelte:head><title>{t('nav.help')} · {APP_NAME}</title></svelte:head>
 <article class="container card" style="margin-top:16px; max-width: 760px">
   {#if markdown}<Markdown source={markdown} />{:else}<p class="muted">{t('common.loading')}</p>{/if}
+  <p><a href="{base}/news">{t('news.title')}</a>: {t('news.help_link')}</p>
 </article>

@@ -342,6 +342,9 @@ log('game created on the USC board');
 await cris.page.goto(`${BASE}/help`);
 await cris.page.waitForTimeout(500);
 await axe(cris.page, 'help (gl)');
+await cris.page.goto(`${BASE}/news`);
+await cris.page.getByRole('heading', { name: /^Versión v/ }).first().waitFor();
+await axe(cris.page, 'news (gl)');
 
 await browser.close();
 if (axeFailures.length) {

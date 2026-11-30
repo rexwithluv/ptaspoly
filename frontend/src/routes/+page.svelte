@@ -4,19 +4,65 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { api } from '$lib/api';
-  import { formatDateTime, t } from '$lib/i18n/index.svelte';
-  import { turns } from '$lib/turns.svelte';
+  import { formatDateTime, formatDuration, t } from '$lib/i18n/index.svelte';
+  import { turns, type GameRow } from '$lib/turns.svelte';
 
-  // the layout keeps your games fresh (live stream) for the header too: the list just shows them
+  /*
+   * Your games (issues #21, #22): what needs you first, then what is running, rooms waiting for
+   * players and, folded away, the finished ones. Filters with counts and a search box. The layout
+   * keeps the list fresh (live stream), so this page only arranges it.
+   */
+  type Filter = 'all' | 'turn' | 'active' | 'lobby' | 'finished';
+  const FILTERS: Filter[] = ['all', 'turn', 'active', 'lobby', 'finished'];
+  const KEY = 'casina.games-filter';
+
   const games = $derived(turns.loaded ? turns.games : null);
   const waiting = $derived(games?.filter((g) => g.my_turn).length ?? 0);
+
+  let filter = $state<Filter>('all');
+  let query = $state('');
+  let showFinished = $state(false);
   let inviteLink = $state<string | null>(null);
   let copied = $state(false);
+  let now = $state(Date.now());
+
+  const kind = (g: GameRow): Exclude<Filter, 'all'> =>
+    g.my_turn ? 'turn' : g.status === 'active' ? 'active' : g.status === 'lobby' ? 'lobby' : 'finished';
+  const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const matching = $derived.by(() => {
+    const q = fold(query.trim());
+    if (!games || !q) return games ?? [];
+    return games.filter((g) => fold(g.name).includes(q) || g.players.some((p) => fold(p).includes(q)));
+  });
+  const counts = $derived.by(() => {
+    const c: Record<Filter, number> = { all: 0, turn: 0, active: 0, lobby: 0, finished: 0 };
+    for (const g of matching) { c.all += 1; c[kind(g)] += 1; }
+    return c;
+  });
+  const sections = $derived(
+    (['turn', 'active', 'lobby', 'finished'] as const)
+      .filter((k) => filter === 'all' || filter === k)
+      .map((k) => ({ key: k, games: matching.filter((g) => kind(g) === k) }))
+      .filter((s) => s.games.length)
+  );
+
+  function choose(f: Filter) {
+    filter = f;
+    try { localStorage.setItem(KEY, f); } catch { /* ignore */ }
+  }
+
+  const timeLeft = (g: GameRow) => (g.turn_deadline ? formatDuration(new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() - now) : '');
 
   onMount(() => {
     let onboarded = false;
-    try { onboarded = localStorage.getItem('casina.onboarding') === 'done'; } catch { /* ignore */ }
+    try {
+      onboarded = localStorage.getItem('casina.onboarding') === 'done';
+      const saved = localStorage.getItem(KEY) as Filter | null;
+      if (saved && FILTERS.includes(saved)) filter = saved;
+    } catch { /* ignore */ }
     if (!onboarded) goto(`${base}/welcome`, { replaceState: true });
+    const tick = setInterval(() => (now = Date.now()), 60_000);
+    return () => clearInterval(tick);
   });
 
   async function invite() {
@@ -32,61 +78,133 @@
 
 <svelte:head><title>{waiting ? `(${waiting}) ` : ''}{APP_NAME}</title></svelte:head>
 
-<div class="container stack">
-  <div class="row" style="justify-content:space-between">
+<div class="container page">
+  <div class="head">
     <h1>{t('games.title')}</h1>
-    <a class="btn" href="{base}/games/new">＋ {t('games.new')}</a>
+    <a class="btn new" href="{base}/games/new" aria-label={t('games.new')}><span aria-hidden="true">＋</span><span class="label">{t('games.new')}</span></a>
   </div>
 
-  {#if games === null}
-    <p class="muted">{t('common.loading')}</p>
-  {:else if games.length === 0}
-    <div class="card center stack"><p>{t('games.empty')}</p></div>
-  {:else}
-    <ul class="list">
-      {#each games as g (g.id)}
-        <li>
-          <a class="card game" class:turn={g.my_turn} href="{base}/games/{g.id}">
-            <div class="row" style="justify-content:space-between">
-              <strong>{g.name}</strong>
-              {#if g.my_turn}<span class="badge turn">{t('games.your_turn')}</span>
-              {:else if g.status === 'lobby'}<span class="badge">{t('games.lobby')}</span>
-              {:else if g.status === 'finished'}<span class="badge">{t('games.finished')}</span>{/if}
-            </div>
-            <div class="muted small">
-              {#if g.status === 'active' && !g.my_turn && g.current_player}{t('games.waiting_for', { name: g.current_player })} · {/if}
-              {#if g.status === 'active' && g.turn_deadline}{t('games.deadline', { when: formatDateTime(g.turn_deadline) })} · {/if}
-              {#if g.winner}{t('games.winner', { name: g.winner })} · {/if}
-              {g.players.join(', ')}
-            </div>
-            {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades}
-              <div class="row flags">
-                {#if g.unread}<span class="badge info">{t('games.unread', { n: g.unread })}</span>{/if}
-                {#if g.unread_messages}<span class="badge">{t('games.messages', { n: g.unread_messages })}</span>{/if}
-                {#if g.open_auctions}<span class="badge warn">{t('games.auctions', { n: g.open_auctions })}</span>{/if}
-                {#if g.incoming_trades}<span class="badge turn">{t('games.trades', { n: g.incoming_trades })}</span>{/if}
-              </div>
-            {/if}
-          </a>
-        </li>
-      {/each}
-    </ul>
-  {/if}
+  <aside class="tools">
+    {#if games && games.length > 3}
+      <label class="search">
+        <span class="sr">{t('games.search_label')}</span>
+        <input type="search" bind:value={query} placeholder={t('games.search')} autocomplete="off" />
+      </label>
+    {/if}
+    {#if games && games.length}
+      <div class="filters" role="group" aria-label={t('games.filters')}>
+        {#each FILTERS as f (f)}
+          <button class="chip" class:on={filter === f} class:hot={f === 'turn' && counts.turn > 0} aria-pressed={filter === f}
+            onclick={() => choose(f)}>
+            {t(`games.filter.${f}`)} <span class="n">{counts[f]}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+  </aside>
 
-  <div class="card stack">
-    <button class="secondary" onclick={invite}>✉️ {t('games.invite_friend')}</button>
-    {#if inviteLink}
-      <div class="row"><input readonly value={inviteLink} onfocus={(e) => e.currentTarget.select()} />
-        <button class="small" onclick={copy}>{copied ? t('common.copied') : t('common.copy')}</button></div>
+  <div class="main">
+    {#if games === null}
+      <p class="muted">{t('common.loading')}</p>
+    {:else if games.length === 0}
+      <div class="card center stack"><p>{t('games.empty')}</p></div>
+    {:else if !sections.length}
+      <p class="muted">{t('games.none_match')}</p>
+    {:else}
+      {#each sections as s (s.key)}
+        <section class="section" aria-labelledby="sec-{s.key}">
+          <h2 id="sec-{s.key}" class:hot={s.key === 'turn'}>{t(`games.filter.${s.key}`)}</h2>
+          {#if s.key === 'finished' && filter === 'all' && !showFinished}
+            <button class="link" onclick={() => (showFinished = true)}>{t('games.show_finished', { n: s.games.length })}</button>
+          {:else}
+            <ul class="list" class:wide={s.key === 'turn'}>
+              {#each s.games as g (g.id)}
+                <li>
+                  <a class="card game {s.key}" href="{base}/games/{g.id}">
+                    <span class="info">
+                      <strong class="name">{g.name}</strong>
+                      <span class="muted small">
+                        {#if s.key === 'turn' && g.turn_deadline}{t('games.time_left', { time: timeLeft(g) })} · {/if}
+                        {#if s.key === 'active' && g.current_player}{t('games.waiting_for', { name: g.current_player })} · {/if}
+                        {#if s.key === 'active' && g.turn_deadline}{t('games.deadline', { when: formatDateTime(g.turn_deadline) })} · {/if}
+                        {#if g.winner}{t('games.winner', { name: g.winner })} · {/if}
+                        {g.players.join(', ')}
+                      </span>
+                      {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades}
+                        <span class="row flags">
+                          {#if g.unread}<span class="badge info">{t('games.unread', { n: g.unread })}</span>{/if}
+                          {#if g.unread_messages}<span class="badge">{t('games.messages', { n: g.unread_messages })}</span>{/if}
+                          {#if g.open_auctions}<span class="badge warn">{t('games.auctions', { n: g.open_auctions })}</span>{/if}
+                          {#if g.incoming_trades}<span class="badge turn">{t('games.trades', { n: g.incoming_trades })}</span>{/if}
+                        </span>
+                      {/if}
+                    </span>
+                    {#if s.key === 'turn'}<span class="btn play">{t('games.play')}</span>{/if}
+                  </a>
+                </li>
+              {/each}
+            </ul>
+            {#if s.key === 'finished' && filter === 'all'}
+              <button class="link" onclick={() => (showFinished = false)}>{t('games.hide_finished')}</button>
+            {/if}
+          {/if}
+        </section>
+      {/each}
     {/if}
   </div>
+
+  <div class="invite stack">
+      <button class="secondary small" onclick={invite}>{t('games.invite_friend')}</button>
+      {#if inviteLink}
+        <div class="row"><input readonly value={inviteLink} onfocus={(e) => e.currentTarget.select()} />
+          <button class="small" onclick={copy}>{copied ? t('common.copied') : t('common.copy')}</button></div>
+      {/if}
+    </div>
 </div>
 
 <style>
+  .page { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'tools' 'main' 'invite'; }
+  .head { grid-area: head; }
+  .tools { grid-area: tools; }
+  .main { grid-area: main; }
+  .invite { grid-area: invite; justify-self: start; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .head h1 { margin: 0; }
+  .tools { display: grid; gap: 10px; align-content: start; }
+  .search input { margin: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .chip {
+    min-height: 40px; padding: 6px 12px; white-space: nowrap; background: var(--surface); color: var(--text);
+    border: 1.5px solid var(--line); box-shadow: none; font-size: 0.85rem;
+  }
+  .chip.hot { color: var(--accent); border-color: var(--accent); }
+  .chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .chip .n { opacity: 0.85; font-variant-numeric: tabular-nums; }
+  .main { display: grid; gap: 18px; align-content: start; min-width: 0; }
+  .section { display: grid; gap: 8px; }
+  .section h2 {
+    margin: 0; font-family: var(--f-label); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+  }
+  .section h2.hot { color: var(--accent); }
   .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  .game { display: block; color: inherit; text-decoration: none; }
-  .game.turn { border: 2px solid var(--accent); }
-  .game { transition: transform 0.15s ease; }
+  .game { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; transition: transform 0.15s ease; }
   .game:hover { transform: translateY(-2px); }
-  .flags { margin-top: 6px; gap: 6px; }
+  .game.turn { border: 2px solid var(--accent); }
+  .game.lobby { border-style: dashed; }
+  .info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .name { overflow-wrap: anywhere; }
+  .flags { margin-top: 4px; gap: 6px; justify-content: flex-start; }
+  .flags .badge { flex: none; }
+  .section > .link { justify-self: start; }
+  .play { flex: none; pointer-events: none; }
+  @media (min-width: 900px) {
+    .page { grid-template-columns: 240px minmax(0, 1fr); column-gap: 24px; grid-template-areas: 'head head' 'tools main' 'invite main'; grid-template-rows: auto auto 1fr; }
+    .tools { position: sticky; top: 72px; }
+    .filters { flex-direction: column; overflow: visible; }
+    .chip { justify-content: space-between; border-radius: var(--radius); }
+    .list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .list:not(.wide) { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  }
+  @media (max-width: 480px) { .new .label { display: none; } .new { min-width: 48px; padding: 10px; } }
 </style>

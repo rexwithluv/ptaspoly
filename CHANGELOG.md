@@ -13,7 +13,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-Nada todavía.
+### Cambiado
+
+- **Nueva lista de partidas** (#21, #22): arriba las que te toca, con lo que te queda de tiempo y un botón «Jugar»; después las que están en curso, las salas de espera y, plegadas, las terminadas. Filtros con contador (se recuerdan) y buscador por nombre o jugadora. En el ordenador, los filtros van en una columna a la izquierda.
 
 ## [v1.3.0] — 2026-11-29
 

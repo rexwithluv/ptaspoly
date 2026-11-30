@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Presentación para quien llega sin cuenta** (parte de #27): junto a «Entrar», un recuadro explica qué es el juego, cómo se juega en tres pasos y que es gratis, sin anuncios y sin dinero real, con enlaces a «Cómo se juega» y «Novedades».
+
 ### Cambiado
 
 - **Nueva lista de partidas** (#21, #22): arriba las que te toca, con lo que te queda de tiempo y un botón «Jugar»; después las que están en curso, las salas de espera y, plegadas, las terminadas. Filtros con contador (se recuerdan) y buscador por nombre o jugadora. En el ordenador, los filtros van en una columna a la izquierda.

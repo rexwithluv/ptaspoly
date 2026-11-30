@@ -35,7 +35,8 @@
   }
 </script>
 
-<div class="narrow stack">
+<div class="landing">
+<div class="narrow stack enter">
   <div class="center">
     <svg width="72" height="72" aria-hidden="true"><use href="#i-logo" /></svg>
     <h1>{APP_NAME}</h1>
@@ -56,3 +57,29 @@
   </form>
   <p class="center muted small">{t('auth.no_account')}</p>
 </div>
+
+<!-- for whoever arrives without an account: what this is, in a few lines -->
+<section class="about card stack" aria-labelledby="about-title">
+  <h2 id="about-title">{t('about.title', { app: APP_NAME })}</h2>
+  <p>{t('about.intro')}</p>
+  <ol class="steps">
+    <li><strong>{t('about.step1')}</strong> {t('about.step1_text')}</li>
+    <li><strong>{t('about.step2')}</strong> {t('about.step2_text')}</li>
+    <li><strong>{t('about.step3')}</strong> {t('about.step3_text')}</li>
+  </ol>
+  <p class="muted small">{t('about.free')}</p>
+  <p><a href="{base}/help">{t('about.rules')}</a> · <a href="{base}/news">{t('news.title')}</a></p>
+</section>
+</div>
+
+<style>
+  .landing { display: grid; gap: 16px; padding-bottom: 16px; }
+  .about { max-width: 480px; margin: 0 auto; width: calc(100% - 32px); box-sizing: border-box; }
+  .about h2 { margin: 0; }
+  .steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+  @media (min-width: 900px) {
+    .landing { grid-template-columns: minmax(0, 480px) minmax(0, 440px); justify-content: center; align-items: start; column-gap: 32px; padding-top: 16px; }
+    .enter { margin: 0; }
+    .about { margin: 16px 0 0; width: auto; }
+  }
+</style>

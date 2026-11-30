@@ -1,252 +1,159 @@
 <script lang="ts">
-  import { APP_NAME } from '$lib/brand';
-  import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
   import { base } from '$app/paths';
+  import { onMount } from 'svelte';
+  import { APP_NAME } from '$lib/brand';
   import { api } from '$lib/api';
-  import { formatDateTime, formatDuration, t } from '$lib/i18n/index.svelte';
+  import Paper from '$lib/components/Paper.svelte';
+  import { describeEvent } from '$lib/events';
+  import { formatDuration, loc, t } from '$lib/i18n/index.svelte';
+  import { narrate } from '$lib/narrator';
   import { session } from '$lib/session.svelte';
   import { turns, type GameRow } from '$lib/turns.svelte';
+  import type { Board, GameEvent, Participant } from '$lib/types';
 
   /*
-   * Your games (issues #21, #22): what needs you first, then what is running, rooms waiting for
-   * players and, folded away, the finished ones. Filters with counts and a search box. The layout
-   * keeps the list fresh (live stream), so this page only arranges it.
+   * Home (#78): always the summary in sentences, except the first visit of the day, which opens
+   * on "O Xornal" (the same news told as a newspaper). Data: GET /me/home + the live games list.
    */
-  type Filter = 'all' | 'turn' | 'active' | 'lobby' | 'finished';
-  const FILTERS: Filter[] = ['all', 'turn', 'active', 'lobby', 'finished'];
-  const KEY = 'casina.games-filter';
+  type Stats = { games: { played: number; active: number; finished: number; won: number }; rent: { total: number; week: number };
+    best_square: { name: Record<string, string>; amount: number } | null; on_time_streak: number };
+  type HomeGame = { name: string; board: Board; participants: Participant[]; me: string | null };
+  type Home = { stats: Stats; highlights: (GameEvent & { game: string })[]; games: Record<string, HomeGame>; paper: boolean };
 
-  /* finished games beyond the first page (#21): loaded on demand with "show more" */
-  const FINISHED_PAGE = 20;
-  let older = $state<GameRow[]>([]);
-  let moreFinished = $state<boolean | null>(null);
-  let loadingMore = $state(false);
-  const games = $derived(turns.loaded ? [...turns.games, ...older.filter((o) => !turns.games.some((g) => g.id === o.id))] : null);
-  const waiting = $derived(games?.filter((g) => g.my_turn).length ?? 0);
-
-  let filter = $state<Filter>('all');
-  let query = $state('');
-  let showFinished = $state(false);
-  let inviteLink = $state<string | null>(null);
-  let copied = $state(false);
+  let home = $state<Home | null>(null);
+  let paperOpen = $state(false);
   let now = $state(Date.now());
 
-  const kind = (g: GameRow): Exclude<Filter, 'all'> =>
-    g.my_turn ? 'turn' : g.status === 'active' ? 'active' : g.status === 'lobby' ? 'lobby' : 'finished';
-  const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const matching = $derived.by(() => {
-    const q = fold(query.trim());
-    if (!games || !q) return games ?? [];
-    return games.filter((g) => fold(g.name).includes(q) || g.players.some((p) => fold(p).includes(q)));
-  });
-  const counts = $derived.by(() => {
-    const c: Record<Filter, number> = { all: 0, turn: 0, active: 0, lobby: 0, finished: 0 };
-    for (const g of matching) { c.all += 1; c[kind(g)] += 1; }
-    return c;
-  });
-  const sections = $derived(
-    (['turn', 'active', 'lobby', 'finished'] as const)
-      .filter((k) => filter === 'all' || filter === k)
-      .map((k) => ({ key: k, games: matching.filter((g) => kind(g) === k) }))
-      .filter((s) => s.games.length)
-  );
-
-  const finishedLoaded = $derived(games?.filter((g) => kind(g) === 'finished').length ?? 0);
-  const mayHaveMore = $derived(moreFinished ?? finishedLoaded >= FINISHED_PAGE);
-  async function loadMore() {
-    loadingMore = true;
-    try {
-      const page = await api<{ games: GameRow[]; more: boolean }>(`/games/finished?offset=${finishedLoaded}`);
-      older = [...older, ...page.games];
-      moreFinished = page.more;
-    } finally {
-      loadingMore = false;
-    }
-  }
-
-  function choose(f: Filter) {
-    filter = f;
-    try { localStorage.setItem(KEY, f); } catch { /* ignore */ }
-  }
-
-  /** a little board: the first four colour groups around a paper centre */
-  const thumb = (g: GameRow) => {
-    const c = (g.board_colors ?? []).filter(Boolean);
-    const pick = [c[0], c[2] ?? c[1], c[4] ?? c[0], c[6] ?? c[3]].map((x) => x ?? 'var(--line)');
-    return `conic-gradient(${pick[0]} 0 25%, ${pick[1]} 0 50%, ${pick[2]} 0 75%, ${pick[3]} 0)`;
-  };
-
-  const timeLeft = (g: GameRow) => (g.turn_deadline ? formatDuration(new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() - now) : '');
-
   onMount(() => {
-    let onboarded = false;
-    try {
-      onboarded = localStorage.getItem('casina.onboarding') === 'done';
-      const saved = localStorage.getItem(KEY) as Filter | null;
-      if (saved && FILTERS.includes(saved)) filter = saved;
-    } catch { /* ignore */ }
-    if (!onboarded) goto(`${base}/welcome`, { replaceState: true });
+    api<Home>('/me/home').then((h) => {
+      home = h;
+      paperOpen = h.paper && hasNews(h);
+    }).catch(() => {});
     const tick = setInterval(() => (now = Date.now()), 60_000);
     return () => clearInterval(tick);
   });
 
-  async function invite() {
-    const inv = await api<{ link: string }>('/invitations', { method: 'POST', body: { max_uses: 1, expires_days: 7 } });
-    inviteLink = inv.link;
-  }
-  async function copy() {
-    if (!inviteLink) return;
-    await navigator.clipboard.writeText(inviteLink);
-    copied = true;
+  const hasNews = (h: Home) => h.highlights.length > 0 || h.stats.games.played > 0 || mine.length > 0;
+  const deadline = (g: GameRow) => (g.turn_deadline ? new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() : Infinity);
+  const timeLeft = (g: GameRow) => (g.turn_deadline ? formatDuration(deadline(g) - now) : '');
+  /** games where it is your turn, the most urgent first */
+  const mine = $derived(turns.games.filter((g) => g.my_turn).sort((a, b) => deadline(a) - deadline(b)));
+
+  /** the last day's news in words: the commentator's line when there is one, else the history sentence */
+  const news = $derived(
+    (home?.highlights ?? []).flatMap((h) => {
+      const g = home!.games[h.game];
+      if (!g) return [];
+      const text = narrate(h, g.board, g.participants, g.me) ?? describeEvent(h, g.board, g.participants, g.me);
+      return text ? [{ game: g.name, text, id: h.game }] : [];
+    })
+  );
+  const plain = $derived(
+    (home?.highlights ?? []).flatMap((h) => {
+      const g = home!.games[h.game];
+      const text = g && describeEvent(h, g.board, g.participants, g.me);
+      return text ? [{ game: g.name, text, id: h.game }] : [];
+    })
+  );
+  const figures = $derived.by(() => {
+    const s = home?.stats;
+    if (!s || !s.games.played) return [];
+    const out = [t('stats.games', s.games)];
+    if (s.games.finished) out.push(t('stats.wins', s.games));
+    out.push(t('stats.rent', s.rent));
+    if (s.best_square) out.push(t('stats.best', { name: loc(s.best_square.name), amount: s.best_square.amount }));
+    if (s.on_time_streak) out.push(t('stats.streak', { n: s.on_time_streak }));
+    return out;
+  });
+
+  const greeting = $derived.by(() => {
+    const h = new Date(now).getHours();
+    const key = h >= 6 && h < 13 ? 'home.morning' : h >= 13 && h < 21 ? 'home.afternoon' : 'home.night';
+    return t(key, { name: session.me?.display_name ?? '' });
+  });
+
+  function closePaper() {
+    paperOpen = false;
+    api('/me/paper-seen', { method: 'POST' }).catch(() => {});
+    window.scrollTo({ top: 0 });
   }
 </script>
 
-<svelte:head><title>{waiting ? `(${waiting}) ` : ''}{APP_NAME}</title></svelte:head>
+<svelte:head><title>{mine.length ? `(${mine.length}) ` : ''}{APP_NAME}</title></svelte:head>
 
-<div class="container page">
-  <div class="head">
-    <h1>{t('games.title')}</h1>
-    <a class="btn new" href="{base}/games/new" aria-label={t('games.new')}><span aria-hidden="true">＋</span><span class="label">{t('games.new')}</span></a>
-  </div>
+<div class="container home stack">
+  {#if paperOpen && home}
+    <Paper name={session.me?.display_name ?? ''} urgent={mine[0] ?? null} more={Math.max(0, mine.length - 1)} {timeLeft}
+      briefs={news} {figures} onclose={closePaper} />
+  {:else}
+    <h1>{greeting}</h1>
 
-  <aside class="tools">
-    {#if games && games.length > 3}
-      <label class="search">
-        <span class="sr">{t('games.search_label')}</span>
-        <input type="search" bind:value={query} placeholder={t('games.search')} autocomplete="off" />
-      </label>
-    {/if}
-    {#if games && games.length}
-      <div class="filters" role="group" aria-label={t('games.filters')}>
-        {#each FILTERS as f (f)}
-          <button class="chip" class:on={filter === f} class:hot={f === 'turn' && counts.turn > 0} aria-pressed={filter === f}
-            onclick={() => choose(f)}>
-            {t(`games.filter.${f}`)} <span class="n">{counts[f]}{(f === 'finished' || f === 'all') && mayHaveMore ? '+' : ''}</span>
-          </button>
-        {/each}
-      </div>
-    {/if}
-  </aside>
-
-  <div class="main">
-    {#if games === null}
-      <p class="muted">{t('common.loading')}</p>
-    {:else if games.length === 0}
-      <div class="card center stack"><p>{t('games.empty')}</p></div>
-    {:else if !sections.length}
-      <p class="muted">{t('games.none_match')}</p>
-    {:else}
-      {#each sections as s (s.key)}
-        <section class="section" aria-labelledby="sec-{s.key}">
-          <h2 id="sec-{s.key}" class:hot={s.key === 'turn'}>{t(`games.filter.${s.key}`)}</h2>
-          {#if s.key === 'finished' && filter === 'all' && !showFinished}
-            <button class="link" onclick={() => (showFinished = true)}>{t('games.show_finished', { n: mayHaveMore ? `${s.games.length}+` : s.games.length })}</button>
-          {:else}
-            <ul class="list" class:wide={s.key === 'turn'}>
-              {#each s.games as g (g.id)}
-                <li>
-                  <a class="card game {s.key}" href="{base}/games/{g.id}">
-                    <span class="thumb" aria-hidden="true" style="background: {thumb(g)}"><span></span></span>
-                    <span class="info">
-                      <strong class="name">{g.name}</strong>
-                      <span class="muted small">
-                        {#if s.key === 'turn' && g.turn_deadline}{t('games.time_left', { time: timeLeft(g) })} · {/if}
-                        {#if s.key === 'active' && g.current_player}{t('games.waiting_for', { name: g.current_player })} · {/if}
-                        {#if s.key === 'active' && g.turn_deadline}{t('games.deadline', { when: formatDateTime(g.turn_deadline) })} · {/if}
-                        {#if g.winner}{t('games.winner', { name: g.winner })} · {/if}
-                        {g.players.join(', ')}
-                      </span>
-                      {#if g.my_cash != null && g.my_rank}
-                        <span class="small standing">{t('games.standing', { cash: g.my_cash, rank: g.my_rank, of: g.players_in, g: session.me?.address })}</span>
-                      {/if}
-                      {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades}
-                        <span class="row flags">
-                          {#if g.unread}<span class="badge info">{t('games.unread', { n: g.unread })}</span>{/if}
-                          {#if g.unread_messages}<span class="badge">{t('games.messages', { n: g.unread_messages })}</span>{/if}
-                          {#if g.open_auctions}<span class="badge warn">{t('games.auctions', { n: g.open_auctions })}</span>{/if}
-                          {#if g.incoming_trades}<span class="badge turn">{t('games.trades', { n: g.incoming_trades })}</span>{/if}
-                        </span>
-                      {/if}
-                    </span>
-                    {#if s.key === 'turn'}<span class="btn play">{t('games.play')}</span>{/if}
-                  </a>
-                </li>
-              {/each}
-            </ul>
-            {#if s.key === 'finished' && mayHaveMore && !query.trim()}
-              <button class="secondary small" onclick={loadMore} disabled={loadingMore}>{t('games.more_finished')}</button>
-            {/if}
-            {#if s.key === 'finished' && filter === 'all'}
-              <button class="link" onclick={() => (showFinished = false)}>{t('games.hide_finished')}</button>
-            {/if}
-          {/if}
-        </section>
-      {/each}
-    {/if}
-  </div>
-
-  <div class="invite stack">
-      <button class="secondary small" onclick={invite}>{t('games.invite_friend')}</button>
-      {#if inviteLink}
-        <div class="row"><input readonly value={inviteLink} onfocus={(e) => e.currentTarget.select()} />
-          <button class="small" onclick={copy}>{copied ? t('common.copied') : t('common.copy')}</button></div>
+    <section class="turn card" class:idle={!mine.length} aria-labelledby="home-turn">
+      {#if mine.length}
+        <h2 id="home-turn">{t('home.your_turn', { n: mine.length })}</h2>
+        <ul>
+          {#each mine.slice(0, 3) as g, i (g.id)}
+            <li>
+              <a class="game" class:first={i === 0} href="{base}/games/{g.id}">
+                <span><strong>{g.name}</strong>{#if g.turn_deadline}<br /><span class="small">{t('games.time_left', { time: timeLeft(g) })}</span>{/if}</span>
+                <span class="go">{t('games.play')}</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <h2 id="home-turn">{turns.loaded ? t('home.no_turn') : t('common.loading')}</h2>
       {/if}
+    </section>
+
+    {#if home}
+      <section class="card stack" aria-labelledby="home-stats">
+        <h2 id="home-stats" class="label">{t('stats.title')}</h2>
+        {#if figures.length}
+          {#each figures as f, i (i)}<p class="fact">{f}</p>{/each}
+        {:else}
+          <p>{t('home.start')}</p>
+        {/if}
+      </section>
+
+      <section class="stack" aria-labelledby="home-latest">
+        <h2 id="home-latest" class="label">{t('home.latest')}</h2>
+        {#if plain.length}
+          <ul class="latest">
+            {#each plain.slice(0, 5) as n, i (i)}
+              <li><a href="{base}/games/{n.id}">{n.text}</a> <span class="muted small">· {n.game}</span></li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="muted">{t('home.nothing_new')}</p>
+        {/if}
+        {#if hasNews(home)}<button class="link paper-link" onclick={() => (paperOpen = true)}>{t('home.read_paper', { app: APP_NAME })}</button>{/if}
+      </section>
+    {/if}
+
+    <div class="actions">
+      <a class="btn secondary" href="{base}/games/new">{t('games.new')}</a>
+      <a class="btn secondary" href="{base}/games">{t('home.all_games')}</a>
     </div>
+  {/if}
 </div>
 
 <style>
-  .page { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'tools' 'main' 'invite'; }
-  .head { grid-area: head; }
-  .tools { grid-area: tools; }
-  .main { grid-area: main; }
-  .invite { grid-area: invite; justify-self: start; }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .head h1 { margin: 0; }
-  .tools { display: grid; gap: 10px; align-content: start; }
-  .search input { margin: 0; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-  /* pills in every theme (the themes style buttons with a stronger selector, hence :global) */
-  :global(:root[data-skin]) button.chip.chip {
-    min-height: 40px; padding: 6px 14px; white-space: nowrap; background: var(--surface); color: var(--text);
-    border: 1.5px solid var(--text); box-shadow: none; font-size: 0.85rem; border-radius: 999px;
-  }
-  :global(:root[data-skin]) button.chip.chip.hot { color: var(--accent); border-color: var(--accent); }
-  :global(:root[data-skin]) button.chip.chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .chip .n { opacity: 0.85; font-variant-numeric: tabular-nums; }
-  .main { display: grid; gap: 18px; align-content: start; min-width: 0; }
-  .section { display: grid; gap: 8px; }
-  .section h2 {
-    margin: 0; font-family: var(--f-label); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
-  }
-  .section h2.hot { color: var(--accent); }
-  .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  .game { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; transition: transform 0.15s ease; }
-  .game:hover { transform: translateY(-2px); }
-  .game.turn { border: 2px solid var(--accent); }
-  .game.lobby { border-style: dashed; }
-  .info { flex: 1; min-width: 0; display: grid; gap: 2px; }
-  .thumb {
-    flex: none; width: 52px; height: 52px; border: 3px solid var(--board-frame, var(--text)); border-radius: var(--board-radius, 4px);
-    position: relative; box-sizing: border-box;
-  }
-  .thumb span { position: absolute; inset: 8px; background: var(--center-bg, var(--surface-2)); }
-  .game.lobby .thumb, .game.finished .thumb { opacity: 0.55; }
-  .standing { color: var(--text); font-weight: 700; }
-  .game.turn { box-shadow: var(--shadow); }
-  .name { overflow-wrap: anywhere; }
-  .flags { margin-top: 4px; gap: 6px; justify-content: flex-start; }
-  .flags .badge { flex: none; }
-  .section > .link { justify-self: start; }
-  .play { flex: none; pointer-events: none; }
-  @media (min-width: 900px) {
-    .page { grid-template-columns: 240px minmax(0, 1fr); column-gap: 24px; grid-template-areas: 'head head' 'tools main' 'invite main'; grid-template-rows: auto auto 1fr; }
-    .tools { position: sticky; top: 72px; }
-    .filters { flex-direction: column; overflow: visible; }
-    :global(:root[data-skin]) button.chip.chip { justify-content: space-between; border-radius: var(--radius); }
-    .list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .list:not(.wide) { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-  }
-  @media (max-width: 480px) { .new .label { display: none; } .new { min-width: 48px; padding: 10px; } }
+  .home { max-width: 720px; }
+  h1 { margin: 0; }
+  .label { margin: 0; font-family: var(--f-label, var(--f-heading)); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .turn { background: var(--primary); color: var(--primary-contrast); display: grid; gap: 8px; }
+  .turn.idle { background: var(--surface); color: var(--text); }
+  .turn h2 { margin: 0; font-family: var(--f-label, var(--f-heading)); font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .turn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .turn .game { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 6px; color: inherit; text-decoration: none; }
+  .turn .game.first { background: rgba(0, 0, 0, 0.18); }
+  .turn .go { font-family: var(--f-label, var(--f-heading)); font-weight: 700; text-transform: uppercase; }
+  .fact { margin: 0; font-size: 1.05rem; line-height: 1.45; }
+  .latest { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .latest li { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  .latest a { color: var(--text); text-decoration: none; }
+  .paper-link { justify-self: start; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .actions .btn { text-align: center; }
 </style>

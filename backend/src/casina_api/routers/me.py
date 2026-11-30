@@ -175,6 +175,25 @@ def my_stats(user: User = Depends(get_current_user), db: Session = Depends(get_d
     return player_stats(db, user, utcnow())
 
 
+@router.get("/home")
+def my_home(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Home screen (#78): your numbers, the last day's news of your games, and whether today's
+    "O Xornal" is still unread."""
+    from ..services.stats import home_feed
+
+    return home_feed(db, user, utcnow())
+
+
+@router.post("/paper-seen", status_code=status.HTTP_204_NO_CONTENT)
+def paper_seen(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Today's paper was read (or skipped): until tomorrow the home screen opens on the summary."""
+    from ..services.stats import local_today
+
+    user.last_paper_date = local_today(user, utcnow())
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post("/news-seen")
 def news_seen(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """The player read (or dismissed) the "what's new" notice of the running version."""

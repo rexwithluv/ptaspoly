@@ -13,8 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+**Al desplegar:** trae una migración (columna `users.last_paper_date`), que se aplica sola.
+
 ### Añadido
 
+- **Pantalla de Inicio** (#78). Al entrar ves un resumen en frases: un saludo, en qué partidas te toca (la más urgente primero), tus números, lo último que ha pasado en tus partidas en las últimas 24 horas y botones para crear una partida o ver todas. La lista de partidas pasa a «Partidas».
+- **O Xornal de PtasPoly**: la primera vez que entras cada día, Inicio se abre como un periódico. El titular es tu partida más urgente («Ana, a un paso de la ruina en…»), le siguen noticias breves de tus partidas y las cifras. Desde el resumen puedes volver a leerlo cuando quieras.
 - **Al registrarte** eliges cómo quieres que hablemos de ti (femenino, masculino o sin género), y si quieres tus pronombres y tu @nick. Si no pones @nick, se te asigna uno a partir de tu nombre, que puedes cambiar en el perfil.
 
 ### Cambiado

@@ -163,6 +163,8 @@ const ana = await person('Ana', async (p) => {
 const bea = await person('Bea');
 
 await goto(ana, '/');
+await shot('inicio-cuenta-nueva', ana.pages);
+await goto(ana, '/games');
 await shot('mis-partidas-vacia', ana.pages);
 await goto(ana, '/profile');
 await shot('perfil', ana.pages);
@@ -284,8 +286,13 @@ await shot('mural-con-mensajes', turnOfDebt.pages);
 
 // the games list with a running game and a lobby
 await api(ana.desktop, 'POST', '/games', { name: 'Sala nueva', board_id: 'usc' });
-await goto(ana, '/');
+await goto(ana, '/games');
 await shot('mis-partidas', ana.pages);
+// home: the first visit of the day opens on the paper, then the summary (#78)
+await goto(ana, '/');
+await shot('inicio-xornal', ana.pages);
+for (const page of Object.values(ana.pages)) await page.getByRole('button', { name: 'Ir a mi resumen' }).click();
+await shot('inicio-resumen', ana.pages);
 
 // the end of a game
 {
@@ -294,7 +301,7 @@ await shot('mis-partidas', ana.pages);
 }
 await openGame(ana, gid);
 await shot('partida-terminada', ana.pages);
-await goto(ana, '/');
+await goto(ana, '/games');
 await shot('mis-partidas-con-terminada', ana.pages);
 
 // updated legal texts must be accepted again
@@ -305,7 +312,7 @@ await shot('aceptar-textos-actualizados', ana.pages);
 // Galician
 await api(bea.desktop, 'PATCH', '/me', { locale: 'gl' });
 for (const page of Object.values(bea.pages)) await page.evaluate(() => localStorage.setItem('casina.locale', 'gl'));
-await goto(bea, '/');
+await goto(bea, '/games');
 await shot('mis-partidas-en-gallego', bea.pages);
 await goto(bea, '/profile');
 await shot('perfil-en-gallego', bea.pages);

@@ -52,7 +52,8 @@
     if (userId) return watchTurns(onScreen);
   });
   const waiting = $derived(turns.games.filter((g) => g.my_turn && g.id !== page.params.id));
-  const onList = $derived(page.url.pathname === base + '/' || page.url.pathname === base);
+  const onHome = $derived(page.url.pathname === base + '/' || page.url.pathname === base);
+  const onList = $derived(page.url.pathname === base + '/games' || page.url.pathname === base + '/games/');
 
   $effect(() => {
     if (session.loaded && !session.me && !isPublic) {
@@ -87,15 +88,16 @@
   </a>
   <nav>
     {#if session.me}
-      {#if waiting.length && !onList}
-        <a class="turns" href={waiting.length === 1 ? `${base}/games/${waiting[0].id}` : `${base}/`}
+      {#if waiting.length && !onList && !onHome}
+        <a class="turns" href={waiting.length === 1 ? `${base}/games/${waiting[0].id}` : `${base}/games`}
           title={waiting.length === 1 ? waiting[0].name : undefined}>
           <span aria-hidden="true">🎲</span>
           <span class="label">{t('turns.label', { n: waiting.length })}</span>
           <span class="count" aria-hidden="true">{waiting.length}</span>
         </a>
       {/if}
-      <a href="{base}/" aria-current={page.url.pathname === base + '/' || page.url.pathname === base ? 'page' : undefined}>{t('nav.games')}</a>
+      <a class="home" href="{base}/" aria-current={onHome ? 'page' : undefined}>{t('nav.home')}</a>
+      <a href="{base}/games" aria-current={onList ? 'page' : undefined}>{t('nav.games')}</a>
       {#if session.me.is_admin}<a class="admin" href="{base}/admin" aria-current={page.url.pathname.startsWith(base + '/admin') ? 'page' : undefined}>{t('admin.nav')}</a>{/if}
       <a href="{base}/profile" aria-current={page.url.pathname.startsWith(base + '/profile') ? 'page' : undefined}>{t('nav.profile')}</a>
       <button class="link" onclick={logout}>{t('nav.logout')}</button>
@@ -122,7 +124,7 @@
       </aside>
     {/if}
     <!-- only on the games list: inside a game it would push the board down -->
-    {#if session.me && onList}<InstallBanner />{/if}
+    {#if session.me && onHome}<InstallBanner />{/if}
     {@render children()}
   {/if}
 </main>
@@ -179,6 +181,7 @@
     nav { gap: 8px; }
     nav a.turns .count { display: inline; }
     nav a.admin { display: none; } /* on phones it lives at the top of the profile */
+    nav a.home { display: none; } /* on phones the brand on the left is the way home */
     nav a.turns .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
   nav select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }

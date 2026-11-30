@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Game, GameEvent, GameParticipant, User
+from .games import display_name, serialize_event
 
 
 def player_stats(db: Session, user: User, now: datetime) -> dict[str, Any]:
@@ -71,3 +73,66 @@ def player_stats(db: Session, user: User, now: datetime) -> dict[str, Any]:
             continue
         data["on_time_streak"] += 1
     return data
+
+
+# what makes the news on the home screen and in "O Xornal" (#78)
+HOME_KINDS = ("auction_won", "trade_executed", "bankrupt", "resigned", "game_finished", "built", "paid")
+BIG_RENT = 200
+
+
+def local_today(user: User, now: datetime) -> date:
+    """Today's date where the player lives (`now` is naive UTC)."""
+    try:
+        zone = ZoneInfo(user.timezone or "Europe/Madrid")
+    except Exception:  # noqa: BLE001 - a bad stored zone must not break the home screen
+        zone = ZoneInfo("Europe/Madrid")
+    return now.replace(tzinfo=ZoneInfo("UTC")).astimezone(zone).date()
+
+
+def _newsworthy(e: GameEvent) -> bool:
+    p = e.payload
+    if e.kind == "paid":
+        return p.get("reason") == "rent" and int(p.get("amount") or 0) >= BIG_RENT
+    if e.kind == "built":
+        return int(p.get("level") or 0) >= 5  # a "piso universitario"
+    return True
+
+
+def home_feed(db: Session, user: User, now: datetime, limit: int = 8) -> dict[str, Any]:
+    """Stats, the last day's highlights of your games and whether today's paper is still unread."""
+    seats = db.execute(
+        select(GameParticipant, Game).join(Game, Game.id == GameParticipant.game_id)
+        .where(GameParticipant.user_id == user.id, Game.status.in_(("active", "finished")))
+    ).all()
+    games = {g.id: g for _, g in seats}
+    highlights: list[dict[str, Any]] = []
+    if games:
+        rows = db.scalars(
+            select(GameEvent).where(
+                GameEvent.game_id.in_(games), GameEvent.kind.in_(HOME_KINDS),
+                GameEvent.created_at >= now - timedelta(hours=24),
+            ).order_by(GameEvent.created_at.desc(), GameEvent.id.desc()).limit(limit * 6)
+        )
+        for e in rows:
+            if _newsworthy(e):
+                highlights.append({"game": games[e.game_id].public_id, **serialize_event(e)})
+            if len(highlights) == limit:
+                break
+    used = {h["game"] for h in highlights}
+    return {
+        "stats": player_stats(db, user, now),
+        "highlights": highlights,
+        # just what the frontend needs to tell each highlight in words
+        "games": {
+            g.public_id: {
+                "name": g.name,
+                "board": {"squares": [{"id": s.get("id"), "name": s.get("name")}
+                                      for s in (g.board_snapshot or {}).get("squares", [])]},
+                "participants": [{"engine_id": p.engine_id, "name": display_name(p, user.locale),
+                                  "address": p.user.address if p.user else "n"} for p in g.participants],
+                "me": next((p.engine_id for p in g.participants if p.user_id == user.id), None),
+            }
+            for g in games.values() if g.public_id in used
+        },
+        "paper": user.last_paper_date != local_today(user, now),
+    }

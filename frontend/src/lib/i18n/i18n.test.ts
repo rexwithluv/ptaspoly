@@ -69,4 +69,17 @@ describe('translations', () => {
       expect(bad).toEqual([]);
     });
   }
+
+  it('home and paper texts (#78) read well in singular, plural and every form of address', () => {
+    const fn = (key: string) => (es as unknown as Record<string, (p: object) => string>)[key];
+    expect(fn('home.your_turn')({ n: 1 })).toBe('Te toca en 1 partida');
+    expect(fn('home.your_turn')({ n: 3 })).toBe('Te toca en 3 partidas');
+    expect(fn('paper.more')({ n: 1 })).toBe('Y te esperan en otra partida más.');
+    expect(fn('paper.more')({ n: 2 })).toBe('Y te esperan en 2 partidas más.');
+    expect(['f', 'm', 'n'].map((me) => fn('home.start')({ me }))).toEqual([
+      'Para empezar, crea una partida o invita a tus amigas.',
+      'Para empezar, crea una partida o invita a tus amigos.',
+      'Para empezar, crea una partida o invita a tu gente.']);
+    expect(fn('paper.head_ruin')({ name: 'Ana', game: 'Domingos', time: '5 h' })).toBe('Ana, a un paso de la ruina en «Domingos»: le toca jugar y le quedan 5 h');
+  });
 });

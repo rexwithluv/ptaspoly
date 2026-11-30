@@ -50,6 +50,8 @@ export const gl: Dict = {
   'about.step3_text': 'tes un prazo para cada quenda e, se se che pasa, a banca xoga por ti con prudencia.',
   'about.free': 'De balde, sen anuncios e sen diñeiro real: as pesetas só valen aquí dentro.',
   'about.rules': 'Como se xoga',
+  'profile.sections': 'Seccións do perfil',
+  'profile.close_others': 'Pechar as demais sesións',
   'notfound.title': 'Esta páxina non existe',
   'notfound.text': 'Pode que a ligazón estea mal copiada ou que a partida xa non exista.',
   'notfound.home': 'Ir ás miñas partidas',

@@ -54,6 +54,11 @@
   const changePassword = () => run(async () => { await api('/me/password', { method: 'PUT', body: pw }); pw = { current_password: '', new_password: '' }; sessions = await api('/me/sessions'); }, 'profile.saved');
   const changeEmail = () => run(async () => { await api('/me/email', { method: 'PUT', body: em }); }, 'profile.email_change_sent');
   const resend = () => run(() => api('/me/resend-verification', { method: 'POST' }), 'welcome.verify_email');
+  const closeOthers = () => run(async () => { await api('/me/sessions/close-others', { method: 'POST' }); sessions = sessions.filter((s) => s.current); }, 'profile.saved');
+  const SECTIONS = [
+    ['basics', 'profile.basics'], ['appearance', 'appearance.title'], ['away', 'away.title'], ['quiet', 'quiet.title'],
+    ['notifications', 'profile.notifications'], ['invite', 'profile.invitations'], ['security', 'profile.security'], ['data', 'profile.privacy']
+  ] as const;
   const closeSession = (id: number) => run(async () => { await api(`/me/sessions/${id}`, { method: 'DELETE' }); sessions = sessions.filter((s) => s.id !== id); });
   const createInvite = () => run(async () => { invite = (await api('/invitations', { method: 'POST', body: { max_uses: 1, expires_days: 7 } })).link; });
   const deleteAccount = () => run(async () => {
@@ -72,16 +77,21 @@
 
 <div class="container stack" style="max-width:720px">
   <h1>{t('profile.title')}</h1>
+  <!-- a long page: jump straight to a section (#79) -->
+  <nav class="jump" aria-label={t('profile.sections')}>
+    {#each SECTIONS as [id, label] (id)}<a href="#p-{id}">{t(label)}</a>{/each}
+  </nav>
   <ErrorBox message={error} />
   {#if msg}<div class="notice">{msg}</div>{/if}
 
-  <section class="card stack">
+  <section class="card stack" id="p-basics">
     <h2>{t('profile.basics')}</h2>
     <label>{t('auth.display_name')}<input maxlength="40" bind:value={profile.display_name} /></label>
-    <div class="row">
+    <div class="pieces" role="radiogroup" aria-label={t('auth.piece')}>
       {#each PIECES as p}
-        <button type="button" class="piecebtn" class:on={profile.piece === p} onclick={() => (profile.piece = p)} aria-label={t(`piece.${p}`)}>
+        <button type="button" role="radio" aria-checked={profile.piece === p} class="piecebtn plain" class:on={profile.piece === p} onclick={() => (profile.piece = p)}>
           <Piece piece={p} color={profile.avatar_color} size={36} />
+          <span class="small">{t(`piece.${p}`)}</span>
         </button>
       {/each}
     </div>
@@ -92,7 +102,7 @@
     <button onclick={saveProfile}>{t('common.save')}</button>
   </section>
 
-  <section class="card stack">
+  <section class="card stack" id="p-appearance">
     <h2>{t('appearance.title')}</h2>
     <div class="skins" role="radiogroup" aria-label={t('appearance.theme')}>
       {#each SKINS as skin (skin)}
@@ -120,7 +130,7 @@
     <label class="check"><input type="checkbox" checked={ui.auto_end} onchange={(e) => setUi({ auto_end: e.currentTarget.checked })} /> {t('appearance.auto_end')}</label>
   </section>
 
-  <section class="card stack">
+  <section class="card stack" id="p-away">
     <h2>{t('away.title')}</h2>
     <p class="muted small">{t('away.help')}</p>
     {#if awayActive && session.me?.away_until}
@@ -132,7 +142,7 @@
     {/if}
   </section>
 
-  <section class="card stack">
+  <section class="card stack" id="p-quiet">
     <h2>{t('quiet.title')}</h2>
     <p class="muted small">{t('quiet.help')}</p>
     <label class="check"><input type="checkbox" bind:checked={quietOn} /> {t('quiet.enable')}</label>
@@ -148,7 +158,7 @@
     <button class="secondary" onclick={saveQuiet}>{t('common.save')}</button>
   </section>
 
-  <section class="card stack">
+  <section class="card stack" id="p-notifications">
     <h2>{t('profile.notifications')}</h2>
     <h3 class="small muted">{t('profile.this_device')}</h3>
     <PushSetup showInstructions={false} />
@@ -173,14 +183,14 @@
     <button class="secondary" onclick={savePrefs}>{t('common.save')}</button>
   </section>
 
-  <section class="card stack">
+  <section class="card stack" id="p-invite">
     <h2>{t('profile.invitations')}</h2>
     <p class="muted small">{t('profile.invite_help')}</p>
     <button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>
     {#if invite}<input readonly value={invite} onfocus={(e) => e.currentTarget.select()} />{/if}
   </section>
 
-  <section class="card stack">
+  <section class="card stack" id="p-security">
     <h2>{t('profile.security')}</h2>
     <h3>{t('profile.change_password')}</h3>
     <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" bind:value={pw.current_password} /></label>
@@ -192,7 +202,8 @@
     <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" bind:value={em.current_password} /></label>
     <button class="secondary" onclick={changeEmail}>{t('profile.change_email')}</button>
     {/if}
-    <h3>{t('profile.sessions')}</h3>
+    <div class="row spread"><h3>{t('profile.sessions')}</h3>
+      {#if sessions.length > 1}<button class="secondary small" onclick={closeOthers}>{t('profile.close_others')}</button>{/if}</div>
     <ul class="sessions">
       {#each sessions as s (s.id)}
         <li class="row" style="justify-content:space-between">
@@ -204,7 +215,7 @@
     </ul>
   </section>
 
-  <section class="card stack">
+  <section class="card stack" id="p-data">
     <h2>{t('profile.privacy')}</h2>
     <a class="btn secondary" href="{API}/me/export" download>⬇ {t('profile.export')}</a>
     <h3>{t('profile.delete')}</h3>
@@ -215,8 +226,12 @@
 </div>
 
 <style>
-  .piecebtn { background: none; padding: 4px; border: 2px solid transparent; min-height: auto; }
-  .piecebtn.on { border-color: var(--moss); }
+  .jump { display: flex; flex-wrap: wrap; gap: 6px; }
+  .jump a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-size: 0.85rem; }
+  section[id] { scroll-margin-top: 80px; }
+  .pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+  .piecebtn { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: var(--radius); border: 2px solid transparent; color: var(--text); background: transparent; }
+  .piecebtn.on { border-color: var(--accent); background: var(--surface-2); font-weight: 800; }
   .prefs { width: 100%; border-collapse: collapse; }
   .prefs td, .prefs th { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: center; }
   .prefs td:first-child, .prefs th:first-child { text-align: left; }

@@ -260,6 +260,15 @@ def list_sessions(session: UserSession = Depends(get_current_session), db: Sessi
     ]
 
 
+@router.post("/sessions/close-others", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_other_sessions(request: Request, session: UserSession = Depends(get_current_session), db: Session = Depends(get_db)):
+    """Sign out everywhere else (lost phone, shared computer); this device stays signed in."""
+    revoke_sessions(db, session.user_id, keep_session_id=session.id)
+    log_security_event(db, request, "sessions_revoked", session.user_id)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 def revoke_session(
     session_id: int, request: Request, session: UserSession = Depends(get_current_session),

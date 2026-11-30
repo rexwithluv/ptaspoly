@@ -31,7 +31,6 @@
     <symbol id="i-zoom" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M11 8v6M8 11h6"/></g></symbol>
     <symbol id="i-cube" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></g></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></g></symbol>
-    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5 4.2 13A5 5 0 0 1 12 6.6 5 5 0 0 1 19.8 13z" fill="currentColor"/></symbol>
     <!-- brand marks (#25): the drawn coin is the logo; the tilted stamp is the house seal (see lib/brand-mark.ts) -->
     <symbol id="i-logo" viewBox="0 0 100 100">{@html coinMark('var(--accent)', 'var(--accent-ink)')}</symbol>
     <symbol id="i-seal" viewBox="0 0 100 100">{@html sealMark('var(--accent)', 'var(--accent)')}</symbol>

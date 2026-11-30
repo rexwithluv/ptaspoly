@@ -153,9 +153,7 @@
   <a href="{base}/privacy">{t('legal.privacy')}</a> ·
   <a href="{base}/terms">{t('legal.terms')}</a> ·
   <a href="{base}/cookies">{t('legal.cookies')}</a>
-  <div class="made">{t('footer.made_1')}
-    <svg class="heart" role="img" aria-label={t('footer.love')}><use href="#i-heart" /></svg>
-    {t('footer.made_2')} <a href="https://github.com/rexwithluv" rel="noopener">@rexwithluv</a> {t('footer.made_3')}</div>
+  <div class="made">{t('footer.made_1')} <a href="https://github.com/rexwithluv" rel="noopener">@rexwithluv</a> {t('footer.made_2')}</div>
   <div class="version"><a href="{base}/news" title={t('news.title')}>{APP_NAME} {APP_VERSION}</a></div>
 </footer>
 
@@ -192,7 +190,6 @@
   footer a { color: var(--muted); display: inline-block; min-height: 24px; line-height: 24px; padding: 0 2px; }
   footer { flex: none; }
   .made { margin-top: 6px; }
-  .heart { width: 1em; height: 1em; vertical-align: -0.15em; color: var(--accent); }
   .news { max-width: 960px; margin: 12px auto 0; width: calc(100% - 32px); gap: 10px; padding: 10px 14px; }
   .news .grow { flex: 1; min-width: 12em; }
   .version a { text-decoration: none; }

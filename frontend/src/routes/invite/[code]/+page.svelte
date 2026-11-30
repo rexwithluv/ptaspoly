@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -59,7 +60,7 @@
       <label>{t('auth.display_name')}<input required maxlength="40" autocomplete="nickname" bind:value={form.display_name} /></label>
       <label>{t('auth.email')}<input type="email" required autocomplete="email" bind:value={form.email} /></label>
       <label>{t('auth.password')}<input type="password" required minlength="10" autocomplete="new-password" bind:value={form.password} />
-        <span class="muted small">{t('auth.password_hint')}</span></label>
+        <span class="muted small">{t('auth.password_hint')}</span><PasswordMeter password={form.password} /></label>
       <fieldset class="pieces">
         <legend>{t('auth.piece')}</legend>
         {#each PIECES as p}

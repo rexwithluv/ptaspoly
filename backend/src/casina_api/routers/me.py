@@ -112,6 +112,7 @@ class UiPrefs(BaseModel):
     auto_end: bool = False  # end the turn by itself when there is nothing left to decide
     narrator: bool = False  # narrator mode (#57), off by default
     narrator_voice: bool = False  # read the narration aloud
+    text: Literal["normal", "large", "xlarge"] = "normal"  # text size (#79)
 
 
 DEFAULT_UI = UiPrefs().model_dump()

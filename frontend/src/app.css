@@ -10,12 +10,16 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--f-body);
-  font-size: 16px;
   line-height: 1.45;
   -webkit-text-size-adjust: 100%;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+html { font-size: 16px; }
+/* text size preference (#79): everything in rem grows with it */
+:root[data-text='large'] { font-size: 18px; }
+:root[data-text='xlarge'] { font-size: 20px; }
+body { font-size: 1rem; }
 body { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
 /* the app header is sticky: whatever gets focus or is scrolled to stays below it (WCAG 2.4.11) */
 html { scroll-padding-top: 72px; }

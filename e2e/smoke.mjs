@@ -63,6 +63,7 @@ async function newPlayer(name, device) {
   await page.getByLabel('Nombre visible').fill(name);
   await page.getByLabel('Correo electrónico').fill(`${name.toLowerCase()}.${stamp}@example.com`);
   await page.getByLabel('Contraseña').fill('una frase bastante larga');
+  await page.getByText('Fuerte. ¡Bien!').waitFor(); // strength hint while typing (#79)
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
@@ -295,6 +296,17 @@ await ana.page.getByRole('tab', { name: 'Jugadoras' }).click();
 await ana.page.getByText(`@${beaNick}`).waitFor();
 assert(await ana.page.getByText('· ella').count() > 0, 'pronouns shown next to the name');
 log('@nick, pronouns and form of address saved and shown to the others');
+// very large text on a phone: the game still fits the width and passes axe (#79)
+await ana.page.goto(`${BASE}/profile`);
+await ana.page.getByLabel('Tamaño de letra').selectOption('xlarge');
+await open(ana, gameUrl);
+const sideways = await ana.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+assert(sideways <= 1, `no sideways scrolling with very large text (${sideways}px)`);
+await ana.page.screenshot({ path: `${SHOTS}/game-xlarge-text-phone.png` });
+await axe(ana.page, 'game with very large text (phone)');
+await ana.page.goto(`${BASE}/profile`);
+await ana.page.getByLabel('Tamaño de letra').selectOption('normal');
+log('very large text: game fits a phone and passes axe');
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: 'Propiedades' }).click();
 await bea.page.getByRole('radio', { name: /Libres/ }).click();

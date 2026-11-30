@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -174,6 +175,11 @@
         <option value="auto">{t('dark.auto')}</option><option value="light">{t('dark.light')}</option><option value="dark">{t('dark.dark')}</option>
       </select>
     </label>
+    <label>{t('appearance.text')}
+      <select value={ui.text} onchange={(e) => setUi({ text: (e.currentTarget as HTMLSelectElement).value as 'normal' | 'large' | 'xlarge' })}>
+        <option value="normal">{t('text.normal')}</option><option value="large">{t('text.large')}</option><option value="xlarge">{t('text.xlarge')}</option>
+      </select>
+    </label>
     <label class="check"><input type="checkbox" checked={ui.view === '3d'} onchange={(e) => setUi({ view: e.currentTarget.checked ? '3d' : '2d' })} /> {t('appearance.view3d')}</label>
     <label class="check"><input type="checkbox" checked={ui.sound} onchange={(e) => setUi({ sound: e.currentTarget.checked })} /> {t('appearance.sound')}</label>
     <label class="check"><input type="checkbox" checked={ui.motion === 'reduced'} onchange={(e) => setUi({ motion: e.currentTarget.checked ? 'reduced' : 'full' })} /> {t('appearance.motion')}</label>
@@ -254,7 +260,7 @@
     <h2>{t('profile.security')}</h2>
     <h3>{t('profile.change_password')}</h3>
     <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" bind:value={pw.current_password} /></label>
-    <label>{t('profile.new_password')}<input type="password" autocomplete="new-password" minlength="10" bind:value={pw.new_password} /></label>
+    <label>{t('profile.new_password')}<input type="password" autocomplete="new-password" minlength="10" bind:value={pw.new_password} /><PasswordMeter password={pw.new_password} /></label>
     <button class="secondary" onclick={changePassword}>{t('profile.change_password')}</button>
     {#if me.email_available}
     <h3>{t('profile.change_email')}</h3>

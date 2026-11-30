@@ -24,6 +24,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - **Tus números**, nueva sección del perfil (primer paso de #78 y #79). Cuenta en frases cuántas partidas has jugado y ganado, cuánto has cobrado de alquiler en total y en la última semana, tu calle estrella y cuántos turnos seguidos llevas jugados a tiempo.
 
+- **Tamaño de letra** (normal, grande o muy grande) en Apariencia. La partida sigue cabiendo en el móvil también con la letra más grande.
+- Al escribir una contraseña nueva (registro, recuperarla o cambiarla en el perfil), un **indicador de robustez** te dice si es corta, floja, aceptable o fuerte, y anima a usar una frase.
+
 ### Cambiado
 
 - Algunos textos ya no dan por hecho el género de nadie: «Propiedad de Ana» en lugar de «Dueña: Ana», y la plaza de quien borra su cuenta pasa a llamarse «Cuenta borrada».

@@ -121,7 +121,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     check_rate_limit(db, f"login:ip:{client_ip(request)}", limit * 3, 900)
     check_rate_limit(db, f"login:email:{email}", limit, 900)
     user = db.scalar(select(User).where(User.email == email))
-    if not verify_password(user, body.password):
+    if not verify_password(user, body.password) or (user is not None and user.disabled_at is not None):
         log_security_event(db, request, "login_failed", user.id if user else None)
         db.commit()
         raise error("invalid_credentials", status.HTTP_401_UNAUTHORIZED)

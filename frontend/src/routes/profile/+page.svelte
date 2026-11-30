@@ -77,6 +77,7 @@
 
 <div class="container stack" style="max-width:720px">
   <h1>{t('profile.title')}</h1>
+  {#if session.me?.is_admin}<a class="admin-link" href="{base}/admin">{t('admin.open')} ›</a>{/if}
   <!-- a long page: jump straight to a section (#79) -->
   <nav class="jump" aria-label={t('profile.sections')}>
     {#each SECTIONS as [id, label] (id)}<a href="#p-{id}">{t(label)}</a>{/each}

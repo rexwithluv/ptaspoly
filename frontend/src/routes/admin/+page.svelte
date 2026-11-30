@@ -1,0 +1,129 @@
+<script lang="ts">
+  import { APP_NAME } from '$lib/brand';
+  import { api } from '$lib/api';
+  import { askConfirm } from '$lib/confirm.svelte';
+  import { formatDateTime, t } from '$lib/i18n/index.svelte';
+  import { session } from '$lib/session.svelte';
+
+  /* Admin panel (issue #33): summary, accounts and invitations. Only for is_admin accounts. */
+  type Overview = {
+    version: string; migration: string | null;
+    users: { total: number; verified: number; active_7d: number; new_7d: number; disabled: number };
+    games: { lobby: number; active: number; finished: number; abandoned: number };
+    worker: { overdue_turns: number; stuck_notifications: number; last_notification_sent_at: string | null };
+    last_24h: { failed_notifications: number; failed_logins: number };
+  };
+  type UserRow = { id: number; display_name: string; email: string; is_admin: boolean; verified: boolean; disabled: boolean;
+    created_at: string; last_seen_at: string | null; games: number };
+  type Invite = { code: string; link: string; uses: number; max_uses: number; expires_at: string; created_by: string | null; created_at: string };
+
+  const TABS = ['summary', 'users', 'invites'] as const;
+  let tab = $state<(typeof TABS)[number]>('summary');
+  let overview = $state<Overview | null>(null);
+  let users = $state<UserRow[]>([]);
+  let invites = $state<Invite[]>([]);
+  let q = $state('');
+  let error = $state<string | null>(null);
+  let newInvite = $state({ max_uses: 5, expires_days: 7 });
+
+  async function load() {
+    try {
+      [overview, users, invites] = await Promise.all([
+        api<Overview>('/admin/overview'), api<UserRow[]>(`/admin/users?q=${encodeURIComponent(q)}`), api<Invite[]>('/admin/invitations')
+      ]);
+    } catch {
+      error = t('err.generic');
+    }
+  }
+  $effect(() => { if (session.me?.is_admin) load(); });
+  async function search(e: Event) { e.preventDefault(); users = await api<UserRow[]>(`/admin/users?q=${encodeURIComponent(q)}`); }
+  async function toggle(u: UserRow) {
+    if (!u.disabled && !(await askConfirm({ title: t('admin.disable_title', { name: u.display_name }), body: t('admin.disable_body'), confirm: t('admin.disable') }))) return;
+    await api(`/admin/users/${u.id}/${u.disabled ? 'enable' : 'disable'}`, { method: 'POST' });
+    await load();
+  }
+  async function createInvite(e: Event) {
+    e.preventDefault();
+    await api('/invitations', { method: 'POST', body: newInvite });
+    invites = await api<Invite[]>('/admin/invitations');
+  }
+</script>
+
+<svelte:head><title>{t('admin.title')} · {APP_NAME}</title></svelte:head>
+
+<div class="container stack" style="max-width: 900px">
+  <h1>{t('admin.title')}</h1>
+  {#if !session.me?.is_admin}
+    <p class="card">{t('admin.only')}</p>
+  {:else}
+    {#if error}<p class="error">{error}</p>{/if}
+    <div class="seg" role="tablist" aria-label={t('admin.title')}>
+      {#each TABS as key (key)}
+        <button role="tab" aria-selected={tab === key} class:on={tab === key} onclick={() => (tab = key)}>{t(`admin.tab.${key}`)}</button>
+      {/each}
+    </div>
+
+    {#if tab === 'summary' && overview}
+      <section class="card stack" aria-label={t('admin.tab.summary')}>
+        <p>{t('admin.s_users', overview.users)}</p>
+        <p>{t('admin.s_games', overview.games)}</p>
+        <p class:warn={overview.worker.overdue_turns || overview.worker.stuck_notifications}>
+          {overview.worker.overdue_turns || overview.worker.stuck_notifications ? t('admin.s_worker_bad', overview.worker) : t('admin.s_worker_ok')}
+          {#if overview.worker.last_notification_sent_at}{t('admin.s_last_notice', { when: formatDateTime(overview.worker.last_notification_sent_at) })}{/if}
+        </p>
+        <p>{t('admin.s_24h', overview.last_24h)}</p>
+        <p class="muted small">{t('admin.s_version', { v: overview.version, m: overview.migration ?? '—' })}</p>
+      </section>
+    {:else if tab === 'users'}
+      <section class="card stack" aria-label={t('admin.tab.users')}>
+        <form class="row" onsubmit={search}>
+          <label class="grow">{t('admin.search')}<input type="search" bind:value={q} /></label>
+          <button type="submit" class="secondary">{t('admin.search_btn')}</button>
+        </form>
+        <ul class="rows">
+          {#each users as u (u.id)}
+            <li>
+              <div class="who">
+                <span><strong>{u.display_name}</strong>{#if u.is_admin} <span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled} <span class="badge">⛔ {t('admin.disabled')}</span>{/if}</span>
+                <span class="muted small">{u.email} · {t('admin.user_meta', { games: u.games, when: u.last_seen_at ? formatDateTime(u.last_seen_at) : t('admin.never') })}{u.verified ? '' : ` · ${t('admin.unverified')}`}</span>
+              </div>
+              {#if !u.is_admin && u.id !== session.me?.id}
+                <button class="small secondary" onclick={() => toggle(u)}>{u.disabled ? t('admin.enable') : t('admin.disable')}</button>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {:else if tab === 'invites'}
+      <section class="card stack" aria-label={t('admin.tab.invites')}>
+        <form class="row" onsubmit={createInvite}>
+          <label>{t('admin.uses')}<input type="number" min="1" max="50" bind:value={newInvite.max_uses} /></label>
+          <label>{t('admin.days')}<input type="number" min="1" max="30" bind:value={newInvite.expires_days} /></label>
+          <button type="submit">{t('lobby.create_invite')}</button>
+        </form>
+        <ul class="rows">
+          {#each invites as i (i.code)}
+            <li>
+              <div class="who">
+                <input readonly value={i.link} aria-label={t('admin.link')} onfocus={(e) => e.currentTarget.select()} />
+                <span class="muted small">{t('admin.invite_meta', { uses: i.uses, max: i.max_uses, who: i.created_by ?? '—', when: formatDateTime(i.expires_at) })}</span>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { min-height: 44px; padding: 6px 14px; border-radius: 999px; background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+  .seg button.on { background: var(--text); color: var(--bg); }
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .rows li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+  .grow { flex: 1; }
+  .warn { color: var(--bad); font-weight: 700; }
+  section p { margin: 0; }
+</style>

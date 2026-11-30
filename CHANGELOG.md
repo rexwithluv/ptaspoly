@@ -13,7 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-Nada todavía.
+### Cambiado
+
+- **Iconos del tablero más claros:** Cruising es ahora una farola que alumbra una esquina, Suerte es una estrella fugaz (también en el dorso de sus cartas) y la Cafetería del tablero de la USC lleva una taza de café. Las partidas en curso también ven los iconos nuevos.
+- La casiña ya no tiene una línea fina debajo de la puerta.
 
 ## [v1.9.0] — 2026-11-30
 

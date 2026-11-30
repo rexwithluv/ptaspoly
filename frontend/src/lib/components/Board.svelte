@@ -37,8 +37,14 @@
   const centreOf = (n: number) => ((FR.slice(0, n - 1).reduce((a, b) => a + b, 0) + FR[n - 1] / 2) / TOTAL) * 100;
   const SIDE_ROT = { bottom: '0deg', left: '-90deg', top: '180deg', right: '90deg' } as const;
   const DEFAULT_ICON: Record<string, string> = {
-    go: 'go', jail: 'disco', free: 'cunca', go_to_jail: 'taxi', chance: 'clover', community: 'chest',
+    go: 'go', jail: 'lamp', free: 'cunca', go_to_jail: 'taxi', chance: 'star', community: 'chest',
     tax: 'coins', transit: 'train', utility: 'bulb'
+  };
+  /** icons renamed since (games in progress keep a copy of their board with the old names) */
+  const ICON_ALIAS: Record<string, string> = { disco: 'lamp', clover: 'star' };
+  const iconOf = (square: { icon?: string | null; type: string }) => {
+    const name = square.icon ?? DEFAULT_ICON[square.type] ?? 'go';
+    return ICON_ALIAS[name] ?? name;
   };
   const PREFIXES = ['Rúa do ', 'Rúa da ', 'Rúa das ', 'Rúa dos ', 'Rúa ', 'Praza de ', 'Praza do ', 'Praza da ',
     'Praia de ', 'Praia da ', 'Paseo da ', 'Paseo de ', 'Monte ', 'Calle ', 'Plaza de '];
@@ -132,7 +138,7 @@
         >
           {#if square.group}<span class="band"></span>{/if}
           <span class="body">
-            {#if !square.group}<Icon name={square.icon ?? DEFAULT_ICON[square.type] ?? 'go'} size={corner ? '2.9em' : c.side === 'left' || c.side === 'right' ? '1.5em' : '2.1em'} />{/if}
+            {#if !square.group}<Icon name={iconOf(square)} size={corner ? '2.9em' : c.side === 'left' || c.side === 'right' ? '1.5em' : '2.1em'} />{/if}
             <span class="name" class:long={shortName(square).length > 8} class:xlong={shortName(square).length > 11}>{shortName(square)}</span>
             {#if square.price && !corner}<span class="price">{square.price}</span>{/if}
             {#if prop?.level}

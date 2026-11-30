@@ -16,7 +16,7 @@
 <div class="overlay" role="dialog" aria-modal="true" aria-label={deckName}>
   <div class="flip" class:on={flipped}>
     <div class="in">
-      <div class="face back" class:b={deck !== 'chance'}><div><Icon name={deck === 'chance' ? 'clover' : 'chest'} size="64px" /><div>{deckName}</div></div></div>
+      <div class="face back" class:b={deck !== 'chance'}><div><Icon name={deck === 'chance' ? 'star' : 'chest'} size="64px" /><div>{deckName}</div></div></div>
       <div class="face front" class:b={deck !== 'chance'}>
         <small>{deckName} · {who}</small>
         <p>{text}</p>

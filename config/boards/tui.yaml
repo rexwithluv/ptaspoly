@@ -26,10 +26,10 @@ squares:
   - { id: tx1, icon: coins, short: { es: "IBI", gl: "IBI" }, type: tax, amount: 200, name: { es: "IBI do Concello", gl: "IBI do Concello" } }
   - { id: t01, icon: train, short: { es: "Tren", gl: "Tren" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Estación de tren de Guillarei", gl: "Estación de tren de Guillarei" } }
   - { id: s03, short: { es: "Rial", gl: "Rial" }, type: street, group: g2, price: 110, rents: [8, 40, 110, 305, 400, 510], name: { es: "Rúa do Rial", gl: "Rúa do Rial" } }
-  - { id: ch1, icon: clover, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
+  - { id: ch1, icon: star, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
   - { id: s04, short: { es: "S. Bartolo", gl: "S. Bartolo" }, type: street, group: g2, price: 110, rents: [8, 40, 110, 305, 400, 510], name: { es: "Praza de San Bartolomeu", gl: "Praza de San Bartolomeu" } }
   - { id: s05, short: { es: "S. Bartolomeu", gl: "S. Bartolomeu" }, type: street, group: g2, price: 130, rents: [9, 45, 125, 340, 450, 575], name: { es: "Igrexa de San Bartolomeu", gl: "Igrexa de San Bartolomeu" } }
-  - { id: jail, icon: disco, short: { es: "Cruising", gl: "Cruising" }, type: jail, name: { es: "Cruising (solo mirando desde la acera)", gl: "Cruising (só mirando dende a beirarrúa)" } }
+  - { id: jail, icon: lamp, short: { es: "Cruising", gl: "Cruising" }, type: jail, name: { es: "Cruising (solo mirando desde la acera)", gl: "Cruising (só mirando dende a beirarrúa)" } }
   - { id: s06, short: { es: "Lamiña", gl: "Lamiña" }, type: street, group: g3, price: 150, rents: [11, 55, 155, 420, 550, 705], name: { es: "Praia fluvial da Lamiña", gl: "Praia fluvial da Lamiña" } }
   - { id: u01, icon: tap, short: { es: "Agua", gl: "Auga" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "La traída del agua", gl: "A traída da auga" } }
   - { id: s07, short: { es: "Paseo Miño", gl: "Paseo Miño" }, type: street, group: g3, price: 150, rents: [11, 55, 155, 420, 550, 705], name: { es: "Paseo fluvial do Miño", gl: "Paseo fluvial do Miño" } }
@@ -41,7 +41,7 @@ squares:
   - { id: s11, short: { es: "Parque", gl: "Parque" }, type: street, group: g4, price: 210, rents: [15, 75, 210, 570, 750, 960], name: { es: "Parque da Alameda", gl: "Parque da Alameda" } }
   - { id: free, icon: cunca, short: { es: "Furancho", gl: "Furancho" }, type: free, name: { es: "Furancho libre", gl: "Furancho libre" } }
   - { id: s12, short: { es: "C. Sotelo", gl: "C. Sotelo" }, type: street, group: g5, price: 230, rents: [16, 80, 225, 610, 800, 1025], name: { es: "Rúa Calvo Sotelo", gl: "Rúa Calvo Sotelo" } }
-  - { id: ch2, icon: clover, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
+  - { id: ch2, icon: star, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
   - { id: s13, short: { es: "G. Besada", gl: "G. Besada" }, type: street, group: g5, price: 230, rents: [16, 80, 225, 610, 800, 1025], name: { es: "Rúa Augusto González Besada", gl: "Rúa Augusto González Besada" } }
   - { id: s14, short: { es: "A. Rubín", gl: "A. Rubín" }, type: street, group: g5, price: 250, rents: [18, 90, 250, 685, 900, 1150], name: { es: "Rúa Antero Rubín", gl: "Rúa Antero Rubín" } }
   - { id: t03, icon: ferry, short: { es: "Barca", gl: "Barca" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Barca a Valença", gl: "Barca a Valença" } }
@@ -55,7 +55,7 @@ squares:
   - { id: cm3, icon: chest, short: { es: "Tesoro", gl: "Tesouro" }, type: community, name: { es: "Tesoro Público", gl: "Tesouro Público" } }
   - { id: s20, short: { es: "Túnel", gl: "Túnel" }, type: street, group: g7, price: 330, rents: [23, 115, 320, 875, 1150, 1470], name: { es: "Túnel das Monxas", gl: "Túnel das Monxas" } }
   - { id: t04, icon: taxi, short: { es: "Taxi", gl: "Taxi" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Taxi de la Alameda", gl: "Taxi da Alameda" } }
-  - { id: ch3, icon: clover, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
+  - { id: ch3, icon: star, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
   - { id: s21, short: { es: "S. Fernando", gl: "S. Fernando" }, type: street, group: g8, price: 360, rents: [25, 125, 350, 950, 1250, 1600], name: { es: "Praza de San Fernando", gl: "Praza de San Fernando" } }
   - { id: tx2, icon: ticket, short: { es: "Multa", gl: "Multa" }, type: tax, amount: 100, name: { es: "Multa por aparcar en el casco", gl: "Multa por aparcar no casco" } }
   - { id: s22, short: { es: "Catedral", gl: "Catedral" }, type: street, group: g8, price: 410, rents: [29, 145, 405, 1100, 1450, 1855], name: { es: "Catedral de Tui", gl: "Catedral de Tui" } }

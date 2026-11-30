@@ -34,10 +34,10 @@ squares:
   - { id: tx1, icon: coins, short: { es: "IBI", gl: "IBI" }, type: tax, amount: 200, name: { es: "IBI do Concello", gl: "IBI do Concello" } }
   - { id: t01, icon: train, short: { es: "Tren", gl: "Tren" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Tren Tui–Vigo", gl: "Tren Tui–Vigo" } }
   - { id: s03, short: { es: "Corredoira", gl: "Corredoira" }, type: street, group: g2, price: 110, rents: [8, 40, 110, 305, 400, 510],   name: { es: "Paseo da Corredoira", gl: "Paseo da Corredoira" } }
-  - { id: ch1, icon: clover, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
+  - { id: ch1, icon: star, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
   - { id: s04, short: { es: "Tide", gl: "Tide" }, type: street, group: g2, price: 110, rents: [8, 40, 110, 305, 400, 510],   name: { es: "Rúa Tide", gl: "Rúa Tide" } }
   - { id: s05, short: { es: "Concello", gl: "Concello" }, type: street, group: g2, price: 130, rents: [9, 45, 125, 340, 450, 575],   name: { es: "Praza do Concello", gl: "Praza do Concello" } }
-  - { id: jail, icon: disco, short: { es: "Cruising", gl: "Cruising" }, type: jail, name: { es: "Cruising (solo mirando desde la acera)", gl: "Cruising (só mirando dende a beirarrúa)" } }
+  - { id: jail, icon: lamp, short: { es: "Cruising", gl: "Cruising" }, type: jail, name: { es: "Cruising (solo mirando desde la acera)", gl: "Cruising (só mirando dende a beirarrúa)" } }
   - { id: s06, short: { es: "Ponte", gl: "Ponte" }, type: street, group: g3, price: 150, rents: [11, 55, 155, 420, 550, 705],  name: { es: "Ponte Internacional", gl: "Ponte Internacional" } }
   - { id: u01, icon: tap, short: { es: "Agua", gl: "Auga" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "La traída del agua", gl: "A traída da auga" } }
   - { id: s07, short: { es: "Valença", gl: "Valença" }, type: street, group: g3, price: 150, rents: [11, 55, 155, 420, 550, 705],  name: { es: "Fortaleza de Valença", gl: "Fortaleza de Valença" } }
@@ -49,7 +49,7 @@ squares:
   - { id: s11, short: { es: "Monterreal", gl: "Monterreal" }, type: street, group: g4, price: 210, rents: [15, 75, 210, 570, 750, 960],  name: { es: "Monterreal", gl: "Monterreal" } }
   - { id: free, icon: cunca, short: { es: "Furancho", gl: "Furancho" }, type: free, name: { es: "Furancho libre", gl: "Furancho libre" } }
   - { id: s12, short: { es: "Bouzas", gl: "Bouzas" }, type: street, group: g5, price: 230, rents: [16, 80, 225, 610, 800, 1025], name: { es: "Bouzas", gl: "Bouzas" } }
-  - { id: ch2, icon: clover, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
+  - { id: ch2, icon: star, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
   - { id: s13, short: { es: "Teis", gl: "Teis" }, type: street, group: g5, price: 230, rents: [16, 80, 225, 610, 800, 1025], name: { es: "Teis", gl: "Teis" } }
   - { id: s14, short: { es: "Berbés", gl: "Berbés" }, type: street, group: g5, price: 250, rents: [18, 90, 250, 685, 900, 1150], name: { es: "O Berbés", gl: "O Berbés" } }
   - { id: t03, icon: ferry, short: { es: "Barco", gl: "Barco" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Barco a Cangas", gl: "Barco a Cangas" } }
@@ -63,7 +63,7 @@ squares:
   - { id: cm3, icon: chest, short: { es: "Tesoro", gl: "Tesouro" }, type: community, name: { es: "Tesoro Público", gl: "Tesouro Público" } }
   - { id: s20, short: { es: "Compostela", gl: "Compostela" }, type: street, group: g7, price: 330, rents: [23, 115, 320, 875, 1150, 1470], name: { es: "Praza de Compostela", gl: "Praza de Compostela" } }
   - { id: t04, icon: plane, short: { es: "Peinador", gl: "Peinador" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Aeropuerto de Peinador", gl: "Aeroporto de Peinador" } }
-  - { id: ch3, icon: clover, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
+  - { id: ch3, icon: star, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
   - { id: s21, short: { es: "Rodas", gl: "Rodas" }, type: street, group: g8, price: 360, rents: [25, 125, 350, 950, 1250, 1600], name: { es: "Praia de Rodas", gl: "Praia de Rodas" } }
   - { id: tx2, icon: ticket, short: { es: "ORA", gl: "ORA" }, type: tax, amount: 100, name: { es: "Multa de la ORA", gl: "Multa da ORA" } }
   - { id: s22, short: { es: "Cíes", gl: "Cíes" }, type: street, group: g8, price: 410, rents: [29, 145, 405, 1100, 1450, 1855], name: { es: "Illas Cíes", gl: "Illas Cíes" } }

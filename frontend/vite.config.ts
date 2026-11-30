@@ -1,8 +1,8 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 
-// The app's name in one place: PUBLIC_APP_NAME=MiNombre npm run build (default: Casiña)
-process.env.PUBLIC_APP_NAME ||= 'Casiña';
+// The app's name in one place: PUBLIC_APP_NAME=MiNombre npm run build (default: PtasPoly)
+process.env.PUBLIC_APP_NAME ||= 'PtasPoly';
 // The release shown in the footer: PUBLIC_APP_VERSION=v1.2.3 (set by the Docker build)
 process.env.PUBLIC_APP_VERSION ||= 'dev';
 

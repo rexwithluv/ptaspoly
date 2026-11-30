@@ -241,3 +241,15 @@ def test_boards_to_choose_from(register, dice):
     assert game["board"]["id"] == "usc"
     assert game["board"]["squares"][0]["name"]["es"] == "Matrícula"
     assert any("TFG" in c["text"]["es"] for c in game["board"]["decks"]["chance"]["cards"])
+
+
+def test_games_list_says_your_money_place_and_board_colours(register, dice):
+    gid, (a, b, c), game = setup_game(register)
+    rows = {r["id"]: r for r in a.get(f"{API}/games").json()}
+    row = rows[gid]
+    assert row["my_cash"] == 1500 and row["players_in"] == 3
+    assert 1 <= row["my_rank"] <= 3
+    assert row["board_colors"] and all(col.startswith("#") for col in row["board_colors"])
+    lobby = a.post(f"{API}/games", json={"name": "Sala"}).json()["id"]
+    rows = {r["id"]: r for r in a.get(f"{API}/games").json()}
+    assert rows[lobby]["my_cash"] is None and rows[lobby]["my_rank"] is None

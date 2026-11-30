@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from casina_engine import Dice, list_boards, load_board
+from casina_engine import Dice, list_boards, load_board, net_worth
 
 from ..db import get_db
 from ..deps import get_dice
@@ -78,6 +78,19 @@ def boards(user: User = Depends(get_current_user)):
     return sorted(result, key=lambda b: (not b["default"], b["name"].get("es", b["id"])))
 
 
+def _standing(game: Game, me) -> dict:
+    """Your money and place (by net worth, among players still in) in a running game."""
+    if not me or game.status != "active" or not game.state:
+        return {"my_cash": None, "my_rank": None, "players_in": None}
+    board, state = svc.game_board(game), svc.game_state(game)
+    alive = [p for p in state.players if not p.bankrupt]
+    mine = next((p for p in state.players if p.id == me.engine_id), None)
+    if mine is None or mine.bankrupt:
+        return {"my_cash": mine.cash if mine else None, "my_rank": None, "players_in": len(alive)}
+    worth = sorted((net_worth(board, state, p.id) for p in alive), reverse=True)
+    return {"my_cash": mine.cash, "my_rank": worth.index(net_worth(board, state, mine.id)) + 1, "players_in": len(alive)}
+
+
 @router.get("/games")
 def my_games(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     rows = db.scalars(
@@ -107,6 +120,8 @@ def my_games(user: User = Depends(get_current_user), db: Session = Depends(get_d
                 "open_auctions": sum(1 for a in g.auctions if a.status == "open"),
                 "incoming_trades": sum(1 for o in g.trade_offers
                                        if o.status == "pending" and me and o.to_participant_id == me.id),
+                **_standing(g, me),
+                "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
                 "winner": svc.display_name(
                     next((p for p in g.participants if p.id == g.winner_participant_id), None), user.locale
                 ) if g.winner_participant_id else None,

@@ -104,6 +104,7 @@ export const gl: Dict = {
   'games.search': 'Buscar por nome ou xogadora',
   'games.none_match': 'Ningunha partida coincide.',
   'games.time_left': (p: P) => `Quedan ${p.time}`,
+  'games.standing': (p: P) => `Tes ${ptas(p.cash)} · vas ${p.rank}.ª de ${p.of}`,
   'games.play': 'Xogar',
   'games.show_finished': (p: P) => (p.n === 1 ? 'Ver a rematada' : `Ver as ${p.n} rematadas`),
   'games.hide_finished': 'Agochar as rematadas',

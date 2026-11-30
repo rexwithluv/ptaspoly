@@ -15,7 +15,6 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Cambiado
 
-- La lista de partidas, ya como en la propuesta elegida: cada partida con su tablero en miniatura, cuánto dinero tienes y en qué puesto vas («Tienes 1.500 ptas · vas 1.ª de 3»), y los filtros como píldoras.
 
 ### Para quien administra
 

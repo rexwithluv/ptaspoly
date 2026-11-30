@@ -41,6 +41,14 @@
   let selected = $state<number | null>(null);
   const TABS = ['players', 'props', 'trades', 'wall', 'history'] as const;
   const TAB_LABEL = { players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', wall: 'wall.title', history: 'game.history' } as const;
+  const TAB_ICON = { players: 'people', props: 'house', trades: 'swap', wall: 'chat', history: 'list' } as const;
+  /** on a phone the sections are a bar at the bottom: choosing one brings its panel into view */
+  function chooseTab(key: (typeof TABS)[number]) {
+    tab = key;
+    if (matchMedia('(max-width: 899px)').matches) {
+      requestAnimationFrame(() => document.getElementById('tabpanel')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }));
+    }
+  }
   let tab = $state<(typeof TABS)[number]>('players');
   /** arrow keys move between tabs (WAI-ARIA tabs pattern) */
   function tabKeys(e: KeyboardEvent) {
@@ -74,6 +82,11 @@
   const winner = $derived(game?.participants.find((p) => p.id === game?.winner_participant_id) ?? null);
   const allowed = $derived(new Set(game?.allowed_actions ?? []));
   const lastSeq = $derived(events.length ? events[events.length - 1].seq : 0);
+  /** phones: the main move goes in a bar fixed above the sections bar */
+  const actionBar = $derived(
+    !!game && game.status === 'active' && game.my_turn && gs?.phase !== 'raising_funds' &&
+      (allowed.has('roll') || allowed.has('end_turn') || allowed.has('buy'))
+  );
   const pendingSquare = $derived(board && gs?.pending_buy ? board.squares.find((s) => s.id === gs.pending_buy) ?? null : null);
   const highlight = $derived.by(() => {
     if (!board || !game) return null;
@@ -418,7 +431,7 @@
 {:else if game.status === 'lobby'}
   <Lobby {game} onchange={(g) => { board = g.board ?? board; game = g; if (g.status !== 'lobby') loadAll(); }} />
 {:else if gs}
-  <div class="layout container" data-animating={animating}>
+  <div class="layout container" class:has-bar={actionBar} data-animating={animating}>
     <section class="board-col">
       <div class="spread head">
         <h1>{game.name}</h1>
@@ -453,6 +466,17 @@
         {/snippet}
       </Board>
       {#if ui.view === '3d'}<div class="dice-layer" class:shown={lastRoll}><Dice3D roll={lastRoll} {rolling} /></div>{/if}
+      <!-- on a phone: everyone's money at a glance, under the board -->
+      <ul class="strip" aria-label={t('game.players')}>
+        {#each game.participants as p (p.id)}
+          {@const pl = gs.players.find((x) => x.id === p.engine_id)}
+          <li class:current={p.id === game.current_participant_id} class:out={pl?.bankrupt}>
+            <Piece piece={p.piece} color={p.color} size={22} />
+            <span class="strip-name" class:me={p.is_me}>{p.name}</span>
+            <span class="num strip-cash">{ptas(cashOf(p.engine_id))}</span>
+          </li>
+        {/each}
+      </ul>
     </section>
 
     <section class="side">
@@ -495,7 +519,7 @@
             <TitleDeed {board} square={board.squares.find((s) => s.id === stamped)!} stamped />
           {:else if allowed.has('buy') && pendingSquare}
             <TitleDeed {board} square={pendingSquare} />
-            <div class="two">
+            <div class="two cta">
               <button class="big" disabled={busy || animating || (myPlayer?.cash ?? 0) < (pendingSquare.price ?? 0)} onclick={() => act('buy')}>
                 {t('game.buy_short', { price: pendingSquare.price })}
               </button>
@@ -505,7 +529,7 @@
             </div>
           {/if}
           {#if allowed.has('roll')}
-            <button class="big" disabled={busy || animating} onclick={() => act('roll')}>
+            <button class="big cta" disabled={busy || animating} onclick={() => act('roll')}>
               <Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}
             </button>
           {/if}
@@ -517,8 +541,18 @@
               <button class="small secondary" onclick={cancelAutoEnd}>{t('common.cancel')}</button>
             </p>
           {/if}
-          {#if allowed.has('end_turn')}<button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} ➜</button>{/if}
+          {#if allowed.has('end_turn')}<button class="ria cta" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} ➜</button>{/if}
           <p class="muted small">{t('game.auto_soon')}</p>
+        </div>
+      {/if}
+
+      {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
+        <div class="card autopilot">
+          <label class="check">
+            <input type="checkbox" checked={me.autopilot} disabled={busy} onchange={(e) => setAutopilot(e.currentTarget.checked)} aria-describedby="autopilot-help" />
+            {t('game.autopilot')}
+          </label>
+          <p id="autopilot-help" class="muted small">{t('game.autopilot_help')}</p>
         </div>
       {/if}
 
@@ -528,9 +562,9 @@
 
       <div class="tabs" role="tablist" aria-label={t('game.sections')} tabindex="-1" onkeydown={tabKeys}>
         {#each TABS as key (key)}
-          <button role="tab" id="tab-{key}" aria-controls="tabpanel" class:active={tab === key} aria-selected={tab === key}
-            tabindex={tab === key ? 0 : -1} onclick={() => (tab = key)}>
-            {t(TAB_LABEL[key])}{#if key === 'trades' && game.trades_pending.incoming}<span class="count">{game.trades_pending.incoming}</span>{/if}{#if key === 'wall' && game.unread_messages}<span class="count" aria-label={t('games.messages', { n: game.unread_messages })}>{game.unread_messages}</span>{/if}
+          <button class="tab" role="tab" id="tab-{key}" aria-controls="tabpanel" class:active={tab === key} aria-selected={tab === key}
+            tabindex={tab === key ? 0 : -1} onclick={() => chooseTab(key)}>
+            <Icon name={TAB_ICON[key]} /><span class="tab-label">{t(TAB_LABEL[key])}</span>{#if key === 'trades' && game.trades_pending.incoming}<span class="count">{game.trades_pending.incoming}</span>{/if}{#if key === 'wall' && game.unread_messages}<span class="count" aria-label={t('games.messages', { n: game.unread_messages })}>{game.unread_messages}</span>{/if}
           </button>
         {/each}
       </div>
@@ -563,13 +597,6 @@
           {/each}
         </ul>
         {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
-          <div class="autopilot stack">
-            <label class="check">
-              <input type="checkbox" checked={me.autopilot} disabled={busy} onchange={(e) => setAutopilot(e.currentTarget.checked)} aria-describedby="autopilot-help" />
-              {t('game.autopilot')}
-            </label>
-            <p id="autopilot-help" class="muted small">{t('game.autopilot_help')}</p>
-          </div>
           <button class="link small" onclick={resign}>{t('game.resign')}</button>
         {/if}
       {:else if tab === 'props'}
@@ -644,6 +671,19 @@
     </section>
   </div>
 
+  {#if actionBar}
+    <!-- phones: the main move always at hand, right above the sections bar (proposal A, #24) -->
+    <div class="actionbar" role="group" aria-label={t('game.your_turn')}>
+      {#if allowed.has('buy') && pendingSquare && !stamped}
+        <button disabled={busy || animating || (myPlayer?.cash ?? 0) < (pendingSquare.price ?? 0)} onclick={() => act('buy')}>{t('game.buy_short', { price: pendingSquare.price })}</button>
+        <button class="secondary" disabled={busy || animating} onclick={() => act('decline')}>{gs.rules.auction_mode === 'off' ? t('game.decline') : t('game.auction_it')}</button>
+      {:else if allowed.has('roll')}
+        <button disabled={busy || animating} onclick={() => act('roll')}><Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}</button>
+      {:else if allowed.has('end_turn')}
+        <button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} ➜</button>
+      {/if}
+    </div>
+  {/if}
   {#if banner}<div class="banner" role="status">{banner}</div>{/if}
   {#if stepWaiting}
     <div class="stepbar" role="group" aria-label={t('game.step_label')}>
@@ -715,6 +755,44 @@
   .tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   /* five tabs on a phone: smaller type so the last one is not cut (themes style buttons with a stronger selector) */
   @media (max-width: 480px) { :global(:root[data-skin]) .tabs button { font-size: 0.72rem; letter-spacing: 0; padding-inline: 3px; } }
+  .tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .autopilot { padding: 10px 14px; display: grid; gap: 2px; }
+  .autopilot p { margin: 0; }
+  .strip { display: none; }
+  .actionbar { display: none; }
+  /* phones: proposal A (issue #24): sections in a bar at the bottom, the main buttons right above it */
+  @media (max-width: 899px) {
+    .layout { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+    .strip { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; }
+    .strip li { flex: 1 0 auto; display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--surface);
+      border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); font-size: 0.85rem; }
+    .strip li.current { box-shadow: inset 0 0 0 2px var(--accent); }
+    .strip li.out { opacity: 0.5; }
+    .strip-name { font-weight: 700; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .strip-cash { font-weight: 800; margin-left: auto; }
+    .strip-name.me { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+    .tabs {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; border-radius: 0; gap: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+      background: var(--surface); border-top: 2px solid var(--line); box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+    }
+    :global(:root[data-skin]) .tabs { border-radius: 0; }
+    .tabs button { flex-direction: column; gap: 2px; min-height: 52px; }
+    /* flat items in every theme (themes give buttons borders and shadows with a strong selector) */
+    :global(:root[data-skin]) .tabs.tabs button.tab.tab { border: 0; box-shadow: none; border-radius: 0; background: transparent; }
+    :global(:root[data-skin]) .tabs.tabs button.tab.tab.active { box-shadow: inset 0 3px 0 var(--accent); }
+    :global(:root[data-skin]) .tabs button { font-size: 0.68rem; padding-inline: 2px; }
+    .tabs button.active { color: var(--text); font-weight: 800; box-shadow: inset 0 3px 0 var(--accent); background: transparent; }
+    .actions .cta { display: none; }
+    .layout.has-bar { padding-bottom: calc(148px + env(safe-area-inset-bottom)); }
+    .actionbar {
+      position: fixed; z-index: 24; left: 8px; right: 8px; bottom: calc(66px + env(safe-area-inset-bottom));
+      display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 2px solid var(--line);
+      border-radius: var(--radius); box-shadow: 0 -2px 16px rgb(0 0 0 / 0.12);
+    }
+    .actionbar button { flex: 1; min-height: 48px; margin: 0; }
+    .stepbar { bottom: calc(76px + env(safe-area-inset-bottom)); }
+    #tabpanel { scroll-margin-top: 72px; }
+  }
   .count { background: var(--bad); color: var(--bad-ink); border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
   .players { list-style: none; margin: 0; display: grid; gap: 6px; }
   .players li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--radius-sm); }

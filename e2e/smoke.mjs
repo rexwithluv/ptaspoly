@@ -345,6 +345,13 @@ await axe(cris.page, 'help (gl)');
 await cris.page.goto(`${BASE}/news`);
 await cris.page.getByRole('heading', { name: /^Versión v/ }).first().waitFor();
 await axe(cris.page, 'news (gl)');
+// the page strangers land on: sign in, plus what the game is
+{
+  const visitor = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' })).newPage();
+  await visitor.goto(`${BASE}/login`);
+  await visitor.getByRole('heading', { name: /^¿Qué es / }).waitFor();
+  await axe(visitor, 'login and about');
+}
 
 await browser.close();
 if (axeFailures.length) {

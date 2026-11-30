@@ -90,7 +90,7 @@
     <div class="pieces" role="radiogroup" aria-label={t('auth.piece')}>
       {#each PIECES as p}
         <button type="button" role="radio" aria-checked={profile.piece === p} class="piecebtn plain" class:on={profile.piece === p} onclick={() => (profile.piece = p)}>
-          <Piece piece={p} color={profile.avatar_color} size={36} />
+          <Piece piece={p} color={profile.avatar_color} size={36} ring />
           <span class="small">{t(`piece.${p}`)}</span>
         </button>
       {/each}

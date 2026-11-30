@@ -13,6 +13,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+### Añadido
+
+- **App instalada más pulida:**
+  - al abrirla en iPhone y iPad aparece la moneda sobre el color del tema, en vez de un destello blanco;
+  - manteniendo pulsado el icono hay accesos directos a «Mis partidas» y «Nueva partida» (Android, Windows y Mac);
+  - el diálogo de instalación enseña cómo se ve la app en el móvil y en el ordenador.
+
 ### Para quien administra
 
 - Las imágenes llevan una **procedencia firmada** y su inventario de componentes (SBOM). Se comprueban con `gh attestation verify` (ver `docs/DEPLOY.md`, 1).

@@ -420,6 +420,25 @@ await axe(cris.page, 'news (gl)');
   await axe(ana.page, 'admin invitations');
   log('admin panel: summary, disable/enable an account, invitations');
 }
+// the installed app (#56): manifest with icons, shortcuts and screenshots, and iPhone launch screens, all served
+{
+  const visitor = await (await browser.newContext()).newPage();
+  const res = await visitor.goto(`${BASE}/manifest.webmanifest`);
+  const manifest = await res.json();
+  const files = [...manifest.icons, ...manifest.shortcuts.flatMap((s) => s.icons), ...manifest.screenshots].map((f) => f.src);
+  if (manifest.shortcuts.length < 2 || !manifest.screenshots.some((s) => s.form_factor === 'narrow') || !manifest.screenshots.some((s) => s.form_factor === 'wide')) {
+    throw new Error('the manifest needs its shortcuts and a narrow and a wide screenshot');
+  }
+  await visitor.goto(`${BASE}/login`);
+  const splash = await visitor.locator('link[rel="apple-touch-startup-image"]').evaluateAll((ls) => ls.map((l) => new URL(l.href).pathname));
+  if (splash.length < 10) throw new Error(`only ${splash.length} iPhone/iPad launch screens`);
+  for (const src of [...files, ...splash]) {
+    const r = await visitor.request.get(new URL(src, BASE).href);
+    if (!r.ok()) throw new Error(`${src} -> ${r.status()}`);
+  }
+  await visitor.context().close();
+  log(`installed app: manifest, ${manifest.shortcuts.length} shortcuts, ${manifest.screenshots.length} screenshots and ${splash.length} launch screens`);
+}
 // the page strangers land on: sign in, plus what the game is
 {
   const visitor = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' })).newPage();

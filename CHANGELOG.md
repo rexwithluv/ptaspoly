@@ -26,6 +26,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ### Para quien administra
 
 - Prueba nueva, `e2e/layout.mjs`, también en el CI: recorre las pantallas principales en 11 anchos, de 320 a 1920 px, y falla si algo se sale, se corta o se pisa.
+- Las imágenes llevan una **procedencia firmada** y su inventario de componentes (SBOM). Se comprueban con `gh attestation verify` (ver `docs/DEPLOY.md`, 1).
+- El CI fija cada *action* por su SHA (Dependabot las sigue actualizando), pone tiempo máximo a todos los jobs y deja un resumen en cada ejecución (tests, cobertura, e2e, imágenes y Trivy). Además falla si una imagen tiene un problema crítico con arreglo.
+- Las imágenes `sha-*` de más de 30 días se borran solas cada semana, salvo las 10 más recientes. Las versiones no se tocan.
 
 ## [v1.10.0] — 2026-11-30
 

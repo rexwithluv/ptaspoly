@@ -1,0 +1,59 @@
+name: Clean old images
+
+# Every main commit publishes images tagged sha-xxxxxxx. They are only useful for a while
+# (to try a commit or roll back to one), so this deletes the ones that are older than
+# KEEP_DAYS, always keeping the newest KEEP_NEWEST. Images with any other tag (a version
+# like 1.10.0 or v1.10.0, latest) are never touched, nor untagged ones (they can be the
+# SBOM and provenance of a tagged image). Run it by hand with "dry run" to see what it
+# would delete.
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"  # Mondays, early morning
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list what would be deleted
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        package: [casina-backend, casina-frontend]
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      OWNER: ${{ github.repository_owner }}
+      PACKAGE: ${{ matrix.package }}
+      KEEP_DAYS: "30"
+      KEEP_NEWEST: "10"
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+    steps:
+      - name: Delete old sha-* images
+        shell: bash
+        run: |
+          # the owner is a user or an organisation: the API path differs
+          kind=$(gh api "users/$OWNER" -q .type)
+          base=$([ "$kind" = "Organization" ] && echo "orgs/$OWNER" || echo "users/$OWNER")
+          cutoff=$(date -u -d "-$KEEP_DAYS days" +%Y-%m-%dT%H:%M:%SZ)
+          # newest first; only versions whose tags are all sha-xxxxxxx
+          gh api --paginate "$base/packages/container/$PACKAGE/versions?per_page=100" \
+            -q '.[] | select((.metadata.container.tags | length) > 0 and all(.metadata.container.tags[]; test("^sha-[0-9a-f]{7}$"))) | [.id, .updated_at, (.metadata.container.tags | join(","))] | @tsv' \
+            | sort -t$'\t' -k2 -r > versions.tsv
+          echo "sha-* images of $PACKAGE: $(wc -l < versions.tsv)"
+          n=0; deleted=0
+          while IFS=$'\t' read -r id updated tags; do
+            n=$((n + 1))
+            if [ "$n" -le "$KEEP_NEWEST" ] || [[ "$updated" > "$cutoff" ]]; then continue; fi
+            if [ "$DRY_RUN" = "true" ]; then echo "would delete $tags ($updated)"
+            else gh api -X DELETE "$base/packages/container/$PACKAGE/versions/$id" && echo "deleted $tags ($updated)"; fi
+            deleted=$((deleted + 1))
+          done < versions.tsv
+          echo "### $PACKAGE: $deleted old sha-* images $([ "$DRY_RUN" = "true" ] && echo "would be deleted (dry run)" || echo "deleted")" >> "$GITHUB_STEP_SUMMARY"

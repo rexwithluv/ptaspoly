@@ -49,6 +49,15 @@ Por defecto los paquetes de GHCR son **privados**. Hay dos opciones:
 
   Después añade `imagePullSecrets: [{ name: ghcr }]` a los tres Deployments, o con un parche en `kustomization.yaml`.
 
+**Comprobar que una imagen es la que construyó el CI.** Cada imagen lleva una procedencia firmada (qué commit y qué workflow la construyeron) y su inventario de componentes (SBOM). Antes de desplegar una versión puedes verificarla con la CLI de GitHub:
+
+```bash
+gh attestation verify oci://ghcr.io/rexwithluv/casina-backend:1.10.1 --owner rexwithluv
+gh attestation verify oci://ghcr.io/rexwithluv/casina-frontend:1.10.1 --owner rexwithluv
+```
+
+**Imágenes antiguas.** `.github/workflows/cleanup.yml` borra cada lunes las imágenes `sha-xxxxxxx` de más de 30 días, conservando siempre las 10 más recientes. Las versiones (`1.10.1`, `v1.10.1`) y `latest` no se tocan nunca. Para ver qué borraría, lánzalo a mano desde *Actions* con «dry run».
+
 ## 2. Secretos (una sola vez)
 
 ```bash

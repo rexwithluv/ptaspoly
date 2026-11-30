@@ -25,7 +25,7 @@
   }
   const join = () => run(async () => onchange(await api(`/games/${game.id}/join`, { method: 'POST', body: {} })));
   const start = () => run(async () => onchange(await api(`/games/${game.id}/start`, { method: 'POST' })));
-  const leave = () => run(async () => { await api(`/games/${game.id}/leave`, { method: 'POST' }); goto(`${base}/`); });
+  const leave = () => run(async () => { await api(`/games/${game.id}/leave`, { method: 'POST' }); goto(`${base}/games`); });
   const createInvite = () => run(async () => {
     invite = (await api('/invitations', { method: 'POST', body: { max_uses: 5, expires_days: 7, game_id: game.id } })).link;
   });

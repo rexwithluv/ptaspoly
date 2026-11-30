@@ -54,6 +54,7 @@ const browser = await chromium.launch();
 const stamp = Date.now();
 
 const ADDRESS = { f: /En femenino/, m: /En masculino/, n: /Sin género/ };
+const HOME_START = { f: 'invita a tus amigas', m: 'invita a tus amigos', n: 'invita a tu gente' };
 const INVITE_FRIEND = { f: 'Invitar a una amiga a la app', m: 'Invitar a un amigo a la app', n: 'Invitar a alguien a la app' };
 async function newPlayer(name, device, address = 'f') {
   const ctx = await browser.newContext({ ...(device ? devices[device] : { viewport: { width: 1280, height: 900 } }), locale: 'es-ES' });
@@ -73,9 +74,13 @@ async function newPlayer(name, device, address = 'f') {
   await axe(page, 'welcome');
   await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
   await page.waitForURL(new RegExp(`${BASE}/?$`));
-  await axe(page, 'games list (empty)');
-  // generic texts follow the reader's form of address (#74)
+  // home (#78): a new account gets no paper, just how to start; generic texts follow the form of address (#74)
+  await page.getByText(HOME_START[address]).waitFor({ timeout: 8000 });
+  await axe(page, 'home (new account)');
+  await page.getByRole('link', { name: 'Partidas', exact: true }).click();
+  await page.waitForURL(/\/games$/);
   await page.getByRole('button', { name: INVITE_FRIEND[address] }).waitFor({ timeout: 8000 });
+  await axe(page, 'games list (empty)');
   return { name, ctx, page };
 }
 
@@ -281,6 +286,21 @@ for (const [label, key] of themes) {
   }
 }
 log('four themes in light and dark applied, captured and checked with axe (mobile and desktop)');
+
+// ---------------------------------------------------------------- home: "O Xornal" once a day, then the summary (#78)
+await bea.page.goto(`${BASE}/`);
+await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
+await axe(bea.page, 'home: O Xornal');
+await bea.page.getByRole('button', { name: 'Ir a mi resumen' }).click();
+await bea.page.getByRole('heading', { name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
+assert(await bea.page.getByText(/^Has jugado \d+ partida/).count() === 1, 'her numbers on the summary');
+await axe(bea.page, 'home: summary');
+await bea.page.reload();
+await bea.page.getByRole('heading', { name: /, Bea$/ }).waitFor();
+assert(await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).count() === 0, 'the paper only once a day');
+await bea.page.getByRole('button', { name: /Leer O Xornal/ }).click();
+await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
+log('home: O Xornal the first time of the day, then the summary; it can be read again');
 
 // ---------------------------------------------------------------- free properties, square chips, autopilot
 await bea.page.goto(`${BASE}/profile`);

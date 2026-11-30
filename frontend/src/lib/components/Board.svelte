@@ -73,6 +73,8 @@
     if (prop?.mortgaged) extra.push(t('game.mortgaged'));
     else if (prop?.level) extra.push(t('game.level', { n: prop.level }));
     if (auctioned.has(sq.id)) extra.push(t('auction.title'));
+    const here = state.players.filter((p) => !p.bankrupt && (positions[p.id] ?? p.position) === i).map((p) => byEngineId.get(p.id)?.name).filter(Boolean);
+    if (here.length) extra.push(t('game.here', { names: here.join(', ') }));
     return [visible.join(' '), ...extra].join(', ');
   }
 
@@ -95,7 +97,10 @@
     const c = cell(index);
     const here = state.players.filter((p) => !p.bankrupt && (positions[p.id] ?? 0) === index);
     const k = here.findIndex((p) => p.id === engineId);
-    const off = here.length > 1 ? (k - (here.length - 1) / 2) * 2.4 : 0;
+    // several on one square: smaller, and spread no wider than the square
+    const crowd = here.length;
+    const scale = crowd > 3 ? 0.72 : crowd > 1 ? 0.86 : 1;
+    const off = crowd > 1 ? (k - (crowd - 1) / 2) * Math.min(2.4, 7 / crowd) : 0;
     const p = byEngineId.get(engineId);
     // sit on the inner edge (the colour band) so the name stays readable
     const corner = index % SIDE === 0;
@@ -103,7 +108,7 @@
     // corners: move diagonally towards the centre; sides: towards the inner edge
     const dx = corner ? (c.col === 1 ? inward : -inward) + off : c.side === 'left' ? inward : c.side === 'right' ? -inward : off;
     const dy = corner ? (c.row === 1 ? inward : -inward) : c.side === 'bottom' ? -inward : c.side === 'top' ? inward : off;
-    return `left: calc(${centreOf(c.col)}% + ${dx}%); top: calc(${centreOf(c.row)}% + ${dy}%); --tc: ${p?.color ?? 'var(--accent)'}`;
+    return `left: calc(${centreOf(c.col)}% + ${dx}%); top: calc(${centreOf(c.row)}% + ${dy}%); --tc: ${p?.color ?? 'var(--accent)'}; --ts: ${scale}`;
   }
 </script>
 
@@ -147,7 +152,7 @@
           {@const part = byEngineId.get(p.id)}
           {#if part}
             <div class="token" class:active={p.id === activeId} class:hop={p.id === hopping} style={tokenStyle(p.id)}>
-              <div class="stand"><Piece piece={part.piece} color={part.color} size={64} /></div>
+              <div class="stand"><Piece piece={part.piece} color={part.color} size={64} ring /></div>
             </div>
           {/if}
         {/each}
@@ -230,7 +235,7 @@
   :global(:root[data-skin='moderno']) .center { background-color: var(--bg); }
 
   .tokens { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
-  .token { position: absolute; width: 5.4%; aspect-ratio: 1; transform: translate(-50%, -50%); transition: left 0.2s ease-out, top 0.2s ease-out; z-index: 2; }
+  .token { position: absolute; width: calc(5.4% * var(--ts, 1)); aspect-ratio: 1; transform: translate(-50%, -50%); transition: left 0.2s ease-out, top 0.2s ease-out; z-index: 2; }
   .token.active { z-index: 3; }
   .stand { width: 100%; height: 100%; transform-origin: 50% 100%; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .stand :global(svg) { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); }

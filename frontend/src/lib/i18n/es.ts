@@ -169,6 +169,7 @@ export const es = {
   'game.winner': (p: P) => `🏆 ¡Ganó ${p.name}!`,
   'game.no_properties': 'Aún no tienes propiedades.',
   'game.owner': (p: P) => `Dueña: ${p.name}`,
+  'game.here': (p: P) => `Aquí: ${p.names}`,
   'game.unowned': 'Libre',
   'game.mortgaged': 'Hipotecada',
   'game.price': (p: P) => `Precio: ${ptas(p.n)}`,

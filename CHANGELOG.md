@@ -13,7 +13,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-Nada todavía.
+### Añadido
+
+- **Modo narrador** (#57), desactivado por defecto: actívalo en tu perfil (Apariencia) y el centro del tablero cuenta los grandes momentos como un locutor («¡Golpe duro! Bea suelta 450 ptas de alquiler a Ana»), con varias frases para no repetirse. Si quieres, también lo lee en voz alta con la voz de tu navegador.
 
 ## [v1.5.0] — 2026-11-30
 

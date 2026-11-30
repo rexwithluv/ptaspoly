@@ -128,6 +128,10 @@
       </select>
     </label>
     <label class="check"><input type="checkbox" checked={ui.auto_end} onchange={(e) => setUi({ auto_end: e.currentTarget.checked })} /> {t('appearance.auto_end')}</label>
+    <label class="check"><input type="checkbox" checked={ui.narrator} onchange={(e) => setUi({ narrator: e.currentTarget.checked })} /> {t('appearance.narrator')}</label>
+    {#if ui.narrator}
+      <label class="check"><input type="checkbox" checked={ui.narrator_voice} onchange={(e) => setUi({ narrator_voice: e.currentTarget.checked })} /> {t('appearance.narrator_voice')}</label>
+    {/if}
   </section>
 
   <section class="card stack" id="p-away">

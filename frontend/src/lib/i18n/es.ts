@@ -165,6 +165,7 @@ export const es = {
   'games.standing': (p: P) => `Tienes ${ptas(p.cash)} · ${g(p, `vas ${p.rank}.ª de ${p.of}`, `vas ${p.rank}.º de ${p.of}`, `puesto ${p.rank} de ${p.of}`)}`,
   'games.play': 'Jugar',
   'games.show_finished': (p: P) => (p.n === 1 ? 'Ver la terminada' : `Ver las ${p.n} terminadas`),
+  'games.more_finished': 'Ver más partidas terminadas',
   'games.hide_finished': 'Ocultar las terminadas',
 
   // new game
@@ -568,7 +569,7 @@ export const es = {
   'err.csrf_header_missing': 'Petición rechazada por seguridad. Recarga la página.',
 
   // welcome / onboarding / push
-  'welcome.title': '¡Benvida!',
+  'welcome.title': (p: P) => g(p, '¡Benvida!', '¡Benvido!', '¡Te damos la bienvenida!'),
   'welcome.intro': 'Aquí cada una juega su turno cuando puede. Te avisamos cuando te toque.',
   'welcome.how_title': 'Cómo recibir avisos',
   'welcome.desktop': 'En el ordenador (Chrome, Edge, Firefox o Safari) solo tienes que activar los avisos.',

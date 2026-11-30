@@ -17,7 +17,7 @@
 <div class="narrow stack">
   <div class="center">
     <img src="{base}/icons/icon.svg" alt="" width="80" height="80" />
-    <h1>{t('welcome.title')}</h1>
+    <h1>{t('welcome.title', { g: session.me?.address })}</h1>
     <p>{t('welcome.intro')}</p>
   </div>
   <div class="card stack">

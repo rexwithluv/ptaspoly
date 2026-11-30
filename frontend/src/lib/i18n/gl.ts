@@ -162,6 +162,7 @@ export const gl: Dict = {
   'games.standing': (p: P) => `Tes ${ptas(p.cash)} · ${g(p, `vas ${p.rank}.ª de ${p.of}`, `vas ${p.rank}.º de ${p.of}`, `posto ${p.rank} de ${p.of}`)}`,
   'games.play': 'Xogar',
   'games.show_finished': (p: P) => (p.n === 1 ? 'Ver a rematada' : `Ver as ${p.n} rematadas`),
+  'games.more_finished': 'Ver máis partidas rematadas',
   'games.hide_finished': 'Agochar as rematadas',
   'games.invite_friend': 'Invitar a unha amiga á app',
 
@@ -559,7 +560,7 @@ export const gl: Dict = {
   'err.push_endpoint_not_allowed': 'Este navegador usa un servizo de avisos non recoñecido.',
   'err.csrf_header_missing': 'Petición rexeitada por seguridade. Recarga a páxina.',
 
-  'welcome.title': '¡Benvida!',
+  'welcome.title': (p: P) => g(p, '¡Benvida!', '¡Benvido!', '¡Dámosche a benvida!'),
   'welcome.intro': 'Aquí cada unha xoga a súa quenda cando pode. Avisámoste cando che toque.',
   'welcome.how_title': 'Como recibir avisos',
   'welcome.desktop': 'No ordenador (Chrome, Edge, Firefox ou Safari) só tes que activar os avisos.',

@@ -13,10 +13,15 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+Nada todavía.
+
+## [v1.6.0] — 2026-11-30
+
+**Al desplegar:** trae una migración de base de datos (columna `users.disabled_at`); se aplica sola al arrancar el backend, como siempre.
+
 ### Añadido
 
 - **Modo narrador** (#57), desactivado por defecto: actívalo en tu perfil (Apariencia) y el centro del tablero cuenta los grandes momentos como un locutor («¡Golpe duro! Bea suelta 450 ptas de alquiler a Ana»), con varias frases para no repetirse. Si quieres, también lo lee en voz alta con la voz de tu navegador.
-**Al desplegar:** trae una migración de base de datos (columna `users.disabled_at`); se aplica sola al arrancar el backend, como siempre.
 
 ### Para quien administra
 

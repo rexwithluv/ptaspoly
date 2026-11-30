@@ -740,7 +740,9 @@
     .side { position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow: auto; padding-bottom: 8px; }
   }
   .board-col { position: relative; min-width: 0; }
-  .head { margin-bottom: 8px; }
+  /* above the board: tilted in 3D, the board reaches up over this row and took the clicks of its
+     buttons, so the 3D view could not be switched off (e2e/layout.mjs) */
+  .head { margin-bottom: 8px; position: relative; z-index: 3; }
   .head h1 { margin: 0; font-size: 1.3rem; }
   .tool { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 10px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
   .tool.on { color: var(--accent-ink); background: var(--accent); }

@@ -75,11 +75,16 @@ cd frontend && npm ci && npm run dev
 
 `npm run dev` redirige `/casina/api` a `localhost:8000`.
 
-Prueba de extremo a extremo (necesita el stack de Compose levantado y Playwright):
+Pruebas de extremo a extremo (necesitan el stack de Compose levantado con `CASINA_TEST_MODE=true` y Playwright):
 
 ```bash
-node e2e/smoke.mjs
+node e2e/smoke.mjs      # todas las pantallas, con axe (accesibilidad AA), en los cinco temas
+node e2e/scenarios.mjs  # situaciones de juego: Cruising, deudas, bancarrota, revancha…
+node e2e/layout.mjs     # maquetación de 320 a 1920 px (también escritorio a media pantalla)
+node e2e/screens.mjs    # capturas de cada pantalla en móvil y escritorio, para revisar a ojo
 ```
+
+**Toda pantalla nueva tiene que verse bien en móvil, tablet y escritorio**, incluido un navegador a media pantalla. `e2e/layout.mjs` lo comprueba en 11 anchos: sin scroll lateral, sin botones cortados, fuera de la pantalla o tapados, con su texto entero y sin que se pisen. Si añades una pantalla, añádela a su lista `SCREENS`.
 
 ## Editar el tablero y las cartas
 

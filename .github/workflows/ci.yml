@@ -117,7 +117,8 @@ jobs:
   e2e:
     # the whole app in docker compose, played by real browsers, in two suites side by side:
     # "game" (every screen checked with axe in the four themes, light and dark, plus the rule
-    # scenarios) and "screens" (a picture of every screen on a phone and a desktop, to review)
+    # scenarios) and "screens" (a picture of every screen on a phone and a desktop, to review, and the
+    # responsive layout check at 11 widths)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -160,6 +161,9 @@ jobs:
         env:
           SHOTS_DIR: e2e/screenshots/screens
         run: node e2e/screens.mjs
+      - name: Responsive layout (main screens from 320 to 1920 px, half-screen desktop included)
+        if: matrix.suite == 'screens'
+        run: node e2e/layout.mjs
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail=200 backend worker

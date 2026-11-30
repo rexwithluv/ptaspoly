@@ -75,10 +75,14 @@ const tabTo = (label) => async (page) => {
   await page.getByRole('tab', { name: new RegExp(label) }).first().click().catch(() => {});
   await page.waitForTimeout(300);
 };
-const view3d = async (page) => {
-  await page.getByRole('button', { name: 'Tablero en 3D' }).first().click().catch(() => {});
-  await page.waitForTimeout(600);
+/** switch the board to 3D or back, and fail if the button cannot be used */
+const setView = (want) => async (page) => {
+  const button = page.getByRole('button', { name: 'Tablero en 3D' });
+  if ((await page.evaluate(() => document.documentElement.dataset.view)) !== want) await button.click({ timeout: 5000 });
+  await page.waitForFunction((v) => document.documentElement.dataset.view === v, want, { timeout: 5000 });
+  await page.waitForTimeout(900); // the board turns
 };
+const view3d = setView('3d');
 const SCREENS = [
   ['inicio', '/'],
   ['partidas', '/games'],
@@ -87,7 +91,7 @@ const SCREENS = [
   ['ayuda', '/help'],
   ['novedades', '/news'],
   ['privacidad', '/privacy'],
-  ['partida', `/games/${gid}`],
+  ['partida', `/games/${gid}`, setView('2d')],
   ['partida-propiedades', `/games/${gid}`, tabTo('Propiedades')],
   ['partida-tratos', `/games/${gid}`, tabTo('Tratos')],
   ['partida-chat', `/games/${gid}`, tabTo('Chat')],
@@ -135,17 +139,32 @@ function inspect() {
     }
   }
   // overlapping controls (the board's squares and pieces sit on each other on purpose)
+  const pinned = (el) => { for (let a = el; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
   const free = els.filter((el) => !onBoard(el));
   for (let i = 0; i < free.length; i++) {
     for (let j = i + 1; j < free.length; j++) {
       const a = free[i], b = free[j];
       if (a.contains(b) || b.contains(a)) continue;
+      // a bar fixed to the screen over content that scrolls under it is fine
+      if (pinned(a) !== pinned(b)) continue;
       const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (w > 2 && h > 2) out.push(`«${name(a)}» and «${name(b)}» overlap`);
     }
   }
+  // scrolled to the very bottom, nothing may stay hidden under a bar fixed to the screen
+  window.scrollTo(0, doc.scrollHeight);
+  const H = window.innerHeight;
+  for (const el of free.filter((e) => !pinned(e))) {
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > H) continue;
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    // only bars at the bottom of the screen: the header at the top covers what scrolls past it, as it should
+    const bar = (() => { for (let a = hit; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return a; } return null; })();
+    if (hit && bar && !el.contains(hit) && !hit.contains(el) && bar.getBoundingClientRect().bottom >= H - 2 && bar.getBoundingClientRect().top > H / 2) out.push(`covered by a fixed bar even at the bottom of the page: «${name(el)}»`);
+  }
+  window.scrollTo(0, 0);
   return [...new Set(out)];
 }
 
@@ -161,11 +180,13 @@ for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes
     const who = as ?? me;
     const page = pages.get(who);
     await page.goto(`${BASE}${path}`);
-    await page.waitForLoadState('networkidle').catch(() => {});
-    await page.waitForTimeout(500);
+    // not "networkidle": a game keeps a live connection open, so the network is never idle
+    await page.locator('main h1, main h2').first().waitFor({ timeout: 10000 }).catch(() => {});
+    if (path.startsWith('/games/')) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(400);
     for (const label of ['Vale', 'Entendido', 'Ver el final', 'Ir a mi resumen']) {
       const b = page.getByRole('button', { name: label, exact: true });
-      if (await b.isVisible().catch(() => false)) await b.click().catch(() => {});
+      if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); }
     }
     if (prepare) await prepare(page);
     const found = await page.evaluate(inspect);
@@ -173,8 +194,8 @@ for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes
       problems.push(...found.map((f) => `${size} ${screen}: ${f}`));
       await page.screenshot({ path: `${SHOTS}/layout-${screen}-${size}.png`, fullPage: true }).catch(() => {});
     }
-    // back to the flat board for the next screens
-    if (screen === 'partida-3d') await view3d(page);
+    // back to the flat board for the next screens (the button has to work at every size)
+    if (screen === 'partida-3d') await setView('2d')(page);
   }
   for (const page of pages.values()) await page.close();
   console.log(`${problems.length ? '·' : '✓'} ${size} (${width}×${height})`);

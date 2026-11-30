@@ -16,6 +16,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ### Cambiado
 
 - La lista de partidas, ya como en la propuesta elegida: cada partida con su tablero en miniatura, cuánto dinero tienes y en qué puesto vas («Tienes 1.500 ptas · vas 1.ª de 3»), y los filtros como píldoras.
+- **Pantalla de la partida en el móvil** (#24, propuesta A): las secciones (Jugadoras, Propiedades, Tratos, Mural, Historial) pasan a una barra fija abajo con iconos, y la jugada principal (tirar, comprar o subastar, terminar el turno) queda siempre a mano justo encima. Bajo el tablero, el dinero de cada jugadora de un vistazo. «Jugar en automático» sale de la pestaña Jugadoras y va junto al turno, también en el ordenador.
 
 ### Para quien administra
 

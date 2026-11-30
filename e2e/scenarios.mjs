@@ -198,6 +198,8 @@ await P.page.screenshot({ path: `${SHOTS}/scenario-debt.png` });
 await P.page.getByRole('button', { name: 'Que lo haga el banco' }).click();
 await P.page.getByRole('alertdialog').getByRole('button', { name: 'Que lo haga el banco' }).click();
 await dismiss(P.page);
+// the bank settles it on the server: wait for that instead of reading the state at once
+assert(await until(async () => !(await stateOf(P, A.gid)).debt, 8000), 'the bank settled the debt');
 state = await stateOf(P, A.gid);
 assert(!state.debt && playerIn(state, pid).cash >= 0 && !playerIn(state, pid).bankrupt, 'debt paid');
 assert(Object.values(state.properties).some((x) => x.owner === pid && x.mortgaged), 'by mortgaging');

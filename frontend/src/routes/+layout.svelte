@@ -186,6 +186,12 @@
     nav a.home { display: none; } /* on phones the brand on the left is the way home */
     nav a.turns .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
+  /* very small phones (320–380 px): the coin alone is the brand, so the menu and the turns badge fit */
+  @media (max-width: 380px) {
+    header { gap: 6px; padding-inline: max(12px, env(safe-area-inset-left)); }
+    .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    nav { gap: 10px; }
+  }
   nav select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }
   main { flex: 1 0 auto; }
   footer { text-align: center; padding: 24px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }

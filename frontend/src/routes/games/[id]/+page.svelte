@@ -784,6 +784,14 @@
   /* five tabs on a phone: smaller type so the last one is not cut (themes style buttons with a stronger selector) */
   @media (max-width: 480px) { :global(:root[data-skin]) .tabs button { font-size: 0.72rem; letter-spacing: 0; padding-inline: 3px; } }
   .tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  /* desktop: the side column can be narrow (a window on half the screen), so the five sections are
+     icon over label, flat in every theme, and always fit (e2e/layout.mjs) */
+  @media (min-width: 900px) {
+    .tabs { overflow: visible; }
+    :global(:root[data-skin]) .tabs.tabs button.tab.tab { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 2px;
+      border: 0; box-shadow: none; background: transparent; font-size: 0.74rem; text-transform: none; letter-spacing: 0; }
+    :global(:root[data-skin]) .tabs.tabs button.tab.tab.active { background: var(--surface); box-shadow: var(--shadow); color: var(--text); font-weight: 800; }
+  }
   .autopilot { padding: 10px 14px; display: grid; gap: 2px; }
   .autopilot p { margin: 0; }
   .strip { display: none; }

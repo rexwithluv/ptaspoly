@@ -1,0 +1,7 @@
+/*
+ * Player colours (issue #75): Okabe–Ito, made to be told apart with any colour vision, with
+ * graphite instead of pure black. Same list as PLAYER_PALETTE in backend services/colors.py
+ * (a backend test checks they match). In a game, a colour too much like someone else's is
+ * swapped for one of these.
+ */
+export const PLAYER_PALETTE = ['#0072b2', '#d55e00', '#009e73', '#e69f00', '#cc79a7', '#56b4e9', '#f0e442', '#3d3d3d'] as const;

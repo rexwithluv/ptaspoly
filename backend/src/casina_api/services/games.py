@@ -43,6 +43,7 @@ from ..i18n import t
 from ..models import PIECES, AuctionRow, Game, GameEvent, GameParticipant, User
 from ..notifications.dispatcher import enqueue
 from ..settings import get_settings
+from .colors import pick_distinct, too_close
 
 
 class GameSettings(BaseModel):
@@ -521,19 +522,19 @@ def _close_offers_of(db: Session, game: Game, participant: GameParticipant, reas
 
 
 DEFAULT_AVATARS = {"#5b7a3a", "#366c29"}
-PLAYER_PALETTE = ("#366c29", "#2961a1", "#b13027", "#e8762a", "#7b3f9e", "#1f7f78", "#e6b02a", "#6b5a4b")
 
 
 def player_colors(game: Game) -> dict[int, str]:
-    """Each player's own colour, unless someone earlier in seat order already uses it."""
-    used: set[str] = set()
+    """Each player's own colour, unless it looks too much like the colour of someone earlier in seat
+    order (also for colour-blind players, #75): then the first palette colour that stands apart."""
+    used: list[str] = []
     colors: dict[int, str] = {}
     ordered = sorted(game.participants, key=lambda p: (p.seat if p.seat is not None else 99, p.id))
     for p in ordered:
         wanted = (p.user.avatar_color if p.user else "#8a8178").lower()
-        if wanted in DEFAULT_AVATARS or wanted in used:  # default colour = not chosen: use the palette
-            wanted = next((c for c in PLAYER_PALETTE if c not in used), wanted)
-        used.add(wanted)
+        if wanted in DEFAULT_AVATARS or too_close(wanted, used):  # default colour = not chosen
+            wanted = pick_distinct(used)
+        used.append(wanted)
         colors[p.id] = wanted
     return colors
 

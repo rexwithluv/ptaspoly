@@ -13,3 +13,5 @@ secret.env
 .DS_Store
 dist/
 deploy/instance.env
+.coverage
+.coverage.*

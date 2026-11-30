@@ -15,6 +15,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v1.11.0] — 2026-11-30
 
+### Seguridad
+
+- La imagen del frontend actualiza los paquetes de su base al construirse. Así incluye el arreglo de una vulnerabilidad crítica en `brotli` (CVE-2026-111497) que detectó el nuevo análisis del CI antes de publicar.
+
 ### Añadido
 
 - **App instalada más pulida:**

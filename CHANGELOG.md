@@ -29,6 +29,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Cambiado
 
+- Las tablas de la política de privacidad y de cookies caben en el móvil: antes la última columna («Duración») quedaba oculta a la derecha.
 - Avisos del navegador: el botón para desactivarlos dice qué hace («Desactivar en este dispositivo»), y si los tienes bloqueados se explica cómo volver a permitirlos en iPhone, Android o el ordenador.
 - Algunos textos ya no dan por hecho el género de nadie: «Propiedad de Ana» en lugar de «Dueña: Ana», y la plaza de quien borra su cuenta pasa a llamarse «Cuenta borrada».
 

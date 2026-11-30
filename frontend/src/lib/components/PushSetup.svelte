@@ -65,11 +65,12 @@
     <div class="notice">{t('welcome.push_on')}</div>
     <div class="row">
       <button class="secondary small" onclick={test}>{t('welcome.test_push')}</button>
-      <button class="link small" onclick={disable}>✕</button>
+      <button class="link small" onclick={disable}>{t('welcome.disable_push')}</button>
     </div>
     {#if testSent}<p class="muted small">{t('welcome.test_sent')}</p>{/if}
   {:else if status === 'denied'}
     <div class="error">{t('welcome.push_denied')}</div>
+    <p class="small">{t(`welcome.unblock_${plat === 'ios' ? 'ios' : plat === 'android' ? 'android' : 'desktop'}`, { app: APP_NAME })}</p>
   {:else if status === 'unsupported'}
     <p class="muted">{t(session.me?.email_available ? 'welcome.push_unsupported' : 'welcome.push_unsupported_no_email')}</p>
   {:else if status === 'unavailable'}

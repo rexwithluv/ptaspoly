@@ -695,7 +695,7 @@ export const es = {
   'legal.update_text': 'Para seguir jugando, revisa y acepta los documentos actualizados:',
   'legal.accept': 'Aceptar y continuar',
   'footer.made_1': 'Feito con <3 por',
-  'footer.made_2': 'en terra galega'
+  'footer.made_2': 'en terriña galega'
 };
 
 export type Dict = typeof es;

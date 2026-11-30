@@ -684,5 +684,5 @@ export const gl: Dict = {
   'legal.update_text': 'Para seguir xogando, revisa e acepta os documentos actualizados:',
   'legal.accept': 'Aceptar e continuar',
   'footer.made_1': 'Feito con <3 por',
-  'footer.made_2': 'en terra galega'
+  'footer.made_2': 'en terriña galega'
 };

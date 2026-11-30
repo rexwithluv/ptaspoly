@@ -172,7 +172,9 @@ jobs:
 
   images:
     needs: [backend, frontend, manifests, e2e]
-    # pull requests only check that the images build; main and version tags publish them
+    # main and version tags build, publish and scan the images. Pull requests skip this job:
+    # the e2e job already builds both images from the same Dockerfiles (and so checks them)
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read

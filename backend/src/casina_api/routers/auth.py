@@ -25,7 +25,7 @@ from ..services.accounts import accept_legal, consume_token, send_email_token
 from ..services.changelog import parse_version
 from ..services.games import error
 from ..settings import get_settings
-from .me import serialize_me
+from .me import serialize_me, suggest_username, username_problem
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -38,6 +38,10 @@ class RegisterIn(BaseModel):
     locale: Literal["es", "gl"] = "es"
     piece: str | None = None
     accept_legal: bool
+    # how texts about and for you are worded (#74); optional pronouns and @nick (one is made up if empty)
+    address: Literal["f", "m", "n"] = "n"
+    pronouns: str | None = Field(default=None, max_length=20)
+    username: str | None = Field(default=None, max_length=20)
 
 
 class LoginIn(BaseModel):
@@ -88,6 +92,14 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
     if db.scalar(select(User.id).where(User.email == email)):
         db.commit()
         raise error("email_taken", status.HTTP_409_CONFLICT)
+    username = (body.username or "").strip().lstrip("@").lower() or None
+    if username is not None:
+        if problem := username_problem(username):
+            db.commit()
+            raise error(problem)
+        if db.scalar(select(User.id).where(User.username == username)):
+            db.commit()
+            raise error("username_taken", status.HTTP_409_CONFLICT)
     user = User(
         email=email,
         password_hash=hash_password(body.password),
@@ -95,11 +107,16 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
         locale=body.locale,
         piece=body.piece if body.piece in PIECES else "octopus",
         is_admin=inv.grants_admin,
+        address=body.address,
+        pronouns=(body.pronouns or "").strip() or None,
+        username=username,
         # a new account has nothing "new" to be told about
         last_seen_version=get_settings().version if parse_version(get_settings().version) else None,
     )
     db.add(user)
     db.flush()
+    if user.username is None:
+        user.username = suggest_username(db, user)
     inv.uses += 1
     db.add(InvitationUse(invitation_id=inv.id, user_id=user.id))
     accept_legal(db, user)

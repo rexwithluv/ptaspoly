@@ -53,7 +53,9 @@ sql('DELETE FROM rate_limit_hits'); // the test registers many accounts from one
 const browser = await chromium.launch();
 const stamp = Date.now();
 
-async function newPlayer(name, device) {
+const ADDRESS = { f: /En femenino/, m: /En masculino/, n: /Sin género/ };
+const INVITE_FRIEND = { f: 'Invitar a una amiga a la app', m: 'Invitar a un amigo a la app', n: 'Invitar a alguien a la app' };
+async function newPlayer(name, device, address = 'f') {
   const ctx = await browser.newContext({ ...(device ? devices[device] : { viewport: { width: 1280, height: 900 } }), locale: 'es-ES' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error(`[${name}] page error:`, e.message));
@@ -64,6 +66,7 @@ async function newPlayer(name, device) {
   await page.getByLabel('Correo electrónico').fill(`${name.toLowerCase()}.${stamp}@example.com`);
   await page.getByLabel('Contraseña').fill('una frase bastante larga');
   await page.getByText('Fuerte. ¡Bien!').waitFor(); // strength hint while typing (#79)
+  await page.getByRole('radio', { name: ADDRESS[address] }).check(); // how texts speak to you (#74)
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
@@ -71,6 +74,8 @@ async function newPlayer(name, device) {
   await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
   await page.waitForURL(new RegExp(`${BASE}/?$`));
   await axe(page, 'games list (empty)');
+  // generic texts follow the reader's form of address (#74)
+  await page.getByRole('button', { name: INVITE_FRIEND[address] }).waitFor({ timeout: 8000 });
   return { name, ctx, page };
 }
 
@@ -101,7 +106,7 @@ async function open(p, url) {
 
 const ana = await newPlayer('Ana', 'iPhone 13');
 const bea = await newPlayer('Bea');
-const cris = await newPlayer('Cris', 'Pixel 7');
+const cris = await newPlayer('Cris', 'Pixel 7', 'm');
 log('3 accounts registered through invitations');
 
 await ana.page.getByRole('link', { name: /Nueva partida/ }).click();
@@ -400,6 +405,7 @@ await axe(cris.page, 'news (gl)');
   const visitor = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' })).newPage();
   await visitor.goto(`${BASE}/login`);
   await visitor.getByRole('heading', { name: /^¿Qué es / }).waitFor();
+  await visitor.getByText('Pídele un enlace a alguien que ya juegue.').waitFor(); // no account: no gender
   await axe(visitor, 'login and about');
   // legal texts on a phone: every table column fits, nothing hidden to the right
   const phone = await (await browser.newContext({ ...devices['iPhone 13'], locale: 'es-ES' })).newPage();

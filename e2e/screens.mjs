@@ -54,6 +54,7 @@ async function person(name, onWelcome) {
   await desktop.getByLabel('Nombre visible').fill(name);
   await desktop.getByLabel('Correo electrónico').fill(`${name.toLowerCase()}.screens.${stamp}@example.com`);
   await desktop.getByLabel('Contraseña').fill(PASSWORD);
+  await desktop.getByRole('radio', { name: /En femenino/ }).check();
   await desktop.getByRole('checkbox').check();
   await desktop.getByRole('button', { name: 'Crear cuenta' }).click();
   await desktop.waitForURL(/\/welcome/);

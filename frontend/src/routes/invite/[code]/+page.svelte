@@ -7,14 +7,21 @@
   import { api, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Piece from '$lib/components/Piece.svelte';
-  import { errorMessage, i18n, setLocale, t } from '$lib/i18n/index.svelte';
+  import { errorMessage, i18n, setLocale, setReaderAddress, t } from '$lib/i18n/index.svelte';
   import { session, setMe } from '$lib/session.svelte';
 
   const PIECES = ['octopus', 'empanada', 'bagpipe', 'scallop', 'umbrella', 'granary'];
   const code = page.params.code ?? '';
   let info = $state<{ invited_by: string | null; game_name: string | null } | null>(null);
   let invalid = $state(false);
-  let form = $state({ email: '', password: '', display_name: '', piece: 'octopus', accept_legal: false });
+  let form = $state({
+    email: '', password: '', display_name: '', piece: 'octopus', accept_legal: false,
+    address: 'n' as 'f' | 'm' | 'n', pronouns: '', username: ''
+  });
+  /* the page already speaks the way you pick (#74) */
+  $effect(() => setReaderAddress(form.address));
+  /** the @nick the server will make up from the name when the field is left empty */
+  const nickHint = $derived(form.display_name.normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16));
   let error = $state<string | null>(null);
   let busy = $state(false);
 
@@ -58,6 +65,18 @@
     <form class="card stack" onsubmit={submit}>
       <ErrorBox message={error} />
       <label>{t('auth.display_name')}<input required maxlength="40" autocomplete="nickname" bind:value={form.display_name} /></label>
+      <fieldset class="address">
+        <legend>{t('profile.address')}</legend>
+        {#each ['f', 'm', 'n'] as const as a (a)}
+          <label class="radio"><input type="radio" name="address" value={a} bind:group={form.address} /> {t(`profile.address_${a}`)}</label>
+        {/each}
+      </fieldset>
+      <label>{t('profile.username')}
+        <span class="nick"><span aria-hidden="true">@</span><input maxlength="20" autocapitalize="none" spellcheck="false" placeholder={nickHint}
+          aria-describedby="nick-help" bind:value={form.username} /></span>
+        <span class="muted small" id="nick-help">{t('auth.username_help')}</span></label>
+      <label>{t('profile.pronouns')}<input maxlength="20" aria-describedby="pron-help" bind:value={form.pronouns} />
+        <span class="muted small" id="pron-help">{t('profile.pronouns_help')}</span></label>
       <label>{t('auth.email')}<input type="email" required autocomplete="email" bind:value={form.email} /></label>
       <label>{t('auth.password')}<input type="password" required minlength="10" autocomplete="new-password" bind:value={form.password} />
         <span class="muted small">{t('auth.password_hint')}</span><PasswordMeter password={form.password} /></label>
@@ -91,4 +110,10 @@
   .piece { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; font-weight: 400; }
   .piece.on { border-color: var(--moss); background: var(--granite-50); }
   .piece input { position: absolute; opacity: 0; pointer-events: none; }
+  .address { border: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+  .address legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
+  .radio { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 400; }
+  .nick { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+  .nick input { flex: 1; }
+  label > .small { display: block; font-weight: 400; margin-top: 4px; }
 </style>

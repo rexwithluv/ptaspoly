@@ -16,7 +16,14 @@ function initialLocale(): Locale {
   return nav.toLowerCase().startsWith('gl') ? 'gl' : 'es';
 }
 
-export const i18n = $state({ locale: initialLocale() as Locale });
+export type Address = 'f' | 'm' | 'n';
+/** how the person reading is addressed (#74): generic texts ("invite your friends") follow it.
+ *  "n" (no gender) when nobody is signed in. Set by setMe in session.svelte.ts. */
+export const i18n = $state({ locale: initialLocale() as Locale, address: 'n' as Address });
+
+export function setReaderAddress(address: Address | null | undefined) {
+  i18n.address = address === 'f' || address === 'm' ? address : 'n';
+}
 
 export function setLocale(locale: Locale) {
   i18n.locale = locale;
@@ -34,7 +41,8 @@ export type Key = keyof Dict;
 export function t(key: Key | string, params: Record<string, unknown> = {}): string {
   const dict = dicts[i18n.locale] as Record<string, unknown>;
   const value = dict[key] ?? (dicts.es as Record<string, unknown>)[key];
-  if (typeof value === 'function') return (value as (p: Record<string, unknown>) => string)(params);
+  // `me`: the reader's form of address, for texts that speak to or about people in general
+  if (typeof value === 'function') return (value as (p: Record<string, unknown>) => string)({ me: i18n.address, ...params });
   if (typeof value === 'string') return value;
   return key;
 }

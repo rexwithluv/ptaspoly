@@ -7,8 +7,9 @@ from .test_games import setup_game
 def test_defaults_and_suggestion(register):
     c = register("Ana María", email="anamaria@example.com")
     me = c.get(f"{API}/me").json()
-    assert me["address"] == "n" and me["pronouns"] is None and me["username"] is None
-    assert me["username_suggestion"] == "anamaria"
+    # a new account gets a free @nick made from its name (it can change it)
+    assert me["address"] == "n" and me["pronouns"] is None and me["username"] == "anamaria"
+    assert me["username_suggestion"] is None
 
 
 def test_set_address_pronouns_and_username(register):
@@ -34,7 +35,7 @@ def test_username_rules(register):
     # saving your own nick again is fine
     assert a.patch(f"{API}/me", json={"username": "ana"}).status_code == 200
     # the suggestion skips taken names
-    assert register("Ana", email="ana2@example.com").get(f"{API}/me").json()["username_suggestion"] == "ana2"
+    assert register("Ana", email="ana2@example.com").get(f"{API}/me").json()["username"] == "ana2"
 
 
 def test_players_carry_their_identity(register):
@@ -50,3 +51,34 @@ def test_export_includes_identity(register):
     c.patch(f"{API}/me", json={"address": "n", "pronouns": "elle", "username": "cris"})
     profile = c.get(f"{API}/me/export").json()["profile"]
     assert profile["username"] == "cris" and profile["pronouns"] == "elle" and profile["form_of_address"] == "neutral"
+
+
+def _register(app, **extra):
+    from .conftest import PASSWORD, create_invite, make_client
+
+    c = make_client(app)
+    body = {"code": create_invite(), "email": f"{extra.get('display_name', 'x').lower()}@example.com",
+            "password": PASSWORD, "display_name": "Xoán", "locale": "es", "accept_legal": True, **extra}
+    return c, c.post(f"{API}/auth/register", json=body)
+
+
+def test_register_with_identity(app):
+    c, r = _register(app, display_name="Xoán", address="m", pronouns="él", username="@Xoan_Vigo")
+    assert r.status_code == 201, r.text
+    me = r.json()["user"]
+    assert (me["address"], me["pronouns"], me["username"]) == ("m", "él", "xoan_vigo")
+
+
+def test_register_without_nick_gets_one(app):
+    _, r = _register(app, display_name="Uxía")
+    me = r.json()["user"]
+    assert me["address"] == "n" and me["username"] == "uxia" and me["pronouns"] is None
+
+
+def test_register_rejects_bad_or_taken_nick(app):
+    _, r = _register(app, display_name="Ana", username="ana")
+    assert r.status_code == 201
+    _, r = _register(app, display_name="Bea", username="ANA")
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "username_taken"
+    _, r = _register(app, display_name="Cris", username="soporte")
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "username_reserved"

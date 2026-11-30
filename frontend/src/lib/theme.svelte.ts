@@ -11,10 +11,14 @@ export type UiPrefs = {
   speed: 'normal' | 'slow' | 'step';
   /** end the turn by itself after rolling when there is nothing left to decide */
   auto_end: boolean;
+  /** narrator mode (#57): the board centre tells the big moments like a commentator */
+  narrator: boolean;
+  /** …and reads them aloud (browser speech synthesis) */
+  narrator_voice: boolean;
 };
 
 export const SKINS: Skin[] = ['tradicional', 'ria', 'minimal', 'moderno'];
-const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false };
 const KEY = 'casina.ui';
 
 function load(): UiPrefs {

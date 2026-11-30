@@ -18,7 +18,8 @@
   import TradePanel from '$lib/components/TradePanel.svelte';
   import Wall from '$lib/components/Wall.svelte';
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
-  import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
+  import { narrate } from '$lib/narrator';
+  import { errorMessage, formatDateTime, i18n, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { askConfirm } from '$lib/confirm.svelte';
   import RichText from '$lib/components/RichText.svelte';
@@ -91,9 +92,27 @@
   const highlight = $derived.by(() => {
     if (!board || !game) return null;
     for (let i = events.length - 1; i >= 0; i--) {
-      if (HIGHLIGHT_KINDS.has(events[i].kind)) return describeEvent(events[i], board, game.participants, myId, true);
+      if (HIGHLIGHT_KINDS.has(events[i].kind)) {
+        return ui.narrator ? narrate(events[i], board, game.participants, myId, true) : describeEvent(events[i], board, game.participants, myId, true);
+      }
     }
     return null;
+  });
+  // narrator mode with voice: read each new highlight aloud, once (#57)
+  let spokenSeq = -1;
+  $effect(() => {
+    if (!ui.narrator || !ui.narrator_voice || !board || !game || typeof speechSynthesis === 'undefined') return;
+    const ev = [...events].reverse().find((e) => HIGHLIGHT_KINDS.has(e.kind));
+    if (!ev || ev.seq <= spokenSeq) return;
+    const first = spokenSeq < 0;
+    spokenSeq = ev.seq;
+    if (first) return; // not what was already on screen when the game opened
+    const text = narrate(ev, board, game.participants, myId, false);
+    if (!text) return;
+    const say = new SpeechSynthesisUtterance(text.replace(/\p{Extended_Pictographic}/gu, ''));
+    say.lang = i18n.locale === 'gl' ? 'gl-ES' : 'es-ES';
+    speechSynthesis.cancel();
+    speechSynthesis.speak(say);
   });
   let propFilter = $state<'mine' | 'free' | 'others'>('mine');
   const auctioned = $derived(new Set(Object.values(gs?.auctions ?? {}).map((a) => a.square)));

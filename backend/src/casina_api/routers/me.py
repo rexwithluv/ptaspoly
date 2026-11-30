@@ -75,6 +75,8 @@ class UiPrefs(BaseModel):
     dark: Literal["auto", "light", "dark"] = "auto"
     speed: Literal["normal", "slow", "step"] = "normal"  # "step": wait for a tap after each move
     auto_end: bool = False  # end the turn by itself when there is nothing left to decide
+    narrator: bool = False  # narrator mode (#57), off by default
+    narrator_voice: bool = False  # read the narration aloud
 
 
 DEFAULT_UI = UiPrefs().model_dump()

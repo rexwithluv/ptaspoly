@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
+  import { PLAYER_PALETTE } from '$lib/colors';
   import { api, API, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Piece from '$lib/components/Piece.svelte';
@@ -118,7 +119,18 @@
         </button>
       {/each}
     </div>
-    <label>{t('profile.color')}<input type="color" bind:value={profile.avatar_color} style="max-width:90px" /></label>
+    <fieldset class="colors">
+      <legend>{t('profile.color')}</legend>
+      <div class="swatches">
+        {#each PLAYER_PALETTE as c, i (c)}
+          <label class="swatch" style="--c: {c}" title={t('profile.color_n', { n: i + 1 })}>
+            <input type="radio" name="color" value={c} bind:group={profile.avatar_color} aria-label={t('profile.color_n', { n: i + 1 })} />
+          </label>
+        {/each}
+        <label class="swatch other">{t('profile.color_other')}<input type="color" bind:value={profile.avatar_color} /></label>
+      </div>
+      <span class="small muted">{t('profile.color_help')}</span>
+    </fieldset>
     <label>{t('profile.language')}
       <select bind:value={profile.locale}><option value="es">{t('lang.es')}</option><option value="gl">{t('lang.gl')}</option></select>
     </label>
@@ -274,4 +286,14 @@
   fieldset.address { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
   fieldset.address legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
   .radio { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 400; }
+  fieldset.colors { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+  fieldset.colors legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .swatch { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--c); border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--text); cursor: pointer; }
+  .swatch input[type='radio'] { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .swatch:has(input:checked) { box-shadow: 0 0 0 2px var(--text), 0 0 0 5px var(--primary); }
+  .swatch:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 4px; }
+  .swatch.other { width: auto; border-radius: 999px; padding: 0 6px 0 12px; display: flex; align-items: center; gap: 6px; background: var(--surface); font-weight: 700; font-size: 0.9rem; }
+  .swatch.other input { width: 32px; height: 32px; border: 0; padding: 0; background: none; }
+  label > .small.muted { font-weight: 400; display: block; margin-top: 4px; }
 </style>

@@ -1,0 +1,125 @@
+"""Write frontend/src/lib/fixtures/events.json: real engine events, a few of each kind.
+
+Random bots play games on every board (auctions resolved with random sealed bids, the odd
+trade accepted), and up to a few examples of each event variant are kept. The frontend's unit
+tests turn every one of them into a sentence in every language (nothing untranslated, no
+"undefined" or "NaN"). backend/tests/test_event_fixture.py fails when the engine emits a kind
+the fixture does not have yet: run this again then.
+
+    cd backend && python scripts/dump_events.py
+"""
+
+from __future__ import annotations
+
+import json
+import random
+from pathlib import Path
+
+from casina_engine import (
+    SYSTEM_PLAYER,
+    Action,
+    ActionType,
+    Bid,
+    InvalidAction,
+    Rules,
+    SeededDice,
+    TradeOffer,
+    allowed_actions,
+    apply_action,
+    list_boards,
+    load_board,
+    new_game,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+CONFIG = ROOT / "config"
+OUT = ROOT / "frontend" / "src" / "lib" / "fixtures" / "events.json"
+PER_VARIANT = 3
+
+
+def variant(ev) -> str:
+    """kind plus the field that changes the sentence (reason, forced...)."""
+    d = ev.data
+    extra = d.get("reason") or d.get("method") or ("forced" if d.get("forced") else "")
+    return f"{ev.kind}.{extra}" if extra else ev.kind
+
+
+def play(board, seed: int, keep: dict[str, list]) -> None:
+    rng, dice = random.Random(seed), SeededDice(seed)
+    players = [f"p{i}" for i in range(rng.randint(2, 5))]
+    result = new_game(board, players, Rules(max_rounds=40, limited_buildings=seed % 2 == 0), dice)
+    state = result.state
+
+    def record(events):
+        for ev in events:
+            bucket = keep.setdefault(variant(ev), [])
+            if len(bucket) < PER_VARIANT:
+                bucket.append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
+
+    record(result.events)
+    for _ in range(4000):
+        if state.finished:
+            break
+        # close open auctions with random sealed bids (not at once: someone may land on the square meanwhile)
+        for key in list(getattr(state, "auctions", {}) or {}):
+            if rng.random() < 0.6:
+                continue
+            bidders = [p.id for p in state.players if not p.bankrupt]
+            bids = [Bid(player=p, amount=rng.randint(10, 300), order=i) for i, p in enumerate(bidders) if rng.random() < 0.7]
+            try:
+                r = apply_action(board, state, Action(type=ActionType.RESOLVE_AUCTION, player=SYSTEM_PLAYER, auction=key, bids=bids), dice)
+                state = r.state
+                record(r.events)
+            except InvalidAction:
+                pass
+        pid = state.current_player.id
+        # now and then, a trade between the current player and someone else
+        if rng.random() < 0.03:
+            other = rng.choice([p.id for p in state.players if p.id != pid and not p.bankrupt] or [pid])
+            if other != pid:
+                offer = TradeOffer(
+                    from_player=other, to_player=pid,
+                    give_cash=rng.choice([0, 50, 120]), give_squares=rng.sample(state.owned_by(other), k=min(1, len(state.owned_by(other)))),
+                    receive_cash=rng.choice([0, 30]), receive_squares=rng.sample(state.owned_by(pid), k=min(1, len(state.owned_by(pid)))),
+                )
+                try:
+                    r = apply_action(board, state, Action(type=ActionType.EXECUTE_TRADE, player=pid, trade=offer), dice)
+                    state = r.state
+                    record(r.events)
+                except InvalidAction:
+                    pass
+        options = [o for o in allowed_actions(board, state, pid) if o != "resign"] or ["resign"]
+        choice = rng.choice(options)
+        if rng.random() < 0.04:
+            choice = "timeout"
+        if rng.random() < 0.002:
+            choice = "resign"
+        square = None
+        if choice in ("build", "sell_building", "mortgage", "unmortgage"):
+            owned = state.owned_by(pid)
+            if not owned:
+                continue
+            square = rng.choice(owned)
+        try:
+            r = apply_action(board, state, Action(type=ActionType(choice), player=pid, square=square), dice)
+        except InvalidAction:
+            continue
+        state = r.state
+        record(r.events)
+
+
+def main() -> None:
+    keep: dict[str, list] = {}
+    for board_id in list_boards(CONFIG):
+        board = load_board(CONFIG, board_id)
+        for seed in range(120):
+            play(board, seed, keep)
+    events = [e for v in sorted(keep) for e in keep[v]]
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(events, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"{len(events)} events, {len(keep)} variants -> {OUT.relative_to(ROOT)}")
+    print(" ".join(sorted(keep)))
+
+
+if __name__ == "__main__":
+    main()

@@ -13,7 +13,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-Nada todavía.
+### Para quien administra
+
+- Más pruebas como base: tests unitarios del frontend con vitest (`npm test`): dinero, dispositivos, que gallego y español tengan las mismas claves sin textos a medias, y que **cada tipo de evento real del motor** se lea bien en el historial en los dos idiomas (`backend/scripts/dump_events.py` genera los ejemplos y un test del backend avisa si falta alguno). El CI mide la cobertura del backend (88 %) y falla por debajo del 85 %, y ahora ejecuta también los tests de textos y despliegue, que se quedaban fuera.
 
 ## [v1.4.0] — 2026-11-30
 

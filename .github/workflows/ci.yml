@@ -44,13 +44,13 @@ jobs:
         env:
           # fewer random simulated games on pull requests; the full set runs on main
           CASINA_SIM_SEEDS: ${{ github.event_name == 'pull_request' && '30' || '120' }}
-        run: pytest tests/engine -q -n auto
+        run: pytest tests/engine -q -n auto --cov --cov-report=
       - name: Games saved by earlier releases still load and play
-        run: pytest tests/compat -q -n auto
+        run: pytest tests/compat -q -n auto --cov --cov-append --cov-report=
       - name: API tests (MariaDB)
         env:
           TEST_DATABASE_URL: mysql+pymysql://casina:casina@127.0.0.1:3306/casina_test?charset=utf8mb4
-        run: pytest tests/api -q
+        run: pytest tests/api tests/test_*.py -q --cov --cov-append --cov-report=
       - name: Migrations keep running games intact and match the models
         env:
           CASINA_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/casina_test?charset=utf8mb4
@@ -78,6 +78,8 @@ jobs:
           tool rehearsal.sh drop
           # ...and the real data is untouched
           python -m casina_api.cli check-games
+      - name: Coverage (fails below the minimum in pyproject.toml)
+        run: coverage report --sort=cover | tail -25
       - name: Dependency audit (report only, see Dependabot alerts)
         continue-on-error: true
         run: pip-audit --strict --skip-editable
@@ -93,6 +95,8 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
       - run: npm run check
+      - name: Unit tests (money, translations, every engine event as a sentence)
+        run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
 

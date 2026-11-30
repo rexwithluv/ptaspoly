@@ -53,7 +53,7 @@ def _views(hex_color: str) -> list[tuple[float, float, float]]:
 
 def distance(a: str, b: str) -> float:
     """How far apart two colours look for the person who sees them closest together."""
-    return min(sum((p - q) ** 2 for p, q in zip(va, vb)) ** 0.5 for va, vb in zip(_views(a), _views(b)))
+    return min(sum((p - q) ** 2 for p, q in zip(va, vb, strict=True)) ** 0.5 for va, vb in zip(_views(a), _views(b), strict=True))
 
 
 def palette_min_distance(colors: tuple[str, ...]) -> float:

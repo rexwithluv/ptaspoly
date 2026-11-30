@@ -3,7 +3,13 @@
 import re
 from pathlib import Path
 
-from casina_api.services.colors import MIN_DISTANCE, PLAYER_PALETTE, distance, palette_min_distance, pick_distinct
+from casina_api.services.colors import (
+    MIN_DISTANCE,
+    PLAYER_PALETTE,
+    distance,
+    palette_min_distance,
+    pick_distinct,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 

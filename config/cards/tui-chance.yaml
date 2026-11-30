@@ -4,8 +4,8 @@ name: { es: "Suerte", gl: "Sorte" }
 cards:
   - id: ch_go
     text:
-      es: "Tu abuela te llama desde la ventana: «¿Vienes a comer o qué?». Vas directa a la Salida."
-      gl: "A túa avoa chámate dende a fiestra: «¿Vés comer ou que?». Vas directa á Saída."
+      es: "Tu abuela te llama desde la ventana: «¿Vienes a comer o qué?». Vas directamente a la Salida."
+      gl: "A túa avoa chámate dende a fiestra: «¿Vés comer ou que?». Vas directamente á Saída."
     effect: { type: move_to, target: go }
   - id: ch_islands
     text:
@@ -19,13 +19,13 @@ cards:
     effect: { type: move_to, target: s17 }
   - id: ch_transit
     text:
-      es: "Niebla del Miño hasta las cejas. Corres al transporte más cercano; si tiene dueña, paga el doble por el drama."
-      gl: "Néboa do Miño ata as cellas. Corres ao transporte máis próximo; se ten dona, paga o dobre polo drama."
+      es: "Niebla del Miño hasta las cejas. Corres al transporte más cercano; si ya es de alguien, paga el doble por el drama."
+      gl: "Néboa do Miño ata as cellas. Corres ao transporte máis próximo; se xa é de alguén, paga o dobre polo drama."
     effect: { type: move_to_nearest, square_type: transit, rent_multiplier: 2 }
   - id: ch_utility
     text:
-      es: "Pones la lavadora, el horno y la estufa a la vez. Ve al servicio más cercano; si tiene dueña, paga 10 veces los dados."
-      gl: "Pos a lavadora, o forno e a estufa á vez. Vai ao servizo máis próximo; se ten dona, paga 10 veces os dados."
+      es: "Pones la lavadora, el horno y la estufa a la vez. Ve al servicio más cercano; si ya es de alguien, paga 10 veces los dados."
+      gl: "Pos a lavadora, o forno e a estufa á vez. Vai ao servizo máis próximo; se xa é de alguén, paga 10 veces os dados."
     effect: { type: move_to_nearest, square_type: utility, dice_multiplier: 10 }
   - id: ch_back3
     text:
@@ -34,8 +34,8 @@ cards:
     effect: { type: move_by, steps: -3 }
   - id: ch_cruising
     text:
-      es: "«Solo una y nos vamos», dijiste en las fiestas de San Telmo. ¡Te fuiste de Cruising! Directa, sin pasar por la Salida."
-      gl: "«Só unha e marchamos», dixeches nas festas de San Telmo. ¡Marchaches de Cruising! Directa, sen pasar pola Saída."
+      es: "«Solo una y nos vamos», dijiste en las fiestas de San Telmo. ¡Te fuiste de Cruising! Sin pasar por la Salida."
+      gl: "«Só unha e marchamos», dixeches nas festas de San Telmo. ¡Marchaches de Cruising! Sen pasar pola Saída."
     effect: { type: go_to_jail }
   - id: ch_out
     text:
@@ -64,8 +64,8 @@ cards:
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:
-      es: "Te toca pagar la ronda de vermú en la Praza de San Fernando. Paga 50 ptas a cada jugadora."
-      gl: "Tócache pagar a rolda de vermú na Praza de San Fernando. Paga 50 ptas a cada xogadora."
+      es: "Te toca pagar la ronda de vermú en la Praza de San Fernando. Paga 50 ptas a cada participante."
+      gl: "Tócache pagar a rolda de vermú na Praza de San Fernando. Paga 50 ptas a cada participante."
     effect: { type: pay_each, amount: 50 }
   - id: ch_ladeira
     text:

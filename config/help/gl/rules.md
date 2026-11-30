@@ -45,4 +45,4 @@ Podes propoñer un intercambio **cando queiras**, aínda que non sexa a túa que
 Cada partida ten un chat para falar entre quen xogades. Escribe `#` e o nome dunha casa (por exemplo `#Teis`) para que apareza como tarxetiña. As mensaxes só se ven dentro da app: non mandan avisos.
 
 ## Taboleiros
-Ao crear unha sala escolles o taboleiro: **Tui e Vigo**, **Campus USC** ou **Tui**. Todos teñen os mesmos prezos e alugueres; cambian os lugares e as cartas.
+Ao crear unha sala escolles o taboleiro: **Tui e Vigo** ou **Campus USC**. Os dous teñen os mesmos prezos e alugueres; cambian os lugares, as cartas e algunhas casas (no Campus, Cruising é a **Revisión de exames** o Tesouro Público son as **Bolsas** e a Sorte é o **Botellón**, que pode saír ben ou mal).

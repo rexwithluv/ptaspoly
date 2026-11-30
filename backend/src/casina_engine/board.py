@@ -163,6 +163,9 @@ class Board(BaseModel):
     id: str
     version: int = 1
     name: LocalizedText
+    # how the app talks on this board (#109): "usc" says «revisión» instead of «Cruising»; copies saved
+    # by games before this existed load as "default"
+    voice: str = "default"
     groups: list[ColorGroup]
     squares: list[Square]
     decks: dict[str, Deck] = Field(default_factory=dict)

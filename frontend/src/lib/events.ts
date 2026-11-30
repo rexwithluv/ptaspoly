@@ -37,11 +37,11 @@ export function describeEvent(
     }
     return t(key, params);
   };
-  const p: Record<string, unknown> = { who: name(ev.player), ...d };
+  const p: Record<string, unknown> = { who: name(ev.player), ...d, voice: board.voice ?? 'default' };
   const items = (side: Side) => {
     const parts = [...(side.squares ?? []).map((s) => sq(s))];
     if (side.cash) parts.push(ptas(side.cash));
-    if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards }));
+    if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards, voice: board.voice ?? 'default' }));
     return parts.length ? parts.join(', ') : t('common.nothing');
   };
 

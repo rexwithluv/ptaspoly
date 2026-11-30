@@ -56,12 +56,18 @@ def _visible_game(db: Session, public_id: str, user: User) -> Game:
     return game
 
 
+# boards no longer offered for new games; their files stay so games in progress and rematches still work
+RETIRED_BOARDS = {"tui"}
+
+
 @router.get("/boards")
 def boards(user: User = Depends(get_current_user)):
     """Boards to choose from when creating a game, with enough data for a small preview."""
     cfg = get_settings()
     result = []
     for board_id in list_boards(cfg.config_dir):
+        if board_id in RETIRED_BOARDS:
+            continue
         board = load_board(cfg.config_dir, board_id)
         prices = [s.price for s in board.squares if s.price]
         result.append({

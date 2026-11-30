@@ -251,5 +251,38 @@ await note.click();
 await Y.page.waitForURL((url) => url.pathname.endsWith(C.gid));
 log(`${Y.name} heard it was their turn in another game and went there from the toast`);
 
+// ================================================================ game D: the USC board talks its own way (#109)
+const D = await startGame([ana, bea], 'usc');
+const U = D.first, V = D.second, uid = D.eid[U.name];
+await api(U, 'POST', `/test/games/${D.gid}/state`, { players: { [uid]: { position: 26 } } });
+await api(U, 'POST', '/test/dice', { rolls: [[2, 2]] });
+await open(U, D.gid);
+await act(U.page, 'Tirar los dados');
+assert(playerIn(await stateOf(U, D.gid), uid).in_jail, 'landing on «¡Suspendiste!» sends you to the exam review');
+await U.page.getByRole('tab', { name: 'Historial' }).click();
+await U.page.locator('.history').getByText('¡Suspendiste! A revisión.').first().waitFor({ timeout: 10000 });
+assert(!(await U.page.locator('.history').getByText(/Cruising/).count()), 'no Cruising on the USC board');
+await act(U.page, /^Terminar turno/);
+// the other player's turn, through the API
+const playD = async (type) => {
+  const g = await api(V, 'GET', `/games/${D.gid}`);
+  return api(V, 'POST', `/games/${D.gid}/actions`, { type, version: g.version });
+};
+await api(V, 'POST', '/test/dice', { rolls: [[1, 2]] });
+await playD('roll');
+await playD('decline');
+await playD('end_turn');
+await open(U, D.gid);
+assert(await U.page.getByText('Estás en revisión').isVisible(), 'in-review hint');
+await U.page.screenshot({ path: `${SHOTS}/scenario-usc-review.png` });
+await U.page.getByRole('button', { name: /^Pagar 50 ptas de tasas/ }).click();
+await dismiss(U.page);
+assert(!playerIn(await stateOf(U, D.gid), uid).in_jail, 'paid the fees');
+// reopen: the history is then complete, whatever animation speed this player chose earlier
+await open(U, D.gid);
+await U.page.getByRole('tab', { name: 'Historial' }).click();
+await U.page.locator('.history').getByText(/de tasas para salir de la revisión|Pagaste las tasas y saliste de la revisión/).first().waitFor({ timeout: 15000 });
+log(`${U.name} failed an exam on the USC board, went to the review and paid the fees`);
+
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

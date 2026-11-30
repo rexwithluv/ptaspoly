@@ -371,3 +371,17 @@ def test_wrong_phase_rejected(board, game):
     assert exc.value.code == "wrong_phase"
     with pytest.raises(InvalidAction):
         act(board, state, dice, "a", "buy")
+
+
+def test_board_voice_defaults_for_saved_copies(board):
+    """#109: boards say how the app talks on them; copies saved by games before that load as "default"."""
+    from casina_engine import load_board
+    from casina_engine.board import Board
+
+    from .conftest import CONFIG_DIR
+
+    assert board.voice == "default"
+    assert load_board(CONFIG_DIR, "usc").voice == "usc"
+    saved = board.model_dump(mode="json")
+    del saved["voice"]
+    assert Board.model_validate(saved).voice == "default"

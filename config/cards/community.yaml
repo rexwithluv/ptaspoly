@@ -14,8 +14,8 @@ cards:
     effect: { type: collect, amount: 100 }
   - id: cm_birthday
     text:
-      es: "¡Es tu cumpleaños! Cada jugadora te da 20 ptas (y una tarta de Santiago)."
-      gl: "¡É o teu aniversario! Cada xogadora dáche 20 ptas (e unha torta de Santiago)."
+      es: "¡Es tu cumpleaños! El resto de la mesa te da 20 ptas cada cual (y una tarta de Santiago)."
+      gl: "¡É o teu aniversario! O resto da mesa dáche 20 ptas cada quen (e unha torta de Santiago)."
     effect: { type: collect_each, amount: 20 }
   - id: cm_empanada
     text:

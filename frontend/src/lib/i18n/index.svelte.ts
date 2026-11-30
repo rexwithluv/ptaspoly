@@ -19,7 +19,13 @@ function initialLocale(): Locale {
 export type Address = 'f' | 'm' | 'n';
 /** how the person reading is addressed (#74): generic texts ("invite your friends") follow it.
  *  "n" (no gender) when nobody is signed in. Set by setMe in session.svelte.ts. */
-export const i18n = $state({ locale: initialLocale() as Locale, address: 'n' as Address });
+export const i18n = $state({ locale: initialLocale() as Locale, address: 'n' as Address, voice: 'default' });
+
+/** the board's voice (#109): texts with a «key@voice» variant use it (the USC says «revisión», not «Cruising»).
+ *  The game page sets it for its board; describeEvent and narrate pass the voice of each game's board. */
+export function setBoardVoice(voice: string | null | undefined) {
+  i18n.voice = voice || 'default';
+}
 
 export function setReaderAddress(address: Address | null | undefined) {
   i18n.address = address === 'f' || address === 'm' ? address : 'n';
@@ -40,7 +46,10 @@ export type Key = keyof Dict;
 /** Translate a key. Reading i18n.locale makes templates re-render when the language changes. */
 export function t(key: Key | string, params: Record<string, unknown> = {}): string {
   const dict = dicts[i18n.locale] as Record<string, unknown>;
-  const value = dict[key] ?? (dicts.es as Record<string, unknown>)[key];
+  const base = dicts.es as Record<string, unknown>;
+  const voice = (params.voice as string | undefined) ?? i18n.voice;
+  const voiced = voice && voice !== 'default' ? `${key}@${voice}` : null;
+  const value = (voiced && (dict[voiced] ?? base[voiced])) ?? dict[key] ?? base[key];
   // `me`: the reader's form of address, for texts that speak to or about people in general
   if (typeof value === 'function') return (value as (p: Record<string, unknown>) => string)({ me: i18n.address, ...params });
   if (typeof value === 'string') return value;

@@ -52,3 +52,11 @@ def test_legal_placeholders_are_all_filled(document, locale):
 
     text = _render(CONFIG / "legal" / locale / f"{document}.md", get_settings())
     assert not re.search(r"\{[a-z_]+\}", text), re.findall(r"\{[a-z_]+\}", text)
+
+
+def test_cards_speak_neutrally_about_other_players():
+    """Issue #109: a card about players in general does not assume their gender: «a cada participante»,
+    «si ya es de alguien», «el resto de la mesa», never «cada jugadora» or «si tiene dueña»."""
+    wrong = re.compile(r"jugador[ae]s?\b|xogador[ae]s?\b|\bdueñ[ao]s?\b|\bdon[ao]s?\b|\bdirect[ao]\b", re.IGNORECASE)
+    offenders = _offenders(wrong, (CONFIG / "cards").glob("*.yaml"))
+    assert not offenders, "\n".join(offenders)

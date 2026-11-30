@@ -4,7 +4,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { play } from '$lib/sound';
 
-  let { deck, deckName, text, who, onclose }: { deck: string; deckName: string; text: string; who: string; onclose: () => void } = $props();
+  let { deck, deckName, icon, text, who, onclose }: { deck: string; deckName: string; icon: string; text: string; who: string; onclose: () => void } = $props();
   let flipped = $state(false);
   onMount(() => {
     play('swish');
@@ -16,7 +16,7 @@
 <div class="overlay" role="dialog" aria-modal="true" aria-label={deckName}>
   <div class="flip" class:on={flipped}>
     <div class="in">
-      <div class="face back" class:b={deck !== 'chance'}><div><Icon name={deck === 'chance' ? 'clover' : 'chest'} size="64px" /><div>{deckName}</div></div></div>
+      <div class="face back" class:b={deck !== 'chance'}><div><Icon name={icon} size="64px" /><div>{deckName}</div></div></div>
       <div class="face front" class:b={deck !== 'chance'}>
         <small>{deckName} · {who}</small>
         <p>{text}</p>

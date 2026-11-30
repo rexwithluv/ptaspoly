@@ -230,7 +230,10 @@ def test_boards_to_choose_from(register, dice):
     a = register("Ana")
     boards = a.get(f"{API}/boards").json()
     ids = [b["id"] for b in boards]
-    assert ids[0] == "default" and {"usc", "tui"} <= set(ids)
+    assert ids[0] == "default" and "usc" in ids
+    # Tui is no longer offered, but games on it (and their rematches) still work
+    assert "tui" not in ids
+    assert a.post(f"{API}/games", json={"name": "En Tui", "board_id": "tui"}).status_code == 201
     usc = next(b for b in boards if b["id"] == "usc")
     assert usc["size"] == 40 and len(usc["squares"]) == 40 and usc["price_min"] < usc["price_max"]
     # a game on another board uses that board's squares and cards
@@ -240,7 +243,10 @@ def test_boards_to_choose_from(register, dice):
     game = a.post(f"{API}/games/{gid}/start").json()
     assert game["board"]["id"] == "usc"
     assert game["board"]["squares"][0]["name"]["es"] == "Matrícula"
-    assert any("TFG" in c["text"]["es"] for c in game["board"]["decks"]["chance"]["cards"])
+    # the USC's own decks and voice (#109): Botellón for chance, Becas for community, «revisión» in the texts
+    assert game["board"]["decks"]["chance"]["name"]["es"] == "Botellón"
+    assert game["board"]["decks"]["community"]["name"]["es"] == "Becas"
+    assert game["board"]["voice"] == "usc"
 
 
 def test_games_list_says_your_money_place_and_board_colours(register, dice):

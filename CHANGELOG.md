@@ -13,7 +13,20 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-Nada todavía.
+## [v1.10.0] — 2026-11-30
+
+### Añadido
+
+- **PtasPoly es software libre:** el código tiene la licencia AGPL-3.0 y los contenidos (tableros, cartas, ayuda, iconos y logo), la CC BY-SA 4.0. El pie de la app enlaza al código fuente.
+
+### Cambiado
+
+- **Iconos del tablero más claros:** Cruising es ahora una farola, Suerte es una estrella fugaz y la Cafetería del tablero de la USC lleva una taza de café. Las partidas en curso también ven los iconos nuevos.
+- **El Campus USC tiene más personalidad:** Cruising pasa a ser la **Revisión de exámenes**, el Tesoro Público son las **Becas** y la Suerte es el **Botellón**, que puede salir bien o mal. Las cartas son nuevas, pero tienen los mismos efectos que antes. El dorso de cada carta y los mazos del centro del tablero llevan el icono de su casilla en ese tablero.
+- **Cada tablero habla a su manera:** en el Campus USC el historial, los botones y el comentarista ya no dicen «te fuiste de Cruising» ni «pagaste el taxi», sino «¡Suspendiste! A revisión», «pagaste las tasas» o «sacaste dobles y te subieron la nota», y se pasa por Matrícula en vez de por la Salida. Las partidas en curso conservan sus textos.
+- Las cartas de todos los tableros hablan del resto de la mesa sin dar por hecho el género: «a cada participante», «si ya es de alguien».
+- Al crear una sala ya solo se ofrecen **Tui y Vigo** y **Campus USC**. El tablero «Tui» deja de ofrecerse, pero las partidas que ya lo usan, y sus revanchas, siguen funcionando.
+- La casiña ya no tiene una línea fina debajo de la puerta.
 
 ## [v1.9.0] — 2026-11-30
 

@@ -38,3 +38,16 @@ def test_every_notification_kind_has_its_texts():
 def test_placeholders_match_between_languages():
     for key, es in DICTS["es"].items():
         assert set(re.findall(r"\{(\w+)\}", es)) == set(re.findall(r"\{(\w+)\}", DICTS["gl"][key])), key
+
+
+def test_no_emoji_in_texts_or_content():
+    """#105: no emoji in push/e-mail texts or in config (help, legal texts, boards, cards)."""
+    emoji = re.compile("[\U0001F300-\U0001FAFF☀-⛿✀-➿⬀-⯿⏩-⏺✅✨]")
+    allowed = set("✓→↑⇄⋮")
+    bad = [f"{lang}:{k}" for lang, d in DICTS.items() for k, v in d.items() if any(emoji.match(c) and c not in allowed for c in v)]
+    config = Path(__file__).resolve().parents[2] / "config"
+    for path in config.rglob("*"):
+        if path.suffix in (".md", ".yaml", ".yml"):
+            text = path.read_text()
+            bad += [f"{path.name}:{c}" for c in set(text) if emoji.match(c) and c not in allowed]
+    assert bad == []

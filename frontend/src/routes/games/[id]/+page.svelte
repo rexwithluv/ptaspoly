@@ -42,6 +42,11 @@
   let selected = $state<number | null>(null);
   const TABS = ['players', 'props', 'trades', 'wall', 'history'] as const;
   const TAB_LABEL = { players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', wall: 'wall.title', history: 'game.history' } as const;
+  /** the big moments get an icon in the history (#105: icons, not emoji) */
+  const EVENT_ICON: Record<string, string> = {
+    bankrupt: 'broke', resigned: 'broke', game_finished: 'trophy', auction_opened: 'gavel', auction_won: 'gavel',
+    auction_no_sale: 'gavel', trade_executed: 'swap', turn_timed_out: 'clock'
+  };
   const TAB_ICON = { players: 'people', props: 'house', trades: 'swap', wall: 'chat', history: 'list' } as const;
   /** on a phone the sections are a bar at the bottom: choosing one brings its panel into view */
   function chooseTab(key: (typeof TABS)[number]) {
@@ -560,7 +565,7 @@
               <button class="small secondary" onclick={cancelAutoEnd}>{t('common.cancel')}</button>
             </p>
           {/if}
-          {#if allowed.has('end_turn')}<button class="ria cta" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} ➜</button>{/if}
+          {#if allowed.has('end_turn')}<button class="ria cta" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} <Icon name="next" /></button>{/if}
           <p class="muted small">{t('game.auto_soon')}</p>
         </div>
       {/if}
@@ -599,11 +604,11 @@
               <div class="who">
                 <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}{#if p.pronouns}<span class="muted small"> · {p.pronouns}</span>{/if}{#if p.username}<span class="muted small"> · @{p.username}</span>{/if}</span>
                 <span class="tags">
-                  {#if p.status === 'dormant'}<span class="badge">{t('game.dormant', { g: p.address })}</span>{/if}
+                  {#if p.status === 'dormant'}<span class="badge"><Icon name="moon" /> {t('game.dormant', { g: p.address })}</span>{/if}
                   {#if p.autopilot}<span class="badge">{t('game.autopilot_badge')}</span>{/if}
                   {#if pl?.bankrupt}<span class="badge">{p.status === 'left' ? t('game.left') : t('game.bankrupt')}</span>{/if}
                   {#if pl?.in_jail}<span class="badge">{t('game.in_jail')}</span>{/if}
-                  {#if pl?.jail_cards.length}<span class="badge" title={t('game.cards_held', { n: pl.jail_cards.length })}>🃏 {pl.jail_cards.length}</span>{/if}
+                  {#if pl?.jail_cards.length}<span class="badge" title={t('game.cards_held', { n: pl.jail_cards.length })}><Icon name="ticket" /> {pl.jail_cards.length}</span>{/if}
                 </span>
                 <span class="dots">{#each owned as sq (sq.id)}<i style="background:{groupColor(sq.group)}" class:mort={gs.properties[sq.id]?.mortgaged} title={loc(sq.name)}></i>{/each}</span>
               </div>
@@ -677,8 +682,8 @@
               <h3>{group.turn}</h3>
               <ul>
                 {#each [...group.items].reverse() as { ev, text } (ev.seq)}
-                  <li class:mine={ev.player === myId || ev.data.to === myId} title={formatDateTime(ev.at)}>
-                    <RichText {text} board={board!} />{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
+                  <li class:mine={ev.player === myId || ev.data.to === myId} class:marked={EVENT_ICON[ev.kind]} title={formatDateTime(ev.at)}>
+                    {#if EVENT_ICON[ev.kind]}<span class="ev-icon"><Icon name={EVENT_ICON[ev.kind]} /></span>{/if}<RichText {text} board={board!} />{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
                   </li>
                 {/each}
               </ul>
@@ -699,7 +704,7 @@
       {:else if allowed.has('roll')}
         <button disabled={busy || animating} onclick={() => act('roll')}><Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}</button>
       {:else if allowed.has('end_turn')}
-        <button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} ➜</button>
+        <button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} <Icon name="next" /></button>
       {/if}
     </div>
   {/if}
@@ -832,6 +837,8 @@
   .history h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--accent); }
   .history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
   .history li.mine { font-weight: 800; }
+  .history li.marked { list-style: none; margin-left: -18px; }
+  .ev-icon { display: inline-block; width: 18px; color: var(--accent); }
   /* announcements never cover or block the board */
   .banner { pointer-events: none;
     position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top)); z-index: 70; transform: translateX(-50%);

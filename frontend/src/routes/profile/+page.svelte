@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/components/Icon.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -289,7 +290,7 @@
 
   <section class="card stack" id="p-data">
     <h2>{t('profile.privacy')}</h2>
-    <a class="btn secondary" href="{API}/me/export" download>⬇ {t('profile.export')}</a>
+    <a class="btn secondary" href="{API}/me/export" download><Icon name="download" /> {t('profile.export')}</a>
     <h3>{t('profile.delete')}</h3>
     <p class="muted small">{t('profile.delete_help')}</p>
     <label>{t('profile.delete_confirm')}<input type="password" autocomplete="current-password" bind:value={del} /></label>

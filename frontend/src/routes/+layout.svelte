@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME, APP_VERSION } from '$lib/brand';
   import '../app.css';
   import { onMount } from 'svelte';
@@ -91,7 +92,7 @@
       {#if waiting.length && !onList && !onHome}
         <a class="turns" href={waiting.length === 1 ? `${base}/games/${waiting[0].id}` : `${base}/games`}
           title={waiting.length === 1 ? waiting[0].name : undefined}>
-          <span aria-hidden="true">🎲</span>
+          <Icon name="dice" />
           <span class="label">{t('turns.label', { n: waiting.length })}</span>
           <span class="count" aria-hidden="true">{waiting.length}</span>
         </a>
@@ -117,7 +118,7 @@
   {:else if session.me || isPublic}
     {#if showNews && session.me}
       <aside class="news card row" aria-label={t('news.title')}>
-        <span aria-hidden="true">✨</span>
+        <Icon name="spark" />
         <span class="grow">{t('news.notice', { app: APP_NAME, v: session.me.news[0], n: session.me.news.length })}</span>
         <a href="{base}/news">{t('news.see')}</a>
         <button class="secondary small" onclick={dismissNews}>{t('news.dismiss')}</button>
@@ -176,7 +177,7 @@
   }
   @keyframes nudge { 50% { transform: scale(1.08); } }
   nav a.turns .count { display: none; }
-  /* on a phone: "🎲 2"; the full sentence stays for screen readers */
+  /* on a phone: a die and "2"; the full sentence stays for screen readers */
   @media (max-width: 560px) {
     nav { gap: 8px; }
     nav a.turns .count { display: inline; }

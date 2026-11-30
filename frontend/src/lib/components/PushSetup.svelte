@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME } from '$lib/brand';
   import { onMount } from 'svelte';
   import { api } from '$lib/api';
@@ -60,9 +61,9 @@
   {/if}
 
   {#if status === 'off'}
-    <button onclick={enable} disabled={busy}>{t('welcome.enable_push')}</button>
+    <button onclick={enable} disabled={busy}><Icon name="bell" /> {t('welcome.enable_push')}</button>
   {:else if status === 'on'}
-    <div class="notice">{t('welcome.push_on')}</div>
+    <div class="notice"><Icon name="check" /> {t('welcome.push_on')}</div>
     <div class="row">
       <button class="secondary small" onclick={test}>{t('welcome.test_push')}</button>
       <button class="link small" onclick={disable}>{t('welcome.disable_push')}</button>

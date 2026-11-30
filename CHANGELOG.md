@@ -28,6 +28,7 @@ Nada todavía.
 
 - Los temas **Ría, Minimal y Moderno desaparecen**: si usabas Ría pasas a Casiña, y si usabas Minimal o Moderno, a Rúa.
 - **Letras más finas en el tema Tradicional**: botones y etiquetas con su negrita de verdad (antes se «engordaban» a mano), cursiva real, cifras alineadas en las cantidades («3.250 ptas»), Abril Fatface solo en los títulos grandes y el texto un poco más grande.
+- **Adiós a los emojis** (#105): en su lugar, iconos dibujados con el mismo estilo que el resto, que cambian de color con el tema. En el historial, los grandes momentos (bancarrotas, subastas, tratos, turnos vencidos, victorias) llevan su icono delante; también la campana de «Activar avisos», la luna de quien está en pausa, la corona de quien creó la sala y el dado del aviso «te toca». Los avisos al móvil y los correos van solo con texto.
 - El pie de página se queda siempre abajo del todo, aunque la página sea corta, y ahora dice «Feito con <3 por @rexwithluv en terra galega».
 
 ## [v1.8.0] — 2026-11-30

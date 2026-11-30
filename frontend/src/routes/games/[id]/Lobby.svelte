@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/components/Icon.svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -37,7 +38,7 @@
   <ErrorBox message={error} />
   <ul class="card players">
     {#each game.participants as p (p.id)}
-      <li class="row"><Piece piece={p.piece} color={p.color} /> <strong>{p.name}</strong> {#if p.is_creator}👑{/if}</li>
+      <li class="row"><Piece piece={p.piece} color={p.color} /> <strong>{p.name}</strong> {#if p.is_creator}<Icon name="crown" label={t('lobby.creator')} />{/if}</li>
     {/each}
   </ul>
   {#if !me}

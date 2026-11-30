@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/components/Icon.svelte';
   import { ptas } from '$lib/money';
   import { loc, t } from '$lib/i18n/index.svelte';
   import type { Board, Square } from '$lib/types';
@@ -28,7 +29,7 @@
   {:else if square.type === 'transit' && square.rents}
     <table><tbody>{#each square.rents as rent, i (i)}<tr><td>{t('game.transit_rent_row', { n: i + 1 })}</td><td class="num price">{ptas(rent)}</td></tr>{/each}</tbody></table>
   {:else if square.type === 'utility' && square.multipliers}
-    <table><tbody>{#each square.multipliers as mult, i (i)}<tr><td>{t('game.transit_rent_row', { n: i + 1 })}</td><td class="num">{mult} × 🎲</td></tr>{/each}</tbody></table>
+    <table><tbody>{#each square.multipliers as mult, i (i)}<tr><td>{t('game.transit_rent_row', { n: i + 1 })}</td><td class="num">{mult} × <Icon name="dice" label={t('game.dice_total')} /></td></tr>{/each}</tbody></table>
   {/if}
   {#if stamped}<div class="stamp">{t('deed.stamp')}</div>{/if}
 </div>

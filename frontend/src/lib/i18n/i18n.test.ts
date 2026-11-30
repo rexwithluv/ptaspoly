@@ -50,4 +50,23 @@ describe('translations', () => {
     expect(fn('stats.rent')({ total: 0, week: 0 })).toBe('Todavía no has cobrado ningún alquiler.');
     expect(fn('stats.streak')({ n: 1 })).toBe('Jugaste a tiempo tu último turno.');
   });
+
+  // #74: generic texts follow the reader's form of address; with "no gender" none is left feminine
+  it('generic texts follow how the reader is addressed', () => {
+    const fn = (dict: object, key: string) => (dict as Record<string, (p: object) => string>)[key];
+    expect(['f', 'm', 'n'].map((me) => fn(es, 'games.invite_friend')({ me }))).toEqual([
+      'Invitar a una amiga a la app', 'Invitar a un amigo a la app', 'Invitar a alguien a la app']);
+    expect(['f', 'm', 'n'].map((me) => fn(gl, 'game.players')({ me }))).toEqual(['Xogadoras', 'Xogadores', 'Participantes']);
+    expect(fn(es, 'games.players')({ n: 4, me: 'm' })).toBe('4 jugadores');
+  });
+  for (const [lang, dict] of Object.entries({ es, gl })) {
+    it(`${lang}: with no gender, no text keeps a generic feminine`, () => {
+      const WATCH = /\b(jugadoras?|xogadoras?|amigas?|administradoras|usuarias|cada una|cada unha|somos todas|respondáis todas|respondades todas|para todas|de otras|doutras)\b/i;
+      const NEUTRAL = new Proxy({}, { get: (_t, k) => (k === 'me' || k === 'g' ? 'n' : 3) });
+      const bad = Object.entries(dict)
+        .map(([key, v]) => [key, typeof v === 'function' ? (v as (p: object) => string)(NEUTRAL) : v] as const)
+        .filter(([, text]) => typeof text === 'string' && WATCH.test(text));
+      expect(bad).toEqual([]);
+    });
+  }
 });

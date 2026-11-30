@@ -13,7 +13,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-Nada todavía.
+### Añadido
+
+- **Al registrarte** eliges cómo quieres que hablemos de ti (femenino, masculino o sin género), y si quieres tus pronombres y tu @nick. Si no pones @nick, se te asigna uno a partir de tu nombre, que puedes cambiar en el perfil.
+
+### Cambiado
+
+- **Los textos generales también siguen tu forma de trato** (#74): «Invitar a una amiga», «a un amigo» o «a alguien»; «Jugadoras», «Jugadores» o «Participantes»; «cada una», «cada uno» o «cada quien»… Las cuentas que ya existían están en «sin género» hasta que lo cambies en tu perfil. Quien todavía no ha entrado (inicio de sesión, invitación, ayuda) los ve sin género, igual que los textos legales, que cambian de redacción pero no de contenido.
+- «Esa persona ya no está en la partida» en lugar de «Esa jugadora…».
 
 ## [v1.7.0] — 2026-11-30
 

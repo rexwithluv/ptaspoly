@@ -27,6 +27,7 @@ async function newPlayer(name) {
   await page.getByLabel('Nombre visible').fill(name);
   await page.getByLabel('Correo electrónico').fill(`${name.toLowerCase()}.sc.${stamp}@example.com`);
   await page.getByLabel('Contraseña').fill('una frase bastante larga');
+  await page.getByRole('radio', { name: /En femenino/ }).check();
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);

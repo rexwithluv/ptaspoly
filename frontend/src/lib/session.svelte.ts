@@ -1,5 +1,5 @@
 import { api, ApiError } from './api';
-import { setLocale, type Locale } from './i18n/index.svelte';
+import { setLocale, setReaderAddress, type Locale } from './i18n/index.svelte';
 
 export type Me = {
   id: number;
@@ -33,6 +33,7 @@ export function setMe(me: Me | null) {
   session.me = me;
   session.loaded = true;
   if (me) setLocale(me.locale);
+  setReaderAddress(me?.address);
 }
 
 export async function loadMe(): Promise<Me | null> {

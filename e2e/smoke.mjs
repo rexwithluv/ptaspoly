@@ -401,6 +401,15 @@ await axe(cris.page, 'news (gl)');
   await visitor.goto(`${BASE}/login`);
   await visitor.getByRole('heading', { name: /^¿Qué es / }).waitFor();
   await axe(visitor, 'login and about');
+  // legal texts on a phone: every table column fits, nothing hidden to the right
+  const phone = await (await browser.newContext({ ...devices['iPhone 13'], locale: 'es-ES' })).newPage();
+  for (const doc of ['privacy', 'cookies']) {
+    await phone.goto(`${BASE}/${doc}`);
+    await phone.locator('table').first().waitFor();
+    const hidden = await phone.evaluate(() => [...document.querySelectorAll('table')].map((t) => t.scrollWidth - t.clientWidth).filter((d) => d > 1));
+    assert(hidden.length === 0, `${doc}: tables fit a phone (${hidden})`);
+  }
+  log('legal texts: tables fit a phone');
 }
 
 await browser.close();

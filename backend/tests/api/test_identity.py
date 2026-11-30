@@ -82,3 +82,21 @@ def test_register_rejects_bad_or_taken_nick(app):
     assert r.status_code == 409 and r.json()["detail"]["code"] == "username_taken"
     _, r = _register(app, display_name="Cris", username="soporte")
     assert r.status_code == 400 and r.json()["detail"]["code"] == "username_reserved"
+
+
+def test_retired_skins_become_new_ones(register, db):
+    """#45: ria -> casina, minimal/moderno -> rua, both when an old app sends them and when stored."""
+    from sqlalchemy import select
+
+    from casina_api.models import User
+
+    c = register("Tema")
+    r = c.patch(f"{API}/me", json={"ui_prefs": {"theme": "ria"}})
+    assert r.status_code == 200 and r.json()["ui_prefs"]["theme"] == "casina"
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"theme": "duro"}}).json()["ui_prefs"]["theme"] == "duro"
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"theme": "nope"}}).status_code == 422
+    user = db.scalar(select(User).where(User.display_name == "Tema"))
+    user.ui_prefs = {"theme": "moderno", "sound": False}
+    db.commit()
+    me = c.get(f"{API}/me").json()["ui_prefs"]
+    assert me["theme"] == "rua" and me["sound"] is False

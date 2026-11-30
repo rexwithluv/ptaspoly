@@ -36,6 +36,7 @@
 
 <article class="xornal" aria-labelledby="paper-title">
   <header class="mast">
+    <svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>
     <h1 id="paper-title">{t('paper.masthead', { app: APP_NAME })}</h1>
     <p class="edition">{t('paper.edition', { date, name })}</p>
   </header>
@@ -70,6 +71,8 @@
 
 <style>
   .xornal { background: var(--surface); color: var(--text); border: 2px solid var(--text); border-radius: 6px; padding: 18px 18px 22px; display: grid; gap: 14px; }
+  .xornal { position: relative; }
+  .seal { position: absolute; top: -14px; right: -10px; width: 56px; height: 56px; transform: rotate(6deg); filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.18)); }
   .mast { text-align: center; border-bottom: 3px double var(--text); padding-bottom: 8px; }
   .mast h1 { margin: 0; font-family: var(--f-display, var(--f-heading)); font-size: clamp(1.9rem, 7vw, 2.6rem); line-height: 1.05; }
   .edition { margin: 6px 0 0; font-family: var(--f-label, var(--f-heading)); font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }

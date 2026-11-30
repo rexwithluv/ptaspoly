@@ -7,7 +7,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo, available_timezones
 
 from fastapi import APIRouter, Depends, Request, Response, status
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -90,7 +90,7 @@ def serialize_me(db: Session, user: User) -> dict:
         "news": [v["version"] for v in unseen(user.last_seen_version)],
         "push_available": s.push_enabled,
         "email_available": s.email_enabled,
-        "ui_prefs": {**DEFAULT_UI, **(user.ui_prefs or {})},
+        "ui_prefs": {**DEFAULT_UI, **(user.ui_prefs or {}), "theme": known_skin((user.ui_prefs or {}).get("theme", "tradicional"))},
         "timezone": user.timezone,
         "quiet_start": user.quiet_start,
         "quiet_end": user.quiet_end,
@@ -102,8 +102,20 @@ def serialize_me(db: Session, user: User) -> dict:
     }
 
 
+SKINS = ("tradicional", "casina", "duro", "burbuja", "rua")
+# skins that no longer exist (#45) and the one that takes their place (also in the frontend and
+# in migration b81d2e4f6a93, which converted the stored preferences)
+RETIRED_SKINS = {"ria": "casina", "minimal": "rua", "moderno": "rua"}
+
+
+def known_skin(name: object) -> str:
+    if name in SKINS:
+        return str(name)
+    return RETIRED_SKINS.get(str(name), "tradicional")
+
+
 class UiPrefs(BaseModel):
-    theme: Literal["ria", "minimal", "moderno", "tradicional"] = "tradicional"
+    theme: Literal["tradicional", "casina", "duro", "burbuja", "rua"] = "tradicional"
     view: Literal["2d", "3d"] = "2d"
     sound: bool = True
     motion: Literal["full", "reduced"] = "full"
@@ -113,6 +125,13 @@ class UiPrefs(BaseModel):
     narrator: bool = False  # narrator mode (#57), off by default
     narrator_voice: bool = False  # read the narration aloud
     text: Literal["normal", "large", "xlarge"] = "normal"  # text size (#79)
+
+    @field_validator("theme", mode="before")
+    @classmethod
+    def _retired_theme(cls, v: object) -> str:
+        """An app still open from before #45 may send an old skin name: take the new one
+        (anything else unknown is still rejected)."""
+        return RETIRED_SKINS.get(v, v) if isinstance(v, str) else v
 
 
 DEFAULT_UI = UiPrefs().model_dump()

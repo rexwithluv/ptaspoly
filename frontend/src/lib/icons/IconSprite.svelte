@@ -1,4 +1,8 @@
-<!-- Flat line icons, drawn for Casiña. Colours come from CSS tokens (--icon, --icon-2, --icon-fill). -->
+<script lang="ts">
+  import { coinMark, sealMark } from '$lib/brand-mark';
+</script>
+
+<!-- Flat line icons, drawn for PtasPoly. Colours come from CSS tokens (--icon, --icon-2, --icon-fill). -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-go" viewBox="0 0 24 24"><path d="M20 12H5m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:calc(var(--icon-sw) * 1.3)"/></symbol>
@@ -27,6 +31,9 @@
     <symbol id="i-zoom" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M11 8v6M8 11h6"/></g></symbol>
     <symbol id="i-cube" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></g></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></g></symbol>
-    <symbol id="i-logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="var(--accent)"/><path d="M12 52V30l20-16 20 16v22z" fill="var(--sq-bg)"/><path d="M8 32 32 12l24 20" fill="none" stroke="var(--accent-2)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="26" y="36" width="12" height="16" rx="3" fill="var(--muted)"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5 4.2 13A5 5 0 0 1 12 6.6 5 5 0 0 1 19.8 13z" fill="currentColor"/></symbol>
+    <!-- brand marks (#25): the drawn coin is the logo; the tilted stamp is the house seal (see lib/brand-mark.ts) -->
+    <symbol id="i-logo" viewBox="0 0 100 100">{@html coinMark('var(--accent)', 'var(--accent-ink)')}</symbol>
+    <symbol id="i-seal" viewBox="0 0 100 100">{@html sealMark('var(--accent)', 'var(--accent)')}</symbol>
   </defs>
 </svg>

@@ -153,7 +153,9 @@
   <a href="{base}/privacy">{t('legal.privacy')}</a> ·
   <a href="{base}/terms">{t('legal.terms')}</a> ·
   <a href="{base}/cookies">{t('legal.cookies')}</a>
-  <div>{t('footer.made_with')}</div>
+  <div class="made">{t('footer.made_1')}
+    <svg class="heart" role="img" aria-label={t('footer.love')}><use href="#i-heart" /></svg>
+    {t('footer.made_2')} <a href="https://github.com/rexwithluv" rel="noopener">@rexwithluv</a> {t('footer.made_3')}</div>
   <div class="version"><a href="{base}/news" title={t('news.title')}>{APP_NAME} {APP_VERSION}</a></div>
 </footer>
 
@@ -185,9 +187,12 @@
     nav a.turns .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
   nav select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }
-  main { min-height: 70dvh; }
+  main { flex: 1 0 auto; }
   footer { text-align: center; padding: 24px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
-  footer a { color: var(--muted); }
+  footer a { color: var(--muted); display: inline-block; min-height: 24px; line-height: 24px; padding: 0 2px; }
+  footer { flex: none; }
+  .made { margin-top: 6px; }
+  .heart { width: 1em; height: 1em; vertical-align: -0.15em; color: var(--accent); }
   .news { max-width: 960px; margin: 12px auto 0; width: calc(100% - 32px); gap: 10px; padding: 10px 14px; }
   .news .grow { flex: 1; min-width: 12em; }
   .version a { text-decoration: none; }

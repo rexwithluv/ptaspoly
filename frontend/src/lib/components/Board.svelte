@@ -187,8 +187,8 @@
   .sq:focus-visible { outline: 2px solid var(--accent-2); z-index: 2; }
     .sq.corner { background-color: var(--corner-bg); justify-content: center; gap: 2px; }
   .band { width: 100%; height: 20%; flex-shrink: 0; background: var(--gc); }
-  :global(:root[data-skin='minimal']) .band { height: 7%; }
-  :global(:root[data-skin='moderno']) .band { height: 24%; }
+  :global(:root[data-skin='rua']) .band { height: 9%; }
+  :global(:root[data-skin='duro']) .band { height: 24%; }
   :global(:root[data-skin='tradicional']) .band { height: 24%; border-bottom: 1.5px solid var(--board-line); }
   .sq.top { flex-direction: column-reverse; padding: 2px 1px 0; }
   :global(:root[data-skin='tradicional']) .sq.top .band { border-bottom: 0; border-top: 1.5px solid var(--board-line); }
@@ -196,7 +196,7 @@
   .sq.left .body, .sq.right .body { gap: 0; }
   .sq.left { flex-direction: row-reverse; }
   .sq.left .band, .sq.right .band { width: 20%; height: 100%; }
-  :global(:root[data-skin='minimal']) .sq.left .band, :global(:root[data-skin='minimal']) .sq.right .band { width: 7%; }
+  :global(:root[data-skin='rua']) .sq.left .band, :global(:root[data-skin='rua']) .sq.right .band { width: 9%; }
   :global(:root[data-skin='tradicional']) .sq.left .band { border-bottom: 0; border-left: 1.5px solid var(--board-line); }
   :global(:root[data-skin='tradicional']) .sq.right .band { border-bottom: 0; border-right: 1.5px solid var(--board-line); }
   .body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 0; padding: 1px; color: var(--icon); }
@@ -218,9 +218,9 @@
   .levels :global(svg:only-child) { color: var(--bad); }
   .mortgaged::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklab, var(--text) 16%, transparent) 4px 6px); pointer-events: none; }
   .owner { position: absolute; pointer-events: none; }
-  :global(:root[data-skin='ria']) .owner { inset: 0; border: 2.5px solid var(--oc); border-radius: 2px; }
-  :global(:root[data-skin='minimal']) .owner { width: 0.9em; height: 0.9em; border-radius: 50%; background: var(--oc); right: 2px; bottom: 2px; }
-  :global(:root[data-skin='moderno']) .owner { left: 0; right: 0; bottom: 0; height: 4px; background: var(--oc); }
+  :global(:root[data-skin='casina']) .owner, :global(:root[data-skin='burbuja']) .owner { inset: 0; border: 2.5px solid var(--oc); border-radius: 2px; }
+  :global(:root[data-skin='rua']) .owner { width: 0.9em; height: 0.9em; border-radius: 50%; background: var(--oc); right: 2px; bottom: 2px; }
+  :global(:root[data-skin='duro']) .owner { left: 0; right: 0; bottom: 0; height: 4px; background: var(--oc); }
   :global(:root[data-skin='tradicional']) .owner { width: 0; height: 0; border-style: solid; border-width: 0 1.4em 1.4em 0; border-color: transparent var(--oc) transparent transparent; right: 0; top: 0; }
   .auction-tag { position: absolute; left: 1px; top: 1px; color: var(--warn); background: var(--surface); border-radius: 50%; padding: 1px; display: flex; }
   .flash { animation: flash 1s ease; }
@@ -232,7 +232,6 @@
     overflow: hidden; /* nothing in the centre may cover the squares around it */
   }
   @container (max-width: 480px) { .center { font-size: 12px; gap: 4%; } }
-  :global(:root[data-skin='moderno']) .center { background-color: var(--bg); }
 
   .tokens { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
   .token { position: absolute; width: calc(5.4% * var(--ts, 1)); aspect-ratio: 1; transform: translate(-50%, -50%); transition: left 0.2s ease-out, top 0.2s ease-out; z-index: 2; }

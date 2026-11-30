@@ -464,7 +464,7 @@
       <Board {board} state={gs} participants={game.participants} {positions} activeId={gs.players[gs.current]?.id ?? null}
         {hopping} {flash} {zoom} onselect={(i) => (selected = i)}>
         {#snippet center()}
-          <div class="logo">{APP_NAME}</div>
+          <div class="logo"><svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>{APP_NAME}</div>
           {#if game?.status === 'finished'}
             <p class="big">{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</p>
           {:else if game?.my_turn}
@@ -739,11 +739,9 @@
   .debt h2, .debt p { margin: 0; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .two .big { font-size: 1rem; }
+  .logo { display: inline-flex; align-items: center; gap: 0.25em; }
+  .logo .seal { width: 0.95em; height: 0.95em; flex: none; }
   .logo { font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 2.6em; color: var(--accent); line-height: 1; }
-  :global(:root[data-skin='moderno']) .logo { color: var(--text); font-size: 2em; }
-  :global(:root[data-skin='moderno']) .logo::before { content: '~/'; color: var(--c-red); }
-  :global(:root[data-skin='moderno']) .logo::after { content: '_'; color: var(--accent); animation: blink 1.1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
   :global(:root[data-skin='tradicional']) .logo { background: var(--surface); border: 2px solid var(--board-line); padding: 0.15em 0.5em 0.05em; transform: rotate(-4deg); box-shadow: 3px 3px 0 var(--board-line); color: var(--accent); }
   .whose { justify-content: center; }
   .big { font-size: 1.2em; font-weight: 800; margin: 0; }
@@ -754,8 +752,8 @@
   .deck.a { color: var(--deck-a-ink); --icon: var(--deck-a-ink); background: var(--deck-a); transform: rotate(-6deg); }
   .deck.b { color: var(--deck-b-ink); --icon: var(--deck-b-ink); background: var(--deck-b); transform: rotate(5deg); }
   .deck :global(svg) { --icon-2: currentColor; --icon-fill: transparent; color: currentColor; }
-  :global(:root[data-skin='minimal']) .deck { background: transparent; color: var(--text); border: 1px solid var(--text); box-shadow: none; transform: none; }
-  :global(:root[data-skin='minimal']) .deck :global(svg) { color: var(--text); --icon: var(--text); }
+  :global(:root[data-skin='rua']) .deck { background: transparent; color: var(--text); border: 1px solid var(--text); box-shadow: none; transform: none; }
+  :global(:root[data-skin='rua']) .deck :global(svg) { color: var(--text); --icon: var(--text); }
   :global(:root[data-skin='tradicional']) .deck { border: 2px solid var(--board-line); box-shadow: 3px 3px 0 var(--board-line); }
   .seg { display: flex; flex-wrap: wrap; gap: 4px; }
   .seg button { min-height: 44px; padding: 6px 12px; border-radius: 999px; background: transparent; color: var(--text); border: 1px solid var(--line); }
@@ -769,7 +767,7 @@
   .dice-layer.shown { opacity: 1; }
   :global(:root[data-view='3d']) .dice-layer { top: 46%; }
   .tabs { display: flex; gap: 4px; background: var(--surface-2); border-radius: 999px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
-  :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='minimal']) .tabs { border-radius: 8px; }
+  :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='rua']) .tabs { border-radius: 8px; }
   .tabs button { flex: 1; background: none; color: var(--muted); min-height: 36px; padding: 6px 4px; font-size: 0.85rem; box-shadow: none; border: 0; border-radius: inherit; text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
   .tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   /* five tabs on a phone: smaller type so the last one is not cut (themes style buttons with a stronger selector) */
@@ -832,7 +830,6 @@
   .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
   .history { max-height: 62dvh; overflow: auto; display: grid; gap: 10px; font-size: 0.92rem; }
   .history h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--accent); }
-  :global(:root[data-skin='moderno']) .history h3 { color: var(--accent-2); }
   .history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
   .history li.mine { font-weight: 800; }
   /* announcements never cover or block the board */

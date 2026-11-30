@@ -35,12 +35,12 @@
 
 <style>
   .deed { position: relative; border: 2px solid var(--text); border-radius: calc(var(--radius) * 0.5); overflow: hidden; background-color: var(--sq-bg); color: var(--text); }
-  :global(:root[data-skin='minimal']) .deed { border-width: 1px; }
-  :global(:root[data-skin='moderno']) .deed { border: 1.5px solid var(--text); border-radius: 3px; }
+  :global(:root[data-skin='rua']) .deed { border-width: 1px; }
+  :global(:root[data-skin='duro']) .deed { border: 2px solid var(--text); border-radius: 4px; }
   .head { background: var(--gc); color: var(--text); padding: 10px; text-align: center; }
   /* the name sits on a paper label so it reads on any group colour */
   .head > * { background: var(--sq-bg); padding: 0 8px; border-radius: 3px; display: inline-block; }
-  :global(:root[data-skin='moderno']) .head { border-bottom: 1.5px solid var(--text); text-shadow: none; }
+  :global(:root[data-skin='duro']) .head { border-bottom: 1.5px solid var(--text); text-shadow: none; }
   :global(:root[data-skin='tradicional']) .head { border-bottom: 2px solid var(--text); }
   .head small { display: table; margin: 0 auto 4px; font-family: var(--f-label); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; opacity: 0.95; }
   .head b { font-family: var(--f-display); font-weight: var(--display-weight); font-size: 1.25rem; text-transform: var(--display-case); }

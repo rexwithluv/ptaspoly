@@ -3,50 +3,67 @@
  * Components only use tokens. Board colours for groups come from the board YAML unless the
  * skin defines its own palette (--g1 … --g8, used with the YAML colour as fallback).
  *
- * Ría, Minimal and Moderno share the palette of rexwithluv.dev (warm paper, ink and six vivid
- * colours); Tradicional keeps its own printed-board palette.
+ * Five skins (#45): Tradicional (the default), Casiña (the base tokens below), Duro, Burbuja and
+ * Rúa. Fonts are self-hosted and loaded with every weight and style they use, so the browser never
+ * fakes a bold or an italic.
  */
-@import '@fontsource/martian-mono/600.css';
-@import '@fontsource/martian-mono/800.css';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/600.css';
-@import '@fontsource/jetbrains-mono/800.css';
-@import '@fontsource/manrope/400.css';
-@import '@fontsource/manrope/600.css';
-@import '@fontsource/manrope/800.css';
-@import '@fontsource/ibm-plex-mono/500.css';
 @import '@fontsource/abril-fatface/400.css';
 @import '@fontsource/oswald/500.css';
+@import '@fontsource/oswald/600.css';
+@import '@fontsource/oswald/700.css';
 @import '@fontsource/alegreya/400.css';
+@import '@fontsource/alegreya/400-italic.css';
 @import '@fontsource/alegreya/700.css';
+@import '@fontsource/alegreya/700-italic.css';
+@import '@fontsource/alegreya/800.css';
+@import '@fontsource/fraunces/700.css';
+@import '@fontsource/fraunces/900.css';
+@import '@fontsource/nunito-sans/400.css';
+@import '@fontsource/nunito-sans/400-italic.css';
+@import '@fontsource/nunito-sans/700.css';
+@import '@fontsource/nunito-sans/800.css';
+@import '@fontsource/bricolage-grotesque/700.css';
+@import '@fontsource/bricolage-grotesque/800.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/400-italic.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans/700.css';
+@import '@fontsource/baloo-2/600.css';
+@import '@fontsource/baloo-2/800.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/400-italic.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/700.css';
 
 :root {
-  /* shared vivid palette (rexwithluv.dev) */
+  /* shared vivid palette (group colours, decks, pieces) */
   --c-paper: #f6eee1; --c-ink: #2a2019; --c-ink-soft: #6b5a4b;
   --c-red: #b13027; --c-orange: #e8762a; --c-yellow: #e6b02a; --c-green: #366c29; --c-blue: #2961a1;
   --c-violet: #7b3f9e; --c-teal: #1f7f78;
 
-  /* Ría: rounded type, flat illustrations, portfolio colours */
-  --bg: var(--c-paper); --surface: #fffaf2; --surface-2: #efe4d2; --text: var(--c-ink); --muted: var(--c-ink-soft);
-  --line: #e2d4bd; --accent: var(--c-green); --accent-ink: #ffffff; --accent-2: var(--c-blue);
-  --bad: var(--c-red); --good: var(--c-green); --warn: var(--c-orange);
-  --bad-soft: #f6dcd6; --good-soft: #e1ead6; --on-soft: var(--c-ink);
-  --board-line: #cdbca2; --board-frame: var(--c-ink-soft); --sq-bg: #fffaf2; --corner-bg: var(--c-paper); --center-bg: var(--c-paper);
-  --radius: 16px; --board-radius: 14px; --gap: 1px; --frame-w: 2px; --shadow: 0 2px 10px rgb(42 32 25 / 0.1);
-  --f-body: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
-  --f-display: 'Nunito', ui-rounded, system-ui, sans-serif;
-  --f-label: 'Nunito', ui-rounded, system-ui, sans-serif;
-  --f-num: 'Nunito', ui-rounded, system-ui, sans-serif;
-  --label-case: none; --label-weight: 800; --label-track: 0; --display-weight: 800; --display-case: none;
-  --icon: var(--c-ink); --icon-2: var(--c-blue); --icon-fill: var(--c-paper); --icon-sw: 1.8;
+  /* Casiña: moss, ría and granite; warm and calm */
+  --bg: #e7e4dc; --surface: #fbfaf6; --surface-2: #efede6; --text: #1c241f; --muted: #4a5650;
+  --line: #d3d0c6; --accent: #36612f; --accent-ink: #ffffff; --accent-2: #1f5f7a;
+  --bad: #a3322a; --good: #2f6a2e; --warn: #c8742a;
+  --bad-soft: #f4dcd8; --good-soft: #dfe9d9; --on-soft: #1c241f;
+  --board-line: #c5c1b4; --board-frame: #4a5650; --sq-bg: #fbfaf6; --corner-bg: #efede6; --center-bg: #efede6;
+  --radius: 14px; --board-radius: 12px; --gap: 1px; --frame-w: 2px; --shadow: 0 2px 10px rgb(28 36 31 / 0.1);
+  --f-body: 'Nunito Sans', system-ui, sans-serif;
+  --f-display: 'Fraunces', Georgia, serif;
+  --f-label: 'Nunito Sans', system-ui, sans-serif;
+  --f-num: 'Nunito Sans', system-ui, sans-serif;
+  --label-case: none; --label-weight: 800; --label-track: 0; --display-weight: 900; --display-case: none;
+  --icon: #1c241f; --icon-2: #1f5f7a; --icon-fill: #efede6; --icon-sw: 1.8;
   --g1: var(--c-yellow); --g2: var(--c-orange); --g3: var(--c-violet); --g4: var(--c-green);
   --g5: var(--c-teal); --g6: var(--c-blue); --g7: var(--c-red); --g8: var(--c-ink);
-  --p-fallback: var(--c-ink-soft); --stamp: var(--c-red); --deck-a: var(--c-orange); --deck-b: var(--c-blue);
-  --die-face: #fffaf2; --die-pip: var(--c-ink); --die-line: #cdbca2;
+  --p-fallback: var(--c-ink-soft); --stamp: #36612f; --deck-a: var(--c-orange); --deck-b: #1f5f7a;
+  --die-face: #fbfaf6; --die-pip: #1c241f; --die-line: #c5c1b4;
   /* text on coloured backgrounds, links, control borders and focus ring (WCAG AA, see e2e/contrast.mjs) */
-  --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff; --warn-ink: var(--c-ink);
+  --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff; --warn-ink: #1c241f;
   --deck-a-ink: var(--c-ink); --deck-b-ink: #ffffff;
-  --link: var(--accent-2); --control: var(--c-ink-soft); --focus: var(--accent-2); --center-solid: var(--center-bg);
+  --link: #1f5f7a; --control: #6b756d; --focus: var(--link); --center-solid: var(--center-bg);
   --control-accent: var(--accent);
   color-scheme: light;
 
@@ -65,61 +82,104 @@
   /* light colours in the dark: text on them is dark */
   --accent-2-ink: #1c1612; --bad-ink: #1c1612; --good-ink: #1c1612; --warn-ink: #1c1612;
   --deck-a-ink: #1c1612; --deck-b-ink: #1c1612; --control: #a08d7a;
-}
-
-:root[data-skin='ria'][data-mode='dark'] {
-  --surface: #272019; --surface-2: #312820; --line: #3d3229; --accent-ink: #1c1612;
-  --bad-soft: #4a231e; --good-soft: #23361b; --on-soft: var(--c-ink);
-  --board-line: #3d3229; --board-frame: #4d4035; --sq-bg: #272019; --corner-bg: #221b15; --center-bg: var(--c-paper);
-  --icon-fill: #312820; --shadow: 0 2px 12px rgb(0 0 0 / 0.35);
-  --g8: #a89584; --die-face: var(--c-ink); --die-pip: var(--c-paper); --die-line: #4d4035;
+  --bad: #f4806f; --good: #8cc777; --warn: #f39a55;
+  --bad-soft: #4a231e; --good-soft: #23361b;
+  --g8: #a89584;
   color-scheme: dark;
 }
 
-:root[data-skin='minimal'] {
-  --bg: #faf7f2; --surface: #ffffff; --surface-2: #f3efe8; --text: #1f1915; --muted: var(--c-ink-soft); --line: #e8e1d6;
-  --accent: var(--c-red); --accent-ink: #ffffff; --accent-2: var(--c-blue);
-  --board-line: #e3dccf; --board-frame: #cfc5b5; --sq-bg: #ffffff; --corner-bg: #fbf8f3; --center-bg: #fbf8f3;
-  --radius: 10px; --board-radius: 4px; --gap: 1px; --frame-w: 1px; --shadow: none;
-  --f-body: 'Manrope', system-ui, sans-serif; --f-display: 'Manrope', system-ui, sans-serif;
-  --f-label: 'Manrope', system-ui, sans-serif; --f-num: 'IBM Plex Mono', ui-monospace, monospace;
-  --label-weight: 600; --label-track: 0.01em; --display-case: lowercase;
-  --icon: #1f1915; --icon-2: var(--c-red); --icon-fill: transparent; --icon-sw: 1.3;
-  --stamp: var(--c-red); --deck-a: #1f1915; --deck-b: #1f1915; --deck-a-ink: #ffffff; --deck-b-ink: #ffffff; --die-face: #ffffff; --die-pip: #1f1915; --die-line: #cfc5b5;
-}
-:root[data-skin='minimal'][data-mode='dark'] {
-  --bg: #161210; --surface: #1f1915; --surface-2: #2a221c; --text: var(--c-ink); --line: #352b24; --accent-ink: #161210;
-  --bad-soft: #4a231e; --good-soft: #23361b; --on-soft: var(--c-ink);
-  --board-line: #352b24; --board-frame: #4a3d33; --sq-bg: #1c1612; --corner-bg: #1f1915; --center-bg: #181310;
-  --icon: var(--c-ink); --deck-a: var(--c-ink); --deck-b: var(--c-ink); --deck-a-ink: #161210; --deck-b-ink: #161210;
-  --die-face: var(--c-ink); --die-pip: #161210; --die-line: #4a3d33; --g8: #a89584;
-  color-scheme: dark;
+:root[data-skin='casina'][data-mode='dark'] {
+  --bg: #131a16; --surface: #1e2822; --surface-2: #26322b; --text: #e8efe8; --muted: #b3c2b6; --line: #34433a;
+  --accent: #8cc483; --accent-ink: #10180f; --accent-2: #86c4de; --on-soft: #e8efe8;
+  --board-line: #3b4b41; --board-frame: #5b6d61; --sq-bg: #1e2822; --corner-bg: #18211c; --center-bg: #131a16;
+  --icon: #e8efe8; --icon-2: #86c4de; --icon-fill: #26322b; --shadow: 0 2px 12px rgb(0 0 0 / 0.35);
+  --stamp: #8cc483; --deck-b: #86c4de; --die-face: #e8efe8; --die-pip: #131a16; --die-line: #3b4b41;
+  --link: #86c4de; --focus: #86c4de; --control: #7f9184;
 }
 
-/* Moderno: the portfolio look. Dotted paper, monospaced type, ink rules, flat colour blocks. */
-:root[data-skin='moderno'] {
-  --bg: var(--c-paper); --surface: #fbf6ec; --surface-2: #efe5d4; --text: var(--c-ink); --muted: var(--c-ink-soft);
-  --line: var(--c-ink); --accent: var(--c-orange); --accent-ink: var(--c-ink); --accent-2: var(--c-blue);
-  --board-line: var(--c-ink); --board-frame: var(--c-ink); --sq-bg: #fbf6ec; --corner-bg: var(--c-paper);
-  --center-bg: transparent;
-  --radius: 4px; --board-radius: 2px; --gap: 1.5px; --frame-w: 2px; --shadow: none;
-  --f-body: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --f-display: 'Martian Mono', 'JetBrains Mono', ui-monospace, monospace;
-  --f-label: 'JetBrains Mono', ui-monospace, monospace; --f-num: 'JetBrains Mono', ui-monospace, monospace;
-  --label-weight: 600; --label-track: -0.01em; --display-weight: 800; --display-case: lowercase;
-  --icon: var(--c-ink); --icon-2: var(--c-red); --icon-fill: var(--c-paper); --icon-sw: 1.6;
-  --stamp: var(--c-red); --deck-a: var(--c-red); --deck-b: var(--c-blue);
-  --die-face: #fbf6ec; --die-pip: var(--c-ink); --die-line: var(--c-ink);
-  --dots: rgb(42 32 25 / 0.09); --center-solid: var(--bg); --control: var(--c-ink); --control-accent: var(--c-red);
-  --deck-a-ink: #ffffff;
+/* Duro: pesetas of the eighties. Banknote colours, cardboard shadows, rubber stamps. */
+:root[data-skin='duro'] {
+  --bg: #ece1c8; --surface: #fffaf0; --surface-2: #f3e9d3; --text: #2a2118; --muted: #5b4b39; --line: #d9caa9;
+  --accent: #a8402a; --accent-ink: #fffaf0; --accent-2: #2c6a4e; --accent-2-ink: #ffffff;
+  --bad: #a8402a; --good: #2c6a4e; --warn: #c58a1d; --warn-ink: #2a2118;
+  --bad-soft: #f3d9cf; --good-soft: #dbe9dd; --on-soft: #2a2118;
+  --board-line: #2a2118; --board-frame: #2a2118; --sq-bg: #fffaf0; --corner-bg: #f3e9d3; --center-bg: #f3e9d3;
+  --radius: 8px; --board-radius: 4px; --gap: 1.5px; --frame-w: 2px; --shadow: 0 4px 0 rgb(42 33 24 / 0.25);
+  --f-body: 'IBM Plex Sans', system-ui, sans-serif; --f-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --f-label: 'IBM Plex Sans', system-ui, sans-serif; --f-num: 'IBM Plex Sans', system-ui, sans-serif;
+  --label-case: none; --label-weight: 700; --label-track: 0; --display-weight: 800;
+  --icon: #2a2118; --icon-2: #a8402a; --icon-fill: #f3e9d3; --icon-sw: 1.7;
+  --stamp: #a8402a; --deck-a: #c58a1d; --deck-b: #2c6a4e; --deck-a-ink: #2a2118; --deck-b-ink: #ffffff;
+  --die-face: #fffaf0; --die-pip: #2a2118; --die-line: #2a2118;
+  --link: #2c6a4e; --control: #7d6a52; --focus: #2c6a4e;
 }
-:root[data-skin='moderno'][data-mode='dark'] {
-  --surface: #272019; --surface-2: #312820; --line: #8a7a68; --accent-ink: #1c1612;
-  --bad-soft: #4a231e; --good-soft: #23361b; --on-soft: var(--c-ink);
-  --board-line: #8a7a68; --board-frame: var(--c-ink); --sq-bg: #272019; --corner-bg: #221b15;
-  --icon-fill: #312820; --die-face: var(--c-ink); --die-pip: var(--c-paper); --die-line: var(--c-ink);
-  --g8: #a89584; --dots: rgb(241 230 214 / 0.07); --control: #a08d7a; --deck-a-ink: #1c1612; --control-accent: var(--c-orange);
-  color-scheme: dark;
+:root[data-skin='duro'][data-mode='dark'] {
+  --bad: #f4806f; --good: #8cc777; --warn: #f39a55; --bad-soft: #4a231e; --good-soft: #23361b;
+  --bad-ink: #1d1913; --good-ink: #1d1913; --warn-ink: #1d1913;
+  --bg: #1d1913; --surface: #2b251c; --surface-2: #352d22; --text: #f3e9d6; --muted: #cbbca2; --line: #4a3f30;
+  --accent: #ec8a6f; --accent-ink: #1d1913; --accent-2: #7cc6a1; --accent-2-ink: #1d1913; --on-soft: #f3e9d6;
+  --board-line: #6a5b47; --board-frame: #8a7a62; --sq-bg: #2b251c; --corner-bg: #241f17; --center-bg: #1d1913;
+  --icon: #f3e9d6; --icon-2: #ec8a6f; --icon-fill: #352d22; --shadow: 0 4px 0 rgb(0 0 0 / 0.4);
+  --stamp: #ec8a6f; --deck-a: #e6b35a; --deck-b: #7cc6a1; --deck-a-ink: #1d1913; --deck-b-ink: #1d1913;
+  --die-face: #f3e9d6; --die-pip: #1d1913; --die-line: #6a5b47;
+  --link: #7cc6a1; --focus: #7cc6a1; --control: #a8977c;
+}
+
+/* Burbuja: property-bubble satire. Bubblegum, pool blue and gold bricks; thick outlines. */
+:root[data-skin='burbuja'] {
+  --bg: #ffe9f2; --surface: #ffffff; --surface-2: #fff1f7; --text: #2b1330; --muted: #5e4463; --line: #f2c9dc;
+  --accent: #b3125a; --accent-ink: #ffffff; --accent-2: #0b6f79; --accent-2-ink: #ffffff;
+  --bad: #b3125a; --good: #1f7a3a; --warn: #e0a92a; --warn-ink: #2b1330;
+  --bad-soft: #fbd7e6; --good-soft: #d8f0df; --on-soft: #2b1330;
+  --board-line: #2b1330; --board-frame: #2b1330; --sq-bg: #ffffff; --corner-bg: #fff1f7; --center-bg: #fff1f7;
+  --radius: 18px; --board-radius: 16px; --gap: 1.5px; --frame-w: 3px; --shadow: 0 4px 0 rgb(43 19 48 / 0.2);
+  --f-body: 'Inter', system-ui, sans-serif; --f-display: 'Baloo 2', system-ui, sans-serif;
+  --f-label: 'Baloo 2', system-ui, sans-serif; --f-num: 'Inter', system-ui, sans-serif;
+  --label-case: none; --label-weight: 800; --label-track: 0; --display-weight: 800;
+  --icon: #2b1330; --icon-2: #b3125a; --icon-fill: #fff1f7; --icon-sw: 2;
+  --stamp: #b3125a; --deck-a: #e0a92a; --deck-b: #0b6f79; --deck-a-ink: #2b1330; --deck-b-ink: #ffffff;
+  --die-face: #ffffff; --die-pip: #2b1330; --die-line: #2b1330;
+  --link: #0b6f79; --control: #8a6a8f; --focus: #0b6f79;
+}
+:root[data-skin='burbuja'][data-mode='dark'] {
+  --bad: #ff86bd; --good: #8cc777; --warn: #f0c45a; --bad-soft: #4d1f33; --good-soft: #23361b;
+  --bad-ink: #1c0f20; --good-ink: #1c0f20; --warn-ink: #1c0f20;
+  --bg: #1c0f20; --surface: #2b1830; --surface-2: #35203b; --text: #ffeaf4; --muted: #d9b8cc; --line: #4b2f52;
+  --accent: #ff86bd; --accent-ink: #2b1330; --accent-2: #5fd4de; --accent-2-ink: #1c0f20; --on-soft: #ffeaf4;
+  --board-line: #6d4a74; --board-frame: #9a77a1; --sq-bg: #2b1830; --corner-bg: #241428; --center-bg: #1c0f20;
+  --icon: #ffeaf4; --icon-2: #ff86bd; --icon-fill: #35203b; --shadow: 0 4px 0 rgb(0 0 0 / 0.4);
+  --stamp: #ff86bd; --deck-a: #f0c45a; --deck-b: #5fd4de; --deck-a-ink: #1c0f20; --deck-b-ink: #1c0f20;
+  --die-face: #ffeaf4; --die-pip: #1c0f20; --die-line: #6d4a74;
+  --link: #5fd4de; --focus: #5fd4de; --control: #a487aa;
+}
+
+/* Rúa: street signs. Plate blue and signal yellow; clean, modern and very legible. */
+:root[data-skin='rua'] {
+  --bg: #e9edf3; --surface: #ffffff; --surface-2: #f2f5f9; --text: #121826; --muted: #46506a; --line: #d3d9e4;
+  --accent: #1c4b9b; --accent-ink: #ffffff; --accent-2: #8a6a00; --accent-2-ink: #ffffff;
+  --bad: #b3261e; --good: #1f6f3a; --warn: #f2c200; --warn-ink: #121826;
+  --bad-soft: #f8dad7; --good-soft: #d9eedf; --on-soft: #121826;
+  --board-line: #c3cbd8; --board-frame: #121826; --sq-bg: #ffffff; --corner-bg: #f2f5f9; --center-bg: #f2f5f9;
+  --radius: 6px; --board-radius: 4px; --gap: 1px; --frame-w: 2px; --shadow: 0 1px 3px rgb(18 24 38 / 0.12);
+  --f-body: 'Inter', system-ui, sans-serif; --f-display: 'Space Grotesk', system-ui, sans-serif;
+  --f-label: 'Space Grotesk', system-ui, sans-serif; --f-num: 'Inter', system-ui, sans-serif;
+  --label-case: uppercase; --label-weight: 700; --label-track: 0.04em; --display-weight: 700;
+  --icon: #121826; --icon-2: #1c4b9b; --icon-fill: #f2f5f9; --icon-sw: 1.6;
+  --stamp: #1c4b9b; --deck-a: #f2c200; --deck-b: #1c4b9b; --deck-a-ink: #121826; --deck-b-ink: #ffffff;
+  --die-face: #ffffff; --die-pip: #121826; --die-line: #c3cbd8;
+  --link: #1c4b9b; --control: #6b7590; --focus: #1c4b9b;
+}
+:root[data-skin='rua'][data-mode='dark'] {
+  --bad: #f4806f; --good: #8cc777; --warn: #f39a55; --bad-soft: #4a231e; --good-soft: #23361b;
+  --bad-ink: #0e1320; --good-ink: #0e1320; --warn-ink: #0e1320;
+  --bg: #0e1320; --surface: #1a2233; --surface-2: #222c40; --text: #e8edf6; --muted: #aab6cc; --line: #34405a;
+  --accent: #86a8ff; --accent-ink: #0e1320; --accent-2: #f2c200; --accent-2-ink: #0e1320; --on-soft: #e8edf6;
+  --warn: #f2c200; --warn-ink: #0e1320;
+  --board-line: #3b4864; --board-frame: #7a88a6; --sq-bg: #1a2233; --corner-bg: #151c2b; --center-bg: #0e1320;
+  --icon: #e8edf6; --icon-2: #86a8ff; --icon-fill: #222c40; --shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+  --stamp: #86a8ff; --deck-a: #f2c200; --deck-b: #86a8ff; --deck-a-ink: #0e1320; --deck-b-ink: #0e1320;
+  --die-face: #e8edf6; --die-pip: #0e1320; --die-line: #3b4864;
+  --link: #86a8ff; --focus: #86a8ff; --control: #8391ad;
 }
 
 :root[data-skin='tradicional'] {
@@ -130,7 +190,7 @@
   --radius: 6px; --board-radius: 2px; --gap: 1.5px; --frame-w: 3px; --shadow: 0 5px 0 rgb(31 26 20 / 0.22);
   --f-body: 'Alegreya', Georgia, serif; --f-display: 'Abril Fatface', Georgia, serif;
   --f-label: 'Oswald', 'Arial Narrow', sans-serif; --f-num: 'Oswald', 'Arial Narrow', sans-serif;
-  --label-case: uppercase; --label-weight: 500; --label-track: 0.04em; --display-weight: 400;
+  --label-case: uppercase; --label-weight: 600; --label-track: 0.04em; --display-weight: 400;
   --icon: #1f1a14; --icon-2: #8c1c2c; --icon-fill: #efe3c3; --icon-sw: 1.6;
   --g1: #c8962e; --g2: #c0532d; --g3: #7d8b2a; --g4: #2f6b3f; --g5: #2a8c8c; --g6: #2b4e9b; --g7: #6b3a7a; --g8: #8c1c2c;
   --stamp: #8c1c2c; --deck-a: #c0532d; --deck-b: #2b4e9b; --die-face: #f6eedb; --die-pip: #1f1a14; --die-line: #1f1a14;
@@ -157,8 +217,8 @@
 :root[data-skin='tradicional'] .paper {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-:root[data-skin='moderno'] body,
-:root[data-skin='moderno'] .paper.center {
-  background-image: radial-gradient(var(--dots) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
+
+/* Tradicional: Abril Fatface only for big titles (it clogs up when small), Alegreya a touch
+   larger, and lining figures so amounts line up ("3.250 ptas") */
+:root[data-skin='tradicional'] body { font-size: 1.0625rem; font-variant-numeric: lining-nums; }
+:root[data-skin='tradicional'] :is(h2, h3) { font-family: var(--f-body); font-weight: 800; letter-spacing: -0.005em; }

@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+Nada todavía.
+
+## [v1.4.0] — 2026-11-30
+
+**Al desplegar:** como siempre, ningún paso nuevo.
+
 ### Añadido
 
 - **Presentación para quien llega sin cuenta** (parte de #27): junto a «Entrar», un recuadro explica qué es el juego, cómo se juega en tres pasos y que es gratis, sin anuncios y sin dinero real, con enlaces a «Cómo se juega» y «Novedades».

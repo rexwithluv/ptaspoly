@@ -8,8 +8,10 @@
 <div class="md">{@html html}</div>
 
 <style>
-  .md :global(table) { border-collapse: collapse; width: 100%; font-size: 0.9rem; display: block; overflow-x: auto; }
-  .md :global(th), .md :global(td) { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+  /* tables fit the width of a phone: long words and code break instead of hiding columns */
+  .md :global(table) { border-collapse: collapse; width: 100%; font-size: 0.9rem; table-layout: fixed; }
+  .md :global(th), .md :global(td) { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; hyphens: auto; }
+  .md :global(td code) { white-space: normal; overflow-wrap: anywhere; hyphens: none; font-size: 0.85em; }
   .md :global(h1) { font-size: 1.5rem; }
   .md :global(h2) { font-size: 1.15rem; margin-top: 1.2em; }
 </style>

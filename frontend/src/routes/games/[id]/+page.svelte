@@ -740,7 +740,9 @@
     .side { position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow: auto; padding-bottom: 8px; }
   }
   .board-col { position: relative; min-width: 0; }
-  .head { margin-bottom: 8px; }
+  /* above the board: tilted in 3D, the board reaches up over this row and took the clicks of its
+     buttons, so the 3D view could not be switched off (e2e/layout.mjs) */
+  .head { margin-bottom: 8px; position: relative; z-index: 3; }
   .head h1 { margin: 0; font-size: 1.3rem; }
   .tool { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 10px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
   .tool.on { color: var(--accent-ink); background: var(--accent); }
@@ -784,6 +786,14 @@
   /* five tabs on a phone: smaller type so the last one is not cut (themes style buttons with a stronger selector) */
   @media (max-width: 480px) { :global(:root[data-skin]) .tabs button { font-size: 0.72rem; letter-spacing: 0; padding-inline: 3px; } }
   .tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  /* desktop: the side column can be narrow (a window on half the screen), so the five sections are
+     icon over label, flat in every theme, and always fit (e2e/layout.mjs) */
+  @media (min-width: 900px) {
+    .tabs { overflow: visible; }
+    :global(:root[data-skin]) .tabs.tabs button.tab.tab { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 2px;
+      border: 0; box-shadow: none; background: transparent; font-size: 0.74rem; text-transform: none; letter-spacing: 0; }
+    :global(:root[data-skin]) .tabs.tabs button.tab.tab.active { background: var(--surface); box-shadow: var(--shadow); color: var(--text); font-weight: 800; }
+  }
   .autopilot { padding: 10px 14px; display: grid; gap: 2px; }
   .autopilot p { margin: 0; }
   .strip { display: none; }

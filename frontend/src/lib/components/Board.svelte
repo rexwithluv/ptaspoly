@@ -172,9 +172,10 @@
     font-size: clamp(5.5px, 1.72cqw, 11.5px);
     transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-    :global(:root[data-view='3d']) .board { transform: rotateX(44deg) rotateZ(var(--rot)) scale(0.95); transform-style: preserve-3d; overflow: visible; }
+  /* tilted, the near edge comes closer and looks wider: at 0.8 the board still fits its column (e2e/layout.mjs) */
+  :global(:root[data-view='3d']) .board { transform: rotateX(44deg) rotateZ(var(--rot)) scale(0.8); transform-style: preserve-3d; overflow: visible; }
   :global(:root[data-view='3d']) .tokens, :global(:root[data-view='3d']) .token { transform-style: preserve-3d; }
-  :global(:root[data-view='3d']) .board-wrap { margin-block: -6% -4%; }
+  :global(:root[data-view='3d']) .board-wrap { margin-block: -10% -8%; }
 
   .sq {
     all: unset; box-sizing: border-box; position: relative; cursor: pointer; min-width: 0; overflow: hidden;

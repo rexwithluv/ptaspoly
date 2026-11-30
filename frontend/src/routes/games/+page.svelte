@@ -206,7 +206,8 @@
   .tools { display: grid; gap: 10px; align-content: start; }
   .search input { margin: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  /* filters wrap onto a second line on narrow screens instead of hiding in a sideways scroll */
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
   /* pills in every theme (the themes style buttons with a stronger selector, hence :global) */
   :global(:root[data-skin]) button.chip.chip {
     min-height: 40px; padding: 6px 14px; white-space: nowrap; background: var(--surface); color: var(--text);

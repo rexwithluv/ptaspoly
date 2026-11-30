@@ -1,0 +1,208 @@
+// Responsive layout check: every main screen at many widths, from a small phone to a wide desktop,
+// including a desktop browser on half the screen. For each one: no sideways scroll, every button,
+// tab and field fully on screen, not cut by its container, its text fits, and no two of them overlap.
+//   CASINA_TEST_MODE=true docker compose up -d && node e2e/layout.mjs
+// Fails listing every problem; pictures of the screens with problems go to $SHOTS_DIR.
+import { execSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
+const API = `${new URL(BASE).pathname}/api`;
+const SHOTS = process.env.SHOTS_DIR ?? 'e2e/screenshots';
+mkdirSync(SHOTS, { recursive: true });
+const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
+const invite = () => sh('docker compose exec -T backend python -m casina_api.cli create-invite').match(/Code: (\S+)/)[1];
+const sql = (q) => sh(`docker compose exec -T mariadb mariadb -ucasina -p"$\{MARIADB_PASSWORD:-casina-dev-password\}" casina -N -e "${q}"`);
+const stamp = Date.now();
+const PASSWORD = 'una frase bastante larga';
+
+/** [name, width, height]: phones, tablets, a desktop window on half a screen and full desktops */
+const SIZES = [
+  ['phone-320', 320, 640], ['phone-375', 375, 740], ['phone-414', 414, 860],
+  ['tablet-600', 600, 900], ['tablet-768', 768, 1024],
+  ['half-720', 720, 900], ['half-960', 960, 1000], ['laptop-1024', 1024, 768],
+  ['desktop-1280', 1280, 800], ['desktop-1440', 1440, 900], ['desktop-1920', 1920, 1080]
+];
+const ONLY = process.env.LAYOUT_SIZES?.split(',');
+
+sql('DELETE FROM rate_limit_hits');
+const browser = await chromium.launch();
+
+async function register(name) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' });
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/invite/${invite()}`);
+  await page.getByLabel('Nombre visible').fill(name);
+  await page.getByLabel('Correo electrónico').fill(`${name.toLowerCase()}.layout.${stamp}@example.com`);
+  await page.getByLabel('Contraseña').fill(PASSWORD);
+  await page.getByRole('radio', { name: /En femenino/ }).check();
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.waitForURL(/\/welcome/);
+  await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
+  await page.waitForURL(new RegExp(`${BASE}/?$`));
+  return { name, ctx, page };
+}
+
+async function api(page, method, path, body) {
+  const res = await page.evaluate(async ([url, method, body]) => {
+    const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'casina', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const text = await r.text();
+    return { status: r.status, body: text ? JSON.parse(text) : null };
+  }, [`${API}${path}`, method, body ?? null]);
+  if (res.status >= 300) throw new Error(`${method} ${path} -> ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body;
+}
+
+// ------------------------------------------------------------------ data: a game in full swing
+const ana = await register('Ana');
+const bea = await register('Bea');
+const { id: gid } = await api(ana.page, 'POST', '/games', { name: 'Partida de los domingos con nombre largo', board_id: 'default' });
+await api(bea.page, 'POST', `/games/${gid}/join`, {});
+const game = await api(ana.page, 'POST', `/games/${gid}/start`);
+const eid = Object.fromEntries(game.participants.map((x) => [x.name, x.engine_id]));
+const me = game.participants.find((x) => x.id === game.current_participant_id).name === 'Ana' ? ana : bea;
+const them = me === ana ? bea : ana;
+await api(me.page, 'POST', `/test/games/${gid}/state`, {
+  properties: { s01: { owner: eid[me.name], level: 2 }, s02: { owner: eid[me.name], level: 1 }, s06: { owner: eid[them.name] }, s11: { owner: eid[them.name], mortgaged: true } }
+});
+await api(them.page, 'POST', `/games/${gid}/messages`, { text: 'Hola, ¿alguien me vende una calle? Pago bien, de verdad, palabra.' });
+await api(ana.page, 'POST', '/games', { name: 'Sala de espera', board_id: 'usc' });
+
+/** the screens: [name, path, prepare(page)?] */
+const tabTo = (label) => async (page) => {
+  await page.getByRole('tab', { name: new RegExp(label) }).first().click().catch(() => {});
+  await page.waitForTimeout(300);
+};
+/** switch the board to 3D or back, and fail if the button cannot be used */
+const setView = (want) => async (page) => {
+  const button = page.getByRole('button', { name: 'Tablero en 3D' });
+  if ((await page.evaluate(() => document.documentElement.dataset.view)) !== want) await button.click({ timeout: 5000 });
+  await page.waitForFunction((v) => document.documentElement.dataset.view === v, want, { timeout: 5000 });
+  await page.waitForTimeout(900); // the board turns
+};
+const view3d = setView('3d');
+const SCREENS = [
+  ['inicio', '/'],
+  ['partidas', '/games'],
+  ['nueva-partida', '/games/new'],
+  ['perfil', '/profile'],
+  ['ayuda', '/help'],
+  ['novedades', '/news'],
+  ['privacidad', '/privacy'],
+  ['partida', `/games/${gid}`, setView('2d')],
+  ['partida-propiedades', `/games/${gid}`, tabTo('Propiedades')],
+  ['partida-tratos', `/games/${gid}`, tabTo('Tratos')],
+  ['partida-chat', `/games/${gid}`, tabTo('Chat')],
+  ['partida-historial', `/games/${gid}`, tabTo('Historial')],
+  ['partida-3d', `/games/${gid}`, view3d],
+  ['partida-otra', `/games/${gid}`, null, them]
+];
+
+/** runs in the page: what is wrong with the layout right now */
+function inspect() {
+  const W = window.innerWidth;
+  const out = [];
+  const doc = document.documentElement;
+  if (doc.scrollWidth > W + 1) out.push(`the page scrolls sideways (${doc.scrollWidth}px for ${W}px)`);
+  const shown = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 3 || r.height < 3) return false;
+    for (let a = el; a; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+      if (a.inert || a.getAttribute('aria-hidden') === 'true') return false;
+    }
+    return true;
+  };
+  const name = (el) => (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || el.value || el.getAttribute('placeholder') || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40);
+  const where = (el) => (el.id ? `#${el.id}` : el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/)[0]}` : el.tagName.toLowerCase());
+  const els = [...document.querySelectorAll('button, a.btn, [role=tab], input:not([type=hidden]), select, textarea, summary')].filter(shown);
+  const onBoard = (el) => !!el.closest('.board, .square, .piece');
+  for (const el of els) {
+    const r = el.getBoundingClientRect();
+    const label = name(el);
+    if (r.left < -1 || r.right > W + 1) out.push(`off the screen sideways: «${label}»`);
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      const ar = a.getBoundingClientRect();
+      if (r.left < ar.left - 1 || r.right > ar.right + 1) {
+        out.push(`${cs.overflowX === 'auto' || cs.overflowX === 'scroll' ? 'hidden in a sideways scroll of' : 'cut by'} ${where(a)}: «${label}»`);
+        break;
+      }
+    }
+    const tag = el.tagName;
+    if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA' && !onBoard(el) && el.scrollWidth > el.clientWidth + 2) {
+      out.push(`its text does not fit (${el.scrollWidth}px in ${el.clientWidth}px): «${label}»`);
+    }
+  }
+  // overlapping controls (the board's squares and pieces sit on each other on purpose)
+  const pinned = (el) => { for (let a = el; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
+  const free = els.filter((el) => !onBoard(el));
+  for (let i = 0; i < free.length; i++) {
+    for (let j = i + 1; j < free.length; j++) {
+      const a = free[i], b = free[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      // a bar fixed to the screen over content that scrolls under it is fine
+      if (pinned(a) !== pinned(b)) continue;
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (w > 2 && h > 2) out.push(`«${name(a)}» and «${name(b)}» overlap`);
+    }
+  }
+  // scrolled to the very bottom, nothing may stay hidden under a bar fixed to the screen
+  window.scrollTo(0, doc.scrollHeight);
+  const H = window.innerHeight;
+  for (const el of free.filter((e) => !pinned(e))) {
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > H) continue;
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    // only bars at the bottom of the screen: the header at the top covers what scrolls past it, as it should
+    const bar = (() => { for (let a = hit; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return a; } return null; })();
+    if (hit && bar && !el.contains(hit) && !hit.contains(el) && bar.getBoundingClientRect().bottom >= H - 2 && bar.getBoundingClientRect().top > H / 2) out.push(`covered by a fixed bar even at the bottom of the page: «${name(el)}»`);
+  }
+  window.scrollTo(0, 0);
+  return [...new Set(out)];
+}
+
+const problems = [];
+for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
+  const pages = new Map();
+  for (const who of [ana, bea]) {
+    const page = await who.ctx.newPage();
+    await page.setViewportSize({ width, height });
+    pages.set(who, page);
+  }
+  for (const [screen, path, prepare, as] of SCREENS) {
+    const who = as ?? me;
+    const page = pages.get(who);
+    await page.goto(`${BASE}${path}`);
+    // not "networkidle": a game keeps a live connection open, so the network is never idle
+    await page.locator('main h1, main h2').first().waitFor({ timeout: 10000 }).catch(() => {});
+    if (path.startsWith('/games/')) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(400);
+    for (const label of ['Vale', 'Entendido', 'Ver el final', 'Ir a mi resumen']) {
+      const b = page.getByRole('button', { name: label, exact: true });
+      if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); }
+    }
+    if (prepare) await prepare(page);
+    const found = await page.evaluate(inspect);
+    if (found.length) {
+      problems.push(...found.map((f) => `${size} ${screen}: ${f}`));
+      await page.screenshot({ path: `${SHOTS}/layout-${screen}-${size}.png`, fullPage: true }).catch(() => {});
+    }
+    // back to the flat board for the next screens (the button has to work at every size)
+    if (screen === 'partida-3d') await setView('2d')(page);
+  }
+  for (const page of pages.values()) await page.close();
+  console.log(`${problems.length ? '·' : '✓'} ${size} (${width}×${height})`);
+}
+await browser.close();
+if (problems.length) {
+  console.error(`\n${problems.length} layout problems:\n` + problems.map((p) => '  ' + p).join('\n'));
+  process.exit(1);
+}
+console.log('LAYOUT GOOD');

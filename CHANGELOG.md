@@ -13,6 +13,20 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v1.10.1] — 2026-11-30
+
+### Corregido
+
+- **Con el tablero en 3D ya se puede volver al 2D:** el tablero inclinado tapaba el botón para desactivarlo.
+- El tablero en 3D ya no se sale por los lados ni invade la columna de la derecha, en móvil, tablet ni escritorio.
+- Con la partida en media pantalla de escritorio (o en un portátil), las cinco pestañas (Jugadoras, Propiedades, Tratos, Chat e Historial) caben siempre; antes «Historial» quedaba cortada.
+- En los móviles más estrechos la cabecera ya no se sale de la pantalla cuando aparece el aviso de turnos.
+- En la lista de partidas, los filtros pasan a una segunda línea en vez de esconderse en un scroll lateral.
+
+### Para quien administra
+
+- Prueba nueva, `e2e/layout.mjs`, también en el CI: recorre las pantallas principales en 11 anchos, de 320 a 1920 px, y falla si algo se sale, se corta o se pisa.
+
 ## [v1.10.0] — 2026-11-30
 
 ### Añadido

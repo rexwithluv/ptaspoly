@@ -194,7 +194,7 @@ await shot('partida-te-toca', first.pages);
 await openGame(second, gid);
 await shot('partida-turno-de-otra', second.pages);
 for (const [label, name] of [['Jugadoras', 'pestana-jugadoras'], ['Propiedades', 'pestana-propiedades'],
-  ['Tratos', 'pestana-tratos'], ['Historial', 'pestana-historial'], ['Mural', 'pestana-mural']]) {
+  ['Tratos', 'pestana-tratos'], ['Historial', 'pestana-historial'], ['Chat', 'pestana-chat']]) {
   await tab(first, label);
   await shot(name, first.pages);
 }
@@ -281,8 +281,8 @@ await shot('proponer-intercambio', turnOfDebt.pages);
 await api(other.desktop, 'POST', `/games/${gid}/messages`, { text: '¿Alguien me vende #Monxas? Pago bien 😇' });
 await api(turnOfDebt.desktop, 'POST', `/games/${gid}/messages`, { text: 'Ni de broma. Es mi calle favorita.' });
 await openGame(turnOfDebt, gid);
-await tab(turnOfDebt, 'Mural');
-await shot('mural-con-mensajes', turnOfDebt.pages);
+await tab(turnOfDebt, 'Chat');
+await shot('chat-con-mensajes', turnOfDebt.pages);
 
 // the games list with a running game and a lobby
 await api(ana.desktop, 'POST', '/games', { name: 'Sala nueva', board_id: 'usc' });

@@ -5,6 +5,7 @@
   import { base } from '$app/paths';
   import { api } from '$lib/api';
   import { formatDateTime, formatDuration, t } from '$lib/i18n/index.svelte';
+  import { session } from '$lib/session.svelte';
   import { turns, type GameRow } from '$lib/turns.svelte';
 
   /*
@@ -139,7 +140,7 @@
                         {g.players.join(', ')}
                       </span>
                       {#if g.my_cash != null && g.my_rank}
-                        <span class="small standing">{t('games.standing', { cash: g.my_cash, rank: g.my_rank, of: g.players_in })}</span>
+                        <span class="small standing">{t('games.standing', { cash: g.my_cash, rank: g.my_rank, of: g.players_in, g: session.me?.address })}</span>
                       {/if}
                       {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades}
                         <span class="row flags">

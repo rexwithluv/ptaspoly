@@ -48,6 +48,10 @@ class User(Base):
     timezone: Mapped[str] = mapped_column(String(64), default="Europe/Madrid", server_default="Europe/Madrid")
     # set by an admin in an extreme case (#33): the account cannot sign in until enabled again
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # how texts about you are worded (#74): "f" feminine, "m" masculine, "n" neutral (rephrased)
+    address: Mapped[str] = mapped_column(String(1), default="n", server_default="n")
+    pronouns: Mapped[str | None] = mapped_column(String(20))  # free text shown next to your name
+    username: Mapped[str | None] = mapped_column(String(20), unique=True)  # @nick, lowercase
     # the newest app version whose "what's new" this player has seen ("v1.3.0"); None = never
     last_seen_version: Mapped[str | None] = mapped_column(String(20))
 

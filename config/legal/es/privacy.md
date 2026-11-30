@@ -1,6 +1,6 @@
 # Política de privacidad
 
-_Última actualización: 29 de noviembre de 2026._
+_Última actualización: 30 de noviembre de 2026._
 
 **{app}** es un juego de mesa por turnos entre amigas: sin ánimo de lucro, sin publicidad y sin dinero real.
 
@@ -13,6 +13,7 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Correo electrónico | Iniciar sesión, recuperar la contraseña y, si lo activas, avisarte de tu turno | Ejecución del servicio que pides (art. 6.1.b RGPD) |
 | Contraseña (solo un *hash* argon2id, nunca la contraseña en claro) | Proteger tu cuenta | Ejecución del servicio |
 | Nombre visible, ficha, color e idioma | Mostrarte en las partidas | Ejecución del servicio |
+| Nombre de usuario (@nick), cómo quieres que te tratemos y tus pronombres, si los pones (todo opcional) | Identificarte sin enseñar tu correo y hablarte como prefieres | Ejecución del servicio |
 | Partidas, jugadas e historial | Que el juego funcione | Ejecución del servicio |
 | Mensajes del mural de cada partida | Hablar con las demás jugadoras de esa partida | Ejecución del servicio |
 | Ajustes: tema, vista del tablero, sonido, animaciones, zona horaria, horas de silencio y modo vacaciones | Que la app funcione como la configuraste | Ejecución del servicio |
@@ -30,7 +31,7 @@ Solo con quien hace falta para que el servicio funcione (encargados del tratamie
 - El **proveedor de correo (SMTP)** que envía los emails.
 - Los **servicios de avisos del navegador** (Apple, Google o Mozilla, según tu dispositivo). Reciben el aviso **cifrado de extremo a extremo** y no pueden leerlo.
 
-Las demás jugadoras de una partida ven tu nombre visible, tu ficha, tus jugadas y tus mensajes del mural en esa partida. Nunca ven tu correo.
+Las demás jugadoras de una partida ven tu nombre visible, tu @nick y tus pronombres si los pusiste, tu ficha, tus jugadas y tus mensajes del mural en esa partida. Nunca ven tu correo.
 
 ## Cuánto tiempo los guardamos
 - Cuenta y partidas empezadas o terminadas: mientras tengas la cuenta, porque son tu historial y el de las demás.
@@ -44,7 +45,7 @@ Las demás jugadoras de una partida ven tu nombre visible, tu ficha, tus jugadas
 
 La limpieza es automática y se hace varias veces al día.
 
-Si borras tu cuenta, eliminamos tus datos personales y el texto de tus mensajes del mural. En las partidas compartidas tu plaza queda como «Jugadora retirada», sin nada que te identifique, para que el historial de las demás siga teniendo sentido.
+Si borras tu cuenta, eliminamos tus datos personales y el texto de tus mensajes del mural. En las partidas compartidas tu plaza queda como «Cuenta borrada», sin nada que te identifique, para que el historial de las demás siga teniendo sentido.
 
 ## Tus derechos
 Puedes acceder a tus datos, rectificarlos, suprimirlos, oponerte a su tratamiento, limitarlo y llevártelos (portabilidad):

@@ -13,7 +13,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-Nada todavía.
+**Al desplegar:** trae una migración (columnas `address`, `pronouns` y `username` en `users`), que se aplica sola. La política de privacidad sube a la versión 4 porque recoge los datos nuevos (opcionales), así que a cada persona se le pedirá aceptarla otra vez al entrar.
+
+### Añadido
+
+- **Cómo quieres que hablemos de ti** (#74): en tu perfil eliges femenino, masculino o sin género. Los textos que hablan de ti siguen tu elección, tanto los que ves tú como los que ve el resto («Dormida», «Dormido» o «En pausa»; «vas 1.ª», «vas 1.º» o «puesto 1»). Si no eliges nada, los textos van sin género.
+- **Nombre de usuario (@nick)**, único, y **pronombres** opcionales. Los dos salen junto a tu nombre en la pestaña Jugadoras. Al abrir el perfil se te propone un @nick sacado de tu nombre.
+
+### Cambiado
+
+- Algunos textos ya no dan por hecho el género de nadie: «Propiedad de Ana» en lugar de «Dueña: Ana», y la plaza de quien borra su cuenta pasa a llamarse «Cuenta borrada».
 
 ## [v1.6.0] — 2026-11-30
 

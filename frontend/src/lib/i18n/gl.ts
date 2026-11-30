@@ -4,6 +4,8 @@ import type { Dict } from './es';
 import { ptas } from '../money';
 
 type P = Record<string, any>;
+/** texts about one person follow how they want to be addressed (#74): f, m or n (no gender: rephrased) */
+const g = (p: P, f: string, m: string, n: string) => (p.g === 'f' ? f : p.g === 'm' ? m : n);
 
 export const gl: Dict = {
   'app.tagline': 'Compra, vende e constrúe casiñas coas túas amigas, sen présa.',
@@ -67,7 +69,7 @@ export const gl: Dict = {
   'narr.auction_won': (p: P) => [`🔨 ¡Adxudicado! ${p.sq} para ${p.who} por ${p.money}.`, `🔨 ${p.who} gaña a poxa de ${p.sq}. Poxa certeira.`][p.pick % 2],
   'narr.trade': (p: P) => [`🤝 Trato feito entre ${p.who} e ${p.to}. ¿Quen saíu gañando?`, `🤝 ${p.who} e ${p.to} pechan un trato. Cheira a alianza.`][p.pick % 2],
   'narr.finished': (p: P) => [`🏆 ¡${p.who} gaña a partida! Que veñan as revanchas.`, `🏆 Partida rematada: ¡vitoria de ${p.who}!`][p.pick % 2],
-  'narr.timeout': (p: P) => [`⏰ A ${p.who} pasóuselle a quenda: xoga a banca, con prudencia.`, `⏰ ${p.who} non chegou a tempo. A banca move por ela.`][p.pick % 2],
+  'narr.timeout': (p: P) => [`⏰ A ${p.who} pasóuselle a quenda: xoga a banca, con prudencia.`, `⏰ ${p.who} non chegou a tempo. A banca move no seu lugar.`][p.pick % 2],
   'appearance.narrator': 'Modo narrador: conta a partida cun pouco de graza',
   'appearance.narrator_voice': 'Ler a narración en voz alta',
   'admin.nav': 'Admin',
@@ -153,7 +155,7 @@ export const gl: Dict = {
   'games.search': 'Buscar por nome ou xogadora',
   'games.none_match': 'Ningunha partida coincide.',
   'games.time_left': (p: P) => `Quedan ${p.time}`,
-  'games.standing': (p: P) => `Tes ${ptas(p.cash)} · vas ${p.rank}.ª de ${p.of}`,
+  'games.standing': (p: P) => `Tes ${ptas(p.cash)} · ${g(p, `vas ${p.rank}.ª de ${p.of}`, `vas ${p.rank}.º de ${p.of}`, `posto ${p.rank} de ${p.of}`)}`,
   'games.play': 'Xogar',
   'games.show_finished': (p: P) => (p.n === 1 ? 'Ver a rematada' : `Ver as ${p.n} rematadas`),
   'games.hide_finished': 'Agochar as rematadas',
@@ -207,13 +209,13 @@ export const gl: Dict = {
   'game.players': 'Xogadoras',
   'game.cash': 'Pesetas',
   'game.bankrupt': 'En bancarrota',
-  'game.dormant': 'Durmida 💤',
+  'game.dormant': (p: P) => g(p, 'Durmida 💤', 'Durmido 💤', 'En pausa 💤'),
   'game.left': 'Marchou',
   'game.finished': 'Partida rematada',
   'game.winner': (p: P) => `🏆 ¡Gañou ${p.name}!`,
   'game.no_properties': 'Aínda non tes propiedades.',
   'game.here': (p: P) => `Aquí: ${p.names}`,
-  'game.owner': (p: P) => `Dona: ${p.name}`,
+  'game.owner': (p: P) => `Propiedade de ${p.name}`,
   'game.unowned': 'Libre',
   'game.mortgaged': 'Hipotecada',
   'game.price': (p: P) => `Prezo: ${ptas(p.n)}`,
@@ -496,7 +498,7 @@ export const gl: Dict = {
   'err.trade_no_jail_card': 'Non hai cartas de Cruising para dar.',
   'err.trade_empty': 'O intercambio está baleiro.',
   'err.trade_invalid': 'Ese intercambio non é válido.',
-  'err.trade_same_player': 'Non podes intercambiar contigo mesma.',
+  'err.trade_same_player': 'Non podes propoñerte un trato a ti.',
   'err.trade_cannot_pay_interest': 'Non chega o diñeiro para os xuros das hipotecas.',
   'err.player_in_debt': 'Esa xogadora está a pagar unha débeda agora mesmo.',
   'err.player_out': 'Esa xogadora xa non está na partida.',
@@ -577,6 +579,18 @@ export const gl: Dict = {
   'welcome.verify_email': 'Enviámosche un correo para confirmar o teu enderezo (serve de respaldo para os avisos).',
 
   'profile.title': 'O teu perfil',
+  'profile.username': 'Nome de usuario',
+  'profile.username_help': 'Único e sen tiles: de 3 a 20 letras, números ou _. Veno a xente das túas partidas e serve para atoparte sen dar o teu correo.',
+  'profile.pronouns': 'Pronomes (opcional)',
+  'profile.pronouns_help': 'Por exemplo: ela, el, elle. Saen xunto ao teu nome nas partidas.',
+  'profile.address': 'Como queres que falemos de ti?',
+  'profile.address_help': 'Úsase nos textos sobre ti que ves ti e que ve o resto.',
+  'profile.address_f': 'En feminino («durmida», «vas 1.ª»)',
+  'profile.address_m': 'En masculino («durmido», «vas 1.º»)',
+  'profile.address_n': 'Sen xénero («en pausa», «posto 1»)',
+  'err.bad_username': 'O nome de usuario debe ter de 3 a 20 letras sen tiles, números ou _.',
+  'err.username_reserved': 'Ese nome de usuario está reservado. Proba con outro.',
+  'err.username_taken': 'Ese nome de usuario xa o ten outra persoa.',
   'profile.basics': 'Datos básicos',
   'profile.color': 'Cor',
   'profile.language': 'Idioma',
@@ -607,7 +621,7 @@ export const gl: Dict = {
   'profile.privacy': 'Os teus datos',
   'profile.export': 'Descargar os meus datos',
   'profile.delete': 'Borrar a miña conta',
-  'profile.delete_help': 'Bórranse os teus datos persoais. Nas partidas quedarás como «Xogadora retirada». Non se pode desfacer.',
+  'profile.delete_help': 'Bórranse os teus datos persoais. Nas partidas quedarás como «Conta borrada». Non se pode desfacer.',
   'profile.delete_confirm': 'Escribe o teu contrasinal para confirmar',
   'profile.deleted': 'Conta borrada. ¡Ata a próxima!',
 

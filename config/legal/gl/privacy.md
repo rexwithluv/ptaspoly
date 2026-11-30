@@ -1,6 +1,6 @@
 # Política de privacidade
 
-_Última actualización: 29 de novembro de 2026._
+_Última actualización: 30 de novembro de 2026._
 
 **{app}** é un xogo de mesa por quendas entre amigas: sen ánimo de lucro, sen publicidade e sen diñeiro real.
 
@@ -13,6 +13,7 @@ Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{
 | Correo electrónico | Iniciar sesión, recuperar o contrasinal e, se o activas, avisarte da túa quenda | Execución do servizo que pides (art. 6.1.b RXPD) |
 | Contrasinal (só un *hash* argon2id, nunca o contrasinal en claro) | Protexer a túa conta | Execución do servizo |
 | Nome visible, ficha, cor e idioma | Amosarte nas partidas | Execución do servizo |
+| Nome de usuario (@nick), como queres que te tratemos e os teus pronomes, se os pos (todo opcional) | Identificarte sen amosar o teu correo e falarte como prefires | Execución do servizo |
 | Partidas, xogadas e historial | Que o xogo funcione | Execución do servizo |
 | Mensaxes do mural de cada partida | Falar coas demais xogadoras desa partida | Execución do servizo |
 | Axustes: tema, vista do taboleiro, son, animacións, fuso horario, horas de silencio e modo vacacións | Que a app funcione como a configuraches | Execución do servizo |
@@ -30,7 +31,7 @@ Só con quen fai falta para que o servizo funcione (encargados do tratamento):
 - O **provedor de correo (SMTP)** que envía os correos.
 - Os **servizos de avisos do navegador** (Apple, Google ou Mozilla, segundo o teu dispositivo). Reciben o aviso **cifrado de extremo a extremo** e non poden lelo.
 
-As demais xogadoras dunha partida ven o teu nome visible, a túa ficha, as túas xogadas e as túas mensaxes do mural nesa partida. Nunca ven o teu correo.
+As demais xogadoras dunha partida ven o teu nome visible, o teu @nick e os teus pronomes se os puxeches, a túa ficha, as túas xogadas e as túas mensaxes do mural nesa partida. Nunca ven o teu correo.
 
 ## Canto tempo os gardamos
 - Conta e partidas comezadas ou rematadas: mentres teñas a conta, porque son o teu historial e o das demais.
@@ -44,7 +45,7 @@ As demais xogadoras dunha partida ven o teu nome visible, a túa ficha, as túas
 
 A limpeza é automática e faise varias veces ao día.
 
-Se borras a túa conta, eliminamos os teus datos persoais e o texto das túas mensaxes do mural. Nas partidas compartidas a túa praza queda como «Xogadora retirada», sen nada que te identifique, para que o historial das demais siga tendo sentido.
+Se borras a túa conta, eliminamos os teus datos persoais e o texto das túas mensaxes do mural. Nas partidas compartidas a túa praza queda como «Conta borrada», sen nada que te identifique, para que o historial das demais siga tendo sentido.
 
 ## Os teus dereitos
 Podes acceder aos teus datos, rectificalos, suprimilos, opoñerte ao seu tratamento, limitalo e levalos contigo (portabilidade):

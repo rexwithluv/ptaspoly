@@ -20,6 +20,11 @@ export type Me = {
   quiet_start: number | null;
   quiet_end: number | null;
   away_until: string | null;
+  address: 'f' | 'm' | 'n';
+  pronouns: string | null;
+  username: string | null;
+  /** a free @nick made from the display name, until the player picks one */
+  username_suggestion: string | null;
 };
 
 export const session = $state<{ me: Me | null; loaded: boolean }>({ me: null, loaded: false });

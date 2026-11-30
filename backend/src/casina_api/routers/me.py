@@ -42,6 +42,37 @@ from ..settings import get_settings
 router = APIRouter(prefix="/me", tags=["me"])
 
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+USERNAME_RE = re.compile(r"^[a-z0-9_]{3,20}$")
+# names that could pass for the people running the site, or for parts of the app
+RESERVED_USERNAMES = {
+    "admin", "administrador", "administradora", "administracion", "root", "soporte", "support", "ayuda", "axuda",
+    "help", "staff", "equipo", "moderador", "moderadora", "sistema", "system", "banca", "banco", "bank", "casina",
+    "ptaspoly", "oficial", "official", "info", "contacto", "noreply", "todas", "todos", "everyone", "anonimo",
+}
+
+
+def username_problem(name: str) -> str | None:
+    if not USERNAME_RE.match(name):
+        return "bad_username"
+    if name in RESERVED_USERNAMES or name.startswith(("admin", "ptaspoly", "casina")):
+        return "username_reserved"
+    return None
+
+
+def suggest_username(db: Session, user: User) -> str:
+    """A free @nick made from the display name: "Ana María" -> "anamaria", "anamaria2"..."""
+    import unicodedata
+
+    plain = unicodedata.normalize("NFKD", user.display_name).encode("ascii", "ignore").decode().lower()
+    base = re.sub(r"[^a-z0-9_]", "", plain)[:16] or "xogo"
+    if len(base) < 3:
+        base = (base + "___")[:3]
+    taken = set(db.scalars(select(User.username).where(User.username.like(f"{base}%"))))
+    for n in ["", *range(2, 1000)]:
+        candidate = f"{base}{n}"
+        if candidate not in taken and username_problem(candidate) is None:
+            return candidate
+    return f"{base[:12]}{user.id}"
 
 
 def serialize_me(db: Session, user: User) -> dict:
@@ -64,6 +95,10 @@ def serialize_me(db: Session, user: User) -> dict:
         "quiet_start": user.quiet_start,
         "quiet_end": user.quiet_end,
         "away_until": user.away_until.isoformat() if user.away_until else None,
+        "address": user.address,
+        "pronouns": user.pronouns,
+        "username": user.username,
+        "username_suggestion": None if user.username else suggest_username(db, user),
     }
 
 
@@ -93,6 +128,9 @@ class ProfileIn(BaseModel):
     quiet_start: int | None = Field(default=None, ge=0, le=1439)
     quiet_end: int | None = Field(default=None, ge=0, le=1439)
     away_until: datetime | None = None
+    address: Literal["f", "m", "n"] | None = None
+    pronouns: str | None = Field(default=None, max_length=20)  # "" clears them
+    username: str | None = Field(default=None, max_length=20)
 
 
 class PasswordIn(BaseModel):
@@ -164,6 +202,18 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
         user.quiet_start, user.quiet_end = body.quiet_start, body.quiet_end
     if "away_until" in fields:
         set_away(db, user, body.away_until)
+    if body.address is not None:
+        user.address = body.address
+    if body.pronouns is not None:
+        user.pronouns = body.pronouns.strip() or None
+    if body.username is not None:
+        name = body.username.strip().lstrip("@").lower()
+        if name != user.username:
+            if problem := username_problem(name):
+                raise error(problem)
+            if db.scalar(select(User.id).where(User.username == name, User.id != user.id)):
+                raise error("username_taken", status.HTTP_409_CONFLICT)
+            user.username = name
     db.commit()
     return serialize_me(db, user)
 

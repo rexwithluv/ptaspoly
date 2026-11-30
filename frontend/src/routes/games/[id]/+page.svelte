@@ -597,9 +597,9 @@
             <li class:current={p.id === game.current_participant_id} class:out={pl?.bankrupt}>
               <Piece piece={p.piece} color={p.color} size={30} />
               <div class="who">
-                <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}</span>
+                <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}{#if p.pronouns}<span class="muted small"> · {p.pronouns}</span>{/if}{#if p.username}<span class="muted small"> · @{p.username}</span>{/if}</span>
                 <span class="tags">
-                  {#if p.status === 'dormant'}<span class="badge">{t('game.dormant')}</span>{/if}
+                  {#if p.status === 'dormant'}<span class="badge">{t('game.dormant', { g: p.address })}</span>{/if}
                   {#if p.autopilot}<span class="badge">{t('game.autopilot_badge')}</span>{/if}
                   {#if pl?.bankrupt}<span class="badge">{p.status === 'left' ? t('game.left') : t('game.bankrupt')}</span>{/if}
                   {#if pl?.in_jail}<span class="badge">{t('game.in_jail')}</span>{/if}

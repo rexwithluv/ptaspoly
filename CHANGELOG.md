@@ -13,27 +13,27 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+Nada todavía.
+
+## [v1.7.0] — 2026-11-30
+
 **Al desplegar:** trae una migración (columnas `address`, `pronouns` y `username` en `users`), que se aplica sola. La política de privacidad sube a la versión 4 porque recoge los datos nuevos (opcionales), así que a cada persona se le pedirá aceptarla otra vez al entrar.
 
 ### Añadido
 
 - **Cómo quieres que hablemos de ti** (#74): en tu perfil eliges femenino, masculino o sin género. Los textos que hablan de ti siguen tu elección, tanto los que ves tú como los que ve el resto («Dormida», «Dormido» o «En pausa»; «vas 1.ª», «vas 1.º» o «puesto 1»). Si no eliges nada, los textos van sin género.
 - **Nombre de usuario (@nick)**, único, y **pronombres** opcionales. Los dos salen junto a tu nombre en la pestaña Jugadoras. Al abrir el perfil se te propone un @nick sacado de tu nombre.
-
-- **Colores que se distinguen también con daltonismo** (#75): el perfil ofrece una paleta de 8 colores pensada para cualquier tipo de visión (además de «Otro» para elegir libremente). En cada partida, si tu color se parece demasiado al de alguien que juega antes, ya sea a simple vista o para una persona daltónica, se te asigna otro de la paleta. Antes solo se cambiaba si era exactamente el mismo.
-
 - **Tus números**, nueva sección del perfil (primer paso de #78 y #79). Cuenta en frases cuántas partidas has jugado y ganado, cuánto has cobrado de alquiler en total y en la última semana, tu calle estrella y cuántos turnos seguidos llevas jugados a tiempo.
-
+- **Colores que se distinguen también con daltonismo** (#75): el perfil ofrece una paleta de 8 colores pensada para cualquier tipo de visión (además de «Otro» para elegir libremente). En cada partida, si tu color se parece demasiado al de alguien que juega antes, ya sea a simple vista o para una persona daltónica, se te asigna otro de la paleta. Antes solo se cambiaba si era exactamente el mismo.
 - **Tamaño de letra** (normal, grande o muy grande) en Apariencia. La partida sigue cabiendo en el móvil también con la letra más grande.
 - Al escribir una contraseña nueva (registro, recuperarla o cambiarla en el perfil), un **indicador de robustez** te dice si es corta, floja, aceptable o fuerte, y anima a usar una frase.
 
 ### Cambiado
 
 - **Lista de partidas** (#21): las salas y partidas en curso salen siempre todas. Antes, con más de 100 partidas, una en curso antigua podía no aparecer en la lista aunque te tocara jugar en ella. Las terminadas llegan de 20 en 20, con un botón «Ver más partidas terminadas».
-- La bienvenida sigue tu forma de trato: «¡Benvida!», «¡Benvido!» o, sin género, «¡Te damos la bienvenida!».
+- Algunos textos ya no dan por hecho el género de nadie: «Propiedad de Ana» en lugar de «Dueña: Ana», y la plaza de quien borra su cuenta pasa a llamarse «Cuenta borrada». La bienvenida sigue tu forma de trato: «¡Benvida!», «¡Benvido!» o, sin género, «¡Te damos la bienvenida!».
 - Las tablas de la política de privacidad y de cookies caben en el móvil: antes la última columna («Duración») quedaba oculta a la derecha.
 - Avisos del navegador: el botón para desactivarlos dice qué hace («Desactivar en este dispositivo»), y si los tienes bloqueados se explica cómo volver a permitirlos en iPhone, Android o el ordenador.
-- Algunos textos ya no dan por hecho el género de nadie: «Propiedad de Ana» en lugar de «Dueña: Ana», y la plaza de quien borra su cuenta pasa a llamarse «Cuenta borrada».
 
 ## [v1.6.0] — 2026-11-30
 

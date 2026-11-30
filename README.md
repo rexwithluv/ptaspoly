@@ -97,4 +97,10 @@ Para añadir otro tablero, crea `config/boards/otro.yaml` (con `id: otro`). Apar
 
 ## Licencia
 
-Proyecto personal. Las mecánicas son genéricas. El tablero, las cartas y los textos son originales.
+PtasPoly es software libre.
+
+- **Código**: [GNU AGPL v3](LICENSE) o posterior (`AGPL-3.0-or-later`). Puedes usarlo, estudiarlo, cambiarlo y compartirlo. Si montas tu propia instancia con cambios para que juegue otra gente, tienes que ofrecerle el código de tu versión con la misma licencia. Para eso está el enlace «Código fuente» del pie de la app: apúntalo a tu repositorio con `PUBLIC_SOURCE_URL`.
+- **Contenidos**: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). Son los tableros, las cartas, la ayuda y los textos legales (`config/`), los iconos (`frontend/src/lib/icons/`), el logo y el sello (`frontend/src/lib/brand-mark.ts` y los iconos de la app). Se pueden reutilizar citando a PtasPoly (@rexwithluv) y compartiendo con la misma licencia.
+- **De terceros**: las tipografías (`@fontsource`) tienen la SIL Open Font License y cada dependencia, su propia licencia.
+
+Las mecánicas del juego son genéricas; los tableros, las cartas y los textos son originales.

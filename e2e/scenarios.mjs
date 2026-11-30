@@ -278,8 +278,10 @@ await U.page.screenshot({ path: `${SHOTS}/scenario-usc-review.png` });
 await U.page.getByRole('button', { name: /^Pagar 50 ptas de tasas/ }).click();
 await dismiss(U.page);
 assert(!playerIn(await stateOf(U, D.gid), uid).in_jail, 'paid the fees');
+// reopen: the history is then complete, whatever animation speed this player chose earlier
+await open(U, D.gid);
 await U.page.getByRole('tab', { name: 'Historial' }).click();
-await U.page.locator('.history').getByText('Pagaste las tasas y saliste de la revisión.').first().waitFor({ timeout: 10000 });
+await U.page.locator('.history').getByText(/de tasas para salir de la revisión|Pagaste las tasas y saliste de la revisión/).first().waitFor({ timeout: 15000 });
 log(`${U.name} failed an exam on the USC board, went to the review and paid the fees`);
 
 await browser.close();

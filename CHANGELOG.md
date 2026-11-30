@@ -15,6 +15,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v1.10.0] — 2026-11-30
 
+### Añadido
+
+- **PtasPoly es software libre:** el código tiene la licencia AGPL-3.0 y los contenidos (tableros, cartas, ayuda, iconos y logo), la CC BY-SA 4.0. El pie de la app enlaza al código fuente.
+
 ### Cambiado
 
 - **Iconos del tablero más claros:** Cruising es ahora una farola, Suerte es una estrella fugaz y la Cafetería del tablero de la USC lleva una taza de café. Las partidas en curso también ven los iconos nuevos.

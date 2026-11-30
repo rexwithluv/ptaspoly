@@ -693,6 +693,7 @@ export const es = {
   'legal.update_title': 'Hemos actualizado los textos legales',
   'legal.update_text': 'Para seguir jugando, revisa y acepta los documentos actualizados:',
   'legal.accept': 'Aceptar y continuar',
+  'footer.source': 'Código fuente',
   'footer.made_1': 'Feito con <3 por',
   'footer.made_2': 'en terriña galega',
   // the USC board's voice (#109): the jail is «Revisión de exámenes», the fine is the fees, Go is Matrícula.

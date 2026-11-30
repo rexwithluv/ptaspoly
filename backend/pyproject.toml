@@ -2,6 +2,8 @@
 name = "casina"
 version = "0.1.0"
 description = "Asynchronous property-trading board game for small groups of friends"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
   "pydantic>=2.9,<3",
@@ -31,7 +33,7 @@ dev = [
 ]
 
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

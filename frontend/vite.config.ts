@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config';
 process.env.PUBLIC_APP_NAME ||= 'PtasPoly';
 // The release shown in the footer: PUBLIC_APP_VERSION=v1.2.3 (set by the Docker build)
 process.env.PUBLIC_APP_VERSION ||= 'dev';
+// Where the source code of this instance is (AGPL-3.0: the footer links to it). Set it if you run a modified copy.
+process.env.PUBLIC_SOURCE_URL ||= 'https://github.com/rexwithluv/ptaspoly';
 
 export default defineConfig({
   plugins: [sveltekit()],

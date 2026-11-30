@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from '$lib/components/Icon.svelte';
-  import { APP_NAME, APP_VERSION } from '$lib/brand';
+  import { APP_NAME, APP_VERSION, SOURCE_URL } from '$lib/brand';
   import '../app.css';
   import { onMount } from 'svelte';
   import { goto, onNavigate } from '$app/navigation';
@@ -153,7 +153,8 @@
   <a href="{base}/help">{t('nav.help')}</a> ·
   <a href="{base}/privacy">{t('legal.privacy')}</a> ·
   <a href="{base}/terms">{t('legal.terms')}</a> ·
-  <a href="{base}/cookies">{t('legal.cookies')}</a>
+  <a href="{base}/cookies">{t('legal.cookies')}</a> ·
+  <a href={SOURCE_URL} rel="noopener">{t('footer.source')}</a>
   <div class="made">{t('footer.made_1')} <a href="https://github.com/rexwithluv" rel="noopener">@rexwithluv</a> {t('footer.made_2')}</div>
   <div class="version"><a href="{base}/news" title={t('news.title')}>{APP_NAME} {APP_VERSION}</a></div>
 </footer>

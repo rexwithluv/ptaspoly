@@ -15,7 +15,7 @@ Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{
 | Nome visible, ficha, cor e idioma | Amosarte nas partidas | Execución do servizo |
 | Nome de usuario (@nick), como queres que te tratemos e os teus pronomes, se os pos (todo opcional) | Identificarte sen amosar o teu correo e falarte como prefires | Execución do servizo |
 | Partidas, xogadas e historial | Que o xogo funcione | Execución do servizo |
-| Mensaxes do mural de cada partida | Falar co resto de participantes desa partida | Execución do servizo |
+| Mensaxes do chat de cada partida | Falar co resto de participantes desa partida | Execución do servizo |
 | Axustes: tema, vista do taboleiro, son, animacións, fuso horario, horas de silencio e modo vacacións | Que a app funcione como a configuraches | Execución do servizo |
 | Invitacións que creas | Invitar a outras persoas | Execución do servizo |
 | Subscrición aos avisos do navegador (push) | Avisarte de que che toca | Consentimento: dáso ao premer «Activar avisos» e retíralo dende o teu perfil ou o navegador |
@@ -31,7 +31,7 @@ Só con quen fai falta para que o servizo funcione (encargados do tratamento):
 - O **provedor de correo (SMTP)** que envía os correos.
 - Os **servizos de avisos do navegador** (Apple, Google ou Mozilla, segundo o teu dispositivo). Reciben o aviso **cifrado de extremo a extremo** e non poden lelo.
 
-O resto de participantes dunha partida ven o teu nome visible, o teu @nick e os teus pronomes se os puxeches, a túa ficha, as túas xogadas e as túas mensaxes do mural nesa partida. Nunca ven o teu correo.
+O resto de participantes dunha partida ven o teu nome visible, o teu @nick e os teus pronomes se os puxeches, a túa ficha, as túas xogadas e as túas mensaxes do chat nesa partida. Nunca ven o teu correo.
 
 ## Canto tempo os gardamos
 - Conta e partidas comezadas ou rematadas: mentres teñas a conta, porque son o teu historial e o do resto de participantes.
@@ -45,7 +45,7 @@ O resto de participantes dunha partida ven o teu nome visible, o teu @nick e os 
 
 A limpeza é automática e faise varias veces ao día.
 
-Se borras a túa conta, eliminamos os teus datos persoais e o texto das túas mensaxes do mural. Nas partidas compartidas a túa praza queda como «Conta borrada», sen nada que te identifique, para que o historial do resto siga tendo sentido.
+Se borras a túa conta, eliminamos os teus datos persoais e o texto das túas mensaxes do chat. Nas partidas compartidas a túa praza queda como «Conta borrada», sen nada que te identifique, para que o historial do resto siga tendo sentido.
 
 ## Os teus dereitos
 Podes acceder aos teus datos, rectificalos, suprimilos, opoñerte ao seu tratamento, limitalo e levalos contigo (portabilidade):

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const css = readFileSync(new URL('../frontend/src/lib/themes/themes.css', import.meta.url), 'utf8').replace(/^@import .*$/gm, '');
-const SKINS = ['tradicional', 'ria', 'minimal', 'moderno'];
+const SKINS = ['tradicional', 'casina', 'duro', 'burbuja', 'rua'];
 const MODES = ['light', 'dark'];
 // [foreground, background, minimum ratio, what it is]
 const TEXT = 4.5, UI = 3;

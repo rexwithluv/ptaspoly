@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME, APP_VERSION } from '$lib/brand';
   import '../app.css';
   import { onMount } from 'svelte';
@@ -91,7 +92,7 @@
       {#if waiting.length && !onList && !onHome}
         <a class="turns" href={waiting.length === 1 ? `${base}/games/${waiting[0].id}` : `${base}/games`}
           title={waiting.length === 1 ? waiting[0].name : undefined}>
-          <span aria-hidden="true">🎲</span>
+          <Icon name="dice" />
           <span class="label">{t('turns.label', { n: waiting.length })}</span>
           <span class="count" aria-hidden="true">{waiting.length}</span>
         </a>
@@ -117,7 +118,7 @@
   {:else if session.me || isPublic}
     {#if showNews && session.me}
       <aside class="news card row" aria-label={t('news.title')}>
-        <span aria-hidden="true">✨</span>
+        <Icon name="spark" />
         <span class="grow">{t('news.notice', { app: APP_NAME, v: session.me.news[0], n: session.me.news.length })}</span>
         <a href="{base}/news">{t('news.see')}</a>
         <button class="secondary small" onclick={dismissNews}>{t('news.dismiss')}</button>
@@ -153,7 +154,7 @@
   <a href="{base}/privacy">{t('legal.privacy')}</a> ·
   <a href="{base}/terms">{t('legal.terms')}</a> ·
   <a href="{base}/cookies">{t('legal.cookies')}</a>
-  <div>{t('footer.made_with')}</div>
+  <div class="made">{t('footer.made_1')} <a href="https://github.com/rexwithluv" rel="noopener">@rexwithluv</a> {t('footer.made_2')}</div>
   <div class="version"><a href="{base}/news" title={t('news.title')}>{APP_NAME} {APP_VERSION}</a></div>
 </footer>
 
@@ -176,7 +177,7 @@
   }
   @keyframes nudge { 50% { transform: scale(1.08); } }
   nav a.turns .count { display: none; }
-  /* on a phone: "🎲 2"; the full sentence stays for screen readers */
+  /* on a phone: a die and "2"; the full sentence stays for screen readers */
   @media (max-width: 560px) {
     nav { gap: 8px; }
     nav a.turns .count { display: inline; }
@@ -185,9 +186,11 @@
     nav a.turns .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
   nav select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }
-  main { min-height: 70dvh; }
+  main { flex: 1 0 auto; }
   footer { text-align: center; padding: 24px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
-  footer a { color: var(--muted); }
+  footer a { color: var(--muted); display: inline-block; min-height: 24px; line-height: 24px; padding: 0 2px; }
+  footer { flex: none; }
+  .made { margin-top: 6px; }
   .news { max-width: 960px; margin: 12px auto 0; width: calc(100% - 32px); gap: 10px; padding: 10px 14px; }
   .news .grow { flex: 1; min-width: 12em; }
   .version a { text-decoration: none; }

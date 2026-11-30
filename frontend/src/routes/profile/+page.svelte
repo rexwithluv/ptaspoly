@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/components/Icon.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -16,10 +17,16 @@
   const PIECES = ['octopus', 'empanada', 'bagpipe', 'scallop', 'umbrella', 'granary', 'cow', 'witch', 'lighthouse', 'barnacle'];
   const KINDS = ['your_turn', 'turn_reminder', 'game_started', 'game_finished', 'trade_offer', 'trade_result', 'auction_opened', 'auction_won', 'game_invite'];
   const SWATCH: Record<string, string[]> = {
-    ria: ['#f6eee1', '#366c29', '#2961a1', '#e6b02a'],
-    minimal: ['#ffffff', '#1f1915', '#b13027', '#2961a1'],
-    moderno: ['#f6eee1', '#2a2019', '#e8762a', '#7b3f9e'],
-    tradicional: ['#f6eedb', '#8c1c2c', '#c8962e', '#2b4e9b']
+    tradicional: ['#cdb98f', '#f6eedb', '#8c1c2c', '#1f3b7a'],
+    casina: ['#e7e4dc', '#fbfaf6', '#36612f', '#1f5f7a'],
+    duro: ['#ece1c8', '#fffaf0', '#a8402a', '#2c6a4e'],
+    burbuja: ['#ffe9f2', '#ffffff', '#b3125a', '#0b6f79'],
+    rua: ['#e9edf3', '#ffffff', '#1c4b9b', '#f2c200']
+  };
+  /** each skin's name is written in its own display font, as a preview */
+  const SKIN_FONT: Record<string, string> = {
+    tradicional: "'Abril Fatface', serif", casina: "'Fraunces', serif", duro: "'Bricolage Grotesque', sans-serif",
+    burbuja: "'Baloo 2', sans-serif", rua: "'Space Grotesk', sans-serif"
   };
   const me = session.me!;
   const toMin = (v: string) => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
@@ -165,7 +172,7 @@
       {#each SKINS as skin (skin)}
         <button type="button" role="radio" aria-checked={ui.theme === skin} class="skin plain" class:on={ui.theme === skin} onclick={() => setUi({ theme: skin })}>
           <span class="sw">{#each SWATCH[skin] as c (c)}<i style="background:{c}"></i>{/each}</span>
-          <strong>{t(`theme.${skin}`)}</strong>
+          <strong style="font-family: {SKIN_FONT[skin]}; font-size: 1.15em">{t(`theme.${skin}`)}</strong>
           <span class="muted small">{t(`theme.${skin}.desc`)}</span>
         </button>
       {/each}
@@ -283,7 +290,7 @@
 
   <section class="card stack" id="p-data">
     <h2>{t('profile.privacy')}</h2>
-    <a class="btn secondary" href="{API}/me/export" download>⬇ {t('profile.export')}</a>
+    <a class="btn secondary" href="{API}/me/export" download><Icon name="download" /> {t('profile.export')}</a>
     <h3>{t('profile.delete')}</h3>
     <p class="muted small">{t('profile.delete_help')}</p>
     <label>{t('profile.delete_confirm')}<input type="password" autocomplete="current-password" bind:value={del} /></label>

@@ -42,6 +42,11 @@
   let selected = $state<number | null>(null);
   const TABS = ['players', 'props', 'trades', 'wall', 'history'] as const;
   const TAB_LABEL = { players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', wall: 'wall.title', history: 'game.history' } as const;
+  /** the big moments get an icon in the history (#105: icons, not emoji) */
+  const EVENT_ICON: Record<string, string> = {
+    bankrupt: 'broke', resigned: 'broke', game_finished: 'trophy', auction_opened: 'gavel', auction_won: 'gavel',
+    auction_no_sale: 'gavel', trade_executed: 'swap', turn_timed_out: 'clock'
+  };
   const TAB_ICON = { players: 'people', props: 'house', trades: 'swap', wall: 'chat', history: 'list' } as const;
   /** on a phone the sections are a bar at the bottom: choosing one brings its panel into view */
   function chooseTab(key: (typeof TABS)[number]) {
@@ -464,7 +469,7 @@
       <Board {board} state={gs} participants={game.participants} {positions} activeId={gs.players[gs.current]?.id ?? null}
         {hopping} {flash} {zoom} onselect={(i) => (selected = i)}>
         {#snippet center()}
-          <div class="logo">{APP_NAME}</div>
+          <div class="logo"><svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>{APP_NAME}</div>
           {#if game?.status === 'finished'}
             <p class="big">{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</p>
           {:else if game?.my_turn}
@@ -560,7 +565,7 @@
               <button class="small secondary" onclick={cancelAutoEnd}>{t('common.cancel')}</button>
             </p>
           {/if}
-          {#if allowed.has('end_turn')}<button class="ria cta" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} ➜</button>{/if}
+          {#if allowed.has('end_turn')}<button class="ria cta" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} <Icon name="next" /></button>{/if}
           <p class="muted small">{t('game.auto_soon')}</p>
         </div>
       {/if}
@@ -599,11 +604,11 @@
               <div class="who">
                 <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}{#if p.pronouns}<span class="muted small"> · {p.pronouns}</span>{/if}{#if p.username}<span class="muted small"> · @{p.username}</span>{/if}</span>
                 <span class="tags">
-                  {#if p.status === 'dormant'}<span class="badge">{t('game.dormant', { g: p.address })}</span>{/if}
+                  {#if p.status === 'dormant'}<span class="badge"><Icon name="moon" /> {t('game.dormant', { g: p.address })}</span>{/if}
                   {#if p.autopilot}<span class="badge">{t('game.autopilot_badge')}</span>{/if}
                   {#if pl?.bankrupt}<span class="badge">{p.status === 'left' ? t('game.left') : t('game.bankrupt')}</span>{/if}
                   {#if pl?.in_jail}<span class="badge">{t('game.in_jail')}</span>{/if}
-                  {#if pl?.jail_cards.length}<span class="badge" title={t('game.cards_held', { n: pl.jail_cards.length })}>🃏 {pl.jail_cards.length}</span>{/if}
+                  {#if pl?.jail_cards.length}<span class="badge" title={t('game.cards_held', { n: pl.jail_cards.length })}><Icon name="ticket" /> {pl.jail_cards.length}</span>{/if}
                 </span>
                 <span class="dots">{#each owned as sq (sq.id)}<i style="background:{groupColor(sq.group)}" class:mort={gs.properties[sq.id]?.mortgaged} title={loc(sq.name)}></i>{/each}</span>
               </div>
@@ -677,8 +682,8 @@
               <h3>{group.turn}</h3>
               <ul>
                 {#each [...group.items].reverse() as { ev, text } (ev.seq)}
-                  <li class:mine={ev.player === myId || ev.data.to === myId} title={formatDateTime(ev.at)}>
-                    <RichText {text} board={board!} />{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
+                  <li class:mine={ev.player === myId || ev.data.to === myId} class:marked={EVENT_ICON[ev.kind]} title={formatDateTime(ev.at)}>
+                    {#if EVENT_ICON[ev.kind]}<span class="ev-icon"><Icon name={EVENT_ICON[ev.kind]} /></span>{/if}<RichText {text} board={board!} />{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
                   </li>
                 {/each}
               </ul>
@@ -699,7 +704,7 @@
       {:else if allowed.has('roll')}
         <button disabled={busy || animating} onclick={() => act('roll')}><Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}</button>
       {:else if allowed.has('end_turn')}
-        <button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} ➜</button>
+        <button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} <Icon name="next" /></button>
       {/if}
     </div>
   {/if}
@@ -739,11 +744,9 @@
   .debt h2, .debt p { margin: 0; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .two .big { font-size: 1rem; }
+  .logo { display: inline-flex; align-items: center; gap: 0.25em; }
+  .logo .seal { width: 0.95em; height: 0.95em; flex: none; }
   .logo { font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 2.6em; color: var(--accent); line-height: 1; }
-  :global(:root[data-skin='moderno']) .logo { color: var(--text); font-size: 2em; }
-  :global(:root[data-skin='moderno']) .logo::before { content: '~/'; color: var(--c-red); }
-  :global(:root[data-skin='moderno']) .logo::after { content: '_'; color: var(--accent); animation: blink 1.1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
   :global(:root[data-skin='tradicional']) .logo { background: var(--surface); border: 2px solid var(--board-line); padding: 0.15em 0.5em 0.05em; transform: rotate(-4deg); box-shadow: 3px 3px 0 var(--board-line); color: var(--accent); }
   .whose { justify-content: center; }
   .big { font-size: 1.2em; font-weight: 800; margin: 0; }
@@ -754,8 +757,8 @@
   .deck.a { color: var(--deck-a-ink); --icon: var(--deck-a-ink); background: var(--deck-a); transform: rotate(-6deg); }
   .deck.b { color: var(--deck-b-ink); --icon: var(--deck-b-ink); background: var(--deck-b); transform: rotate(5deg); }
   .deck :global(svg) { --icon-2: currentColor; --icon-fill: transparent; color: currentColor; }
-  :global(:root[data-skin='minimal']) .deck { background: transparent; color: var(--text); border: 1px solid var(--text); box-shadow: none; transform: none; }
-  :global(:root[data-skin='minimal']) .deck :global(svg) { color: var(--text); --icon: var(--text); }
+  :global(:root[data-skin='rua']) .deck { background: transparent; color: var(--text); border: 1px solid var(--text); box-shadow: none; transform: none; }
+  :global(:root[data-skin='rua']) .deck :global(svg) { color: var(--text); --icon: var(--text); }
   :global(:root[data-skin='tradicional']) .deck { border: 2px solid var(--board-line); box-shadow: 3px 3px 0 var(--board-line); }
   .seg { display: flex; flex-wrap: wrap; gap: 4px; }
   .seg button { min-height: 44px; padding: 6px 12px; border-radius: 999px; background: transparent; color: var(--text); border: 1px solid var(--line); }
@@ -769,7 +772,7 @@
   .dice-layer.shown { opacity: 1; }
   :global(:root[data-view='3d']) .dice-layer { top: 46%; }
   .tabs { display: flex; gap: 4px; background: var(--surface-2); border-radius: 999px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
-  :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='minimal']) .tabs { border-radius: 8px; }
+  :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='rua']) .tabs { border-radius: 8px; }
   .tabs button { flex: 1; background: none; color: var(--muted); min-height: 36px; padding: 6px 4px; font-size: 0.85rem; box-shadow: none; border: 0; border-radius: inherit; text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
   .tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   /* five tabs on a phone: smaller type so the last one is not cut (themes style buttons with a stronger selector) */
@@ -832,9 +835,10 @@
   .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
   .history { max-height: 62dvh; overflow: auto; display: grid; gap: 10px; font-size: 0.92rem; }
   .history h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--accent); }
-  :global(:root[data-skin='moderno']) .history h3 { color: var(--accent-2); }
   .history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
   .history li.mine { font-weight: 800; }
+  .history li.marked { list-style: none; margin-left: -18px; }
+  .ev-icon { display: inline-block; width: 18px; color: var(--accent); }
   /* announcements never cover or block the board */
   .banner { pointer-events: none;
     position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top)); z-index: 70; transform: translateX(-50%);

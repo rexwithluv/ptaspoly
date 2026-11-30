@@ -33,8 +33,8 @@ describe('translations', () => {
   // #74: texts about one person follow how they want to be addressed; no gender when unknown
   it('texts about a person follow their form of address', () => {
     const fn = (dict: object, key: string) => (dict as Record<string, (p: object) => string>)[key];
-    expect(['f', 'm', 'n', undefined].map((g) => fn(es, 'game.dormant')({ g }))).toEqual(['Dormida 💤', 'Dormido 💤', 'En pausa 💤', 'En pausa 💤']);
-    expect(['f', 'm', 'n'].map((g) => fn(gl, 'game.dormant')({ g }))).toEqual(['Durmida 💤', 'Durmido 💤', 'En pausa 💤']);
+    expect(['f', 'm', 'n', undefined].map((g) => fn(es, 'game.dormant')({ g }))).toEqual(['Dormida', 'Dormido', 'En pausa', 'En pausa']);
+    expect(['f', 'm', 'n'].map((g) => fn(gl, 'game.dormant')({ g }))).toEqual(['Durmida', 'Durmido', 'En pausa']);
     const standing = (g?: string) => fn(es, 'games.standing')({ cash: 1500, rank: 2, of: 4, g });
     expect(standing('f')).toMatch(/vas 2\.ª de 4$/);
     expect(standing('m')).toMatch(/vas 2\.º de 4$/);

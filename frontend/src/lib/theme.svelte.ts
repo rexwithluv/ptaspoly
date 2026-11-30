@@ -1,6 +1,7 @@
 import { api } from './api';
+import { coinMark, svgDoc } from './brand-mark';
 
-export type Skin = 'ria' | 'minimal' | 'moderno' | 'tradicional';
+export type Skin = 'tradicional' | 'casina' | 'duro' | 'burbuja' | 'rua';
 export type UiPrefs = {
   theme: Skin;
   view: '2d' | '3d';
@@ -19,14 +20,25 @@ export type UiPrefs = {
   text: 'normal' | 'large' | 'xlarge';
 };
 
-export const SKINS: Skin[] = ['tradicional', 'ria', 'minimal', 'moderno'];
+export const SKINS: Skin[] = ['tradicional', 'casina', 'duro', 'burbuja', 'rua'];
+/** skins that no longer exist (#45) and the one that takes their place */
+const RETIRED: Record<string, Skin> = { ria: 'casina', minimal: 'rua', moderno: 'rua' };
+/** a stored skin name, valid today (old names are converted; unknown ones fall back to the default) */
+export function knownSkin(name: unknown): Skin {
+  if (typeof name !== 'string') return 'tradicional';
+  if ((SKINS as string[]).includes(name)) return name as Skin;
+  return RETIRED[name] ?? 'tradicional';
+}
 const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal' };
 const KEY = 'casina.ui';
 
 function load(): UiPrefs {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = { ...DEFAULTS, ...JSON.parse(raw) };
+      return { ...saved, theme: knownSkin(saved.theme) };
+    }
   } catch {
     /* storage unavailable */
   }
@@ -54,6 +66,12 @@ export function applyTheme() {
   root.dataset.view = ui.view;
   root.dataset.motion = ui.motion;
   root.dataset.text = ui.text;
+  // the favicon is the drawn coin in this theme's colours (#25)
+  const css = getComputedStyle(root);
+  const accent = css.getPropertyValue('--accent').trim();
+  const ink = css.getPropertyValue('--accent-ink').trim();
+  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (icon && accent && ink) icon.href = 'data:image/svg+xml,' + encodeURIComponent(svgDoc(coinMark(accent, ink)));
   const meta = document.querySelector('meta[name="theme-color"]');
   // the browser / status bar takes the colour of the header, not a band of another colour
   if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim() || '#cdb98f');
@@ -75,5 +93,5 @@ export async function setUi(patch: Partial<UiPrefs>, save = true) {
 
 /** Server preferences win when they exist (another device may have changed them). */
 export function adoptServerPrefs(prefs: Partial<UiPrefs> | null | undefined) {
-  if (prefs) setUi({ ...DEFAULTS, ...prefs }, false);
+  if (prefs) setUi({ ...DEFAULTS, ...prefs, theme: knownSkin(prefs.theme) }, false);
 }

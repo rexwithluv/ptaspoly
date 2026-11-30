@@ -47,7 +47,7 @@
   <div class="spread small muted">
     <span>{t('auction.summary', { when: formatDateTime(auction.ends_at), n: auction.responded.length, total })}</span>
     {#if auction.my_bid}
-      <span>{auction.my_bid.amount == null ? t('auction.pass') : t('auction.bid', { n: auction.my_bid.amount })} ✓</span>
+      <span>{auction.my_bid.amount == null ? t('auction.pass') : t('auction.bid', { n: auction.my_bid.amount })} <Icon name="check" /></span>
     {/if}
   </div>
   {#if open}

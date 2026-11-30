@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME } from '$lib/brand';
   import { api } from '$lib/api';
   import { askConfirm } from '$lib/confirm.svelte';
@@ -68,6 +69,7 @@
         <p>{t('admin.s_users', overview.users)}</p>
         <p>{t('admin.s_games', overview.games)}</p>
         <p class:warn={overview.worker.overdue_turns || overview.worker.stuck_notifications}>
+          {#if overview.worker.overdue_turns || overview.worker.stuck_notifications}<Icon name="alert" />{/if}
           {overview.worker.overdue_turns || overview.worker.stuck_notifications ? t('admin.s_worker_bad', overview.worker) : t('admin.s_worker_ok')}
           {#if overview.worker.last_notification_sent_at}{t('admin.s_last_notice', { when: formatDateTime(overview.worker.last_notification_sent_at) })}{/if}
         </p>
@@ -84,7 +86,7 @@
           {#each users as u (u.id)}
             <li>
               <div class="who">
-                <span><strong>{u.display_name}</strong>{#if u.is_admin} <span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled} <span class="badge">⛔ {t('admin.disabled')}</span>{/if}</span>
+                <span><strong>{u.display_name}</strong>{#if u.is_admin} <span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled} <span class="badge">{t('admin.disabled')}</span>{/if}</span>
                 <span class="muted small">{u.email} · {t('admin.user_meta', { games: u.games, when: u.last_seen_at ? formatDateTime(u.last_seen_at) : t('admin.never') })}{u.verified ? '' : ` · ${t('admin.unverified')}`}</span>
               </div>
               {#if !u.is_admin && u.id !== session.me?.id}

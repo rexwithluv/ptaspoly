@@ -227,12 +227,12 @@ log('trade offer proposed by Ana and accepted by Bea');
 
 // ---------------------------------------------------------------- game wall (in-app only)
 await open(ana, gameUrl);
-await ana.page.getByRole('tab', { name: 'Mural' }).click();
-await ana.page.getByLabel('Escribe en el mural').fill('¿Alguien me vende #Teis? <b>no es html</b>');
+await ana.page.getByRole('tab', { name: 'Chat' }).click();
+await ana.page.getByLabel('Escribe en el chat').fill('¿Alguien me vende #Teis? <b>no es html</b>');
 await ana.page.getByRole('button', { name: 'Enviar' }).click();
 await ana.page.locator('.wall li').first().waitFor();
 await open(bea, gameUrl);
-const wallTab = bea.page.getByRole('tab', { name: /Mural/ });
+const wallTab = bea.page.getByRole('tab', { name: /Chat/ });
 assert((await wallTab.innerText()).includes('1'), 'unread message counter on the wall tab');
 await wallTab.click();
 const firstMessage = bea.page.locator('.wall li').first();
@@ -261,7 +261,7 @@ assert(after !== before, 'worker auto-played the expired turn');
 log('expired turn auto-played by the worker');
 
 // ---------------------------------------------------------------- themes, 3D and language
-const themes = [['Ría', 'ria'], ['Minimal', 'minimal'], ['Moderno', 'moderno'], ['Tradicional', 'tradicional']];
+const themes = [['Casiña', 'casina'], ['Duro', 'duro'], ['Burbuja', 'burbuja'], ['Rúa', 'rua'], ['Tradicional', 'tradicional']];
 for (const [label, key] of themes) {
   for (const mode of ['light', 'dark']) {
     for (const p of [ana, bea]) {
@@ -285,7 +285,7 @@ for (const [label, key] of themes) {
     }
   }
 }
-log('four themes in light and dark applied, captured and checked with axe (mobile and desktop)');
+log('five themes in light and dark applied, captured and checked with axe (mobile and desktop)');
 
 // ---------------------------------------------------------------- home: "O Xornal" once a day, then the summary (#78)
 await bea.page.goto(`${BASE}/`);
@@ -354,11 +354,11 @@ await bea.page.getByLabel('Jugar en automático').uncheck();
 log('autopilot switched on and off without leaving the game');
 
 await bea.page.goto(`${BASE}/profile`);
-await bea.page.getByRole('radio', { name: /Moderno/ }).click();
+await bea.page.getByRole('radio', { name: /Duro/ }).click();
 await bea.page.getByLabel('Tablero en 3D').check();
 await open(bea, gameUrl);
 assert((await bea.page.evaluate(() => document.documentElement.dataset.view)) === '3d', '3D view on');
-await bea.page.screenshot({ path: `${SHOTS}/theme-moderno-3d-desktop.png` });
+await bea.page.screenshot({ path: `${SHOTS}/theme-duro-3d-desktop.png` });
 log('3D board view');
 
 await cris.page.goto(`${BASE}/profile`);

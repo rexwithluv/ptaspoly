@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -29,7 +30,7 @@
   <form class="card stack" onsubmit={submit}>
     <ErrorBox message={error} />
     <label>{t('profile.new_password')}<input type="password" required minlength="10" autocomplete="new-password" bind:value={password} />
-      <span class="muted small">{t('auth.password_hint')}</span></label>
+      <span class="muted small">{t('auth.password_hint')}</span><PasswordMeter {password} /></label>
     <button type="submit">{t('common.save')}</button>
   </form>
 </div>

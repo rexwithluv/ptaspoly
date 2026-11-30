@@ -15,10 +15,12 @@ export type UiPrefs = {
   narrator: boolean;
   /** …and reads them aloud (browser speech synthesis) */
   narrator_voice: boolean;
+  /** text size (#79) */
+  text: 'normal' | 'large' | 'xlarge';
 };
 
 export const SKINS: Skin[] = ['tradicional', 'ria', 'minimal', 'moderno'];
-const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal' };
 const KEY = 'casina.ui';
 
 function load(): UiPrefs {
@@ -51,6 +53,7 @@ export function applyTheme() {
   root.dataset.mode = resolvedMode();
   root.dataset.view = ui.view;
   root.dataset.motion = ui.motion;
+  root.dataset.text = ui.text;
   const meta = document.querySelector('meta[name="theme-color"]');
   // the browser / status bar takes the colour of the header, not a band of another colour
   if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim() || '#cdb98f');

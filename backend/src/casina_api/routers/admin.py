@@ -123,7 +123,7 @@ def enable(user_id: int, request: Request, admin: User = Depends(require_admin),
 
 @router.get("/invitations")
 def invitations(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    rows = db.scalars(select(Invitation).order_by(Invitation.created_at.desc()).limit(50)).all()
+    rows = db.scalars(select(Invitation).order_by(Invitation.created_at.desc(), Invitation.id.desc()).limit(50)).all()
     names = dict(db.execute(select(User.id, User.display_name).where(
         User.id.in_([i.created_by for i in rows if i.created_by]))).all()) if rows else {}
     return [{**serialize_invitation(i, db), "created_by": names.get(i.created_by), "created_at": i.created_at.isoformat()}

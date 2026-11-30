@@ -14,7 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="CASINA_", env_file=".env", extra="ignore")
 
-    app_name: str = "Casiña"
+    app_name: str = "PtasPoly"
     # Public URL of the app (no trailing slash). Its path is the base path, e.g. /casina
     public_url: str = "http://localhost:8080/casina"
     database_url: str = "mysql+pymysql://casina:casina@localhost:3306/casina?charset=utf8mb4"
@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
-    smtp_from: str = "Casiña <no-reply@example.com>"
+    smtp_from: str = "PtasPoly <no-reply@example.com>"
     smtp_starttls: bool = True
     smtp_ssl: bool = False
 

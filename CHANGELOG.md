@@ -13,12 +13,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v1.11.0] — 2026-11-30
+
 ### Añadido
 
 - **App instalada más pulida:**
   - al abrirla en iPhone y iPad aparece la moneda sobre el color del tema, en vez de un destello blanco;
   - manteniendo pulsado el icono hay accesos directos a «Mis partidas» y «Nueva partida» (Android, Windows y Mac);
   - el diálogo de instalación enseña cómo se ve la app en el móvil y en el ordenador.
+- **Alto contraste** en Apariencia: textos y bordes más marcados y enlaces subrayados, en los cinco temas y en claro y oscuro. Se activa solo si el dispositivo pide más contraste.
+- En Avisos, si desbloqueas los avisos en el navegador con la página abierta, se nota al momento, sin recargar.
 
 ### Para quien administra
 

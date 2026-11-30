@@ -18,6 +18,8 @@ export type UiPrefs = {
   narrator_voice: boolean;
   /** text size (#79) */
   text: 'normal' | 'large' | 'xlarge';
+  /** high contrast (#79); also on when the device asks for more contrast */
+  contrast: boolean;
 };
 
 export const SKINS: Skin[] = ['tradicional', 'casina', 'duro', 'burbuja', 'rua'];
@@ -29,7 +31,7 @@ export function knownSkin(name: unknown): Skin {
   if ((SKINS as string[]).includes(name)) return name as Skin;
   return RETIRED[name] ?? 'tradicional';
 }
-const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal' };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false };
 const KEY = 'casina.ui';
 
 function load(): UiPrefs {
@@ -48,6 +50,12 @@ function load(): UiPrefs {
 export const ui = $state<UiPrefs>(load());
 
 const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+const moreContrast = typeof window !== 'undefined' ? window.matchMedia('(prefers-contrast: more)') : null;
+
+/** High contrast actually used: the setting, or the device asking for it. */
+export function highContrast(): boolean {
+  return ui.contrast || !!moreContrast?.matches;
+}
 
 /** Light or dark actually used. "auto" follows the device. */
 export function resolvedMode(): 'light' | 'dark' {
@@ -66,6 +74,7 @@ export function applyTheme() {
   root.dataset.view = ui.view;
   root.dataset.motion = ui.motion;
   root.dataset.text = ui.text;
+  root.dataset.contrast = highContrast() ? 'more' : 'normal';
   // the favicon is the drawn coin in this theme's colours (#25)
   const css = getComputedStyle(root);
   const accent = css.getPropertyValue('--accent').trim();
@@ -78,6 +87,7 @@ export function applyTheme() {
 }
 
 media?.addEventListener('change', () => applyTheme());
+moreContrast?.addEventListener('change', () => applyTheme());
 
 /** Update preferences locally (instant) and, when signed in, on the account. */
 export async function setUi(patch: Partial<UiPrefs>, save = true) {

@@ -187,6 +187,7 @@
         <option value="normal">{t('text.normal')}</option><option value="large">{t('text.large')}</option><option value="xlarge">{t('text.xlarge')}</option>
       </select>
     </label>
+    <label class="check"><input type="checkbox" checked={ui.contrast} onchange={(e) => setUi({ contrast: e.currentTarget.checked })} /> {t('appearance.contrast')}</label>
     <label class="check"><input type="checkbox" checked={ui.view === '3d'} onchange={(e) => setUi({ view: e.currentTarget.checked ? '3d' : '2d' })} /> {t('appearance.view3d')}</label>
     <label class="check"><input type="checkbox" checked={ui.sound} onchange={(e) => setUi({ sound: e.currentTarget.checked })} /> {t('appearance.sound')}</label>
     <label class="check"><input type="checkbox" checked={ui.motion === 'reduced'} onchange={(e) => setUi({ motion: e.currentTarget.checked ? 'reduced' : 'full' })} /> {t('appearance.motion')}</label>

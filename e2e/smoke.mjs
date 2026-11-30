@@ -332,6 +332,21 @@ await axe(ana.page, 'game with very large text (phone)');
 await ana.page.goto(`${BASE}/profile`);
 await ana.page.getByLabel('Tamaño de letra').selectOption('normal');
 log('very large text: game fits a phone and passes axe');
+// high contrast (#79), in light and dark: applied, and the game still passes axe
+for (const mode of ['light', 'dark']) {
+  await bea.page.goto(`${BASE}/profile`);
+  await bea.page.getByLabel('Modo oscuro').selectOption(mode);
+  const box = bea.page.getByLabel(/Alto contraste/);
+  if (!(await box.isChecked())) await box.check();
+  await open(bea, gameUrl);
+  assert(await bea.page.evaluate(() => document.documentElement.dataset.contrast) === 'more', 'high contrast applied');
+  await bea.page.screenshot({ path: `${SHOTS}/game-high-contrast-${mode}.png` });
+  await axe(bea.page, `game in high contrast (${mode})`);
+}
+await bea.page.goto(`${BASE}/profile`);
+await bea.page.getByLabel(/Alto contraste/).uncheck();
+await bea.page.getByLabel('Modo oscuro').selectOption('light');
+log('high contrast in light and dark: applied and passes axe');
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: 'Propiedades' }).click();
 await bea.page.getByRole('radio', { name: /Libres/ }).click();

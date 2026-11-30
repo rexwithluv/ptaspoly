@@ -419,6 +419,7 @@ export const es = {
   'catchup.more': (p: P) => `…y ${p.n} cosas más en el historial.`,
   'appearance.title': 'Apariencia',
   'appearance.theme': 'Tema',
+  'appearance.contrast': 'Alto contraste: textos y bordes más marcados, enlaces subrayados',
   'appearance.view3d': 'Tablero en 3D',
   'appearance.dark': 'Modo oscuro',
   'dark.auto': 'Automático',

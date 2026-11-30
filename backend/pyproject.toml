@@ -25,6 +25,7 @@ api = [
 dev = [
   "pytest>=8.3",
   "pytest-xdist>=3.6",
+  "pytest-cov>=6.0",
   "httpx>=0.28",
   "ruff>=0.8",
 ]
@@ -42,6 +43,14 @@ casina_api = ["i18n/*.json", "notifications/templates/*", "data/*.txt"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.coverage.run]
+source = ["casina_api", "casina_engine"]
+
+[tool.coverage.report]
+# CI fails below this: tests are the base we build on (raise it as coverage grows)
+fail_under = 85
+skip_covered = true
 
 [tool.ruff]
 line-length = 110

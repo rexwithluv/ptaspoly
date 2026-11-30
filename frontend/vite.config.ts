@@ -1,5 +1,5 @@
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 // The app's name in one place: PUBLIC_APP_NAME=MiNombre npm run build (default: Casiña)
 process.env.PUBLIC_APP_NAME ||= 'Casiña';
@@ -8,6 +8,8 @@ process.env.PUBLIC_APP_VERSION ||= 'dev';
 
 export default defineConfig({
   plugins: [sveltekit()],
+  // unit tests: npm test (src/**/*.test.ts)
+  test: { include: ['src/**/*.test.ts'], environment: 'node' },
   server: {
     // in development, proxy the API to the backend (uvicorn on :8000)
     proxy: { '/casina/api': process.env.API_URL ?? 'http://localhost:8000' }

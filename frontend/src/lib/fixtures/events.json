@@ -1,0 +1,1412 @@
+[
+ {
+  "kind": "auction_no_sale",
+  "player": null,
+  "data": {
+   "auction": "a20",
+   "square": "t01",
+   "bids": []
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auction_no_sale",
+  "player": null,
+  "data": {
+   "auction": "a11",
+   "square": "s04",
+   "bids": []
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auction_no_sale",
+  "player": null,
+  "data": {
+   "auction": "a20",
+   "square": "s13",
+   "bids": []
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auction_opened",
+  "player": "p4",
+  "data": {
+   "auction": "a1",
+   "square": "s05",
+   "min_bid": 10
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auction_opened",
+  "player": "p2",
+  "data": {
+   "auction": "a2",
+   "square": "s06",
+   "min_bid": 10
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auction_opened",
+  "player": "p0",
+  "data": {
+   "auction": "a3",
+   "square": "t02",
+   "min_bid": 10
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auction_won",
+  "player": "p4",
+  "data": {
+   "auction": "a1",
+   "square": "s05",
+   "price": 227,
+   "bids": [
+    {
+     "player": "p4",
+     "amount": 227
+    },
+    {
+     "player": "p3",
+     "amount": 143
+    },
+    {
+     "player": "p2",
+     "amount": 73
+    },
+    {
+     "player": "p1",
+     "amount": 41
+    }
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auction_won",
+  "player": "p3",
+  "data": {
+   "auction": "a2",
+   "square": "s06",
+   "price": 297,
+   "bids": [
+    {
+     "player": "p3",
+     "amount": 297
+    },
+    {
+     "player": "p0",
+     "amount": 208
+    }
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auction_won",
+  "player": "p2",
+  "data": {
+   "auction": "a3",
+   "square": "t02",
+   "price": 277,
+   "bids": [
+    {
+     "player": "p2",
+     "amount": 277
+    },
+    {
+     "player": "p3",
+     "amount": 256
+    },
+    {
+     "player": "p0",
+     "amount": 178
+    },
+    {
+     "player": "p4",
+     "amount": 65
+    }
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auto_liquidation",
+  "player": "p1",
+  "data": {
+   "amount": 65
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auto_liquidation",
+  "player": "p2",
+  "data": {
+   "amount": 160
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auto_liquidation",
+  "player": "p1",
+  "data": {
+   "amount": 22
+  },
+  "board": "default"
+ },
+ {
+  "kind": "bankrupt",
+  "player": "p4",
+  "data": {
+   "creditor": null,
+   "cash_transferred": 0
+  },
+  "board": "default"
+ },
+ {
+  "kind": "bankrupt",
+  "player": "p3",
+  "data": {
+   "creditor": null,
+   "cash_transferred": 0
+  },
+  "board": "default"
+ },
+ {
+  "kind": "bankrupt",
+  "player": "p1",
+  "data": {
+   "creditor": null,
+   "cash_transferred": 0
+  },
+  "board": "default"
+ },
+ {
+  "kind": "bought",
+  "player": "p1",
+  "data": {
+   "square": "s04",
+   "price": 110
+  },
+  "board": "default"
+ },
+ {
+  "kind": "bought",
+  "player": "p1",
+  "data": {
+   "square": "s08",
+   "price": 170
+  },
+  "board": "default"
+ },
+ {
+  "kind": "bought",
+  "player": "p1",
+  "data": {
+   "square": "t04",
+   "price": 200
+  },
+  "board": "default"
+ },
+ {
+  "kind": "building_sold",
+  "player": "p2",
+  "data": {
+   "square": "s12",
+   "level": 0,
+   "refund": 75,
+   "forced": false
+  },
+  "board": "default"
+ },
+ {
+  "kind": "building_sold",
+  "player": "p2",
+  "data": {
+   "square": "s13",
+   "level": 0,
+   "refund": 75,
+   "forced": false
+  },
+  "board": "default"
+ },
+ {
+  "kind": "building_sold",
+  "player": "p2",
+  "data": {
+   "square": "s12",
+   "level": 0,
+   "refund": 75,
+   "forced": false
+  },
+  "board": "default"
+ },
+ {
+  "kind": "built",
+  "player": "p2",
+  "data": {
+   "square": "s12",
+   "level": 1,
+   "cost": 150
+  },
+  "board": "default"
+ },
+ {
+  "kind": "built",
+  "player": "p2",
+  "data": {
+   "square": "s13",
+   "level": 1,
+   "cost": 150
+  },
+  "board": "default"
+ },
+ {
+  "kind": "built",
+  "player": "p2",
+  "data": {
+   "square": "s13",
+   "level": 1,
+   "cost": 150
+  },
+  "board": "default"
+ },
+ {
+  "kind": "can_buy",
+  "player": "p1",
+  "data": {
+   "square": "s04",
+   "price": 110
+  },
+  "board": "default"
+ },
+ {
+  "kind": "can_buy",
+  "player": "p4",
+  "data": {
+   "square": "s05",
+   "price": 130
+  },
+  "board": "default"
+ },
+ {
+  "kind": "can_buy",
+  "player": "p2",
+  "data": {
+   "square": "s06",
+   "price": 150
+  },
+  "board": "default"
+ },
+ {
+  "kind": "cannot_afford",
+  "player": "p0",
+  "data": {
+   "square": "s16",
+   "price": 270
+  },
+  "board": "default"
+ },
+ {
+  "kind": "cannot_afford",
+  "player": "p0",
+  "data": {
+   "square": "s06",
+   "price": 150
+  },
+  "board": "default"
+ },
+ {
+  "kind": "cannot_afford",
+  "player": "p1",
+  "data": {
+   "square": "s16",
+   "price": 270
+  },
+  "board": "default"
+ },
+ {
+  "kind": "card_drawn",
+  "player": "p2",
+  "data": {
+   "deck": "chance",
+   "card": "ch_repairs"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "card_drawn",
+  "player": "p1",
+  "data": {
+   "deck": "chance",
+   "card": "ch_octopus"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "card_drawn",
+  "player": "p2",
+  "data": {
+   "deck": "community",
+   "card": "cm_gym"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "collected",
+  "player": "p1",
+  "data": {
+   "amount": 150,
+   "from": null,
+   "reason": "card"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "collected",
+  "player": "p0",
+  "data": {
+   "amount": 75,
+   "from": null,
+   "reason": "card"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "collected",
+  "player": "p0",
+  "data": {
+   "amount": 100,
+   "from": null,
+   "reason": "card"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p2",
+  "data": {
+   "amount": 60,
+   "to": null,
+   "reason": "card",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p2",
+  "data": {
+   "amount": 60,
+   "to": null,
+   "reason": "card",
+   "square": null
+  },
+  "board": "tui"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p2",
+  "data": {
+   "amount": 60,
+   "to": null,
+   "reason": "card",
+   "square": null
+  },
+  "board": "usc"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p1",
+  "data": {
+   "amount": 65,
+   "to": "p2",
+   "reason": "rent",
+   "square": "s10"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p1",
+  "data": {
+   "amount": 22,
+   "to": "p0",
+   "reason": "rent",
+   "square": "s18"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p1",
+  "data": {
+   "amount": 44,
+   "to": "p0",
+   "reason": "rent",
+   "square": "s18"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p2",
+  "data": {
+   "amount": 160,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p1",
+  "data": {
+   "amount": 125,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p2",
+  "data": {
+   "amount": 160,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "tui"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p1",
+  "data": {
+   "amount": 100,
+   "to": null,
+   "reason": "tax",
+   "square": "tx2"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p2",
+  "data": {
+   "amount": 100,
+   "to": null,
+   "reason": "tax",
+   "square": "tx2"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p1",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "square": "tx1"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "declined",
+  "player": "p4",
+  "data": {
+   "square": "s05"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "declined",
+  "player": "p2",
+  "data": {
+   "square": "s06"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "declined",
+  "player": "p0",
+  "data": {
+   "square": "t02"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "dice_rolled",
+  "player": "p2",
+  "data": {
+   "dice": [
+    3,
+    4
+   ],
+   "doubles": false
+  },
+  "board": "default"
+ },
+ {
+  "kind": "dice_rolled",
+  "player": "p1",
+  "data": {
+   "dice": [
+    3,
+    5
+   ],
+   "doubles": false
+  },
+  "board": "default"
+ },
+ {
+  "kind": "dice_rolled",
+  "player": "p0",
+  "data": {
+   "dice": [
+    6,
+    2
+   ],
+   "doubles": false
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p2",
+  "data": {
+   "reason": "last_standing",
+   "net_worth": {
+    "p2": 3498
+   }
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p0",
+  "data": {
+   "reason": "last_standing",
+   "net_worth": {
+    "p0": 2361
+   }
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p1",
+  "data": {
+   "reason": "last_standing",
+   "net_worth": {
+    "p1": 1677
+   }
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p2",
+  "data": {
+   "reason": "max_rounds",
+   "net_worth": {
+    "p1": 2733,
+    "p2": 2803
+   }
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p3",
+  "data": {
+   "reason": "max_rounds",
+   "net_worth": {
+    "p3": 2867,
+    "p2": 2177
+   }
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p2",
+  "data": {
+   "reason": "max_rounds",
+   "net_worth": {
+    "p0": 2022,
+    "p2": 2912
+   }
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_started",
+  "player": null,
+  "data": {
+   "order": [
+    "p2",
+    "p1",
+    "p0",
+    "p4",
+    "p3"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_started",
+  "player": null,
+  "data": {
+   "order": [
+    "p1",
+    "p2",
+    "p0"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_started",
+  "player": null,
+  "data": {
+   "order": [
+    "p1",
+    "p0"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p2",
+  "data": {
+   "method": "card",
+   "card": "cm_out"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p0",
+  "data": {
+   "method": "card",
+   "card": "cm_out"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p3",
+  "data": {
+   "method": "card",
+   "card": "cm_out"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p0",
+  "data": {
+   "method": "doubles"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p0",
+  "data": {
+   "method": "doubles"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p0",
+  "data": {
+   "method": "doubles"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p3",
+  "data": {
+   "method": "fine"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p2",
+  "data": {
+   "method": "fine"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p1",
+  "data": {
+   "method": "fine"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p2",
+  "data": {
+   "method": "forced_fine"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p1",
+  "data": {
+   "method": "forced_fine"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p0",
+  "data": {
+   "method": "forced_fine"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgage_interest_paid",
+  "player": "p0",
+  "data": {
+   "amount": 6,
+   "squares": [
+    "s04"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgage_interest_paid",
+  "player": "p1",
+  "data": {
+   "amount": 6,
+   "squares": [
+    "s04"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgage_interest_paid",
+  "player": "p0",
+  "data": {
+   "amount": 9,
+   "squares": [
+    "s08"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgaged",
+  "player": "p1",
+  "data": {
+   "square": "s04",
+   "amount": 55,
+   "forced": false
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgaged",
+  "player": "p1",
+  "data": {
+   "square": "s04",
+   "amount": 55,
+   "forced": false
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgaged",
+  "player": "p1",
+  "data": {
+   "square": "s08",
+   "amount": 85,
+   "forced": false
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgaged",
+  "player": "p2",
+  "data": {
+   "square": "s06",
+   "amount": 75,
+   "forced": true
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgaged",
+  "player": "p1",
+  "data": {
+   "square": "s01",
+   "amount": 35,
+   "forced": true
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgaged",
+  "player": "p1",
+  "data": {
+   "square": "s09",
+   "amount": 95,
+   "forced": true
+  },
+  "board": "default"
+ },
+ {
+  "kind": "moved",
+  "player": "p2",
+  "data": {
+   "from": 0,
+   "to": 7,
+   "steps": 7
+  },
+  "board": "default"
+ },
+ {
+  "kind": "moved",
+  "player": "p1",
+  "data": {
+   "from": 0,
+   "to": 8,
+   "steps": 8
+  },
+  "board": "default"
+ },
+ {
+  "kind": "moved",
+  "player": "p0",
+  "data": {
+   "from": 0,
+   "to": 8,
+   "steps": 8
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 45,
+   "to": null,
+   "reason": "card",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p0",
+  "data": {
+   "amount": 60,
+   "to": null,
+   "reason": "card",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 20,
+   "to": "p1",
+   "reason": "card",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p3",
+  "data": {
+   "amount": 50,
+   "to": null,
+   "reason": "jail_fine"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 50,
+   "to": null,
+   "reason": "jail_fine"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p1",
+  "data": {
+   "amount": 50,
+   "to": null,
+   "reason": "jail_fine"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p4",
+  "data": {
+   "amount": 57,
+   "to": null,
+   "reason": "mortgage_interest",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 102,
+   "to": null,
+   "reason": "mortgage_interest",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p4",
+  "data": {
+   "amount": 57,
+   "to": null,
+   "reason": "mortgage_interest",
+   "square": null
+  },
+  "board": "tui"
+ },
+ {
+  "kind": "paid",
+  "player": "p3",
+  "data": {
+   "amount": 9,
+   "to": "p4",
+   "reason": "rent",
+   "square": "s05"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p1",
+  "data": {
+   "amount": 19,
+   "to": "p2",
+   "reason": "rent",
+   "square": "s15"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p0",
+  "data": {
+   "amount": 11,
+   "to": "p2",
+   "reason": "rent",
+   "square": "s07"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 40,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 160,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p1",
+  "data": {
+   "amount": 25,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p1",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "square": "tx1"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "square": "tx1"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p0",
+  "data": {
+   "amount": 100,
+   "to": null,
+   "reason": "tax",
+   "square": "tx2"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "passed_go",
+  "player": "p1",
+  "data": {
+   "amount": 200
+  },
+  "board": "default"
+ },
+ {
+  "kind": "passed_go",
+  "player": "p0",
+  "data": {
+   "amount": 200
+  },
+  "board": "default"
+ },
+ {
+  "kind": "passed_go",
+  "player": "p2",
+  "data": {
+   "amount": 200
+  },
+  "board": "default"
+ },
+ {
+  "kind": "rent_waived",
+  "player": "p0",
+  "data": {
+   "square": "s04",
+   "reason": "mortgaged"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "rent_waived",
+  "player": "p0",
+  "data": {
+   "square": "s15",
+   "reason": "mortgaged"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "rent_waived",
+  "player": "p3",
+  "data": {
+   "square": "t02",
+   "reason": "mortgaged"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "resigned",
+  "player": "p4",
+  "data": {},
+  "board": "default"
+ },
+ {
+  "kind": "resigned",
+  "player": "p3",
+  "data": {},
+  "board": "default"
+ },
+ {
+  "kind": "resigned",
+  "player": "p1",
+  "data": {},
+  "board": "default"
+ },
+ {
+  "kind": "square_in_auction",
+  "player": "p2",
+  "data": {
+   "square": "u01"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "square_in_auction",
+  "player": "p3",
+  "data": {
+   "square": "s12"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "square_in_auction",
+  "player": "p1",
+  "data": {
+   "square": "s22"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "stayed_in_jail",
+  "player": "p1",
+  "data": {
+   "attempt": 1
+  },
+  "board": "default"
+ },
+ {
+  "kind": "stayed_in_jail",
+  "player": "p1",
+  "data": {
+   "attempt": 2
+  },
+  "board": "default"
+ },
+ {
+  "kind": "stayed_in_jail",
+  "player": "p1",
+  "data": {
+   "attempt": 1
+  },
+  "board": "default"
+ },
+ {
+  "kind": "trade_executed",
+  "player": "p0",
+  "data": {
+   "to": "p1",
+   "give_cash": 120,
+   "give_squares": [],
+   "give_jail_cards": 0,
+   "receive_cash": 30,
+   "receive_squares": [
+    "s04"
+   ],
+   "receive_jail_cards": 0
+  },
+  "board": "default"
+ },
+ {
+  "kind": "trade_executed",
+  "player": "p2",
+  "data": {
+   "to": "p1",
+   "give_cash": 50,
+   "give_squares": [],
+   "give_jail_cards": 0,
+   "receive_cash": 30,
+   "receive_squares": [],
+   "receive_jail_cards": 0
+  },
+  "board": "default"
+ },
+ {
+  "kind": "trade_executed",
+  "player": "p3",
+  "data": {
+   "to": "p1",
+   "give_cash": 50,
+   "give_squares": [
+    "s06"
+   ],
+   "give_jail_cards": 0,
+   "receive_cash": 0,
+   "receive_squares": [],
+   "receive_jail_cards": 0
+  },
+  "board": "default"
+ },
+ {
+  "kind": "turn_started",
+  "player": "p2",
+  "data": {
+   "turn": 1,
+   "round": 1
+  },
+  "board": "default"
+ },
+ {
+  "kind": "turn_started",
+  "player": "p1",
+  "data": {
+   "turn": 2,
+   "round": 1
+  },
+  "board": "default"
+ },
+ {
+  "kind": "turn_started",
+  "player": "p0",
+  "data": {
+   "turn": 3,
+   "round": 1
+  },
+  "board": "default"
+ },
+ {
+  "kind": "turn_timed_out",
+  "player": "p2",
+  "data": {},
+  "board": "default"
+ },
+ {
+  "kind": "turn_timed_out",
+  "player": "p1",
+  "data": {},
+  "board": "default"
+ },
+ {
+  "kind": "turn_timed_out",
+  "player": "p0",
+  "data": {},
+  "board": "default"
+ },
+ {
+  "kind": "unmortgaged",
+  "player": "p1",
+  "data": {
+   "square": "s04",
+   "amount": 61
+  },
+  "board": "default"
+ },
+ {
+  "kind": "unmortgaged",
+  "player": "p0",
+  "data": {
+   "square": "s04",
+   "amount": 61
+  },
+  "board": "default"
+ },
+ {
+  "kind": "unmortgaged",
+  "player": "p0",
+  "data": {
+   "square": "s08",
+   "amount": 94
+  },
+  "board": "default"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p1",
+  "data": {
+   "reason": "card"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p1",
+  "data": {
+   "reason": "card"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p1",
+  "data": {
+   "reason": "card"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p3",
+  "data": {
+   "reason": "square"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p3",
+  "data": {
+   "reason": "square"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p2",
+  "data": {
+   "reason": "square"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p0",
+  "data": {
+   "reason": "three_doubles"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p0",
+  "data": {
+   "reason": "three_doubles"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p2",
+  "data": {
+   "reason": "three_doubles"
+  },
+  "board": "default"
+ }
+]

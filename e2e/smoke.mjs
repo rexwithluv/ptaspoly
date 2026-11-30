@@ -332,6 +332,21 @@ await axe(ana.page, 'game with very large text (phone)');
 await ana.page.goto(`${BASE}/profile`);
 await ana.page.getByLabel('Tamaño de letra').selectOption('normal');
 log('very large text: game fits a phone and passes axe');
+// high contrast (#79), in light and dark: applied, and the game still passes axe
+for (const mode of ['light', 'dark']) {
+  await bea.page.goto(`${BASE}/profile`);
+  await bea.page.getByLabel('Modo oscuro').selectOption(mode);
+  const box = bea.page.getByLabel(/Alto contraste/);
+  if (!(await box.isChecked())) await box.check();
+  await open(bea, gameUrl);
+  assert(await bea.page.evaluate(() => document.documentElement.dataset.contrast) === 'more', 'high contrast applied');
+  await bea.page.screenshot({ path: `${SHOTS}/game-high-contrast-${mode}.png` });
+  await axe(bea.page, `game in high contrast (${mode})`);
+}
+await bea.page.goto(`${BASE}/profile`);
+await bea.page.getByLabel(/Alto contraste/).uncheck();
+await bea.page.getByLabel('Modo oscuro').selectOption('light');
+log('high contrast in light and dark: applied and passes axe');
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: 'Propiedades' }).click();
 await bea.page.getByRole('radio', { name: /Libres/ }).click();
@@ -419,6 +434,25 @@ await axe(cris.page, 'news (gl)');
   await ana.page.getByLabel('Enlace de invitación').first().waitFor();
   await axe(ana.page, 'admin invitations');
   log('admin panel: summary, disable/enable an account, invitations');
+}
+// the installed app (#56): manifest with icons, shortcuts and screenshots, and iPhone launch screens, all served
+{
+  const visitor = await (await browser.newContext()).newPage();
+  const res = await visitor.goto(`${BASE}/manifest.webmanifest`);
+  const manifest = await res.json();
+  const files = [...manifest.icons, ...manifest.shortcuts.flatMap((s) => s.icons), ...manifest.screenshots].map((f) => f.src);
+  if (manifest.shortcuts.length < 2 || !manifest.screenshots.some((s) => s.form_factor === 'narrow') || !manifest.screenshots.some((s) => s.form_factor === 'wide')) {
+    throw new Error('the manifest needs its shortcuts and a narrow and a wide screenshot');
+  }
+  await visitor.goto(`${BASE}/login`);
+  const splash = await visitor.locator('link[rel="apple-touch-startup-image"]').evaluateAll((ls) => ls.map((l) => new URL(l.href).pathname));
+  if (splash.length < 10) throw new Error(`only ${splash.length} iPhone/iPad launch screens`);
+  for (const src of [...files, ...splash]) {
+    const r = await visitor.request.get(new URL(src, BASE).href);
+    if (!r.ok()) throw new Error(`${src} -> ${r.status()}`);
+  }
+  await visitor.context().close();
+  log(`installed app: manifest, ${manifest.shortcuts.length} shortcuts, ${manifest.screenshots.length} screenshots and ${splash.length} launch screens`);
 }
 // the page strangers land on: sign in, plus what the game is
 {

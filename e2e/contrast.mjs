@@ -46,12 +46,18 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body><div class="paper" id="paper"></div></body></html>`);
 let failures = 0;
+// high contrast (#79): text, secondary text and links on every background reach AAA (7:1)
+const AAA = 7;
+const STRONG = new Set(['--text', '--muted', '--link']);
+for (const contrast of ['normal', 'more']) {
 for (const skin of SKINS) {
   for (const mode of MODES) {
-    const rows = await page.evaluate(({ skin, mode, pairs }) => {
+    const pairs = contrast === 'more' ? PAIRS.map((p) => (STRONG.has(p[0]) && p[2] === TEXT ? [p[0], p[1], AAA, `${p[3]} (high contrast)`, p[4]] : p)) : PAIRS;
+    const rows = await page.evaluate(({ skin, mode, contrast, pairs }) => {
       const root = document.documentElement;
       root.dataset.skin = skin;
       root.dataset.mode = mode;
+      root.dataset.contrast = contrast;
       const plain = document.createElement('div');
       document.body.append(plain);
       const onPaper = document.createElement('div');
@@ -73,15 +79,16 @@ for (const skin of SKINS) {
         const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
         return { fg, bg, min, what, ratio: Math.round(ratio * 100) / 100 };
       });
-    }, { skin, mode, pairs: PAIRS });
+    }, { skin, mode, contrast, pairs });
     for (const r of rows) {
       if (r.ratio < r.min) {
         failures++;
-        console.log(`FAIL ${skin}/${mode}: ${r.what} (${r.fg} on ${r.bg}) ${r.ratio}:1 < ${r.min}:1`);
+        console.log(`FAIL ${skin}/${mode}${contrast === 'more' ? '/high-contrast' : ''}: ${r.what} (${r.fg} on ${r.bg}) ${r.ratio}:1 < ${r.min}:1`);
       }
     }
   }
 }
+}
 await browser.close();
-console.log(failures ? `${failures} pairs below WCAG AA` : 'All theme colour pairs meet WCAG AA');
+console.log(failures ? `${failures} pairs below the minimum` : 'All theme colour pairs meet WCAG AA (and AAA for text in high contrast)');
 process.exit(failures ? 1 : 0);

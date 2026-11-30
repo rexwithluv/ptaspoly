@@ -412,6 +412,7 @@ export const gl: Dict = {
   'catchup.more': (p: P) => `…e ${p.n} cousas máis no historial.`,
   'appearance.title': 'Aparencia',
   'appearance.theme': 'Tema',
+  'appearance.contrast': 'Alto contraste: textos e bordos máis marcados, ligazóns subliñadas',
   'appearance.view3d': 'Taboleiro en 3D',
   'appearance.dark': 'Modo escuro',
   'dark.auto': 'Automático',

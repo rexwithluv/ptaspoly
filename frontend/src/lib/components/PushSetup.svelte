@@ -13,12 +13,23 @@
   let busy = $state(false);
   const plat = platform();
 
-  onMount(async () => {
+  async function check() {
     if (!session.me?.push_available) { status = 'unavailable'; return; }
     if (needsInstallForPush()) { status = 'needs_install'; return; }
     if (!pushSupported()) { status = 'unsupported'; return; }
     if (Notification.permission === 'denied') { status = 'denied'; return; }
     status = (await currentSubscription()) ? 'on' : 'off';
+  }
+
+  onMount(() => {
+    check();
+    // unblocked (or blocked) in the browser's settings while this page is open: show it at once (#79)
+    let perm: PermissionStatus | null = null;
+    navigator.permissions?.query({ name: 'notifications' }).then((p) => { perm = p; p.onchange = () => check(); }).catch(() => {});
+    // some browsers do not report it: look again when coming back to the tab
+    const back = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { if (perm) perm.onchange = null; document.removeEventListener('visibilitychange', back); };
   });
 
   async function enable() {

@@ -13,6 +13,23 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v1.11.0] — 2026-11-30
+
+### Añadido
+
+- **App instalada más pulida:**
+  - al abrirla en iPhone y iPad aparece la moneda sobre el color del tema, en vez de un destello blanco;
+  - manteniendo pulsado el icono hay accesos directos a «Mis partidas» y «Nueva partida» (Android, Windows y Mac);
+  - el diálogo de instalación enseña cómo se ve la app en el móvil y en el ordenador.
+- **Alto contraste** en Apariencia: textos y bordes más marcados y enlaces subrayados, en los cinco temas y en claro y oscuro. Se activa solo si el dispositivo pide más contraste.
+- En Avisos, si desbloqueas los avisos en el navegador con la página abierta, se nota al momento, sin recargar.
+
+### Para quien administra
+
+- Las imágenes llevan una **procedencia firmada** y su inventario de componentes (SBOM). Se comprueban con `gh attestation verify` (ver `docs/DEPLOY.md`, 1).
+- El CI fija cada *action* por su SHA (Dependabot las sigue actualizando), pone tiempo máximo a todos los jobs y deja un resumen en cada ejecución (tests, cobertura, e2e, imágenes y Trivy). Además falla si una imagen tiene un problema crítico con arreglo.
+- Las imágenes `sha-*` de más de 30 días se borran solas cada semana, salvo las 10 más recientes. Las versiones no se tocan.
+
 ## [v1.10.1] — 2026-11-30
 
 ### Corregido

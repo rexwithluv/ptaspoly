@@ -222,3 +222,19 @@
    larger, and lining figures so amounts line up ("3.250 ptas") */
 :root[data-skin='tradicional'] body { font-size: 1.0625rem; font-variant-numeric: lining-nums; }
 :root[data-skin='tradicional'] :is(h2, h3) { font-family: var(--f-body); font-weight: 800; letter-spacing: -0.005em; }
+
+/* High contrast (#79): a setting in Appearance, also on when the device asks for more contrast.
+   Same theme, stronger ink: secondary text as dark as the main text, outlines instead of soft
+   lines, links in the text colour and underlined. Text reaches WCAG AAA (7:1; e2e/contrast.mjs). */
+:root[data-contrast='more'][data-skin][data-mode='light'] {
+  --text: #000000; --muted: #000000; --line: #000000; --control: #000000; --link: #000000; --focus: #000000; --on-soft: #000000;
+}
+:root[data-contrast='more'][data-skin][data-mode='dark'] {
+  --text: #ffffff; --muted: #ffffff; --line: #ffffff; --control: #ffffff; --link: #ffffff; --focus: #ffffff; --on-soft: #ffffff;
+}
+/* the Tradicional board is printed paper even in the dark: black ink on it */
+:root[data-contrast='more'][data-skin='tradicional'][data-mode='dark'] .paper {
+  --text: #000000; --muted: #000000; --line: #000000; --link: #000000; --focus: #000000;
+}
+:root[data-contrast='more'] a:not(.btn, .brand, .tool, .game, .toast) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+:root[data-contrast='more'] :is(input, select, textarea) { border-width: 2px; }

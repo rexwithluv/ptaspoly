@@ -125,6 +125,7 @@ class UiPrefs(BaseModel):
     narrator: bool = False  # narrator mode (#57), off by default
     narrator_voice: bool = False  # read the narration aloud
     text: Literal["normal", "large", "xlarge"] = "normal"  # text size (#79)
+    contrast: bool = False  # high contrast (#79)
 
     @field_validator("theme", mode="before")
     @classmethod

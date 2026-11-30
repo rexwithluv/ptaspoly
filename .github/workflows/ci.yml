@@ -19,6 +19,7 @@ concurrency:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       mariadb:
         image: mariadb:11.4
@@ -35,8 +36,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13", cache: pip, cache-dependency-path: backend/pyproject.toml }
       - run: pip install -e ".[api,dev]" pip-audit
       - run: ruff check src tests
@@ -79,31 +80,38 @@ jobs:
           # ...and the real data is untouched
           python -m casina_api.cli check-games
       - name: Coverage (fails below the minimum in pyproject.toml)
-        run: coverage report --sort=cover | tail -25
+        run: |
+          echo "### Backend: $(coverage report --format=total)% of the code covered by tests" >> "$GITHUB_STEP_SUMMARY" || true
+          coverage report --sort=cover | tail -25
       - name: Dependency audit (report only, see Dependabot alerts)
         continue-on-error: true
         run: pip-audit --strict --skip-editable
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
       - run: npm run check
       - name: Unit tests (money, translations, every engine event as a sentence)
-        run: npm test
+        shell: bash
+        run: |
+          npm test 2>&1 | tee vitest.log
+          { echo "### Frontend unit tests"; echo; grep -E "Test Files|Tests " vitest.log | sed 's/^ */- /'; } >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
 
   manifests:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Render and validate Kubernetes manifests
         run: |
           cp deploy/instance.env.example deploy/instance.env  # the instance's own file is not in git
@@ -126,12 +134,12 @@ jobs:
       matrix:
         suite: [game, screens]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: { node-version: 22, cache: npm, cache-dependency-path: e2e/package-lock.json }
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Expose the GitHub Actions cache to buildx
-        uses: crazy-max/ghaction-github-runtime@v3
+        uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3.1.0
       - name: Build the images (cached between runs)
         run: |
           docker buildx bake -f docker-compose.yml --load backend frontend \
@@ -152,10 +160,16 @@ jobs:
         run: node e2e/contrast.mjs
       - name: End-to-end game and accessibility
         if: matrix.suite == 'game'
-        run: node e2e/smoke.mjs
+        shell: bash
+        run: |
+          node e2e/smoke.mjs 2>&1 | tee e2e.log
+          { echo "### End-to-end game and accessibility"; echo; grep -E '^(✓|·|  )' e2e.log | sed 's/^/- /' | head -80; } >> "$GITHUB_STEP_SUMMARY"
       - name: Rule scenarios (Cruising, building, debts, bankruptcy, step by step, turns elsewhere)
         if: matrix.suite == 'game'
-        run: node e2e/scenarios.mjs
+        shell: bash
+        run: |
+          node e2e/scenarios.mjs 2>&1 | tee e2e.log
+          { echo "### Rule scenarios"; echo; grep -E '^(✓|·|  )' e2e.log | sed 's/^/- /' | head -80; } >> "$GITHUB_STEP_SUMMARY"
       - name: Screenshot tour (every screen on a phone and a desktop, to review by eye)
         if: matrix.suite == 'screens'
         env:
@@ -163,11 +177,14 @@ jobs:
         run: node e2e/screens.mjs
       - name: Responsive layout (main screens from 320 to 1920 px, half-screen desktop included)
         if: matrix.suite == 'screens'
-        run: node e2e/layout.mjs
+        shell: bash
+        run: |
+          node e2e/layout.mjs 2>&1 | tee e2e.log
+          { echo "### Responsive layout"; echo; grep -E '^(✓|·|  )' e2e.log | sed 's/^/- /' | head -80; } >> "$GITHUB_STEP_SUMMARY"
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail=200 backend worker
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: always()
         with:
           name: e2e-${{ matrix.suite }}
@@ -180,18 +197,22 @@ jobs:
     # the e2e job already builds both images from the same Dockerfiles (and so checks them)
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
+      # signed provenance: who built each image, from which commit and workflow
+      id-token: write
+      attestations: write
     strategy:
       matrix:
         include:
           - { name: casina-backend, context: ., dockerfile: backend/Dockerfile }
           - { name: casina-frontend, context: frontend, dockerfile: frontend/Dockerfile }
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.event_name == 'push'
         with:
           registry: ghcr.io
@@ -203,7 +224,7 @@ jobs:
           if [ "${{ github.ref_type }}" = "tag" ]; then echo "value=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
           else echo "value=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"; fi
       - id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
           tags: |
@@ -211,7 +232,7 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
       - id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
@@ -223,15 +244,50 @@ jobs:
             VERSION=${{ steps.version.outputs.value }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
-      - name: Scan image (Trivy)
+          # what is inside (SBOM) and how it was built, stored with the image
+          sbom: true
+          provenance: mode=max
+      - name: Signed provenance (gh attestation verify, see docs/DEPLOY.md)
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: Scan image (Trivy) - report of high and critical problems that have a fix
         if: github.event_name == 'push'
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           # scan exactly what was pushed (the sha tag is short, so use the digest)
           image-ref: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}@${{ steps.build.outputs.digest }}
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          format: table
+          output: trivy.txt
           exit-code: "0"
+      - name: Scan image (Trivy) - fail on a critical problem that has a fix
+        if: github.event_name == 'push'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}@${{ steps.build.outputs.digest }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          skip-setup-trivy: true
+      - name: Summary
+        if: always() && github.event_name == 'push'
+        env:
+          NAME: ${{ matrix.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          {
+            echo "### Image $NAME"
+            echo; echo "- digest: \`$DIGEST\`"
+            echo "$TAGS" | sed 's/^/- tag: /'
+            echo; echo "<details><summary>Trivy (high and critical with a fix)</summary>"; echo; echo '```'
+            cat trivy.txt 2>/dev/null | tail -60 || echo "no report"
+            echo '```'; echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   release:
     # a v* tag (SemVer) publishes a GitHub Release with notes grouped by PR label
@@ -239,10 +295,11 @@ jobs:
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     needs: [images]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -256,11 +313,14 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [images]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
       packages: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
       - id: version
         name: Is there a version to publish?
@@ -272,16 +332,17 @@ jobs:
             echo "Nothing to publish (newest: ${v:-none}, already tagged)"
           fi
       - if: steps.version.outputs.new
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - if: steps.version.outputs.new
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - if: steps.version.outputs.new
+        id: backend
         name: Backend image X.Y.Z
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: backend/Dockerfile
@@ -290,9 +351,12 @@ jobs:
           tags: ghcr.io/${{ github.repository_owner }}/casina-backend:${{ steps.version.outputs.new }}
           build-args: VERSION=${{ steps.version.outputs.new }}
           cache-from: type=gha,scope=casina-backend
+          sbom: true
+          provenance: mode=max
       - if: steps.version.outputs.new
+        id: frontend
         name: Frontend image X.Y.Z
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: frontend
           file: frontend/Dockerfile
@@ -301,6 +365,22 @@ jobs:
           tags: ghcr.io/${{ github.repository_owner }}/casina-frontend:${{ steps.version.outputs.new }}
           build-args: VERSION=${{ steps.version.outputs.new }}
           cache-from: type=gha,scope=casina-frontend
+          sbom: true
+          provenance: mode=max
+      - if: steps.version.outputs.new
+        name: Signed provenance of the backend image X.Y.Z
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/casina-backend
+          subject-digest: ${{ steps.backend.outputs.digest }}
+          push-to-registry: true
+      - if: steps.version.outputs.new
+        name: Signed provenance of the frontend image X.Y.Z
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/casina-frontend
+          subject-digest: ${{ steps.frontend.outputs.digest }}
+          push-to-registry: true
       - if: steps.version.outputs.new
         name: Images also as X.Y.Z without the v (what scripts/release.sh pins)
         env:

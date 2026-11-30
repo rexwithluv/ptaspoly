@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { iconOf } from '$lib/icons/square-icon';
   import { ui } from '$lib/theme.svelte';
   import type { Board, GameState, Participant, Square } from '$lib/types';
   import Piece from './Piece.svelte';
@@ -36,16 +37,6 @@
   const TOTAL = FR.reduce((a, b) => a + b, 0);
   const centreOf = (n: number) => ((FR.slice(0, n - 1).reduce((a, b) => a + b, 0) + FR[n - 1] / 2) / TOTAL) * 100;
   const SIDE_ROT = { bottom: '0deg', left: '-90deg', top: '180deg', right: '90deg' } as const;
-  const DEFAULT_ICON: Record<string, string> = {
-    go: 'go', jail: 'lamp', free: 'cunca', go_to_jail: 'taxi', chance: 'star', community: 'chest',
-    tax: 'coins', transit: 'train', utility: 'bulb'
-  };
-  /** icons renamed since (games in progress keep a copy of their board with the old names) */
-  const ICON_ALIAS: Record<string, string> = { disco: 'lamp', clover: 'star' };
-  const iconOf = (square: { icon?: string | null; type: string }) => {
-    const name = square.icon ?? DEFAULT_ICON[square.type] ?? 'go';
-    return ICON_ALIAS[name] ?? name;
-  };
   const PREFIXES = ['Rúa do ', 'Rúa da ', 'Rúa das ', 'Rúa dos ', 'Rúa ', 'Praza de ', 'Praza do ', 'Praza da ',
     'Praia de ', 'Praia da ', 'Paseo da ', 'Paseo de ', 'Monte ', 'Calle ', 'Plaza de '];
 

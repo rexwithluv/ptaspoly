@@ -17,6 +17,8 @@ export type Group = { id: string; name: Localized; color: string; build_cost: nu
 export type Card = { id: string; text: Localized; effect: { type: string } };
 export type Board = {
   id: string;
+  /** how the game talks on this board (#109): «usc» says «revisión» instead of «Cruising» */
+  voice?: string;
   name: Localized;
   groups: Group[];
   squares: Square[];

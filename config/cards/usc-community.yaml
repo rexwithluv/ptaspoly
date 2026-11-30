@@ -1,56 +1,56 @@
-# "Tesoro Público" deck for the USC board (same effects as community.yaml). See chance.yaml for the format.
+# "Becas" deck for the USC board (the community deck: same effects as community.yaml). See chance.yaml for the format.
 id: community
-name: { es: "Tesoro Público", gl: "Tesouro Público" }
+name: { es: "Becas", gl: "Bolsas" }
 cards:
   - id: cm_go
     text:
-      es: "Secretaría encuentra tu expediente a la primera. Milagro. Ve a Matrícula."
-      gl: "Secretaría atopa o teu expediente á primeira. Milagre. Vai a Matrícula."
+      es: "Secretaría encuentra tu solicitud de beca a la primera. Milagro. Ve a Matrícula."
+      gl: "Secretaría atopa a túa solicitude de bolsa á primeira. Milagre. Vai a Matrícula."
     effect: { type: move_to, target: go }
   - id: cm_refund
     text:
-      es: "Te devuelven la fianza del piso de estudiantes. Cobra 100 ptas."
-      gl: "Devólvenche a fianza do piso de estudantes. Cobra 100 ptas."
+      es: "¡Te conceden la beca del Ministerio! Cobra 100 ptas."
+      gl: "¡Concédenche a bolsa do Ministerio! Cobra 100 ptas."
     effect: { type: collect, amount: 100 }
   - id: cm_birthday
     text:
-      es: "¡Es tu cumpleaños! Cada jugadora te da 20 ptas (y una tarta de Santiago, claro)."
-      gl: "¡É o teu aniversario! Cada xogadora dáche 20 ptas (e unha torta de Santiago, claro)."
+      es: "¡Es tu cumpleaños! El resto de la mesa te da 20 ptas cada cual (y una tarta de Santiago, claro)."
+      gl: "¡É o teu aniversario! O resto da mesa dáche 20 ptas cada quen (e unha torta de Santiago, claro)."
     effect: { type: collect_each, amount: 20 }
   - id: cm_empanada
     text:
-      es: "Ganas el concurso de empanadas de la Festa do Cocido de la facultad. Cobra 75 ptas."
-      gl: "Gañas o concurso de empanadas da festa da facultade. Cobra 75 ptas."
+      es: "Te dan la beca de colaboración en el departamento. Cobra 75 ptas."
+      gl: "Dánche a bolsa de colaboración no departamento. Cobra 75 ptas."
     effect: { type: collect, amount: 75 }
   - id: cm_inheritance
     text:
-      es: "Te llega el paquete de casa con chorizos, queso y un billete escondido. Cobra 120 ptas."
-      gl: "Chégache o paquete da casa con chourizos, queixo e un billete agochado. Cobra 120 ptas."
+      es: "Llega el ingreso de la beca, con tres meses de retraso pero todo junto. Cobra 120 ptas."
+      gl: "Chega o ingreso da bolsa, con tres meses de atraso pero todo xunto. Cobra 120 ptas."
     effect: { type: collect, amount: 120 }
   - id: cm_dentist
     text:
-      es: "El portátil decide morir en exámenes. Paga 60 ptas."
-      gl: "O portátil decide morrer en exames. Paga 60 ptas."
+      es: "Te piden devolver parte de la beca por no aprobar lo suficiente. Paga 60 ptas."
+      gl: "Pídenche devolver parte da bolsa por non aprobar dabondo. Paga 60 ptas."
     effect: { type: pay, amount: 60 }
   - id: cm_umbrella
     text:
-      es: "Tercer paraguas roto este cuatrimestre. Paga 30 ptas."
-      gl: "Terceiro paraugas roto este cuadrimestre. Paga 30 ptas."
+      es: "La beca no cubre las fotocopias de reprografía. Paga 30 ptas."
+      gl: "A bolsa non cobre as fotocopias de reprografía. Paga 30 ptas."
     effect: { type: pay, amount: 30 }
   - id: cm_gym
     text:
-      es: "Te apuntaste al gimnasio del campus en septiembre. Es mayo. Paga 45 ptas."
-      gl: "Apuntácheste ao ximnasio do campus en setembro. É maio. Paga 45 ptas."
+      es: "Te gastaste la beca de transporte en un bonobús que no usas. Paga 45 ptas."
+      gl: "Gastaches a bolsa de transporte nun bonobús que non usas. Paga 45 ptas."
     effect: { type: pay, amount: 45 }
   - id: cm_cruising
     text:
-      es: "Alguien subió las fotos de la cena de Navidad de clase. ¡Te fuiste de Cruising!"
-      gl: "Alguén subiu as fotos da cea de Nadal da clase. ¡Marchaches de Cruising!"
+      es: "Falta un papel en la solicitud de la beca. ¡A revisión!"
+      gl: "Falta un papel na solicitude da bolsa. ¡A revisión!"
     effect: { type: go_to_jail }
   - id: cm_out
     text:
-      es: "Tu compañera de piso tiene coche y te viene a buscar. Guarda esta carta para salir de Cruising."
-      gl: "A túa compañeira de piso ten coche e vén buscarte. Garda esta carta para saír de Cruising."
+      es: "Tu tutor o tutora te firma el certificado al momento. Guarda esta carta para salir de la revisión."
+      gl: "A túa titoría asínache o certificado ao momento. Garda esta carta para saír da revisión."
     effect: { type: get_out_card }
   - id: cm_repairs
     text:
@@ -59,16 +59,16 @@ cards:
     effect: { type: repairs, per_house: 40, per_hotel: 115 }
   - id: cm_tax_return
     text:
-      es: "Te convalidan una asignatura y te devuelven parte de la matrícula. Cobra 20 ptas."
-      gl: "Convalídanche unha materia e devólvenche parte da matrícula. Cobra 20 ptas."
+      es: "Te convalidan una asignatura y la beca te devuelve parte de la matrícula. Cobra 20 ptas."
+      gl: "Convalídanche unha materia e a bolsa devólveche parte da matrícula. Cobra 20 ptas."
     effect: { type: collect, amount: 20 }
   - id: cm_monterreal
     text:
-      es: "Hay concierto en la República Arxentina. Avanza hasta allí."
-      gl: "Hai concerto na República Arxentina. Avanza ata alí."
+      es: "Con lo que sobró de la beca hay concierto en la República Arxentina. Avanza hasta allí."
+      gl: "Co que sobrou da bolsa hai concerto na República Arxentina. Avanza ata alí."
     effect: { type: move_to, target: s11 }
   - id: cm_back
     text:
-      es: "Vuelves a por el carné de la biblioteca. Retrocede 2 casillas."
-      gl: "Volves polo carné da biblioteca. Retrocede 2 casas."
+      es: "Olvidaste el DNI para entregar la solicitud. Retrocede 2 casillas."
+      gl: "Esqueciches o DNI para entregar a solicitude. Retrocede 2 casas."
     effect: { type: move_by, steps: -2 }

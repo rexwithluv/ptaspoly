@@ -19,8 +19,9 @@
   import Wall from '$lib/components/Wall.svelte';
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
   import { narrate } from '$lib/narrator';
-  import { errorMessage, formatDateTime, i18n, loc, t } from '$lib/i18n/index.svelte';
+  import { errorMessage, formatDateTime, i18n, loc, setBoardVoice, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { deckIcon } from '$lib/icons/square-icon';
   import { askConfirm } from '$lib/confirm.svelte';
   import RichText from '$lib/components/RichText.svelte';
   import { groupColor as groupColorOf, provideSquareOpener } from '$lib/squares';
@@ -36,6 +37,11 @@
   const id = page.params.id ?? '';
   let game = $state<Game | null>(null);
   let board = $state<BoardT | null>(null);
+  // the board's voice (#109) for every text on this page; back to the default when leaving
+  $effect(() => {
+    setBoardVoice(board?.voice);
+    return () => setBoardVoice(null);
+  });
   let events = $state<GameEvent[]>([]);
   let notFound = $state(false);
   let busy = $state(false);
@@ -72,7 +78,7 @@
   let flash = $state<string | null>(null);
   let lastRoll = $state<[number, number] | null>(null);
   let rolling = $state(0);
-  let card = $state<{ deck: string; deckName: string; text: string; who: string } | null>(null);
+  let card = $state<{ deck: string; deckName: string; icon: string; text: string; who: string } | null>(null);
   let banner = $state<string | null>(null);
   let stamped = $state<string | null>(null);
   let floats = $state<{ id: number; player: string; amount: number }[]>([]);
@@ -282,7 +288,7 @@
         } else if (ev.kind === 'card_drawn') {
           const deck = board.decks[ev.data.deck];
           const text = deck?.cards.find((c) => c.id === ev.data.card)?.text;
-          card = { deck: ev.data.deck, deckName: loc(deck?.name), text: loc(text), who: game?.participants.find((p) => p.engine_id === ev.player)?.name ?? '' };
+          card = { deck: ev.data.deck, deckName: loc(deck?.name), icon: deckIcon(board.squares, ev.data.deck), text: loc(text), who: game?.participants.find((p) => p.engine_id === ev.player)?.name ?? '' };
           await wait(1200);
         } else if (ev.kind === 'bought' || ev.kind === 'auction_won') {
           flash = ev.data.square;
@@ -482,8 +488,8 @@
             <div class="dice-inline"><Dice3D roll={lastRoll} {rolling} /></div>
           {:else}
             <div class="decks" aria-hidden="true">
-              <span class="deck a"><Icon name="clover" size="2.2em" /></span>
-              <span class="deck b"><Icon name="chest" size="2.2em" /></span>
+              <span class="deck a"><Icon name={deckIcon(board?.squares ?? [], 'chance')} size="2.2em" /></span>
+              <span class="deck b"><Icon name={deckIcon(board?.squares ?? [], 'community')} size="2.2em" /></span>
             </div>
           {/if}
           {#if highlight && board}<p class="highlight"><RichText text={highlight} {board} /></p>{/if}

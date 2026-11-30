@@ -17,7 +17,7 @@ export function narrate(ev: GameEvent, board: Board, participants: Participant[]
     return chips ? CHIP(s.id) : loc(s.name);
   };
   const d = ev.data as Record<string, any>;
-  const p = { who: name(ev.player), to: name(d.to ?? d.creditor), sq: sq(d.square), pick: Math.abs(ev.seq ?? 0), money: ptas(d.amount ?? d.price ?? 0) };
+  const p = { who: name(ev.player), to: name(d.to ?? d.creditor), sq: sq(d.square), pick: Math.abs(ev.seq ?? 0), money: ptas(d.amount ?? d.price ?? 0), voice: board.voice ?? 'default' };
   let key: string | null = null;
   switch (ev.kind) {
     case 'dice_rolled': key = d.doubles ? 'narr.doubles' : null; break;

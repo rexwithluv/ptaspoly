@@ -47,7 +47,7 @@ export const es = {
   'about.title': (p: P) => `¿Qué es ${p.app}?`,
   'about.intro': (p: P) => `Un juego de mesa de comprar calles y construir casiñas, para jugar con ${gm(p, 'tus amigas', 'tus amigos', 'tu gente')} sin quedar a una hora: ${gm(p, 'cada una', 'cada uno', 'cada quien')} juega su turno cuando puede y la app avisa cuando te toca.`,
   'about.step1': 'Crea una partida',
-  'about.step1_text': 'y elige el tablero: Tui y Vigo, el Campus de Santiago o Tui.',
+  'about.step1_text': 'y elige el tablero: Tui y Vigo o el Campus de Santiago.',
   'about.step2': 'Invita a tu gente',
   'about.step2_text': 'con un enlace. Cabéis de 2 a 6.',
   'about.step3': 'Juega a tu ritmo:',
@@ -244,7 +244,6 @@ export const es = {
   'game.utility_rent': (p: P) => `Con ${p.n}: ${p.mult} × dados`,
   'game.tax': (p: P) => `Paga ${ptas(p.n)}`,
   'game.level': (p: P) => (p.n === 5 ? 'Piso universitario' : `${p.n} casiña${p.n > 1 ? 's' : ''}`),
-  'game.card_title': (p: P): string => (p.deck === 'chance' ? 'Suerte' : 'Tesoro Público'),
   'game.updated': 'Hay novedades en la partida.',
 
 
@@ -695,7 +694,40 @@ export const es = {
   'legal.update_text': 'Para seguir jugando, revisa y acepta los documentos actualizados:',
   'legal.accept': 'Aceptar y continuar',
   'footer.made_1': 'Feito con <3 por',
-  'footer.made_2': 'en terriña galega'
+  'footer.made_2': 'en terriña galega',
+  // the USC board's voice (#109): the jail is «Revisión de exámenes», the fine is the fees, Go is Matrícula.
+  // t() picks «key@usc» over «key» when the board says voice: usc
+  'narr.jail@usc': (p: P) => [`¡${p.who} suspende y se va a revisión! A ver si le suben la nota…`, `Y ${p.who} desaparece camino de la revisión de exámenes. Clásico.`][p.pick % 2],
+  'narr.out_of_jail@usc': (p: P) => [`${p.who} sale de la revisión como si nada.`, `Ya está aquí ${p.who}, con la nota revisada y ganas de guerra.`][p.pick % 2],
+  'narr.go@usc': (p: P) => [`${p.who} pasa por Matrícula y cobra. Siempre ayuda.`, `Curso completo para ${p.who}: ${p.money} al bolsillo.`][p.pick % 2],
+  'game.pay_fine@usc': (p: P) => `Pagar ${ptas(p.n)} de tasas`,
+  'game.use_card@usc': 'Usar la carta para salir de la revisión',
+  'game.in_jail_hint@usc': 'Estás en revisión. Saca dobles, paga las tasas o usa una carta.',
+  'game.in_jail@usc': 'En revisión',
+  'game.cards_held@usc': (p: P) => (p.n === 1 ? '1 carta para salir de la revisión' : `${p.n} cartas para salir de la revisión`),
+  'ev.passed_go@usc': (p: P) => `${p.who} pasó por Matrícula y cobró ${ptas(p.amount)}.`,
+  'ev.passed_go.you@usc': (p: P) => `Pasaste por Matrícula y cobraste ${ptas(p.amount)}.`,
+  'ev.paid.jail_fine@usc': (p: P) => `${p.who} pagó ${ptas(p.amount)} de tasas para salir de la revisión.`,
+  'ev.paid.jail_fine.you@usc': (p: P) => `Pagaste ${ptas(p.amount)} de tasas para salir de la revisión.`,
+  'ev.went_to_jail.square@usc': (p: P) => `¡${p.who} suspendió! A revisión.`,
+  'ev.went_to_jail.square.you@usc': () => '¡Suspendiste! A revisión.',
+  'ev.went_to_jail.card@usc': (p: P) => `¡${p.who} se fue a revisión! (culpa de la carta)`,
+  'ev.went_to_jail.card.you@usc': () => '¡A revisión! (culpa de la carta)',
+  'ev.went_to_jail.three_doubles@usc': (p: P) => `Tres dobles seguidos… ¡${p.who} se fue a revisión!`,
+  'ev.went_to_jail.three_doubles.you@usc': () => 'Tres dobles seguidos… ¡a revisión!',
+  'ev.left_jail.fine@usc': (p: P) => `${p.who} pagó las tasas y salió de la revisión.`,
+  'ev.left_jail.fine.you@usc': () => 'Pagaste las tasas y saliste de la revisión.',
+  'ev.left_jail.forced_fine@usc': (p: P) => `${p.who} ya no podía más: pagó las tasas y salió.`,
+  'ev.left_jail.forced_fine.you@usc': () => 'Ya no podías más: pagaste las tasas y saliste.',
+  'ev.left_jail.doubles@usc': (p: P) => `${p.who} sacó dobles y le subieron la nota.`,
+  'ev.left_jail.doubles.you@usc': () => 'Sacaste dobles y te subieron la nota.',
+  'ev.left_jail.card@usc': (p: P) => `${p.who} salió de la revisión gracias a una carta.`,
+  'ev.left_jail.card.you@usc': () => 'Saliste de la revisión gracias a una carta.',
+  'ev.stayed_in_jail@usc': (p: P) => `${p.who} sigue en revisión (intento ${p.attempt}).`,
+  'ev.stayed_in_jail.you@usc': (p: P) => `Sigues en revisión (intento ${p.attempt}).`,
+  'ev.jail_cards@usc': (p: P) => (p.n === 1 ? '1 carta de revisión' : `${p.n} cartas de revisión`),
+  'trade.jail_cards@usc': 'Cartas de revisión',
+  'err.trade_no_jail_card@usc': 'No hay cartas de revisión para dar.'
 };
 
 export type Dict = typeof es;

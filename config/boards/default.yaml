@@ -6,8 +6,10 @@
 # - Transit rents: by how many transit squares the owner has (1..4).
 # - Utility multipliers: dice total × multiplier, by how many utilities the owner has (1..2).
 # - Place names: Tui, Vigo and around. Other boards: usc.yaml (Santiago), tui.yaml (only Tui).
-# - Optional per square: `short` (name shown on small screens) and `icon` (go, chest, clover, coins,
-#   ticket, train, bus, ferry, plane, tap, bulb, disco, cunca, taxi).
+# - Optional per square: `short` (name shown on small screens) and `icon` (go, chest, star, coins,
+#   ticket, train, bus, ferry, plane, tap, bulb, lamp, cunca, coffee, laurel, exam, cap, bottle, taxi).
+# - Optional `voice`: how the app's texts talk on this board (default: Cruising, taxi, Salida; usc:
+#   «revisión», tasas, Matrícula). The texts are the «key@voice» entries in frontend/src/lib/i18n.
 id: default
 version: 1
 name: { es: "Tui y Vigo", gl: "Tui e Vigo" }

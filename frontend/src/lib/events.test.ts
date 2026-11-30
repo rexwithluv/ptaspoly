@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './fixtures/events.json';
 import { describeEvent } from './events';
-import { i18n } from './i18n/index.svelte';
+import { narrate } from './narrator';
+import { i18n, setBoardVoice, t } from './i18n/index.svelte';
 import { loadBoards } from './testing/boards';
 import type { GameEvent, Participant } from './types';
 
@@ -34,4 +35,42 @@ describe('history sentences', () => {
       expect(bad).toEqual([]);
     });
   }
+});
+
+describe("the board's voice (#109)", () => {
+  const events = (fixture as Array<{ kind: string; player: string | null; data: Record<string, unknown> }>).map(
+    (raw, seq) => ({ seq, kind: raw.kind, player: raw.player, data: raw.data, turn: 1, auto: false, at: '' }) as unknown as GameEvent
+  );
+  for (const locale of ['es', 'gl'] as const) {
+    it(`${locale}: on the USC board nobody goes to Cruising, takes a taxi or passes the Salida`, () => {
+      i18n.locale = locale;
+      const bad: string[] = [];
+      for (const ev of events) {
+        for (const me of [ev.player, null]) {
+          for (const text of [describeEvent(ev, boards.usc, participants, me), narrate(ev, boards.usc, participants, me)]) {
+            if (text && /Cruising|taxi|Salida|Saída/.test(text)) bad.push(`${ev.kind}: ${text}`);
+          }
+        }
+      }
+      expect(bad).toEqual([]);
+    });
+  }
+  it('each board keeps its own words, whatever the page around says', () => {
+    i18n.locale = 'es';
+    const jail = events.find((e) => e.kind === 'went_to_jail')!;
+    setBoardVoice('usc');
+    expect(describeEvent(jail, boards.default, participants, null)).toMatch(/Cruising/);
+    setBoardVoice(null);
+    expect(describeEvent(jail, boards.usc, participants, null)).toMatch(/revisión/);
+  });
+  it('t() uses the voice variant when there is one, else the plain text', () => {
+    i18n.locale = 'gl';
+    expect(t('game.in_jail', { voice: 'usc' })).toBe('En revisión');
+    expect(t('game.in_jail')).toBe('De Cruising');
+    expect(t('common.close', { voice: 'usc' })).toBe(t('common.close'));
+    setBoardVoice('usc');
+    expect(t('game.use_card')).toBe('Usar a carta para saír da revisión');
+    setBoardVoice(null);
+    expect(t('game.use_card')).toBe('Usar a carta para saír de Cruising');
+  });
 });

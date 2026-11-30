@@ -2,6 +2,8 @@
 # and cards. Generated from default.yaml; edit freely. See default.yaml for the format.
 id: usc
 version: 1
+# the app's texts on this board: «Revisión de exámenes», tasas and Matrícula instead of Cruising, taxi and Salida
+voice: usc
 name: { es: "Campus USC (Santiago)", gl: "Campus USC (Santiago)" }
 
 decks:
@@ -21,27 +23,27 @@ groups:
 squares:
   - { id: go, icon: go, short: { es: "Matrícula", gl: "Matrícula" }, type: go, name: { es: "Matrícula", gl: "Matrícula" } }
   - { id: s01, short: { es: "Burgo", gl: "Burgo" }, type: street, group: g1, price: 70, rents: [5, 25, 70, 190, 250, 320], name: { es: "Residencia Burgo das Nacións", gl: "Residencia Burgo das Nacións" } }
-  - { id: cm1, icon: chest, short: { es: "Tesoro", gl: "Tesouro" }, type: community, name: { es: "Tesoro Público", gl: "Tesouro Público" } }
+  - { id: cm1, icon: cap, short: { es: "Becas", gl: "Bolsas" }, type: community, name: { es: "Becas", gl: "Bolsas" } }
   - { id: s02, short: { es: "S. Clemente", gl: "S. Clemente" }, type: street, group: g1, price: 80, rents: [6, 30, 85, 230, 300, 385], name: { es: "Colegio Mayor San Clemente", gl: "Colexio Maior San Clemente" } }
   - { id: tx1, icon: coins, short: { es: "Tasas", gl: "Taxas" }, type: tax, amount: 200, name: { es: "Tasas de matrícula", gl: "Taxas de matrícula" } }
   - { id: t01, icon: bus, short: { es: "Bus", gl: "Bus" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Bus del campus", gl: "Bus do campus" } }
   - { id: s03, short: { es: "Farmacia", gl: "Farmacia" }, type: street, group: g2, price: 110, rents: [8, 40, 110, 305, 400, 510], name: { es: "Facultad de Farmacia", gl: "Facultade de Farmacia" } }
-  - { id: ch1, icon: star, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
+  - { id: ch1, icon: bottle, short: { es: "Botellón", gl: "Botellón" }, type: chance, name: { es: "Botellón", gl: "Botellón" } }
   - { id: s04, short: { es: "Química", gl: "Química" }, type: street, group: g2, price: 110, rents: [8, 40, 110, 305, 400, 510], name: { es: "Facultad de Química", gl: "Facultade de Química" } }
   - { id: s05, short: { es: "Enxeñaría", gl: "Enxeñaría" }, type: street, group: g2, price: 130, rents: [9, 45, 125, 340, 450, 575], name: { es: "Escuela de Ingeniería", gl: "Escola de Enxeñaría" } }
-  - { id: jail, icon: lamp, short: { es: "Cruising", gl: "Cruising" }, type: jail, name: { es: "Cruising (revisión de exámenes)", gl: "Cruising (revisión de exames)" } }
+  - { id: jail, icon: exam, short: { es: "Revisión", gl: "Revisión" }, type: jail, name: { es: "Revisión de exámenes", gl: "Revisión de exames" } }
   - { id: s06, short: { es: "Física", gl: "Física" }, type: street, group: g3, price: 150, rents: [11, 55, 155, 420, 550, 705], name: { es: "Facultad de Física", gl: "Facultade de Física" } }
   - { id: u01, icon: bulb, short: { es: "Eduroam", gl: "Eduroam" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "Wifi eduroam", gl: "Wifi eduroam" } }
   - { id: s07, short: { es: "Mates", gl: "Mates" }, type: street, group: g3, price: 150, rents: [11, 55, 155, 420, 550, 705], name: { es: "Facultad de Matemáticas", gl: "Facultade de Matemáticas" } }
   - { id: s08, short: { es: "CiTIUS", gl: "CiTIUS" }, type: street, group: g3, price: 170, rents: [12, 60, 170, 455, 600, 770], name: { es: "CiTIUS", gl: "CiTIUS" } }
   - { id: t02, icon: train, short: { es: "Tren", gl: "Tren" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Tren a Coruña", gl: "Tren á Coruña" } }
   - { id: s09, short: { es: "Hórreo", gl: "Hórreo" }, type: street, group: g4, price: 190, rents: [13, 65, 180, 495, 650, 830], name: { es: "Rúa do Hórreo", gl: "Rúa do Hórreo" } }
-  - { id: cm2, icon: chest, short: { es: "Tesoro", gl: "Tesouro" }, type: community, name: { es: "Tesoro Público", gl: "Tesouro Público" } }
+  - { id: cm2, icon: cap, short: { es: "Becas", gl: "Bolsas" }, type: community, name: { es: "Becas", gl: "Bolsas" } }
   - { id: s10, short: { es: "P. Roxa", gl: "P. Roxa" }, type: street, group: g4, price: 190, rents: [13, 65, 180, 495, 650, 830], name: { es: "Praza Roxa", gl: "Praza Roxa" } }
   - { id: s11, short: { es: "Arxentina", gl: "Arxentina" }, type: street, group: g4, price: 210, rents: [15, 75, 210, 570, 750, 960], name: { es: "Rúa da República Arxentina", gl: "Rúa da República Arxentina" } }
   - { id: free, icon: coffee, short: { es: "Cafeta", gl: "Cafeta" }, type: free, name: { es: "Cafetería de Historia", gl: "Cafetaría de Historia" } }
   - { id: s12, short: { es: "Xornalismo", gl: "Xornalismo" }, type: street, group: g5, price: 230, rents: [16, 80, 225, 610, 800, 1025], name: { es: "Facultad de Ciencias de la Comunicación", gl: "Facultade de Ciencias da Comunicación" } }
-  - { id: ch2, icon: star, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
+  - { id: ch2, icon: bottle, short: { es: "Botellón", gl: "Botellón" }, type: chance, name: { es: "Botellón", gl: "Botellón" } }
   - { id: s13, short: { es: "Económicas", gl: "Económicas" }, type: street, group: g5, price: 230, rents: [16, 80, 225, 610, 800, 1025], name: { es: "Facultad de Ciencias Económicas", gl: "Facultade de Ciencias Económicas" } }
   - { id: s14, short: { es: "Arenal", gl: "Arenal" }, type: street, group: g5, price: 250, rents: [18, 90, 250, 685, 900, 1150], name: { es: "Biblioteca Concepción Arenal", gl: "Biblioteca Concepción Arenal" } }
   - { id: t03, icon: plane, short: { es: "Lavacolla", gl: "Lavacolla" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Lavacolla", gl: "Lavacolla" } }
@@ -49,13 +51,13 @@ squares:
   - { id: s16, short: { es: "Raíña", gl: "Raíña" }, type: street, group: g6, price: 270, rents: [19, 95, 265, 720, 950, 1215], name: { es: "Rúa da Raíña", gl: "Rúa da Raíña" } }
   - { id: u02, icon: coins, short: { es: "Copias", gl: "Copias" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "Fotocopiadora", gl: "Fotocopiadora" } }
   - { id: s17, short: { es: "Abastos", gl: "Abastos" }, type: street, group: g6, price: 290, rents: [20, 100, 280, 760, 1000, 1280], name: { es: "Mercado de Abastos", gl: "Mercado de Abastos" } }
-  - { id: gtj, icon: taxi, short: { es: "¡A Cruising!", gl: "¡A Cruising!" }, type: go_to_jail, name: { es: "¡Suspendiste! Te fuiste de Cruising", gl: "¡Suspendiches! Marchaches de Cruising" } }
+  - { id: gtj, icon: taxi, short: { es: "¡Suspenso!", gl: "¡Suspenso!" }, type: go_to_jail, name: { es: "¡Suspendiste! A revisión", gl: "¡Suspendiches! A revisión" } }
   - { id: s18, short: { es: "Dereito", gl: "Dereito" }, type: street, group: g7, price: 310, rents: [22, 110, 310, 835, 1100, 1410], name: { es: "Facultad de Derecho", gl: "Facultade de Dereito" } }
   - { id: s19, short: { es: "Historia", gl: "Historia" }, type: street, group: g7, price: 310, rents: [22, 110, 310, 835, 1100, 1410], name: { es: "Facultad de Historia", gl: "Facultade de Historia" } }
-  - { id: cm3, icon: chest, short: { es: "Tesoro", gl: "Tesouro" }, type: community, name: { es: "Tesoro Público", gl: "Tesouro Público" } }
+  - { id: cm3, icon: cap, short: { es: "Becas", gl: "Bolsas" }, type: community, name: { es: "Becas", gl: "Bolsas" } }
   - { id: s20, short: { es: "Medicina", gl: "Medicina" }, type: street, group: g7, price: 330, rents: [23, 115, 320, 875, 1150, 1470], name: { es: "Facultad de Medicina", gl: "Facultade de Medicina" } }
   - { id: t04, icon: taxi, short: { es: "BlaBlaCar", gl: "BlaBlaCar" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "BlaBlaCar a casa", gl: "BlaBlaCar á casa" } }
-  - { id: ch3, icon: star, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }
+  - { id: ch3, icon: bottle, short: { es: "Botellón", gl: "Botellón" }, type: chance, name: { es: "Botellón", gl: "Botellón" } }
   - { id: s21, short: { es: "Fonseca", gl: "Fonseca" }, type: street, group: g8, price: 360, rents: [25, 125, 350, 950, 1250, 1600], name: { es: "Colegio de Fonseca", gl: "Colexio de Fonseca" } }
   - { id: tx2, icon: ticket, short: { es: "Multa", gl: "Multa" }, type: tax, amount: 100, name: { es: "Multa de la biblioteca", gl: "Multa da biblioteca" } }
   - { id: s22, short: { es: "Obradoiro", gl: "Obradoiro" }, type: street, group: g8, price: 410, rents: [29, 145, 405, 1100, 1450, 1855], name: { es: "Praza do Obradoiro", gl: "Praza do Obradoiro" } }

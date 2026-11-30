@@ -1,74 +1,74 @@
-# "Suerte" deck for the USC board (same effects as chance.yaml, campus jokes). See chance.yaml for the format.
+# "Botellón" deck for the USC board (the chance deck: same effects as chance.yaml; it can go well or badly). See chance.yaml for the format.
 id: chance
-name: { es: "Suerte", gl: "Sorte" }
+name: { es: "Botellón", gl: "Botellón" }
 cards:
   - id: ch_go
     text:
-      es: "Se abre el plazo de matrícula y por fin te acuerdas de la contraseña. Vas directa a Matrícula."
-      gl: "Ábrese o prazo de matrícula e por fin lembras o contrasinal. Vas directa a Matrícula."
+      es: "Alguien se acuerda de que mañana se abre la matrícula. Vas a Matrícula sin pasar por casa."
+      gl: "Alguén lembra que mañá se abre a matrícula. Vas a Matrícula sen pasar pola casa."
     effect: { type: move_to, target: go }
   - id: ch_islands
     text:
-      es: "Llega el turista con mochila y concha preguntando por la catedral. Lo acompañas hasta la Praza do Obradoiro."
-      gl: "Chega o turista con mochila e cuncha preguntando pola catedral. Acompáñalo ata a Praza do Obradoiro."
+      es: "El botellón se muda a la Praza do Obradoiro para ver amanecer. Avanza hasta allí."
+      gl: "O botellón múdase á Praza do Obradoiro para ver amencer. Avanza ata alí."
     effect: { type: move_to, target: s22 }
   - id: ch_principe
     text:
-      es: "Hay pulpo en el Mercado de Abastos y ya es jueves. Avanza hasta el Mercado de Abastos."
-      gl: "Hai polbo no Mercado de Abastos e xa é xoves. Avanza ata o Mercado de Abastos."
+      es: "A las seis de la mañana solo apetece pulpo. Avanza hasta el Mercado de Abastos."
+      gl: "Ás seis da mañá só apetece polbo. Avanza ata o Mercado de Abastos."
     effect: { type: move_to, target: s17 }
   - id: ch_transit
     text:
-      es: "Llueve en Santiago (sorpresa). Corres al transporte más cercano; si tiene dueña, paga el doble por el drama."
-      gl: "Chove en Santiago (sorpresa). Corres ao transporte máis próximo; se ten dona, paga o dobre polo drama."
+      es: "Se acaba el hielo y corres a la parada más cercana; si ya es de alguien, paga el doble."
+      gl: "Acábase o xeo e corres á parada máis próxima; se xa é de alguén, paga o dobre."
     effect: { type: move_to_nearest, square_type: transit, rent_multiplier: 2 }
   - id: ch_utility
     text:
-      es: "Entregas el TFG a las 23:58 y se cae eduroam. Ve al servicio más cercano; si tiene dueña, paga 10 veces los dados."
-      gl: "Entregas o TFG ás 23:58 e cae eduroam. Vai ao servizo máis próximo; se ten dona, paga 10 veces os dados."
+      es: "Se acaba la batería del altavoz. Ve al servicio más cercano; si ya es de alguien, paga 10 veces los dados."
+      gl: "Acábase a batería do altofalante. Vai ao servizo máis próximo; se xa é de alguén, paga 10 veces os dados."
     effect: { type: move_to_nearest, square_type: utility, dice_multiplier: 10 }
   - id: ch_back3
     text:
-      es: "Te dejaste los apuntes en la cafetería. Retrocede 3 casillas."
-      gl: "Deixaches os apuntamentos na cafetaría. Retrocede 3 casas."
+      es: "Resaca: retrocede 3 casillas hasta encontrar el móvil."
+      gl: "Resaca: retrocede 3 casas ata atopar o móbil."
     effect: { type: move_by, steps: -3 }
   - id: ch_cruising
     text:
-      es: "«Solo una y a estudiar», dijiste el miércoles universitario. ¡Te fuiste de Cruising! Directa, sin pasar por Matrícula."
-      gl: "«Só unha e a estudar», dixeches o mércores universitario. ¡Marchaches de Cruising! Directa, sen pasar por Matrícula."
+      es: "«Solo una y a estudiar», dijiste. Al día siguiente, examen. ¡A revisión! Sin pasar por Matrícula."
+      gl: "«Só unha e a estudar», dixeches. Ao día seguinte, exame. ¡A revisión! Sen pasar por Matrícula."
     effect: { type: go_to_jail }
   - id: ch_out
     text:
-      es: "La profesora pasa lista pero firma tu compañera por ti. Guarda esta carta para salir de Cruising."
-      gl: "A profesora pasa lista pero asina a túa compañeira por ti. Garda esta carta para saír de Cruising."
+      es: "Alguien de clase te pasa los apuntes a las ocho de la mañana. Guarda esta carta para salir de la revisión."
+      gl: "Alguén da clase pásache os apuntamentos ás oito da mañá. Garda esta carta para saír da revisión."
     effect: { type: get_out_card }
   - id: ch_lottery
     text:
-      es: "Te dan la beca (con seis meses de retraso). Cobra 50 ptas."
-      gl: "Dánche a bolsa (con seis meses de atraso). Cobra 50 ptas."
+      es: "Encuentras un billete de 50 entre las bolsas del súper. Cobra 50 ptas."
+      gl: "Atopas un billete de 50 entre as bolsas do súper. Cobra 50 ptas."
     effect: { type: collect, amount: 50 }
   - id: ch_octopus
     text:
-      es: "Vendes los apuntes de primero a toda la promoción. Cobra 150 ptas."
-      gl: "Vendes os apuntamentos de primeiro a toda a promoción. Cobra 150 ptas."
+      es: "Te toca el bote de la porra del botellón. Cobra 150 ptas."
+      gl: "Tócache o bote da porra do botellón. Cobra 150 ptas."
     effect: { type: collect, amount: 150 }
   - id: ch_ora
     text:
-      es: "Devuelves tarde el libro de la biblioteca. Paga 15 ptas."
-      gl: "Devolves tarde o libro da biblioteca. Paga 15 ptas."
+      es: "Llega la Policía Local a la Alameda. Multa: paga 15 ptas."
+      gl: "Chega a Policía Local á Alameda. Multa: paga 15 ptas."
     effect: { type: pay, amount: 15 }
   - id: ch_repairs
     text:
-      es: "Goteras en el piso compartido otra vez. Paga 25 ptas por casiña y 100 ptas por piso universitario."
-      gl: "Pingueiras no piso compartido outra vez. Paga 25 ptas por casiña e 100 ptas por piso universitario."
+      es: "El botellón acaba en tu piso y se va de las manos. Paga 25 ptas por casiña y 100 ptas por piso universitario."
+      gl: "O botellón remata no teu piso e vai das mans. Paga 25 ptas por casiña e 100 ptas por piso universitario."
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:
-      es: "Apruebas Estadística y pagas los cafés de todo el grupo. Paga 50 ptas a cada jugadora."
-      gl: "Aprobas Estatística e pagas os cafés de todo o grupo. Paga 50 ptas a cada xogadora."
+      es: "Te toca ir al súper a por la ronda de todo el grupo. Paga 50 ptas a cada participante."
+      gl: "Tócache ir ao súper pola rolda de todo o grupo. Paga 50 ptas a cada participante."
     effect: { type: pay_each, amount: 50 }
   - id: ch_ladeira
     text:
-      es: "Manifestación en la Praza Roxa: te unes a la pancarta. Avanza hasta Rúa do Hórreo."
-      gl: "Manifestación na Praza Roxa: únete á pancarta. Avanza ata a Rúa do Hórreo."
+      es: "La fiesta sigue hacia el Ensanche. Avanza hasta Rúa do Hórreo."
+      gl: "A festa segue cara ao Ensanche. Avanza ata a Rúa do Hórreo."
     effect: { type: move_to, target: s09 }

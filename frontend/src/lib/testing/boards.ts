@@ -15,7 +15,7 @@ export function loadBoards(): Record<string, Board> {
       const deck = parse(readFileSync(join(CONFIG, 'cards', deckFile), 'utf-8'));
       decks[key] = { id: deck.id, name: deck.name, cards: deck.cards };
     }
-    boards[raw.id] = { id: raw.id, name: raw.name, groups: raw.groups, squares: raw.squares, decks };
+    boards[raw.id] = { id: raw.id, voice: raw.voice, name: raw.name, groups: raw.groups, squares: raw.squares, decks };
   }
   return boards;
 }

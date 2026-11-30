@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+Nada todavía.
+
+## [v1.8.0] — 2026-11-30
+
 **Al desplegar:** trae una migración (columna `users.last_paper_date`), que se aplica sola.
 
 ### Añadido

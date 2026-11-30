@@ -40,4 +40,14 @@ describe('translations', () => {
     expect(standing('m')).toMatch(/vas 2\.º de 4$/);
     expect(standing()).toMatch(/puesto 2 de 4$/);
   });
+
+  it('own numbers read well in singular and plural', () => {
+    const fn = (key: string) => (es as unknown as Record<string, (p: object) => string>)[key];
+    expect(fn('stats.games')({ played: 1, active: 1 })).toBe('Has jugado 1 partida y 1 sigue en curso.');
+    expect(fn('stats.games')({ played: 4, active: 0 })).toBe('Has jugado 4 partidas.');
+    expect(fn('stats.wins')({ won: 1, finished: 1 })).toBe('Ganaste la única que terminó.');
+    expect(fn('stats.wins')({ won: 2, finished: 5 })).toBe('Ganaste 2 de las 5 terminadas.');
+    expect(fn('stats.rent')({ total: 0, week: 0 })).toBe('Todavía no has cobrado ningún alquiler.');
+    expect(fn('stats.streak')({ n: 1 })).toBe('Jugaste a tiempo tu último turno.');
+  });
 });

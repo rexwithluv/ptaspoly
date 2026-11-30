@@ -166,6 +166,14 @@ def get_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)
     return serialize_me(db, user)
 
 
+@router.get("/stats")
+def my_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Your own numbers (#78, #79): games, wins, rent collected, best street and on-time streak."""
+    from ..services.stats import player_stats
+
+    return player_stats(db, user, utcnow())
+
+
 @router.post("/news-seen")
 def news_seen(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """The player read (or dismissed) the "what's new" notice of the running version."""

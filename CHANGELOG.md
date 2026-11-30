@@ -22,6 +22,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - **Colores que se distinguen también con daltonismo** (#75): el perfil ofrece una paleta de 8 colores pensada para cualquier tipo de visión (además de «Otro» para elegir libremente). En cada partida, si tu color se parece demasiado al de alguien que juega antes, ya sea a simple vista o para una persona daltónica, se te asigna otro de la paleta. Antes solo se cambiaba si era exactamente el mismo.
 
+- **Tus números**, nueva sección del perfil (primer paso de #78 y #79). Cuenta en frases cuántas partidas has jugado y ganado, cuánto has cobrado de alquiler en total y en la última semana, tu calle estrella y cuántos turnos seguidos llevas jugados a tiempo.
+
 ### Cambiado
 
 - Algunos textos ya no dan por hecho el género de nadie: «Propiedad de Ana» en lugar de «Dueña: Ana», y la plaza de quien borra su cuenta pasa a llamarse «Cuenta borrada».

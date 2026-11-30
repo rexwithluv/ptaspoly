@@ -345,6 +345,29 @@ await axe(cris.page, 'help (gl)');
 await cris.page.goto(`${BASE}/news`);
 await cris.page.getByRole('heading', { name: /^Versión v/ }).first().waitFor();
 await axe(cris.page, 'news (gl)');
+// admin panel: summary in sentences, account search and disabling, invitations
+{
+  sql(`UPDATE users SET is_admin = 1 WHERE email = 'ana.${stamp}@example.com'`);
+  await ana.page.goto(`${BASE}/admin`);
+  await ana.page.getByText(/^Hay \d+ cuentas/).waitFor();
+  await axe(ana.page, 'admin summary');
+  await ana.page.getByRole('tab', { name: 'Usuarias' }).click();
+  await ana.page.getByLabel('Buscar por nombre o correo').fill(`cris.${stamp}`);
+  await ana.page.getByRole('button', { name: 'Buscar' }).click();
+  const row = ana.page.locator('li', { hasText: `cris.${stamp}@` });
+  await ana.page.locator('.rows li').nth(1).waitFor({ state: 'detached' }); // only the search hit is left
+  await row.getByRole('button', { name: 'Desactivar' }).click();
+  await ana.page.getByRole('alertdialog').getByRole('button', { name: 'Desactivar' }).click();
+  await row.getByText('Desactivada').waitFor();
+  await axe(ana.page, 'admin users');
+  await row.getByRole('button', { name: 'Reactivar' }).click();
+  await row.getByRole('button', { name: 'Desactivar' }).waitFor();
+  await ana.page.getByRole('tab', { name: 'Invitaciones' }).click();
+  await ana.page.getByRole('button', { name: /invitación/i }).click();
+  await ana.page.getByLabel('Enlace de invitación').first().waitFor();
+  await axe(ana.page, 'admin invitations');
+  log('admin panel: summary, disable/enable an account, invitations');
+}
 // the page strangers land on: sign in, plus what the game is
 {
   const visitor = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' })).newPage();

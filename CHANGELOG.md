@@ -13,9 +13,22 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+Nada todavía.
+
+## [v1.6.0] — 2026-11-30
+
+**Al desplegar:** trae una migración de base de datos (columna `users.disabled_at`); se aplica sola al arrancar el backend, como siempre.
+
 ### Añadido
 
 - **Modo narrador** (#57), desactivado por defecto: actívalo en tu perfil (Apariencia) y el centro del tablero cuenta los grandes momentos como un locutor («¡Golpe duro! Bea suelta 450 ptas de alquiler a Ana»), con varias frases para no repetirse. Si quieres, también lo lee en voz alta con la voz de tu navegador.
+
+### Para quien administra
+
+- **Panel de administración** en `/admin` (#33), solo para cuentas administradoras (en el móvil se abre desde el perfil). Tiene tres pestañas:
+  - **Resumen**: cuentas, partidas y estado del worker contados en frases, con un aviso si hay turnos vencidos o avisos atascados.
+  - **Usuarias**: buscador y botón para **desactivar o reactivar una cuenta**. La cuenta desactivada no puede entrar, se le cierran las sesiones y sus partidas siguen.
+  - **Invitaciones**: las últimas 50 con sus usos, y un botón para crear más.
 
 ## [v1.5.0] — 2026-11-30
 

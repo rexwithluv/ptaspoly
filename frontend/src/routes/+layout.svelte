@@ -96,6 +96,7 @@
         </a>
       {/if}
       <a href="{base}/" aria-current={page.url.pathname === base + '/' || page.url.pathname === base ? 'page' : undefined}>{t('nav.games')}</a>
+      {#if session.me.is_admin}<a class="admin" href="{base}/admin" aria-current={page.url.pathname.startsWith(base + '/admin') ? 'page' : undefined}>{t('admin.nav')}</a>{/if}
       <a href="{base}/profile" aria-current={page.url.pathname.startsWith(base + '/profile') ? 'page' : undefined}>{t('nav.profile')}</a>
       <button class="link" onclick={logout}>{t('nav.logout')}</button>
     {:else}
@@ -177,6 +178,7 @@
   @media (max-width: 560px) {
     nav { gap: 8px; }
     nav a.turns .count { display: inline; }
+    nav a.admin { display: none; } /* on phones it lives at the top of the profile */
     nav a.turns .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
   nav select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }

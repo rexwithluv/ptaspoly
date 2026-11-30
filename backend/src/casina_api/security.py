@@ -195,7 +195,7 @@ def _load_session(request: Request, db: Session) -> UserSession | None:
     if not token or len(token) > 200:
         return None
     session = db.scalar(select(UserSession).where(UserSession.token_hash == token_hash(token)))
-    if session is None:
+    if session is None or session.user.disabled_at is not None:
         return None
     now = utcnow()
     if session.expires_at <= now:

@@ -107,6 +107,7 @@ export const es = {
   'games.search': 'Buscar por nombre o jugadora',
   'games.none_match': 'Ninguna partida coincide.',
   'games.time_left': (p: P) => `Quedan ${p.time}`,
+  'games.standing': (p: P) => `Tienes ${ptas(p.cash)} · vas ${p.rank}.ª de ${p.of}`,
   'games.play': 'Jugar',
   'games.show_finished': (p: P) => (p.n === 1 ? 'Ver la terminada' : `Ver las ${p.n} terminadas`),
   'games.hide_finished': 'Ocultar las terminadas',

@@ -51,6 +51,13 @@
     try { localStorage.setItem(KEY, f); } catch { /* ignore */ }
   }
 
+  /** a little board: the first four colour groups around a paper centre */
+  const thumb = (g: GameRow) => {
+    const c = (g.board_colors ?? []).filter(Boolean);
+    const pick = [c[0], c[2] ?? c[1], c[4] ?? c[0], c[6] ?? c[3]].map((x) => x ?? 'var(--line)');
+    return `conic-gradient(${pick[0]} 0 25%, ${pick[1]} 0 50%, ${pick[2]} 0 75%, ${pick[3]} 0)`;
+  };
+
   const timeLeft = (g: GameRow) => (g.turn_deadline ? formatDuration(new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() - now) : '');
 
   onMount(() => {
@@ -121,6 +128,7 @@
               {#each s.games as g (g.id)}
                 <li>
                   <a class="card game {s.key}" href="{base}/games/{g.id}">
+                    <span class="thumb" aria-hidden="true" style="background: {thumb(g)}"><span></span></span>
                     <span class="info">
                       <strong class="name">{g.name}</strong>
                       <span class="muted small">
@@ -130,6 +138,9 @@
                         {#if g.winner}{t('games.winner', { name: g.winner })} · {/if}
                         {g.players.join(', ')}
                       </span>
+                      {#if g.my_cash != null && g.my_rank}
+                        <span class="small standing">{t('games.standing', { cash: g.my_cash, rank: g.my_rank, of: g.players_in })}</span>
+                      {/if}
                       {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades}
                         <span class="row flags">
                           {#if g.unread}<span class="badge info">{t('games.unread', { n: g.unread })}</span>{/if}
@@ -174,12 +185,13 @@
   .search input { margin: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-  .chip {
-    min-height: 40px; padding: 6px 12px; white-space: nowrap; background: var(--surface); color: var(--text);
-    border: 1.5px solid var(--line); box-shadow: none; font-size: 0.85rem;
+  /* pills in every theme (the themes style buttons with a stronger selector, hence :global) */
+  :global(:root[data-skin]) button.chip.chip {
+    min-height: 40px; padding: 6px 14px; white-space: nowrap; background: var(--surface); color: var(--text);
+    border: 1.5px solid var(--text); box-shadow: none; font-size: 0.85rem; border-radius: 999px;
   }
-  .chip.hot { color: var(--accent); border-color: var(--accent); }
-  .chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  :global(:root[data-skin]) button.chip.chip.hot { color: var(--accent); border-color: var(--accent); }
+  :global(:root[data-skin]) button.chip.chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
   .chip .n { opacity: 0.85; font-variant-numeric: tabular-nums; }
   .main { display: grid; gap: 18px; align-content: start; min-width: 0; }
   .section { display: grid; gap: 8px; }
@@ -193,6 +205,14 @@
   .game.turn { border: 2px solid var(--accent); }
   .game.lobby { border-style: dashed; }
   .info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .thumb {
+    flex: none; width: 52px; height: 52px; border: 3px solid var(--board-frame, var(--text)); border-radius: var(--board-radius, 4px);
+    position: relative; box-sizing: border-box;
+  }
+  .thumb span { position: absolute; inset: 8px; background: var(--center-bg, var(--surface-2)); }
+  .game.lobby .thumb, .game.finished .thumb { opacity: 0.55; }
+  .standing { color: var(--text); font-weight: 700; }
+  .game.turn { box-shadow: var(--shadow); }
   .name { overflow-wrap: anywhere; }
   .flags { margin-top: 4px; gap: 6px; justify-content: flex-start; }
   .flags .badge { flex: none; }
@@ -202,7 +222,7 @@
     .page { grid-template-columns: 240px minmax(0, 1fr); column-gap: 24px; grid-template-areas: 'head head' 'tools main' 'invite main'; grid-template-rows: auto auto 1fr; }
     .tools { position: sticky; top: 72px; }
     .filters { flex-direction: column; overflow: visible; }
-    .chip { justify-content: space-between; border-radius: var(--radius); }
+    :global(:root[data-skin]) button.chip.chip { justify-content: space-between; border-radius: var(--radius); }
     .list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .list:not(.wide) { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   }

@@ -91,44 +91,66 @@ def _standing(game: Game, me) -> dict:
     return {"my_cash": mine.cash, "my_rank": worth.index(net_worth(board, state, mine.id)) + 1, "players_in": len(alive)}
 
 
+FINISHED_PAGE = 20  # finished games come in pages; lobbies and running games always all come
+
+
+def _game_row(db: Session, g: Game, user: User) -> dict:
+    me = svc.participant_of(g, user)
+    current = next((p for p in g.participants if p.id == g.current_participant_id), None)
+    return {
+        "id": g.public_id,
+        "name": g.name,
+        "status": g.status,
+        "my_turn": bool(me and g.status == "active" and g.current_participant_id == me.id),
+        "turn_deadline": g.turn_deadline.isoformat() if g.turn_deadline else None,
+        "turn_number": g.turn_number,
+        "current_player": svc.display_name(current, user.locale) if current else None,
+        "players": [svc.display_name(p, user.locale) for p in g.participants],
+        "my_status": me.status if me else None,
+        "unread": svc.unread_count(db, g, me) if me and g.status != "lobby" else 0,
+        "unread_messages": messages_svc.unread_messages(db, g, me) if me else 0,
+        "open_auctions": sum(1 for a in g.auctions if a.status == "open"),
+        "incoming_trades": sum(1 for o in g.trade_offers
+                               if o.status == "pending" and me and o.to_participant_id == me.id),
+        **_standing(g, me),
+        "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
+        "winner": svc.display_name(
+            next((p for p in g.participants if p.id == g.winner_participant_id), None), user.locale
+        ) if g.winner_participant_id else None,
+    }
+
+
+def _mine(user: User):
+    return select(Game).join(GameParticipant, GameParticipant.game_id == Game.id).where(GameParticipant.user_id == user.id)
+
+
+def _finished_page(db: Session, user: User, offset: int, limit: int) -> list[Game]:
+    return list(db.scalars(
+        _mine(user).where(Game.status.in_(("finished", "abandoned")))
+        .order_by(Game.created_at.desc(), Game.id.desc()).offset(offset).limit(limit)
+    ))
+
+
 @router.get("/games")
 def my_games(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(
-        select(Game)
-        .join(GameParticipant, GameParticipant.game_id == Game.id)
-        .where(GameParticipant.user_id == user.id)
-        .order_by(Game.created_at.desc())
-        .limit(100)
+    """Every lobby and running game (never cut off, so a turn of yours is never missing) and the
+    latest finished ones; older finished games come from /games/finished."""
+    live = db.scalars(
+        _mine(user).where(Game.status.in_(("lobby", "active"))).order_by(Game.created_at.desc()).limit(500)
     ).all()
-    result = []
-    for g in rows:
-        me = svc.participant_of(g, user)
-        current = next((p for p in g.participants if p.id == g.current_participant_id), None)
-        result.append(
-            {
-                "id": g.public_id,
-                "name": g.name,
-                "status": g.status,
-                "my_turn": bool(me and g.status == "active" and g.current_participant_id == me.id),
-                "turn_deadline": g.turn_deadline.isoformat() if g.turn_deadline else None,
-                "turn_number": g.turn_number,
-                "current_player": svc.display_name(current, user.locale) if current else None,
-                "players": [svc.display_name(p, user.locale) for p in g.participants],
-                "my_status": me.status if me else None,
-                "unread": svc.unread_count(db, g, me) if me and g.status != "lobby" else 0,
-                "unread_messages": messages_svc.unread_messages(db, g, me) if me else 0,
-                "open_auctions": sum(1 for a in g.auctions if a.status == "open"),
-                "incoming_trades": sum(1 for o in g.trade_offers
-                                       if o.status == "pending" and me and o.to_participant_id == me.id),
-                **_standing(g, me),
-                "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
-                "winner": svc.display_name(
-                    next((p for p in g.participants if p.id == g.winner_participant_id), None), user.locale
-                ) if g.winner_participant_id else None,
-            }
-        )
+    result = [_game_row(db, g, user) for g in [*live, *_finished_page(db, user, 0, FINISHED_PAGE)]]
     result.sort(key=lambda r: (not r["my_turn"], r["status"] != "active", r["status"] != "lobby"))
     return result
+
+
+@router.get("/games/finished")
+def my_finished_games(
+    offset: int = Query(default=0, ge=0), limit: int = Query(default=FINISHED_PAGE, ge=1, le=50),
+    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    """Older finished games, a page at a time ("show more" on the games list, #21)."""
+    rows = _finished_page(db, user, offset, limit + 1)
+    return {"games": [_game_row(db, g, user) for g in rows[:limit]], "more": len(rows) > limit}
 
 
 @router.post("/games", status_code=status.HTTP_201_CREATED)

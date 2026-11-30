@@ -17,7 +17,12 @@
   const FILTERS: Filter[] = ['all', 'turn', 'active', 'lobby', 'finished'];
   const KEY = 'casina.games-filter';
 
-  const games = $derived(turns.loaded ? turns.games : null);
+  /* finished games beyond the first page (#21): loaded on demand with "show more" */
+  const FINISHED_PAGE = 20;
+  let older = $state<GameRow[]>([]);
+  let moreFinished = $state<boolean | null>(null);
+  let loadingMore = $state(false);
+  const games = $derived(turns.loaded ? [...turns.games, ...older.filter((o) => !turns.games.some((g) => g.id === o.id))] : null);
   const waiting = $derived(games?.filter((g) => g.my_turn).length ?? 0);
 
   let filter = $state<Filter>('all');
@@ -46,6 +51,19 @@
       .map((k) => ({ key: k, games: matching.filter((g) => kind(g) === k) }))
       .filter((s) => s.games.length)
   );
+
+  const finishedLoaded = $derived(games?.filter((g) => kind(g) === 'finished').length ?? 0);
+  const mayHaveMore = $derived(moreFinished ?? finishedLoaded >= FINISHED_PAGE);
+  async function loadMore() {
+    loadingMore = true;
+    try {
+      const page = await api<{ games: GameRow[]; more: boolean }>(`/games/finished?offset=${finishedLoaded}`);
+      older = [...older, ...page.games];
+      moreFinished = page.more;
+    } finally {
+      loadingMore = false;
+    }
+  }
 
   function choose(f: Filter) {
     filter = f;
@@ -104,7 +122,7 @@
         {#each FILTERS as f (f)}
           <button class="chip" class:on={filter === f} class:hot={f === 'turn' && counts.turn > 0} aria-pressed={filter === f}
             onclick={() => choose(f)}>
-            {t(`games.filter.${f}`)} <span class="n">{counts[f]}</span>
+            {t(`games.filter.${f}`)} <span class="n">{counts[f]}{(f === 'finished' || f === 'all') && mayHaveMore ? '+' : ''}</span>
           </button>
         {/each}
       </div>
@@ -123,7 +141,7 @@
         <section class="section" aria-labelledby="sec-{s.key}">
           <h2 id="sec-{s.key}" class:hot={s.key === 'turn'}>{t(`games.filter.${s.key}`)}</h2>
           {#if s.key === 'finished' && filter === 'all' && !showFinished}
-            <button class="link" onclick={() => (showFinished = true)}>{t('games.show_finished', { n: s.games.length })}</button>
+            <button class="link" onclick={() => (showFinished = true)}>{t('games.show_finished', { n: mayHaveMore ? `${s.games.length}+` : s.games.length })}</button>
           {:else}
             <ul class="list" class:wide={s.key === 'turn'}>
               {#each s.games as g (g.id)}
@@ -156,6 +174,9 @@
                 </li>
               {/each}
             </ul>
+            {#if s.key === 'finished' && mayHaveMore && !query.trim()}
+              <button class="secondary small" onclick={loadMore} disabled={loadingMore}>{t('games.more_finished')}</button>
+            {/if}
             {#if s.key === 'finished' && filter === 'all'}
               <button class="link" onclick={() => (showFinished = false)}>{t('games.hide_finished')}</button>
             {/if}

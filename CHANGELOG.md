@@ -29,6 +29,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Cambiado
 
+- **Lista de partidas** (#21): las salas y partidas en curso salen siempre todas. Antes, con más de 100 partidas, una en curso antigua podía no aparecer en la lista aunque te tocara jugar en ella. Las terminadas llegan de 20 en 20, con un botón «Ver más partidas terminadas».
+- La bienvenida sigue tu forma de trato: «¡Benvida!», «¡Benvido!» o, sin género, «¡Te damos la bienvenida!».
 - Las tablas de la política de privacidad y de cookies caben en el móvil: antes la última columna («Duración») quedaba oculta a la derecha.
 - Avisos del navegador: el botón para desactivarlos dice qué hace («Desactivar en este dispositivo»), y si los tienes bloqueados se explica cómo volver a permitirlos en iPhone, Android o el ordenador.
 - Algunos textos ya no dan por hecho el género de nadie: «Propiedad de Ana» en lugar de «Dueña: Ana», y la plaza de quien borra su cuenta pasa a llamarse «Cuenta borrada».

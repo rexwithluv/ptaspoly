@@ -19,7 +19,7 @@
   "password_reset.body": "Alguén (seguramente ti) pediu cambiar o teu contrasinal. Abre esta ligazón na próxima hora:\n\n{link}\n\nSe non o pediches ti, ignora esta mensaxe: o teu contrasinal non cambiará.",
   "change_email.subject": "Confirma o teu novo correo en {app}",
   "change_email.body": "Para usar este enderezo na túa conta, abre esta ligazón (caduca en 48 horas):\n\n{link}",
-  "retired_player": "Xogadora retirada",
+  "retired_player": "Conta borrada",
   "trade_offer.title": "Oferta de intercambio 🤝",
   "trade_offer.body": "{from} proponche un intercambio en «{game}». Respóndelle cando poidas.",
   "trade_result.accepted.title": "Intercambio aceptado",

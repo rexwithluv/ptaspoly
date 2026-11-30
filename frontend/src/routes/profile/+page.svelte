@@ -29,7 +29,10 @@
   let timezone = $state(me.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid');
   let awayDate = $state(me.away_until ? me.away_until.slice(0, 10) : '');
   const awayActive = $derived(session.me?.away_until && new Date(session.me.away_until + 'Z') > new Date());
-  let profile = $state({ display_name: me.display_name, piece: me.piece, avatar_color: me.avatar_color, locale: me.locale });
+  let profile = $state({
+    display_name: me.display_name, piece: me.piece, avatar_color: me.avatar_color, locale: me.locale,
+    username: me.username ?? me.username_suggestion ?? '', pronouns: me.pronouns ?? '', address: me.address ?? 'n'
+  });
   let prefs = $state<{ channel: string; kind: string; enabled: boolean }[]>([]);
   let sessions = $state<any[]>([]);
   let msg = $state<string | null>(null);
@@ -49,7 +52,11 @@
     try { await fn(); if (ok) msg = t(ok); }
     catch (err) { error = errorMessage(err instanceof ApiError ? err.code : undefined); }
   }
-  const saveProfile = () => run(async () => setMe(await api('/me', { method: 'PATCH', body: profile })), 'profile.saved');
+  const saveProfile = () => run(async () => {
+    const updated = await api('/me', { method: 'PATCH', body: { ...profile, username: profile.username.trim() || undefined } });
+    setMe(updated);
+    profile.username = updated.username ?? profile.username;
+  }, 'profile.saved');
   const savePrefs = () => run(async () => { prefs = (await api('/me/notifications', { method: 'PUT', body: { preferences: prefs } })).preferences; }, 'profile.saved');
   const changePassword = () => run(async () => { await api('/me/password', { method: 'PUT', body: pw }); pw = { current_password: '', new_password: '' }; sessions = await api('/me/sessions'); }, 'profile.saved');
   const changeEmail = () => run(async () => { await api('/me/email', { method: 'PUT', body: em }); }, 'profile.email_change_sent');
@@ -88,6 +95,21 @@
   <section class="card stack" id="p-basics">
     <h2>{t('profile.basics')}</h2>
     <label>{t('auth.display_name')}<input maxlength="40" bind:value={profile.display_name} /></label>
+    <label>{t('profile.username')}
+      <span class="nick"><span aria-hidden="true">@</span><input maxlength="20" autocapitalize="none" autocomplete="username" spellcheck="false"
+        pattern="[A-Za-z0-9_]{'{'}3,20{'}'}" aria-describedby="username-help" bind:value={profile.username} /></span>
+      <span class="small muted" id="username-help">{t('profile.username_help')}</span>
+    </label>
+    <fieldset class="address">
+      <legend>{t('profile.address')}</legend>
+      {#each ['f', 'm', 'n'] as const as a (a)}
+        <label class="radio"><input type="radio" name="address" value={a} bind:group={profile.address} /> {t(`profile.address_${a}`)}</label>
+      {/each}
+      <span class="small muted">{t('profile.address_help')}</span>
+    </fieldset>
+    <label>{t('profile.pronouns')}<input maxlength="20" aria-describedby="pronouns-help" bind:value={profile.pronouns} />
+      <span class="small muted" id="pronouns-help">{t('profile.pronouns_help')}</span>
+    </label>
     <div class="pieces" role="radiogroup" aria-label={t('auth.piece')}>
       {#each PIECES as p}
         <button type="button" role="radio" aria-checked={profile.piece === p} class="piecebtn plain" class:on={profile.piece === p} onclick={() => (profile.piece = p)}>
@@ -247,4 +269,9 @@
   .sw { display: flex; gap: 3px; }
   .sw i { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--line); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .nick { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+  .nick input { flex: 1; }
+  fieldset.address { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+  fieldset.address legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+  .radio { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 400; }
 </style>

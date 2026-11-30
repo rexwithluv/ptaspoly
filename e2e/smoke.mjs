@@ -280,6 +280,20 @@ log('four themes in light and dark applied, captured and checked with axe (mobil
 await bea.page.goto(`${BASE}/profile`);
 await bea.page.getByRole('radio', { name: /Tradicional/ }).click();
 await bea.page.getByLabel('Modo oscuro').selectOption('auto');
+// #74: @nick, pronouns and form of address, then seen by the others in the game
+const beaNick = `bea_${String(stamp).slice(-8)}`;
+assert(/^bea\d*$/.test(await bea.page.getByLabel('Nombre de usuario').inputValue()), 'a @nick is suggested from the name');
+await bea.page.getByLabel('Nombre de usuario').fill(beaNick);
+await bea.page.getByLabel('Pronombres (opcional)').fill('ella');
+await bea.page.getByRole('radio', { name: /En femenino/ }).check();
+await bea.page.locator('#p-basics').getByRole('button', { name: 'Guardar' }).click();
+await bea.page.getByText('Guardado').first().waitFor();
+await axe(bea.page, 'profile with identity');
+await open(ana, gameUrl);
+await ana.page.getByRole('tab', { name: 'Jugadoras' }).click();
+await ana.page.getByText(`@${beaNick}`).waitFor();
+assert(await ana.page.getByText('· ella').count() > 0, 'pronouns shown next to the name');
+log('@nick, pronouns and form of address saved and shown to the others');
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: 'Propiedades' }).click();
 await bea.page.getByRole('radio', { name: /Libres/ }).click();

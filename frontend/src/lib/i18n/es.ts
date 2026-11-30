@@ -2,6 +2,8 @@
 import { ptas } from '../money';
 
 type P = Record<string, any>;
+/** texts about one person follow how they want to be addressed (#74): f, m or n (no gender: rephrased) */
+const g = (p: P, f: string, m: string, n: string) => (p.g === 'f' ? f : p.g === 'm' ? m : n);
 
 export const es = {
   // general
@@ -66,7 +68,7 @@ export const es = {
   'narr.auction_won': (p: P) => [`🔨 ¡Adjudicado! ${p.sq} para ${p.who} por ${p.money}.`, `🔨 ${p.who} gana la subasta de ${p.sq}. Puja certera.`][p.pick % 2],
   'narr.trade': (p: P) => [`🤝 Trato hecho entre ${p.who} y ${p.to}. ¿Quién ha salido ganando?`, `🤝 ${p.who} y ${p.to} cierran un trato. Huele a alianza.`][p.pick % 2],
   'narr.finished': (p: P) => [`🏆 ¡${p.who} gana la partida! Que vengan las revanchas.`, `🏆 Partida terminada: ¡victoria de ${p.who}!`][p.pick % 2],
-  'narr.timeout': (p: P) => [`⏰ A ${p.who} se le pasó el turno: juega la banca, con prudencia.`, `⏰ ${p.who} no llegó a tiempo. La banca mueve por ella.`][p.pick % 2],
+  'narr.timeout': (p: P) => [`⏰ A ${p.who} se le pasó el turno: juega la banca, con prudencia.`, `⏰ ${p.who} no llegó a tiempo. La banca mueve en su lugar.`][p.pick % 2],
   'appearance.narrator': 'Modo narrador: cuenta la partida con un poco de gracia',
   'appearance.narrator_voice': 'Leer la narración en voz alta',
   'admin.nav': 'Admin',
@@ -156,7 +158,7 @@ export const es = {
   'games.search': 'Buscar por nombre o jugadora',
   'games.none_match': 'Ninguna partida coincide.',
   'games.time_left': (p: P) => `Quedan ${p.time}`,
-  'games.standing': (p: P) => `Tienes ${ptas(p.cash)} · vas ${p.rank}.ª de ${p.of}`,
+  'games.standing': (p: P) => `Tienes ${ptas(p.cash)} · ${g(p, `vas ${p.rank}.ª de ${p.of}`, `vas ${p.rank}.º de ${p.of}`, `puesto ${p.rank} de ${p.of}`)}`,
   'games.play': 'Jugar',
   'games.show_finished': (p: P) => (p.n === 1 ? 'Ver la terminada' : `Ver las ${p.n} terminadas`),
   'games.hide_finished': 'Ocultar las terminadas',
@@ -212,12 +214,12 @@ export const es = {
   'game.players': 'Jugadoras',
   'game.cash': 'Pesetas',
   'game.bankrupt': 'En bancarrota',
-  'game.dormant': 'Dormida 💤',
+  'game.dormant': (p: P) => g(p, 'Dormida 💤', 'Dormido 💤', 'En pausa 💤'),
   'game.left': 'Se fue',
   'game.finished': 'Partida terminada',
   'game.winner': (p: P) => `🏆 ¡Ganó ${p.name}!`,
   'game.no_properties': 'Aún no tienes propiedades.',
-  'game.owner': (p: P) => `Dueña: ${p.name}`,
+  'game.owner': (p: P) => `Propiedad de ${p.name}`,
   'game.here': (p: P) => `Aquí: ${p.names}`,
   'game.unowned': 'Libre',
   'game.mortgaged': 'Hipotecada',
@@ -503,7 +505,7 @@ export const es = {
   'err.trade_no_jail_card': 'No hay cartas de Cruising para dar.',
   'err.trade_empty': 'El intercambio está vacío.',
   'err.trade_invalid': 'Ese intercambio no es válido.',
-  'err.trade_same_player': 'No puedes intercambiar contigo misma.',
+  'err.trade_same_player': 'No puedes proponerte un trato a ti.',
   'err.trade_cannot_pay_interest': 'No llega el dinero para los intereses de las hipotecas.',
   'err.player_in_debt': 'Esa jugadora está pagando una deuda ahora mismo.',
   'err.player_out': 'Esa jugadora ya no está en la partida.',
@@ -587,6 +589,18 @@ export const es = {
 
   // profile
   'profile.title': 'Tu perfil',
+  'profile.username': 'Nombre de usuario',
+  'profile.username_help': 'Único y sin tildes: de 3 a 20 letras, números o _. Lo ven las personas de tus partidas y sirve para encontrarte sin dar tu correo.',
+  'profile.pronouns': 'Pronombres (opcional)',
+  'profile.pronouns_help': 'Por ejemplo: ella, él, elle. Salen junto a tu nombre en las partidas.',
+  'profile.address': '¿Cómo quieres que hablemos de ti?',
+  'profile.address_help': 'Se usa en los textos sobre ti que ves tú y que ve el resto.',
+  'profile.address_f': 'En femenino («dormida», «vas 1.ª»)',
+  'profile.address_m': 'En masculino («dormido», «vas 1.º»)',
+  'profile.address_n': 'Sin género («en pausa», «puesto 1»)',
+  'err.bad_username': 'El nombre de usuario debe tener de 3 a 20 letras sin tildes, números o _.',
+  'err.username_reserved': 'Ese nombre de usuario está reservado. Prueba con otro.',
+  'err.username_taken': 'Ese nombre de usuario ya lo tiene otra persona.',
   'profile.basics': 'Datos básicos',
   'profile.color': 'Color',
   'profile.language': 'Idioma',
@@ -617,7 +631,7 @@ export const es = {
   'profile.privacy': 'Tus datos',
   'profile.export': 'Descargar mis datos',
   'profile.delete': 'Borrar mi cuenta',
-  'profile.delete_help': 'Se borran tus datos personales. En las partidas quedarás como «Jugadora retirada». No se puede deshacer.',
+  'profile.delete_help': 'Se borran tus datos personales. En las partidas quedarás como «Cuenta borrada». No se puede deshacer.',
   'profile.delete_confirm': 'Escribe tu contraseña para confirmar',
   'profile.deleted': 'Cuenta borrada. ¡Ata a próxima!',
 

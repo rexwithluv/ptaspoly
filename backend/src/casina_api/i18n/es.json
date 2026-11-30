@@ -19,7 +19,7 @@
   "password_reset.body": "Alguien (seguramente tú) ha pedido cambiar tu contraseña. Abre este enlace en la próxima hora:\n\n{link}\n\nSi no lo has pedido tú, ignora este mensaje: tu contraseña no cambiará.",
   "change_email.subject": "Confirma tu nuevo correo en {app}",
   "change_email.body": "Para usar esta dirección en tu cuenta, abre este enlace (caduca en 48 horas):\n\n{link}",
-  "retired_player": "Jugadora retirada",
+  "retired_player": "Cuenta borrada",
   "trade_offer.title": "Oferta de intercambio 🤝",
   "trade_offer.body": "{from} te propone un intercambio en «{game}». Respóndele cuando puedas.",
   "trade_result.accepted.title": "Intercambio aceptado",

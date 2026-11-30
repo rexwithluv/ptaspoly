@@ -86,6 +86,10 @@ export type Participant = {
   id: number;
   engine_id: string;
   name: string;
+  /** how texts about this player are worded (#74): feminine, masculine or no gender */
+  address?: 'f' | 'm' | 'n';
+  pronouns?: string | null;
+  username?: string | null;
   piece: string;
   color: string;
   seat: number | null;

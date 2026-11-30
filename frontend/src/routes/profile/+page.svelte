@@ -8,7 +8,7 @@
   import Piece from '$lib/components/Piece.svelte';
   import PushSetup from '$lib/components/PushSetup.svelte';
   import { describeAgent } from '$lib/device';
-  import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
+  import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
   import { session, setMe } from '$lib/session.svelte';
   import { SKINS, setUi, ui } from '$lib/theme.svelte';
 
@@ -43,7 +43,11 @@
   let del = $state('');
   let invite = $state<string | null>(null);
 
+  type Stats = { games: { played: number; active: number; finished: number; won: number }; rent: { total: number; week: number };
+    best_square: { name: Record<string, string>; amount: number } | null; on_time_streak: number };
+  let stats = $state<Stats | null>(null);
   onMount(async () => {
+    api<Stats>('/me/stats').then((s) => (stats = s)).catch(() => {});
     prefs = (await api('/me/notifications')).preferences;
     sessions = await api('/me/sessions');
   });
@@ -64,7 +68,7 @@
   const resend = () => run(() => api('/me/resend-verification', { method: 'POST' }), 'welcome.verify_email');
   const closeOthers = () => run(async () => { await api('/me/sessions/close-others', { method: 'POST' }); sessions = sessions.filter((s) => s.current); }, 'profile.saved');
   const SECTIONS = [
-    ['basics', 'profile.basics'], ['appearance', 'appearance.title'], ['away', 'away.title'], ['quiet', 'quiet.title'],
+    ['basics', 'profile.basics'], ['stats', 'stats.title'], ['appearance', 'appearance.title'], ['away', 'away.title'], ['quiet', 'quiet.title'],
     ['notifications', 'profile.notifications'], ['invite', 'profile.invitations'], ['security', 'profile.security'], ['data', 'profile.privacy']
   ] as const;
   const closeSession = (id: number) => run(async () => { await api(`/me/sessions/${id}`, { method: 'DELETE' }); sessions = sessions.filter((s) => s.id !== id); });
@@ -135,6 +139,23 @@
       <select bind:value={profile.locale}><option value="es">{t('lang.es')}</option><option value="gl">{t('lang.gl')}</option></select>
     </label>
     <button onclick={saveProfile}>{t('common.save')}</button>
+  </section>
+
+  <section class="card stack" id="p-stats">
+    <h2>{t('stats.title')}</h2>
+    {#if stats}
+      {#if stats.games.played === 0}
+        <p>{t('stats.none')}</p>
+      {:else}
+        <ul class="facts">
+          <li>{t('stats.games', stats.games)}</li>
+          {#if stats.games.finished}<li>{t('stats.wins', stats.games)}</li>{/if}
+          <li>{t('stats.rent', stats.rent)}</li>
+          {#if stats.best_square}<li>{t('stats.best', { name: loc(stats.best_square.name), amount: stats.best_square.amount })}</li>{/if}
+          {#if stats.on_time_streak}<li>{t('stats.streak', { n: stats.on_time_streak })}</li>{/if}
+        </ul>
+      {/if}
+    {/if}
   </section>
 
   <section class="card stack" id="p-appearance">
@@ -296,4 +317,5 @@
   .swatch.other { width: auto; border-radius: 999px; padding: 0 6px 0 12px; display: flex; align-items: center; gap: 6px; background: var(--surface); font-weight: 700; font-size: 0.9rem; }
   .swatch.other input { width: 32px; height: 32px; border: 0; padding: 0; background: none; }
   label > .small.muted { font-weight: 400; display: block; margin-top: 4px; }
+  .facts { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 1.05rem; line-height: 1.4; }
 </style>

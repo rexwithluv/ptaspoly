@@ -289,6 +289,7 @@ await bea.page.getByRole('radio', { name: /En femenino/ }).check();
 await bea.page.locator('#p-basics').getByRole('button', { name: 'Guardar' }).click();
 await bea.page.getByText('Guardado').first().waitFor();
 await axe(bea.page, 'profile with identity');
+await bea.page.getByText(/^Has jugado \d+ partida/).waitFor(); // her own numbers, in sentences
 await open(ana, gameUrl);
 await ana.page.getByRole('tab', { name: 'Jugadoras' }).click();
 await ana.page.getByText(`@${beaNick}`).waitFor();

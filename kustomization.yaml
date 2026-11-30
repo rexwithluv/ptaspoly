@@ -22,9 +22,9 @@ labels:
 # scripts/release.sh and go back with scripts/rollback.sh (docs/DEPLOY.md, section 5).
 images:
   - name: ghcr.io/rexwithluv/casina-backend
-    newTag: 1.10.0
+    newTag: 1.11.0
   - name: ghcr.io/rexwithluv/casina-frontend
-    newTag: 1.10.0
+    newTag: 1.11.0
 
 configMapGenerator:
   # Non-secret settings. The ones that belong to YOUR instance (URL, SMTP, contacts, database)

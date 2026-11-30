@@ -49,6 +49,8 @@ export const es = {
   'about.step3_text': 'tienes un plazo para cada turno y, si se te pasa, la banca juega por ti con prudencia.',
   'about.free': 'Gratis, sin anuncios y sin dinero real: las pesetas solo valen aquí dentro.',
   'about.rules': 'Cómo se juega',
+  'profile.sections': 'Secciones del perfil',
+  'profile.close_others': 'Cerrar las demás sesiones',
   'notfound.title': 'Esta página no existe',
   'notfound.text': 'Puede que el enlace esté mal copiado o que la partida ya no exista.',
   'notfound.home': 'Ir a mis partidas',

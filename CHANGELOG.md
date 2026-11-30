@@ -19,6 +19,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - Las fichas del tablero llevan un borde claro y oscuro, así se ven sobre cualquier casilla, banda de color o tema; si coinciden varias en la misma casilla, se encogen para caber. El nombre de cada casilla dice quién está en ella (para lectores de pantalla) (#75).
 - **El juego se llama PtasPoly**: en la cabecera, el tablero, la pestaña del navegador, la app instalada, los correos y los avisos.
+- **Perfil más cómodo** (primeros pasos de #79): índice de secciones arriba para saltar a cada una, fichas con su nombre y la elegida bien marcada, y un botón para **cerrar las demás sesiones** (si pierdes el móvil o entraste en un ordenador ajeno).
 - La lista de partidas, ya como en la propuesta elegida: cada partida con su tablero en miniatura, cuánto dinero tienes y en qué puesto vas («Tienes 1.500 ptas · vas 1.ª de 3»), y los filtros como píldoras.
 - **Pantalla de la partida en el móvil** (#24, propuesta A): las secciones (Jugadoras, Propiedades, Tratos, Mural, Historial) pasan a una barra fija abajo con iconos, y la jugada principal (tirar, comprar o subastar, terminar el turno) queda siempre a mano justo encima. Bajo el tablero, el dinero de cada jugadora de un vistazo. «Jugar en automático» sale de la pestaña Jugadoras y va junto al turno, también en el ordenador.
 

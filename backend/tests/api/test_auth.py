@@ -164,3 +164,16 @@ def test_email_token_stored_hashed(register, db):
     token = _token_from_link(db, "verify_email")
     assert not db.scalar(select(EmailToken).where(EmailToken.token_hash == token))
     assert db.scalar(select(User).where(User.email == "ana@example.com"))
+
+
+def test_close_other_sessions_keeps_this_one(app, register):
+    from .conftest import make_client
+
+    phone = register("Nuria")
+    laptop = make_client(app)
+    assert laptop.post(f"{API}/auth/login", json={"email": "nuria@example.com", "password": PASSWORD}).status_code == 200
+    assert len(phone.get(f"{API}/me/sessions").json()) == 2
+    assert phone.post(f"{API}/me/sessions/close-others").status_code == 204
+    assert phone.get(f"{API}/me").status_code == 200
+    assert laptop.get(f"{API}/me").status_code == 401
+    assert len(phone.get(f"{API}/me/sessions").json()) == 1

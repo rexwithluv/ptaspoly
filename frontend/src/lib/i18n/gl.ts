@@ -163,6 +163,7 @@ export const gl: Dict = {
   'game.finished': 'Partida rematada',
   'game.winner': (p: P) => `🏆 ¡Gañou ${p.name}!`,
   'game.no_properties': 'Aínda non tes propiedades.',
+  'game.here': (p: P) => `Aquí: ${p.names}`,
   'game.owner': (p: P) => `Dona: ${p.name}`,
   'game.unowned': 'Libre',
   'game.mortgaged': 'Hipotecada',

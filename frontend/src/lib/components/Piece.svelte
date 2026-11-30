@@ -1,10 +1,15 @@
 <script lang="ts">
   // Flat, original token illustrations.
-  let { piece, color = '#5b7a3a', size = 28, title = '' }: { piece: string; color?: string; size?: number; title?: string } = $props();
+  /*
+   * `ring`: a light halo and a dark outline around the disc, so the token stands out on any
+   * square, colour band or theme, whatever the player's colour (issue #75).
+   */
+  let { piece, color = '#5b7a3a', size = 28, title = '', ring = false }: { piece: string; color?: string; size?: number; title?: string; ring?: boolean } = $props();
 </script>
 
-<svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={title || piece}>
-  <circle cx="16" cy="16" r="15" fill={color} />
+<svg width={size} height={size} viewBox={ring ? '-1.5 -1.5 35 35' : '0 0 32 32'} role="img" aria-label={title || piece}>
+  {#if ring}<circle cx="16" cy="16" r="16.4" fill="#1f1a14" /><circle cx="16" cy="16" r="15.6" fill="#fffaf0" />{/if}
+  <circle cx="16" cy="16" r={ring ? 14.2 : 15} fill={color} />
   <g fill="#fffaf0" stroke="#fffaf0" stroke-linecap="round" stroke-linejoin="round">
     {#if piece === 'octopus'}
       <circle cx="16" cy="12" r="6" stroke="none" />

@@ -1,0 +1,40 @@
+"""Every text the backend sends (push, e-mail, names) exists in Spanish and Galician."""
+
+import json
+import re
+from pathlib import Path
+
+from casina_api.notifications.dispatcher import ACCOUNT_KINDS, GAME_KINDS
+
+SRC = Path(__file__).resolve().parents[1] / "src" / "casina_api"
+DICTS = {lang: json.loads((SRC / "i18n" / f"{lang}.json").read_text()) for lang in ("es", "gl")}
+
+
+def test_same_keys_in_both_languages():
+    assert set(DICTS["es"]) == set(DICTS["gl"])
+    for lang, d in DICTS.items():
+        assert all(isinstance(v, str) and v.strip() for v in d.values()), lang
+
+
+def test_literal_keys_exist():
+    used = set()
+    for path in SRC.rglob("*.py"):
+        used |= set(re.findall(r"\bt\(\s*\w+,\s*\"([a-z0-9_.]+)\"", path.read_text()))
+    assert len(used) >= 5  # the scan really finds the calls
+    assert sorted(used - set(DICTS["es"])) == []
+
+
+def test_every_notification_kind_has_its_texts():
+    keys = set(DICTS["es"])
+    for kind in GAME_KINDS:
+        variants = [f"trade_result.{r}" for r in ("accepted", "rejected", "expired")] if kind == "trade_result" else [kind]
+        for v in variants:
+            assert {f"{v}.title", f"{v}.body"} <= keys, v
+    assert {"test.title", "test.body"} <= keys
+    for kind in ACCOUNT_KINDS:
+        assert {f"{kind}.subject", f"{kind}.body"} <= keys, kind
+
+
+def test_placeholders_match_between_languages():
+    for key, es in DICTS["es"].items():
+        assert set(re.findall(r"\{(\w+)\}", es)) == set(re.findall(r"\{(\w+)\}", DICTS["gl"][key])), key

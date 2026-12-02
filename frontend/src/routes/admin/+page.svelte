@@ -1,12 +1,15 @@
 <script lang="ts">
   import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME } from '$lib/brand';
+  import { goto } from '$app/navigation';
+  import { base } from '$app/paths';
+  import { page } from '$app/state';
   import { api } from '$lib/api';
   import { askConfirm } from '$lib/confirm.svelte';
   import { formatDateTime, t } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
 
-  /* Admin panel (issue #33): summary, accounts and invitations. Only for is_admin accounts. */
+  /* Admin panel (issue #33): summary, games (#116), accounts and invitations. Only for is_admin accounts. */
   type Overview = {
     version: string; migration: string | null;
     users: { total: number; verified: number; active_7d: number; new_7d: number; disabled: number };
@@ -18,8 +21,26 @@
     created_at: string; last_seen_at: string | null; games: number };
   type Invite = { code: string; link: string; uses: number; max_uses: number; expires_at: string; created_by: string | null; created_at: string };
 
-  const TABS = ['summary', 'users', 'invites'] as const;
-  let tab = $state<(typeof TABS)[number]>('summary');
+  type GameRow = { id: string; name: string; status: string; board_colors: string[];
+    players: { name: string; piece: string | null; status: string; color: string }[];
+    round: number | null; current_player: string | null; turn_deadline: string | null; created_at: string;
+    finished_at: string | null; last_activity_at: string; archived_at: string | null; winner: string | null;
+    stuck: 'overdue' | 'idle' | null };
+  const FILTERS = ['active', 'stuck', 'lobby', 'finished', 'abandoned', 'archived'] as const;
+  type Filter = (typeof FILTERS)[number];
+
+  const TABS = ['summary', 'games', 'users', 'invites'] as const;
+  type Tab = (typeof TABS)[number];
+  // the tab and the games filter live in the address, so «back» from a game lands in the same place
+  const fromUrl = (key: string, list: readonly string[], fallback: string) => {
+    const v = page.url.searchParams.get(key);
+    return v && list.includes(v) ? v : fallback;
+  };
+  let tab = $state<Tab>(fromUrl('tab', TABS, 'summary') as Tab);
+  let filter = $state<Filter>(fromUrl('filter', FILTERS, 'active') as Filter);
+  let gameRows = $state<GameRow[]>([]);
+  let counts = $state<Record<Filter, number> | null>(null);
+  let more = $state(false);
   let overview = $state<Overview | null>(null);
   let users = $state<UserRow[]>([]);
   let invites = $state<Invite[]>([]);
@@ -37,6 +58,37 @@
     }
   }
   $effect(() => { if (session.me?.is_admin) load(); });
+  $effect(() => { if (session.me?.is_admin && tab === 'games') loadGames(filter); });
+
+  function show(next: Tab, nextFilter: Filter = filter) {
+    tab = next;
+    filter = nextFilter;
+    const params = new URLSearchParams({ tab: next, ...(next === 'games' ? { filter: nextFilter } : {}) });
+    goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
+  }
+  async function loadGames(which: Filter, append = false) {
+    try {
+      const r = await api<{ counts: Record<Filter, number>; games: GameRow[]; more: boolean }>(
+        `/admin/games?filter=${which}&offset=${append ? gameRows.length : 0}`);
+      if (which !== filter) return;  // another filter was chosen meanwhile
+      counts = r.counts;
+      gameRows = append ? [...gameRows, ...r.games] : r.games;
+      more = r.more;
+    } catch {
+      error = t('err.generic');
+    }
+  }
+  function gameLine(g: GameRow): string {
+    if (g.archived_at) return t('admin.g.archived_on', { when: formatDateTime(g.archived_at) });
+    if (g.status === 'active') {
+      if (!g.current_player) return '';
+      const when = formatDateTime(g.turn_deadline);
+      return g.stuck === 'overdue' ? t('admin.g.overdue', { who: g.current_player, when })
+        : t('admin.g.turn', { who: g.current_player, when });
+    }
+    if (g.status === 'finished') return g.winner ? t('admin.g.won', { who: g.winner, when: formatDateTime(g.finished_at) }) : '';
+    return t('admin.g.created', { when: formatDateTime(g.created_at) });
+  }
   async function search(e: Event) { e.preventDefault(); users = await api<UserRow[]>(`/admin/users?q=${encodeURIComponent(q)}`); }
   async function toggle(u: UserRow) {
     if (!u.disabled && !(await askConfirm({ title: t('admin.disable_title', { name: u.display_name }), body: t('admin.disable_body'), confirm: t('admin.disable') }))) return;
@@ -60,7 +112,7 @@
     {#if error}<p class="error">{error}</p>{/if}
     <div class="seg" role="tablist" aria-label={t('admin.title')}>
       {#each TABS as key (key)}
-        <button role="tab" aria-selected={tab === key} class:on={tab === key} onclick={() => (tab = key)}>{t(`admin.tab.${key}`)}</button>
+        <button role="tab" aria-selected={tab === key} class:on={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}</button>
       {/each}
     </div>
 
@@ -73,8 +125,46 @@
           {overview.worker.overdue_turns || overview.worker.stuck_notifications ? t('admin.s_worker_bad', overview.worker) : t('admin.s_worker_ok')}
           {#if overview.worker.last_notification_sent_at}{t('admin.s_last_notice', { when: formatDateTime(overview.worker.last_notification_sent_at) })}{/if}
         </p>
+        {#if overview.worker.overdue_turns}
+          <p><button class="small secondary" onclick={() => show('games', 'stuck')}>{t('admin.g.see_stuck')}</button></p>
+        {/if}
         <p>{t('admin.s_24h', overview.last_24h)}</p>
         <p class="muted small">{t('admin.s_version', { v: overview.version, m: overview.migration ?? '—' })}</p>
+      </section>
+    {:else if tab === 'games'}
+      <section class="card stack" aria-label={t('admin.tab.games')}>
+        <div class="seg filters" role="group" aria-label={t('admin.g.filters')}>
+          {#each FILTERS as f (f)}
+            <button aria-pressed={filter === f} class:on={filter === f} onclick={() => show('games', f)}>
+              {t(`admin.g.filter.${f}`)}{#if counts} <span class="count" class:alert={f === 'stuck' && counts.stuck > 0}>{counts[f]}</span>{/if}
+            </button>
+          {/each}
+        </div>
+        {#if counts && gameRows.length === 0}
+          <p class="muted">{t('admin.g.empty')}</p>
+        {/if}
+        <ul class="rows">
+          {#each gameRows as g (g.id)}
+            <li>
+              <div class="who">
+                <span>
+                  <span class="dots" aria-hidden="true">{#each g.board_colors.slice(0, 4) as c, i (i)}<i style:background={c}></i>{/each}</span>
+                  <strong>{g.name}</strong>
+                  {#if g.stuck}<span class="badge bad"><Icon name="alert" /> {t('admin.g.stuck')}</span>{/if}
+                </span>
+                <span class="muted small">
+                  {g.players.map((p) => p.name).join(' · ')}{#if g.round && g.status === 'active'} · {t('admin.g.round', { n: g.round })}{/if}
+                </span>
+                {#if gameLine(g)}<span class="small" class:warn={g.stuck === 'overdue'}>{gameLine(g)}</span>{/if}
+                {#if g.status === 'active'}
+                  <span class="small" class:warn={g.stuck === 'idle'}>{g.stuck === 'idle' ? t('admin.g.idle') : t('admin.g.last', { when: formatDateTime(g.last_activity_at) })}</span>
+                {/if}
+              </div>
+              <a class="btn small secondary" href="{base}/games/{g.id}?admin" aria-label={t('admin.g.watch_label', { name: g.name })}>{t('admin.g.watch')}</a>
+            </li>
+          {/each}
+        </ul>
+        {#if more}<button class="secondary" onclick={() => loadGames(filter, true)}>{t('admin.g.more')}</button>{/if}
       </section>
     {:else if tab === 'users'}
       <section class="card stack" aria-label={t('admin.tab.users')}>
@@ -127,5 +217,12 @@
   .who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
   .grow { flex: 1; }
   .warn { color: var(--bad); font-weight: 700; }
+  .filters button { min-height: 40px; padding: 4px 12px; }
+  .count { font-variant-numeric: tabular-nums; opacity: .8; }
+  .count.alert { color: var(--bad); font-weight: 700; opacity: 1; }
+  .on .count.alert { color: inherit; }
+  .badge.bad { color: var(--bad); border-color: var(--bad); }
+  .dots { display: inline-flex; gap: 2px; margin-right: 6px; vertical-align: middle; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; display: block; }
   section p { margin: 0; }
 </style>

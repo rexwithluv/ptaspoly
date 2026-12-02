@@ -1,6 +1,6 @@
 # API (FastAPI). Before a new release starts serving, its init containers
 #   1. back up the database (pre-release copies, the last 5 are kept),
-#   2. rehearse the upgrade on that copy: load it into casina_rehearsal, run this release's
+#   2. rehearse the upgrade on that copy: load it into ptaspoly_rehearsal, run this release's
 #      migrations and check-games there, drop it (needs MARIADB_ROOT_PASSWORD; else skipped),
 #   3. run the migrations on the real database,
 #   4. check that every saved game still loads and plays (check-games).
@@ -10,7 +10,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
-  labels: { app.kubernetes.io/name: backend, app.kubernetes.io/part-of: casina }
+  labels: { app.kubernetes.io/name: backend, app.kubernetes.io/part-of: ptaspoly }
 spec:
   replicas: 1
   revisionHistoryLimit: 3
@@ -18,7 +18,7 @@ spec:
     matchLabels: { app.kubernetes.io/name: backend }
   template:
     metadata:
-      labels: { app.kubernetes.io/name: backend, app.kubernetes.io/part-of: casina, casina/db-client: "true" }
+      labels: { app.kubernetes.io/name: backend, app.kubernetes.io/part-of: ptaspoly, ptaspoly/db-client: "true" }
     spec:
       automountServiceAccountToken: false
       securityContext: &podsec
@@ -33,13 +33,13 @@ spec:
           command: ["bash", "/scripts/backup.sh", "pre-release", "5"]
           env:
             - name: DB_HOST
-              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_HOST } }
+              valueFrom: { configMapKeyRef: { name: ptaspoly-env, key: PTASPOLY_DB_HOST } }
             - name: DB_NAME
-              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_NAME } }
+              valueFrom: { configMapKeyRef: { name: ptaspoly-env, key: PTASPOLY_DB_NAME } }
             - name: DB_USER
-              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_USER } }
+              valueFrom: { configMapKeyRef: { name: ptaspoly-env, key: PTASPOLY_DB_USER } }
             - name: MYSQL_PWD
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_PASSWORD } }
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: MARIADB_PASSWORD } }
           resources:
             requests: { cpu: 20m, memory: 64Mi }
             limits: { cpu: 500m, memory: 256Mi }
@@ -56,9 +56,9 @@ spec:
           command: ["bash", "/scripts/rehearsal.sh", "load"]
           env: &rehearsal-env
             - name: DB_HOST
-              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_HOST } }
+              valueFrom: { configMapKeyRef: { name: ptaspoly-env, key: PTASPOLY_DB_HOST } }
             - name: MYSQL_PWD
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_ROOT_PASSWORD, optional: true } }
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: MARIADB_ROOT_PASSWORD, optional: true } }
           resources: &dbtool-res
             requests: { cpu: 20m, memory: 64Mi }
             limits: { cpu: 500m, memory: 256Mi }
@@ -71,15 +71,15 @@ spec:
             - { name: backup-script, mountPath: /scripts, readOnly: true }
             - { name: tmp, mountPath: /tmp }
         - name: rehearsal
-          image: ghcr.io/rexwithluv/casina-backend:latest
+          image: ghcr.io/rexwithluv/ptaspoly-backend:latest
           command: ["python", "-m", "ptaspoly_api.cli", "rehearse"]
           envFrom:
-            - configMapRef: { name: casina-env }
+            - configMapRef: { name: ptaspoly-env }
           env:
             - name: DB_HOST
-              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_HOST } }
+              valueFrom: { configMapKeyRef: { name: ptaspoly-env, key: PTASPOLY_DB_HOST } }
             - name: MARIADB_ROOT_PASSWORD
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_ROOT_PASSWORD, optional: true } }
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: MARIADB_ROOT_PASSWORD, optional: true } }
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { cpu: 500m, memory: 256Mi }
@@ -94,30 +94,30 @@ spec:
           securityContext: *dbtool-sec
           volumeMounts: *dbtool-mounts
         - name: migrate
-          image: ghcr.io/rexwithluv/casina-backend:latest
+          image: ghcr.io/rexwithluv/ptaspoly-backend:latest
           command: ["alembic", "upgrade", "head"]
           envFrom: &envfrom
-            - configMapRef: { name: casina-env }
+            - configMapRef: { name: ptaspoly-env }
           env: &env
             # database: the bundled StatefulSet by default; point these at an external MariaDB if you have one
             - name: DB_HOST
-              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_HOST } }
+              valueFrom: { configMapKeyRef: { name: ptaspoly-env, key: PTASPOLY_DB_HOST } }
             - name: DB_NAME
-              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_NAME } }
+              valueFrom: { configMapKeyRef: { name: ptaspoly-env, key: PTASPOLY_DB_NAME } }
             - name: DB_USER
-              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_USER } }
+              valueFrom: { configMapKeyRef: { name: ptaspoly-env, key: PTASPOLY_DB_USER } }
             - name: MARIADB_PASSWORD
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_PASSWORD } }
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: MARIADB_PASSWORD } }
             - name: PTASPOLY_DATABASE_URL
               value: mysql+pymysql://$(DB_USER):$(MARIADB_PASSWORD)@$(DB_HOST):3306/$(DB_NAME)?charset=utf8mb4
             - name: PTASPOLY_VAPID_PUBLIC_KEY
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: PTASPOLY_VAPID_PUBLIC_KEY } }
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_VAPID_PUBLIC_KEY } }
             - name: PTASPOLY_VAPID_PRIVATE_KEY
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: PTASPOLY_VAPID_PRIVATE_KEY } }
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_VAPID_PRIVATE_KEY } }
             - name: PTASPOLY_SMTP_USER
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: PTASPOLY_SMTP_USER, optional: true } }
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_SMTP_USER, optional: true } }
             - name: PTASPOLY_SMTP_PASSWORD
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: PTASPOLY_SMTP_PASSWORD, optional: true } }
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_SMTP_PASSWORD, optional: true } }
           resources: &res
             requests: { cpu: 50m, memory: 128Mi }
             limits: { cpu: 500m, memory: 256Mi }
@@ -128,7 +128,7 @@ spec:
           volumeMounts: &mounts
             - { name: tmp, mountPath: /tmp }
         - name: check-games
-          image: ghcr.io/rexwithluv/casina-backend:latest
+          image: ghcr.io/rexwithluv/ptaspoly-backend:latest
           command: ["python", "-m", "ptaspoly_api.cli", "check-games"]
           envFrom: *envfrom
           env: *env
@@ -137,7 +137,7 @@ spec:
           volumeMounts: *mounts
       containers:
         - name: api
-          image: ghcr.io/rexwithluv/casina-backend:latest
+          image: ghcr.io/rexwithluv/ptaspoly-backend:latest
           ports: [{ name: http, containerPort: 8000 }]
           envFrom: *envfrom
           env: *env
@@ -154,9 +154,9 @@ spec:
       volumes: &volumes
         - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
         - name: backups
-          persistentVolumeClaim: { claimName: casina-backups }
+          persistentVolumeClaim: { claimName: ptaspoly-backups }
         - name: backup-script
-          configMap: { name: casina-backup-script }
+          configMap: { name: ptaspoly-backup-script }
 ---
 apiVersion: v1
 kind: Service

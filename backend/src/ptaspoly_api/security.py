@@ -21,7 +21,7 @@ from .settings import get_settings
 
 # argon2id with the library defaults (RFC 9106 "low memory" profile: t=3, m=64 MiB, p=4)
 _hasher = PasswordHasher()
-_DUMMY_HASH = _hasher.hash("casina-dummy-password-for-timing")
+_DUMMY_HASH = _hasher.hash("ptaspoly-dummy-password-for-timing")
 
 MIN_PASSWORD = 10
 MAX_PASSWORD = 128
@@ -232,7 +232,7 @@ def get_optional_user(request: Request, db: Session = Depends(get_db)) -> User |
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 CSRF_HEADER = "x-requested-with"
-CSRF_VALUE = "casina"
+CSRF_VALUE = "ptaspoly"
 
 
 def csrf_problem(request: Request) -> str | None:

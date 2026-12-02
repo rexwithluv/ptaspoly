@@ -49,7 +49,7 @@ def setup_logging(fmt: str = "text", level: int = logging.INFO) -> None:
     root = logging.getLogger()
     root.handlers[:] = [handler]
     root.setLevel(level)
-    # uvicorn's own loggers go through ours (its access log is replaced by casina.access)
+    # uvicorn's own loggers go through ours (its access log is replaced by ptaspoly.access)
     for name in ("uvicorn", "uvicorn.error"):
         logging.getLogger(name).handlers[:] = []
         logging.getLogger(name).propagate = True

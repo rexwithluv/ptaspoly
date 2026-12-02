@@ -24,8 +24,8 @@ from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
 from .settings import get_settings
 
-log = logging.getLogger("casina.worker")
-HEARTBEAT = Path("/tmp/casina-worker-heartbeat")  # noqa: S108 - checked by the liveness probe
+log = logging.getLogger("ptaspoly.worker")
+HEARTBEAT = Path("/tmp/ptaspoly-worker-heartbeat")  # noqa: S108 - checked by the liveness probe
 PURGE_EVERY_SECONDS = 6 * 3600
 PING_EVERY_SECONDS = 5 * 60
 

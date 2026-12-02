@@ -13,7 +13,7 @@ ARG VERSION=dev
 ENV PTASPOLY_VERSION=${VERSION}
 ENV PATH=/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     PTASPOLY_CONFIG_DIR=/app/config
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin casina
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin ptaspoly
 WORKDIR /app
 COPY --from=build /venv /venv
 COPY backend/alembic.ini ./

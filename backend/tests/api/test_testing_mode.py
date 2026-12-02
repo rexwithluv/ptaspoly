@@ -11,7 +11,7 @@ from .conftest import API, PASSWORD, create_invite, make_client
 @pytest.fixture
 def test_mode(monkeypatch, db_reset):
     monkeypatch.setenv("PTASPOLY_TEST_MODE", "true")
-    monkeypatch.setenv("PTASPOLY_PUBLIC_URL", "http://localhost:8080/casina")
+    monkeypatch.setenv("PTASPOLY_PUBLIC_URL", "http://localhost:8080")
     get_settings.cache_clear()
     yield create_app()
     monkeypatch.undo()
@@ -25,7 +25,7 @@ def test_helpers_absent_by_default(register):
 
 def test_test_mode_refused_outside_localhost(monkeypatch):
     monkeypatch.setenv("PTASPOLY_TEST_MODE", "true")
-    monkeypatch.setenv("PTASPOLY_PUBLIC_URL", "https://rexwithluv.dev/casina")
+    monkeypatch.setenv("PTASPOLY_PUBLIC_URL", "https://ptaspoly.rexwithluv.dev")
     get_settings.cache_clear()
     try:
         with pytest.raises(RuntimeError, match="only allowed"):

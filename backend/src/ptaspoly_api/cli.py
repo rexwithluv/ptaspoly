@@ -69,7 +69,7 @@ def rehearse() -> int:
 
     password = os.environ.get("MARIADB_ROOT_PASSWORD", "")
     host = os.environ.get("DB_HOST", "")
-    database = os.environ.get("REHEARSAL_DB", "casina_rehearsal")
+    database = os.environ.get("REHEARSAL_DB", "ptaspoly_rehearsal")
     if not password or not host:
         print("rehearsal skipped: no MariaDB root password or host")
         return 0
@@ -94,7 +94,7 @@ def rehearse() -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="casina")
+    parser = argparse.ArgumentParser(prog="ptaspoly")
     sub = parser.add_subparsers(dest="command", required=True)
     inv = sub.add_parser("create-invite", help="create a registration invitation")
     inv.add_argument("--admin", action="store_true", help="the new account will be an administrator")

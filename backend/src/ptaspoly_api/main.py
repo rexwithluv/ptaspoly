@@ -40,7 +40,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
     )
 
-    access = logging.getLogger("casina.access")
+    access = logging.getLogger("ptaspoly.access")
     quiet_paths = {"/healthz", "/readyz", f"{prefix}/healthz", f"{prefix}/readyz"}
 
     @app.middleware("http")
@@ -88,7 +88,7 @@ def create_app() -> FastAPI:
 
         app.include_router(testing.router, prefix=prefix)
         app.dependency_overrides[deps.get_dice] = lambda: testing.dice
-        logging.getLogger("casina").warning("TEST MODE: scripted dice and /test endpoints are enabled")
+        logging.getLogger("ptaspoly").warning("TEST MODE: scripted dice and /test endpoints are enabled")
     # unprefixed probes for Kubernetes
     app.include_router(health.router)
     return app

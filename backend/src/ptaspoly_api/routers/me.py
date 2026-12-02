@@ -420,7 +420,7 @@ def export_data(user: User = Depends(get_current_user), db: Session = Depends(ge
     return Response(
         content=json.dumps(data, ensure_ascii=False, indent=2),
         media_type="application/json",
-        headers={"Content-Disposition": 'attachment; filename="casina-my-data.json"'},
+        headers={"Content-Disposition": 'attachment; filename="ptaspoly-my-data.json"'},
     )
 
 

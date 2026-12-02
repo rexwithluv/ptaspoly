@@ -1,16 +1,16 @@
 #!/bin/bash
 # Rehearse a release on a copy of the real data before touching it (issue #32).
-#   rehearsal.sh load   # (re)create casina_rehearsal from the newest pre-release copy
+#   rehearsal.sh load   # (re)create ptaspoly_rehearsal from the newest pre-release copy
 #   rehearsal.sh drop   # remove it
 # Between the two, the backend image runs `ptaspoly_api.cli rehearse` (migrations + check-games)
-# against casina_rehearsal. Runs in the mariadb image as root (MYSQL_PWD = root password):
+# against ptaspoly_rehearsal. Runs in the mariadb image as root (MYSQL_PWD = root password):
 # only root may create another database. Without that password the rehearsal is skipped.
 set -euo pipefail
 action="${1:?usage: rehearsal.sh load|drop}"
 dir="${BACKUP_DIR:-/backups}"
-db="${REHEARSAL_DB:-casina_rehearsal}"
+db="${REHEARSAL_DB:-ptaspoly_rehearsal}"
 if [[ -z "${MYSQL_PWD:-}" ]]; then
-  echo "rehearsal skipped: no MariaDB root password (MARIADB_ROOT_PASSWORD) in casina-secrets"
+  echo "rehearsal skipped: no MariaDB root password (MARIADB_ROOT_PASSWORD) in ptaspoly-secrets"
   exit 0
 fi
 sql() { mariadb -h "$DB_HOST" -u root "$@"; }

@@ -7,7 +7,7 @@ from pathlib import Path
 _tmp = Path(tempfile.mkdtemp())
 os.environ["PTASPOLY_DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", f"sqlite:///{_tmp}/test.db")
 os.environ["PTASPOLY_COOKIE_SECURE"] = "false"
-os.environ["PTASPOLY_PUBLIC_URL"] = "http://testserver/casina"
+os.environ["PTASPOLY_PUBLIC_URL"] = "http://testserver"
 os.environ["PTASPOLY_VAPID_PUBLIC_KEY"] = ""
 os.environ["PTASPOLY_VAPID_PRIVATE_KEY"] = ""
 os.environ["PTASPOLY_SMTP_HOST"] = ""
@@ -21,8 +21,8 @@ from ptaspoly_api.main import create_app  # noqa: E402
 from ptaspoly_api.notifications.base import Delivery, DeliveryResult  # noqa: E402
 from ptaspoly_api.routers import background  # noqa: E402
 
-API = "/casina/api"
-HEADERS = {"X-Requested-With": "casina"}
+API = "/api"
+HEADERS = {"X-Requested-With": "ptaspoly"}
 PASSWORD = "una-contraseña-larga"
 
 

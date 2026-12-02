@@ -1,17 +1,17 @@
-# Restore the database from a copy in the casina-backups volume. Used by scripts/rollback.sh
+# Restore the database from a copy in the ptaspoly-backups volume. Used by scripts/rollback.sh
 # (which fills in __JOB__, __ENV__ and __FILE__); not part of kustomization.yaml.
 # __FILE__ empty = the most recent pre-release copy.
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: __JOB__
-  labels: { app.kubernetes.io/name: backup, app.kubernetes.io/part-of: casina }
+  labels: { app.kubernetes.io/name: backup, app.kubernetes.io/part-of: ptaspoly }
 spec:
   backoffLimit: 0
   ttlSecondsAfterFinished: 86400
   template:
     metadata:
-      labels: { app.kubernetes.io/name: backup, app.kubernetes.io/part-of: casina, casina/db-client: "true" }
+      labels: { app.kubernetes.io/name: backup, app.kubernetes.io/part-of: ptaspoly, ptaspoly/db-client: "true" }
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
@@ -52,7 +52,7 @@ spec:
             - name: DB_NAME
               valueFrom: { configMapKeyRef: { name: __ENV__, key: PTASPOLY_DB_NAME } }
             - name: MYSQL_PWD
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_ROOT_PASSWORD } }
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: MARIADB_ROOT_PASSWORD } }
           resources:
             requests: { cpu: 20m, memory: 64Mi }
             limits: { cpu: 500m, memory: 256Mi }
@@ -65,5 +65,5 @@ spec:
             - { name: tmp, mountPath: /tmp }
       volumes:
         - name: backups
-          persistentVolumeClaim: { claimName: casina-backups }
+          persistentVolumeClaim: { claimName: ptaspoly-backups }
         - { name: tmp, emptyDir: { sizeLimit: 16Mi } }

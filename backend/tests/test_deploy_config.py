@@ -28,7 +28,7 @@ def test_game_content_ships_inside_the_image():
     assert "COPY CHANGELOG.md ./" in dockerfile  # the "what's new" page (issue #62)
     kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
     names = {g["name"] for g in kustomization["configMapGenerator"]}
-    assert not names & {"casina-boards", "casina-cards", "casina-help", "casina-legal"}, names
+    assert not names & {"ptaspoly-boards", "ptaspoly-cards", "ptaspoly-help", "ptaspoly-legal"}, names
     for name, spec in _deployments():
         for container in [*spec.get("initContainers", []), *spec["containers"]]:
             paths = {m["mountPath"] for m in container.get("volumeMounts", [])}
@@ -48,7 +48,7 @@ def test_both_images_are_pinned_to_the_same_release():
 def test_instance_settings_are_not_in_git():
     """Your SMTP, contacts and URL live in deploy/instance.env (ignored), never in kustomization.yaml."""
     kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
-    env = next(g for g in kustomization["configMapGenerator"] if g["name"] == "casina-env")
+    env = next(g for g in kustomization["configMapGenerator"] if g["name"] == "ptaspoly-env")
     assert env["envs"] == ["deploy/instance.env"]
     literals = {item.split("=", 1)[0] for item in env.get("literals", [])}
     assert literals <= {"PTASPOLY_COOKIE_SECURE", "PTASPOLY_LOG_FORMAT"}, literals
@@ -67,5 +67,5 @@ def test_production_never_enables_test_mode():
 @pytest.mark.parametrize("conf", ["frontend/nginx.conf", "deploy/dev/proxy.conf"])
 def test_redirects_keep_the_public_address(conf):
     """nginx sits behind Traefik on port 8080: an absolute redirect would send visitors to
-    http://rexwithluv.dev:8080/... (e.g. /casina -> /casina/), so redirects must be relative."""
+    http://rexwithluv.dev:8080/... (e.g. /ptaspoly -> /ptaspoly/), so redirects must be relative."""
     assert "absolute_redirect off;" in (ROOT / conf).read_text()

@@ -33,7 +33,7 @@ def main() -> int:
     values: list[str] = []
     in_env = False
     for line in lines:
-        if re.match(r"\s*-\s*name:\s*casina-env\s*$", line):
+        if re.match(r"\s*-\s*name:\s*ptaspoly-env\s*$", line):
             in_env = True
             continue
         if in_env and re.match(r"\s*-\s*name:\s*", line):
@@ -42,7 +42,7 @@ def main() -> int:
         if match and match.group(1) not in PROJECT_KEYS:
             values.append(f"{match.group(1)}={match.group(2).strip()}")
     if not values:
-        print(f"No casina-env literals found in {source}. Copy deploy/instance.env.example by hand instead.")
+        print(f"No ptaspoly-env literals found in {source}. Copy deploy/instance.env.example by hand instead.")
         return 1
     target.parent.mkdir(parents=True, exist_ok=True)
     header = "# Settings of this instance, migrated from kustomization.yaml (issue #43). Not in git.\n"

@@ -67,5 +67,27 @@ def test_production_never_enables_test_mode():
 @pytest.mark.parametrize("conf", ["frontend/nginx.conf", "deploy/dev/proxy.conf"])
 def test_redirects_keep_the_public_address(conf):
     """nginx sits behind Traefik on port 8080: an absolute redirect would send visitors to
-    http://rexwithluv.dev:8080/... (e.g. /ptaspoly -> /ptaspoly/), so redirects must be relative."""
+    http://rexwithluv.dev:8080/... (e.g. a directory without its trailing slash), so redirects must be relative."""
     assert "absolute_redirect off;" in (ROOT / conf).read_text()
+
+
+def test_the_app_lives_on_its_subdomain_and_the_old_address_redirects():
+    """v2.0: ptaspoly.rexwithluv.dev at the root (API under /api), and rexwithluv.dev/casina sends
+    people there for good, keeping the rest of the path."""
+    docs = _docs(ROOT / "deploy" / "k8s" / "ingress.yaml")
+    main = next(d for d in docs if d["kind"] == "Ingress" and d["metadata"]["name"] == "ptaspoly")
+    [rule] = main["spec"]["rules"]
+    assert rule["host"] == "ptaspoly.rexwithluv.dev"
+    assert {p["path"] for p in rule["http"]["paths"]} == {"/api", "/"}
+    middleware = next(d for d in docs if d["kind"] == "Middleware")
+    old = next(d for d in docs if d["kind"] == "Ingress" and d["metadata"]["name"] == "ptaspoly-old-address")
+    assert old["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == f"ptaspoly-{middleware['metadata']['name']}@kubernetescrd"
+    import re
+    regex = middleware["spec"]["redirectRegex"]
+    for url, new in [("https://rexwithluv.dev/casina/games/abc", "https://ptaspoly.rexwithluv.dev/games/abc"),
+                     ("https://www.rexwithluv.dev/casina", "https://ptaspoly.rexwithluv.dev/"),
+                     ("https://rexwithluv.dev/casina/", "https://ptaspoly.rexwithluv.dev/")]:
+        assert re.sub(regex["regex"], regex["replacement"].replace("${1}", r"\1"), url) == new
+    assert regex["permanent"] is True
+    kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
+    assert kustomization["namespace"] == "ptaspoly"

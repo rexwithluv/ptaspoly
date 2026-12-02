@@ -150,8 +150,8 @@ jobs:
           cp .env.example .env
           echo "PTASPOLY_TEST_MODE=true" >> .env  # scripted dice for e2e/scenarios.mjs (localhost only)
           docker compose up -d
-          for i in $(seq 60); do curl -fsS http://localhost:8080/ptaspoly/api/readyz >/dev/null 2>&1 && break; sleep 2; done
-          curl -fsS http://localhost:8080/ptaspoly/ >/dev/null
+          for i in $(seq 60); do curl -fsS http://localhost:8080/api/readyz >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS http://localhost:8080/ >/dev/null
       - name: Install Playwright
         working-directory: e2e
         run: npm ci && npx playwright install --with-deps chromium

@@ -2,7 +2,7 @@
 
 from sqlalchemy import select
 
-from casina_api.models import SecurityEvent
+from ptaspoly_api.models import SecurityEvent
 
 from .conftest import API, PASSWORD, make_client
 from .test_games import setup_game

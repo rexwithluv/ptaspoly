@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_fixture_has_every_event_kind_the_engine_emits():
-    source = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "backend/src/casina_engine").glob("*.py"))
+    source = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "backend/src/ptaspoly_engine").glob("*.py"))
     emitted = set(re.findall(r'emit\(\s*"([a-z_]+)"', source))
     fixture = json.loads((ROOT / "frontend/src/lib/fixtures/events.json").read_text(encoding="utf-8"))
     present = {e["kind"] for e in fixture}

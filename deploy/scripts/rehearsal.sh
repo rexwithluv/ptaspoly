@@ -2,7 +2,7 @@
 # Rehearse a release on a copy of the real data before touching it (issue #32).
 #   rehearsal.sh load   # (re)create casina_rehearsal from the newest pre-release copy
 #   rehearsal.sh drop   # remove it
-# Between the two, the backend image runs `casina_api.cli rehearse` (migrations + check-games)
+# Between the two, the backend image runs `ptaspoly_api.cli rehearse` (migrations + check-games)
 # against casina_rehearsal. Runs in the mariadb image as root (MYSQL_PWD = root password):
 # only root may create another database. Without that password the rehearsal is skipped.
 set -euo pipefail

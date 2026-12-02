@@ -1,7 +1,7 @@
 import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
-// Base path the app is served under (must match CASINA_PUBLIC_URL on the backend).
+// Base path the app is served under (must match PTASPOLY_PUBLIC_URL on the backend).
 const base = process.env.BASE_PATH ?? '/casina';
 
 /** @type {import('@sveltejs/kit').Config} */

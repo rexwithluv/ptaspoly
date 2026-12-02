@@ -1,4 +1,4 @@
-from casina_engine import Dice, SecureDice
+from ptaspoly_engine import Dice, SecureDice
 
 _dice = SecureDice()
 

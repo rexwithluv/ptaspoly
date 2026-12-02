@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from casina_engine import (
+from ptaspoly_engine import (
     SYSTEM_PLAYER,
     Action,
     ActionType,
@@ -20,7 +20,7 @@ from casina_engine import (
     new_game,
     square_actions,
 )
-from casina_engine.state import HOTEL_LEVEL
+from ptaspoly_engine.state import HOTEL_LEVEL
 
 
 def act(board, state, dice, player, type_, **kw):
@@ -313,7 +313,7 @@ def test_bankruptcy_heir_pays_interest_on_mortgaged_properties(board, game):
 # ------------------------------------------------------------------ simulation
 
 
-@pytest.mark.parametrize("seed", range(max(10, int(os.environ.get("CASINA_SIM_SEEDS", "120")) // 2)))
+@pytest.mark.parametrize("seed", range(max(10, int(os.environ.get("PTASPOLY_SIM_SEEDS", "120")) // 2)))
 def test_random_games_with_trades_and_auctions(board, seed):
     rng = random.Random(seed)
     dice = SeededDice(seed)

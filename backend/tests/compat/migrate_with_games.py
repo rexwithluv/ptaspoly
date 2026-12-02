@@ -1,6 +1,6 @@
 """Upgrade a database that holds games from the first release, then run check-games.
 
-Used by CI against MariaDB (needs an empty database in CASINA_DATABASE_URL):
+Used by CI against MariaDB (needs an empty database in PTASPOLY_DATABASE_URL):
 
     python tests/compat/migrate_with_games.py
 
@@ -19,8 +19,8 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import MetaData, create_engine, insert
 
-from casina_api.cli import check_games
-from casina_api.settings import get_settings
+from ptaspoly_api.cli import check_games
+from ptaspoly_api.settings import get_settings
 
 FIRST_REVISION = "cef39a3ce044"
 SAVED = Path(__file__).parent / "saved"

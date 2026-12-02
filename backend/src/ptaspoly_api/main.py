@@ -82,7 +82,7 @@ def create_app() -> FastAPI:
     if settings.test_mode:
         # e2e helpers (scripted dice, game set-up): only ever on a localhost stack
         if not settings.test_mode_allowed:
-            raise RuntimeError("CASINA_TEST_MODE is only allowed when CASINA_PUBLIC_URL is localhost")
+            raise RuntimeError("PTASPOLY_TEST_MODE is only allowed when PTASPOLY_PUBLIC_URL is localhost")
         from . import deps
         from .routers import testing
 

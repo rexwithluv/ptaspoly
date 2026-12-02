@@ -1,6 +1,6 @@
 // Screenshot tour: one picture of every screen, on a phone and on a desktop, to review the
-// interface by eye (not a test: nothing is asserted). Needs the stack with CASINA_TEST_MODE=true:
-//   CASINA_TEST_MODE=true docker compose up -d && node e2e/screens.mjs
+// interface by eye (not a test: nothing is asserted). Needs the stack with PTASPOLY_TEST_MODE=true:
+//   PTASPOLY_TEST_MODE=true docker compose up -d && node e2e/screens.mjs
 // Pictures go to $SHOTS_DIR (default e2e/screens), named NN-screen-{phone,desktop}.png.
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -11,7 +11,7 @@ const API = `${new URL(BASE).pathname}/api`;
 const SHOTS = process.env.SHOTS_DIR ?? 'e2e/screens';
 mkdirSync(SHOTS, { recursive: true });
 const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
-const invite = () => sh('docker compose exec -T backend python -m casina_api.cli create-invite').match(/Code: (\S+)/)[1];
+const invite = () => sh('docker compose exec -T backend python -m ptaspoly_api.cli create-invite').match(/Code: (\S+)/)[1];
 const sql = (q) => sh(`docker compose exec -T mariadb mariadb -ucasina -p"$\{MARIADB_PASSWORD:-casina-dev-password\}" casina -N -e "${q}"`);
 const stamp = Date.now();
 const PASSWORD = 'una frase bastante larga';

@@ -1,6 +1,6 @@
 /*
  * What helps to decide on a square that is up for grabs (buying it or bidding for it), and the
- * maths of the bid card. Pure functions: the same rules as the engine (casina_engine/rent.py).
+ * maths of the bid card. Pure functions: the same rules as the engine (ptaspoly_engine/rent.py).
  */
 import type { Board, GameState } from './types';
 

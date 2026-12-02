@@ -1,5 +1,5 @@
 [project]
-name = "casina"
+name = "ptaspoly"
 version = "0.1.0"
 description = "Asynchronous property-trading board game for small groups of friends"
 license = "AGPL-3.0-or-later"
@@ -40,14 +40,14 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-casina_api = ["i18n/*.json", "notifications/templates/*", "data/*.txt"]
+ptaspoly_api = ["i18n/*.json", "notifications/templates/*", "data/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.coverage.run]
-source = ["casina_api", "casina_engine"]
+source = ["ptaspoly_api", "ptaspoly_engine"]
 
 [tool.coverage.report]
 # CI fails below this: tests are the base we build on (raise it as coverage grows)

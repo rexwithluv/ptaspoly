@@ -2,7 +2,7 @@
 
 Run by the worker every few hours. Every rule is a plain DELETE/UPDATE, safe to repeat. Finished
 games are never touched: they are the players' history (deleting an account anonymises its seats).
-The periods are settings (CASINA_RETENTION_*) and are shown in config/legal/*/privacy.md.
+The periods are settings (PTASPOLY_RETENTION_*) and are shown in config/legal/*/privacy.md.
 """
 
 from __future__ import annotations

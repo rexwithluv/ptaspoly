@@ -48,9 +48,9 @@ spec:
           env:
             - { name: FILE, value: "__FILE__" }
             - name: DB_HOST
-              valueFrom: { configMapKeyRef: { name: __ENV__, key: CASINA_DB_HOST } }
+              valueFrom: { configMapKeyRef: { name: __ENV__, key: PTASPOLY_DB_HOST } }
             - name: DB_NAME
-              valueFrom: { configMapKeyRef: { name: __ENV__, key: CASINA_DB_NAME } }
+              valueFrom: { configMapKeyRef: { name: __ENV__, key: PTASPOLY_DB_NAME } }
             - name: MYSQL_PWD
               valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_ROOT_PASSWORD } }
           resources:

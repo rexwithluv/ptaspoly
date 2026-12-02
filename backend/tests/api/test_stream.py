@@ -5,9 +5,9 @@ import threading
 
 from sqlalchemy import select
 
-from casina_api.models import GameParticipant, Notification, User
-from casina_api.notifications.dispatcher import Dispatcher
-from casina_api.routers import stream
+from ptaspoly_api.models import GameParticipant, Notification, User
+from ptaspoly_api.notifications.dispatcher import Dispatcher
+from ptaspoly_api.routers import stream
 
 from .conftest import API, FakeNotifier
 from .test_games import act, setup_game

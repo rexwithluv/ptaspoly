@@ -47,8 +47,8 @@ def test_no_internal_notes_in_published_texts():
 @pytest.mark.parametrize("document", ["privacy", "terms", "cookies"])
 def test_legal_placeholders_are_all_filled(document, locale):
     """Every {placeholder} in a legal text is one the API fills in (routers/legal.py)."""
-    from casina_api.routers.legal import _render
-    from casina_api.settings import get_settings
+    from ptaspoly_api.routers.legal import _render
+    from ptaspoly_api.settings import get_settings
 
     text = _render(CONFIG / "legal" / locale / f"{document}.md", get_settings())
     assert not re.search(r"\{[a-z_]+\}", text), re.findall(r"\{[a-z_]+\}", text)

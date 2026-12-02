@@ -36,7 +36,7 @@ La app está en `rexwithluv.dev/casina`, el **mismo origen** que las demás apps
 - las acciones críticas piden la contraseña;
 - la CSP de Casiña es estricta.
 
-**Si en algún momento te preocupa más:** sirve la app en un subdominio (por ejemplo `casina.rexwithluv.dev`). Basta con cambiar `CASINA_PUBLIC_URL`, `BASE_PATH` del frontend, el Ingress y las rutas del manifest.
+**Si en algún momento te preocupa más:** sirve la app en un subdominio (por ejemplo `casina.rexwithluv.dev`). Basta con cambiar `PTASPOLY_PUBLIC_URL`, `BASE_PATH` del frontend, el Ingress y las rutas del manifest.
 
 ## Infraestructura
 

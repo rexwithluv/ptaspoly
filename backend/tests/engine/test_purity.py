@@ -1,13 +1,13 @@
 import ast
 from pathlib import Path
 
-import casina_engine
+import ptaspoly_engine
 
-FORBIDDEN = {"fastapi", "sqlalchemy", "starlette", "pymysql", "casina_api"}
+FORBIDDEN = {"fastapi", "sqlalchemy", "starlette", "pymysql", "ptaspoly_api"}
 
 
 def test_engine_has_no_web_or_db_imports():
-    pkg_dir = Path(casina_engine.__file__).parent
+    pkg_dir = Path(ptaspoly_engine.__file__).parent
     for path in pkg_dir.glob("*.py"):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):

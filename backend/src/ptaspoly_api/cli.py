@@ -1,9 +1,9 @@
 """Admin commands.
 
-    python -m casina_api.cli create-invite --admin --uses 1 --days 7
-    python -m casina_api.cli check-worker     # liveness probe for the worker
-    python -m casina_api.cli check-games      # every saved game loads and plays (run before a release starts)
-    python -m casina_api.cli rehearse         # migrations + check-games on a copy of the real data
+    python -m ptaspoly_api.cli create-invite --admin --uses 1 --days 7
+    python -m ptaspoly_api.cli check-worker     # liveness probe for the worker
+    python -m ptaspoly_api.cli check-games      # every saved game loads and plays (run before a release starts)
+    python -m ptaspoly_api.cli rehearse         # migrations + check-games on a copy of the real data
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def rehearse() -> int:
         print("rehearsal skipped: no MariaDB root password or host")
         return 0
     port = os.environ.get("DB_PORT", "3306")
-    os.environ["CASINA_DATABASE_URL"] = (
+    os.environ["PTASPOLY_DATABASE_URL"] = (
         f"mysql+pymysql://root:{quote(password, safe='')}@{host}:{port}/{database}?charset=utf8mb4"
     )
     get_settings.cache_clear()

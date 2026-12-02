@@ -4,9 +4,9 @@ import json
 import re
 from pathlib import Path
 
-from casina_api.notifications.dispatcher import ACCOUNT_KINDS, GAME_KINDS
+from ptaspoly_api.notifications.dispatcher import ACCOUNT_KINDS, GAME_KINDS
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "casina_api"
+SRC = Path(__file__).resolve().parents[1] / "src" / "ptaspoly_api"
 DICTS = {lang: json.loads((SRC / "i18n" / f"{lang}.json").read_text()) for lang in ("es", "gl")}
 
 

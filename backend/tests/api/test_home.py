@@ -4,8 +4,8 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from casina_api.db import utcnow
-from casina_api.models import Game, GameEvent, GameParticipant, User
+from ptaspoly_api.db import utcnow
+from ptaspoly_api.models import Game, GameEvent, GameParticipant, User
 
 from .conftest import API
 from .test_games import setup_game
@@ -64,7 +64,7 @@ def test_paper_once_a_day(register, db):
 def test_local_day_follows_the_time_zone():
     from datetime import datetime
 
-    from casina_api.services.stats import local_today
+    from ptaspoly_api.services.stats import local_today
 
     u = User(timezone="America/Mexico_City")
     # 03:00 UTC on 1 December is still 30 November in Mexico City

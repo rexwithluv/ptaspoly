@@ -5,8 +5,8 @@ import logging
 
 import httpx
 
-from casina_api import worker as worker_module
-from casina_api.logs import JsonFormatter, request_id
+from ptaspoly_api import worker as worker_module
+from ptaspoly_api.logs import JsonFormatter, request_id
 
 from .conftest import API
 

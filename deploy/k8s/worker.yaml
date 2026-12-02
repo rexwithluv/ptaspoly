@@ -23,34 +23,34 @@ spec:
       containers:
         - name: worker
           image: ghcr.io/rexwithluv/casina-backend:latest
-          command: ["python", "-m", "casina_api.worker"]
+          command: ["python", "-m", "ptaspoly_api.worker"]
           envFrom: &envfrom
             - configMapRef: { name: casina-env }
           env: &env
             # database: the bundled StatefulSet by default; point these at an external MariaDB if you have one
             - name: DB_HOST
-              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_HOST } }
+              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_HOST } }
             - name: DB_NAME
-              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_NAME } }
+              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_NAME } }
             - name: DB_USER
-              valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_USER } }
+              valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_USER } }
             - name: MARIADB_PASSWORD
               valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_PASSWORD } }
-            - name: CASINA_DATABASE_URL
+            - name: PTASPOLY_DATABASE_URL
               value: mysql+pymysql://$(DB_USER):$(MARIADB_PASSWORD)@$(DB_HOST):3306/$(DB_NAME)?charset=utf8mb4
-            - name: CASINA_VAPID_PUBLIC_KEY
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_VAPID_PUBLIC_KEY } }
-            - name: CASINA_VAPID_PRIVATE_KEY
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_VAPID_PRIVATE_KEY } }
-            - name: CASINA_SMTP_USER
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_SMTP_USER, optional: true } }
-            - name: CASINA_SMTP_PASSWORD
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_SMTP_PASSWORD, optional: true } }
+            - name: PTASPOLY_VAPID_PUBLIC_KEY
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: PTASPOLY_VAPID_PUBLIC_KEY } }
+            - name: PTASPOLY_VAPID_PRIVATE_KEY
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: PTASPOLY_VAPID_PRIVATE_KEY } }
+            - name: PTASPOLY_SMTP_USER
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: PTASPOLY_SMTP_USER, optional: true } }
+            - name: PTASPOLY_SMTP_PASSWORD
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: PTASPOLY_SMTP_PASSWORD, optional: true } }
             # dead man's switch: pinged every 5 minutes, /fail when a tick fails (docs/DEPLOY.md, 7)
-            - name: CASINA_HEALTHCHECK_WORKER_URL
-              valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_HEALTHCHECK_WORKER_URL, optional: true } }
+            - name: PTASPOLY_HEALTHCHECK_WORKER_URL
+              valueFrom: { secretKeyRef: { name: casina-secrets, key: PTASPOLY_HEALTHCHECK_WORKER_URL, optional: true } }
           livenessProbe:
-            exec: { command: ["python", "-m", "casina_api.cli", "check-worker", "--max-age", "180"] }
+            exec: { command: ["python", "-m", "ptaspoly_api.cli", "check-worker", "--max-age", "180"] }
             initialDelaySeconds: 60
             periodSeconds: 60
             timeoutSeconds: 10

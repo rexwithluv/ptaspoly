@@ -3,9 +3,9 @@
 import pytest
 from sqlalchemy import update
 
-from casina_api.models import User
-from casina_api.services import changelog
-from casina_api.settings import get_settings
+from ptaspoly_api.models import User
+from ptaspoly_api.services import changelog
+from ptaspoly_api.settings import get_settings
 
 from .conftest import API
 
@@ -29,7 +29,7 @@ kubectl hazlo
 
 ### Para quien administra
 
-- Nuevo ajuste CASINA_COSA.
+- Nuevo ajuste PTASPOLY_COSA.
 
 ## [v1.2.0] — 2026-11-29
 
@@ -51,8 +51,8 @@ def release(monkeypatch, tmp_path):
     (tmp_path / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
 
     def running(v):
-        monkeypatch.setenv("CASINA_VERSION", v)
-        monkeypatch.setenv("CASINA_CHANGELOG_PATH", str(tmp_path / "CHANGELOG.md"))
+        monkeypatch.setenv("PTASPOLY_VERSION", v)
+        monkeypatch.setenv("PTASPOLY_CHANGELOG_PATH", str(tmp_path / "CHANGELOG.md"))
         get_settings.cache_clear()
 
     yield running
@@ -67,7 +67,7 @@ def test_changelog_lists_released_versions_for_players(client, release):
     text = versions[0]["markdown"]
     assert "Avisos de turno" in text
     assert "Al desplegar" not in text and "kubectl" not in text  # notes for the server admin
-    assert "CASINA_COSA" not in text and "administra" not in text
+    assert "PTASPOLY_COSA" not in text and "administra" not in text
     assert "example.com" not in versions[2]["markdown"]  # link definitions
 
 

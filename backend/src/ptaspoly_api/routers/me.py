@@ -11,7 +11,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from casina_engine import Dice
+from ptaspoly_engine import Dice
 
 from ..db import get_db, utcnow
 from ..deps import get_dice

@@ -6,7 +6,7 @@
 
 | Campo | Contenido |
 |---|---|
-| Responsable | La persona que administra la instancia (`CASINA_DATA_CONTROLLER`) · contacto `CASINA_PRIVACY_CONTACT` |
+| Responsable | La persona que administra la instancia (`PTASPOLY_DATA_CONTROLLER`) · contacto `PTASPOLY_PRIVACY_CONTACT` |
 | Finalidad | Prestar el juego: cuentas, partidas, avisos de turno, seguridad de las cuentas |
 | Base legal | Ejecución del servicio (6.1.b). Consentimiento para los avisos push (6.1.a). Interés legítimo para seguridad y antiabuso (6.1.f) |
 | Categorías de interesadas | Jugadoras invitadas |
@@ -30,7 +30,7 @@
 
 1. Edita `config/legal/{es,gl}/*.md`.
 2. Si el cambio es relevante, sube la versión en `config/legal/versions.yaml` y la fecha de «Última actualización». Al entrar, cada usuaria verá un aviso para aceptar la nueva versión, y esa aceptación queda registrada en `legal_acceptances`.
-3. Los textos van dentro de la imagen: se publican con la siguiente versión, junto al código que describen. Los plazos de conservación (`{lobby_days}`…) salen de los ajustes `CASINA_RETENTION_*`.
+3. Los textos van dentro de la imagen: se publican con la siguiente versión, junto al código que describen. Los plazos de conservación (`{lobby_days}`…) salen de los ajustes `PTASPOLY_RETENTION_*`.
 4. Nada de notas internas en los textos («plantilla», «revisa esto»…): `backend/tests/test_copy.py` lo comprueba.
 
 ## Cookies

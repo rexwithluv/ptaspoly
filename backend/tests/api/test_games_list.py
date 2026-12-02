@@ -4,9 +4,9 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from casina_api.db import utcnow
-from casina_api.models import Game
-from casina_api.routers.games import FINISHED_PAGE
+from ptaspoly_api.db import utcnow
+from ptaspoly_api.models import Game
+from ptaspoly_api.routers.games import FINISHED_PAGE
 
 from .conftest import API
 
@@ -27,7 +27,7 @@ def _make_games(client, db, n_finished, n_active=1):
 
 def test_old_running_games_are_never_cut_off(register, db, monkeypatch):
     c = register("Ana")
-    monkeypatch.setattr("casina_api.routers.games.check_rate_limit", lambda *a, **k: None)
+    monkeypatch.setattr("ptaspoly_api.routers.games.check_rate_limit", lambda *a, **k: None)
     live, finished = _make_games(c, db, FINISHED_PAGE + 7, n_active=2)
     rows = c.get(f"{API}/games").json()
     assert {r["id"] for r in rows if r["status"] == "lobby"} == set(live)

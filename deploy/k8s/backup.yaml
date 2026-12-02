@@ -44,11 +44,11 @@ spec:
               command: ["bash", "/scripts/backup.sh", "casina", "14"]
               env:
                 - name: DB_HOST
-                  valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_HOST } }
+                  valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_HOST } }
                 - name: DB_NAME
-                  valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_NAME } }
+                  valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_NAME } }
                 - name: DB_USER
-                  valueFrom: { configMapKeyRef: { name: casina-env, key: CASINA_DB_USER } }
+                  valueFrom: { configMapKeyRef: { name: casina-env, key: PTASPOLY_DB_USER } }
                 - name: MYSQL_PWD
                   valueFrom: { secretKeyRef: { name: casina-secrets, key: MARIADB_PASSWORD } }
               resources:
@@ -71,7 +71,7 @@ spec:
                 - 'if [ -n "$URL" ]; then curl -fsS -m 10 --retry 3 -o /dev/null "$URL" && echo "pinged monitor" || echo "monitor ping failed (the copy itself is fine)"; else echo "no monitor configured"; fi'
               env:
                 - name: URL
-                  valueFrom: { secretKeyRef: { name: casina-secrets, key: CASINA_HEALTHCHECK_BACKUP_URL, optional: true } }
+                  valueFrom: { secretKeyRef: { name: casina-secrets, key: PTASPOLY_HEALTHCHECK_BACKUP_URL, optional: true } }
               resources:
                 requests: { cpu: 5m, memory: 16Mi }
                 limits: { cpu: 100m, memory: 32Mi }

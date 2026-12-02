@@ -1,5 +1,5 @@
-// Rule scenarios against the docker compose stack started with CASINA_TEST_MODE=true:
-//   CASINA_TEST_MODE=true docker compose up -d && node e2e/scenarios.mjs
+// Rule scenarios against the docker compose stack started with PTASPOLY_TEST_MODE=true:
+//   PTASPOLY_TEST_MODE=true docker compose up -d && node e2e/scenarios.mjs
 // Scripted dice (POST /test/dice) and game set-up (POST /test/games/<id>/state) reach rare
 // situations at once: Cruising, building and selling, a debt the bank settles, step-by-step
 // animations with "end the turn by itself", and a bankruptcy that ends the game (on the Tui
@@ -12,7 +12,7 @@ const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
 const API = `${new URL(BASE).pathname}/api`;
 const SHOTS = process.env.SHOTS_DIR ?? 'e2e/screenshots';
 const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
-const invite = () => sh('docker compose exec -T backend python -m casina_api.cli create-invite').match(/Code: (\S+)/)[1];
+const invite = () => sh('docker compose exec -T backend python -m ptaspoly_api.cli create-invite').match(/Code: (\S+)/)[1];
 const assert = (cond, msg) => { if (!cond) throw new Error('ASSERTION FAILED: ' + msg); };
 const log = (msg) => console.log('✓ ' + msg);
 const sql = (q) => sh(`docker compose exec -T mariadb mariadb -ucasina -p"$\{MARIADB_PASSWORD:-casina-dev-password\}" casina -N -e "${q}"`);

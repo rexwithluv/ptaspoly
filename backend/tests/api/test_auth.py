@@ -1,6 +1,6 @@
 from sqlalchemy import select
 
-from casina_api.models import EmailToken, Notification, SecurityEvent, User, UserSession
+from ptaspoly_api.models import EmailToken, Notification, SecurityEvent, User, UserSession
 
 from .conftest import API, PASSWORD, create_invite, make_client
 

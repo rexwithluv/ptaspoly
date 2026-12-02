@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from casina_engine import Dice, list_boards, load_board, net_worth
+from ptaspoly_engine import Dice, list_boards, load_board, net_worth
 
 from ..db import get_db
 from ..deps import get_dice

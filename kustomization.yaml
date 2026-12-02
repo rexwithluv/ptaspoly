@@ -34,8 +34,8 @@ configMapGenerator:
     envs:
       - deploy/instance.env
     literals:
-      - CASINA_COOKIE_SECURE=true
-      - CASINA_LOG_FORMAT=json
+      - PTASPOLY_COOKIE_SECURE=true
+      - PTASPOLY_LOG_FORMAT=json
   # Scripts for backups, the release rehearsal and restores (mariadb image)
   - name: casina-backup-script
     files:

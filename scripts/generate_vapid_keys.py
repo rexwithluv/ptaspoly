@@ -20,5 +20,5 @@ private_raw = key.private_numbers().private_value.to_bytes(32, "big")
 public_raw = key.public_key().public_bytes(
     serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
 )
-print(f"CASINA_VAPID_PUBLIC_KEY={b64url(public_raw)}")
-print(f"CASINA_VAPID_PRIVATE_KEY={b64url(private_raw)}")
+print(f"PTASPOLY_VAPID_PUBLIC_KEY={b64url(public_raw)}")
+print(f"PTASPOLY_VAPID_PRIVATE_KEY={b64url(private_raw)}")

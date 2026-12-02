@@ -2,11 +2,11 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from casina_api.db import utcnow
-from casina_api.models import AuctionRow, Game, Notification, TradeOfferRow, User
-from casina_api.notifications.dispatcher import Dispatcher, enqueue
-from casina_api.services.auctions import resolve_due
-from casina_api.services.trades import expire_offers
+from ptaspoly_api.db import utcnow
+from ptaspoly_api.models import AuctionRow, Game, Notification, TradeOfferRow, User
+from ptaspoly_api.notifications.dispatcher import Dispatcher, enqueue
+from ptaspoly_api.services.auctions import resolve_due
+from ptaspoly_api.services.trades import expire_offers
 
 from .conftest import API, FakeNotifier, ScriptedDice
 from .test_games import act, setup_game

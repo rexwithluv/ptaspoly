@@ -1,4 +1,4 @@
-from casina_engine import Action, ActionType, Phase, apply_action
+from ptaspoly_engine import Action, ActionType, Phase, apply_action
 
 
 def roll_onto_card(board, state, dice, card_id, deck="chance", start=0, roll=(3, 4)):

@@ -32,7 +32,7 @@ MAX_PASSWORD = 128
 
 @lru_cache
 def _common_passwords() -> frozenset[str]:
-    text = resources.files("casina_api").joinpath("data/common_passwords.txt").read_text("utf-8")
+    text = resources.files("ptaspoly_api").joinpath("data/common_passwords.txt").read_text("utf-8")
     return frozenset(line.strip().lower() for line in text.splitlines() if line.strip())
 
 

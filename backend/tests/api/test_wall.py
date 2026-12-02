@@ -2,7 +2,7 @@
 
 from sqlalchemy import select
 
-from casina_api.models import GameMessage, Notification
+from ptaspoly_api.models import GameMessage, Notification
 
 from .conftest import API, PASSWORD
 from .test_games import setup_game

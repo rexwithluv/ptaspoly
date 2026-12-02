@@ -11,7 +11,7 @@ DEFAULT_LOCALE = "es"
 
 @lru_cache
 def _catalog(locale: str) -> dict[str, str]:
-    path = resources.files("casina_api").joinpath(f"i18n/{locale}.json")
+    path = resources.files("ptaspoly_api").joinpath(f"i18n/{locale}.json")
     return json.loads(path.read_text("utf-8"))
 
 

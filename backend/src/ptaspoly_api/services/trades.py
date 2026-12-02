@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from casina_engine import Action, ActionType, Dice, InvalidAction, TradeOffer, apply_action, check_trade
+from ptaspoly_engine import Action, ActionType, Dice, InvalidAction, TradeOffer, apply_action, check_trade
 
 from ..db import utcnow
 from ..models import Game, GameParticipant, TradeOfferRow, User

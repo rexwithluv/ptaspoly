@@ -51,17 +51,17 @@ def test_instance_settings_are_not_in_git():
     env = next(g for g in kustomization["configMapGenerator"] if g["name"] == "casina-env")
     assert env["envs"] == ["deploy/instance.env"]
     literals = {item.split("=", 1)[0] for item in env.get("literals", [])}
-    assert literals <= {"CASINA_COOKIE_SECURE", "CASINA_LOG_FORMAT"}, literals
+    assert literals <= {"PTASPOLY_COOKIE_SECURE", "PTASPOLY_LOG_FORMAT"}, literals
     assert "deploy/instance.env" in (ROOT / ".gitignore").read_text().splitlines()
     example = (ROOT / "deploy" / "instance.env.example").read_text()
-    for key in ("CASINA_PUBLIC_URL", "CASINA_SMTP_HOST", "CASINA_DB_HOST", "CASINA_PRIVACY_CONTACT"):
+    for key in ("PTASPOLY_PUBLIC_URL", "PTASPOLY_SMTP_HOST", "PTASPOLY_DB_HOST", "PTASPOLY_PRIVACY_CONTACT"):
         assert f"\n{key}=" in example, key
 
 
 def test_production_never_enables_test_mode():
     """Scripted dice must never reach the cluster (they are for the local e2e stack only)."""
     for path in [ROOT / "kustomization.yaml", ROOT / "deploy" / "instance.env.example", *(ROOT / "deploy" / "k8s").glob("*.yaml")]:
-        assert "CASINA_TEST_MODE" not in path.read_text(), path
+        assert "PTASPOLY_TEST_MODE" not in path.read_text(), path
 
 
 @pytest.mark.parametrize("conf", ["frontend/nginx.conf", "deploy/dev/proxy.conf"])

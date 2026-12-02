@@ -4,8 +4,8 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from casina_api.db import utcnow
-from casina_api.models import Game, GameEvent, GameParticipant, User
+from ptaspoly_api.db import utcnow
+from ptaspoly_api.models import Game, GameEvent, GameParticipant, User
 
 from .conftest import API
 from .test_games import setup_game

@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from casina_engine import (
+from ptaspoly_engine import (
     RULES_VERSION,
     Action,
     ActionType,
@@ -38,7 +38,7 @@ from casina_engine import (
     new_game,
     square_actions,
 )
-from casina_engine.building import unmortgage_cost
+from ptaspoly_engine.building import unmortgage_cost
 
 from ..db import utcnow
 from ..i18n import t

@@ -76,13 +76,13 @@ Edita `secret.env`:
   openssl rand -hex 24
   ```
 
-- `CASINA_VAPID_PUBLIC_KEY` y `CASINA_VAPID_PRIVATE_KEY`: genéralas con el script de abajo y **guárdalas bien**. Si cambian, todas las suscripciones push dejan de valer.
+- `PTASPOLY_VAPID_PUBLIC_KEY` y `PTASPOLY_VAPID_PRIVATE_KEY`: genéralas con el script de abajo y **guárdalas bien**. Si cambian, todas las suscripciones push dejan de valer.
 
   ```bash
   python3 scripts/generate_vapid_keys.py
   ```
 
-- `CASINA_SMTP_USER` y `CASINA_SMTP_PASSWORD`: las credenciales de tu proveedor SMTP. Opciones gratuitas: Gmail con una contraseña de aplicación, o Brevo.
+- `PTASPOLY_SMTP_USER` y `PTASPOLY_SMTP_PASSWORD`: las credenciales de tu proveedor SMTP. Opciones gratuitas: Gmail con una contraseña de aplicación, o Brevo.
 
 Crea el Secret y borra el fichero local:
 
@@ -106,9 +106,9 @@ cp deploy/instance.env.example deploy/instance.env
 
 Edita en él:
 
-- `CASINA_VAPID_SUBJECT`: tu email, por ejemplo `mailto:tu@correo.com`.
-- `CASINA_SMTP_HOST`, `CASINA_SMTP_PORT`, `CASINA_SMTP_FROM`.
-- `CASINA_PRIVACY_CONTACT` y `CASINA_DATA_CONTROLLER`: aparecen en la política de privacidad.
+- `PTASPOLY_VAPID_SUBJECT`: tu email, por ejemplo `mailto:tu@correo.com`.
+- `PTASPOLY_SMTP_HOST`, `PTASPOLY_SMTP_PORT`, `PTASPOLY_SMTP_FROM`.
+- `PTASPOLY_PRIVACY_CONTACT` y `PTASPOLY_DATA_CONTROLLER`: aparecen en la política de privacidad.
 
 Sin ese fichero, `kubectl apply -k .` falla avisando de que falta `deploy/instance.env`. Así nunca se despliega con los valores de ejemplo por error.
 
@@ -147,7 +147,7 @@ kubectl -n casina get pods -w
 Cuando todo esté en `Running`, crea tu invitación de administradora:
 
 ```bash
-kubectl -n casina exec deploy/backend -- python -m casina_api.cli create-invite --admin
+kubectl -n casina exec deploy/backend -- python -m ptaspoly_api.cli create-invite --admin
 ```
 
 Abre el enlace que imprime, regístrate y desde tu perfil invita a tus amigas.
@@ -157,7 +157,7 @@ Abre el enlace que imprime, regístrate y desde tu perfil invita a tus amigas.
 Si ya tienes una MariaDB, puedes prescindir del StatefulSet:
 
 1. Crea la base de datos y el usuario en ella. Usa una contraseña de letras y números y ponla en el Secret como `MARIADB_PASSWORD`.
-2. En `deploy/instance.env`, cambia `CASINA_DB_HOST`, `CASINA_DB_NAME` y `CASINA_DB_USER`.
+2. En `deploy/instance.env`, cambia `PTASPOLY_DB_HOST`, `PTASPOLY_DB_NAME` y `PTASPOLY_DB_USER`.
 3. Quita `deploy/k8s/mariadb.yaml` de `resources` y la NetworkPolicy `mariadb-clients` de `deploy/k8s/networkpolicies.yaml`.
 4. Si la base de datos está fuera del clúster, comprueba que el VPS puede llegar a ella.
 
@@ -336,7 +336,7 @@ Tres avisos te dicen si algo se para, sin tener que estar mirando. Se configuran
 3. Copia la URL de cada uno (`https://hc-ping.com/…`) y añádelas al Secret:
 
    ```bash
-   kubectl -n casina patch secret casina-secrets --type merge -p '{"stringData":{"CASINA_HEALTHCHECK_WORKER_URL":"https://hc-ping.com/…","CASINA_HEALTHCHECK_BACKUP_URL":"https://hc-ping.com/…"}}'
+   kubectl -n casina patch secret casina-secrets --type merge -p '{"stringData":{"PTASPOLY_HEALTHCHECK_WORKER_URL":"https://hc-ping.com/…","PTASPOLY_HEALTHCHECK_BACKUP_URL":"https://hc-ping.com/…"}}'
    ```
 
    ```bash

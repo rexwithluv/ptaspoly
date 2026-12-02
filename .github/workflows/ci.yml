@@ -44,7 +44,7 @@ jobs:
       - name: Rules engine tests
         env:
           # fewer random simulated games on pull requests; the full set runs on main
-          CASINA_SIM_SEEDS: ${{ github.event_name == 'pull_request' && '30' || '120' }}
+          PTASPOLY_SIM_SEEDS: ${{ github.event_name == 'pull_request' && '30' || '120' }}
         run: pytest tests/engine -q -n auto --cov --cov-report=
       - name: Games saved by earlier releases still load and play
         run: pytest tests/compat -q -n auto --cov --cov-append --cov-report=
@@ -54,7 +54,7 @@ jobs:
         run: pytest tests/api tests/test_*.py -q --cov --cov-append --cov-report=
       - name: Migrations keep running games intact and match the models
         env:
-          CASINA_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/casina_test?charset=utf8mb4
+          PTASPOLY_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/casina_test?charset=utf8mb4
         run: |
           mysql -h127.0.0.1 -uroot -proot -e "DROP DATABASE casina_test; CREATE DATABASE casina_test"
           # first schema + games from the first release -> every migration -> check-games
@@ -64,7 +64,7 @@ jobs:
         env:
           DB_HOST: 127.0.0.1
           MARIADB_ROOT_PASSWORD: root
-          CASINA_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/casina_test?charset=utf8mb4
+          PTASPOLY_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/casina_test?charset=utf8mb4
         run: |
           mkdir -p /tmp/backups && chmod 777 /tmp/backups
           tool() { docker run --rm --network host -e DB_HOST -e DB_NAME=casina_test -e DB_USER=root -e MYSQL_PWD=root \
@@ -72,13 +72,13 @@ jobs:
           # the init containers, in order: copy, load the copy, migrate + check it, drop it
           tool backup.sh pre-release 5
           tool rehearsal.sh load
-          python -m casina_api.cli rehearse
+          python -m ptaspoly_api.cli rehearse
           # a game that would break, in the copy only: the rehearsal must fail...
           mysql -h127.0.0.1 -uroot -proot casina_rehearsal -e "UPDATE games SET state = JSON_SET(state, '\$.players[0].cash', -5) ORDER BY id LIMIT 1"
-          if python -m casina_api.cli rehearse; then echo "the rehearsal should have failed"; exit 1; fi
+          if python -m ptaspoly_api.cli rehearse; then echo "the rehearsal should have failed"; exit 1; fi
           tool rehearsal.sh drop
           # ...and the real data is untouched
-          python -m casina_api.cli check-games
+          python -m ptaspoly_api.cli check-games
       - name: Coverage (fails below the minimum in pyproject.toml)
         run: |
           echo "### Backend: $(coverage report --format=total)% of the code covered by tests" >> "$GITHUB_STEP_SUMMARY" || true
@@ -148,7 +148,7 @@ jobs:
       - name: Start the stack
         run: |
           cp .env.example .env
-          echo "CASINA_TEST_MODE=true" >> .env  # scripted dice for e2e/scenarios.mjs (localhost only)
+          echo "PTASPOLY_TEST_MODE=true" >> .env  # scripted dice for e2e/scenarios.mjs (localhost only)
           docker compose up -d
           for i in $(seq 60); do curl -fsS http://localhost:8080/casina/api/readyz >/dev/null 2>&1 && break; sleep 2; done
           curl -fsS http://localhost:8080/casina/ >/dev/null

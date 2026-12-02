@@ -88,7 +88,7 @@ def test_retired_skins_become_new_ones(register, db):
     """#45: ria -> casina, minimal/moderno -> rua, both when an old app sends them and when stored."""
     from sqlalchemy import select
 
-    from casina_api.models import User
+    from ptaspoly_api.models import User
 
     c = register("Tema")
     r = c.patch(f"{API}/me", json={"ui_prefs": {"theme": "ria"}})

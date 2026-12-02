@@ -1,4 +1,4 @@
-"""Logging: readable lines locally, one JSON object per line in production (CASINA_LOG_FORMAT=json).
+"""Logging: readable lines locally, one JSON object per line in production (PTASPOLY_LOG_FORMAT=json).
 
 Every log line written while serving a request carries its ``request_id``, which is also sent
 back in the ``X-Request-ID`` header, so a problem a player reports can be found in the logs.

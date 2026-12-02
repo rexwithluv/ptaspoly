@@ -13,6 +13,28 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.1.0] — 2026-12-02
+
+### Cambiado
+
+- Si una partida se queda parada, la administración ahora puede ayudar: jugar el turno de quien no responde, como cuando se acaba el plazo, o terminarla. En ese caso gana quien tenga más patrimonio, como con el límite de rondas, y el historial lo cuenta. El chat de cada partida sigue siendo solo de quienes juegan: la administración no lo ve.
+
+### Para quien administra
+
+- **Panel → Partidas:** todas las partidas, sean tuyas o no.
+  - Filtros: en curso, **atascadas**, salas, terminadas, abandonadas y archivadas, con cuántas hay en cada uno.
+  - Una partida está atascada si su turno venció hace más de 10 minutos (el worker no lo jugó) o si lleva 3 días sin jugadas.
+  - Si hay turnos vencidos, el resumen enlaza directamente a las atascadas.
+- **«Mirar»** abre la partida en modo espectador:
+  - tablero, saldos, propiedades, subastas (sin importes) e historial, refrescándose cada 10 segundos;
+  - **nunca el chat ni los intercambios**: la API no los devuelve, y hay un test que lo comprueba.
+- **Acciones**, cada una con confirmación y en el registro de seguridad (quién, qué partida y cuándo):
+  - **Pasar turno:** cuenta como un turno vencido de esa persona.
+  - **Terminar:** acción nueva del motor, `end_game`, con el motivo `ended_by_admin`. Se cancelan las subastas y los intercambios pendientes y se avisa a quienes juegan.
+  - **Archivar:** salas, abandonadas y terminadas. Las saca de las listas de todo el mundo; una sala archivada queda abandonada. Se pueden desarchivar.
+- **Migración:** `games.archived_at` y `security_events.detail`. Se aplica sola al desplegar.
+- `main` ya no repite las pruebas que pasó la PR si el código es idéntico: va directo a las imágenes y la publicación.
+
 ## [v2.0.0] — 2026-12-02
 
 ### Cambiado

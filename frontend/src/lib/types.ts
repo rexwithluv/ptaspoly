@@ -108,6 +108,7 @@ export type LiquidationPreview = {
   cash: number;
   steps: { kind: 'mortgage' | 'sell'; square: string; amount: number; level?: number }[];
   raised: number;
+  /** always false while the debt card is shown: a debt that cannot be covered is bankruptcy at once */
   bankrupt: boolean;
   short: number;
   left: number;

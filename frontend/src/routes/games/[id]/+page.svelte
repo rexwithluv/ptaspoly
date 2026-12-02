@@ -7,6 +7,7 @@
   import { api, ApiError } from '$lib/api';
   import AuctionCard from '$lib/components/AuctionCard.svelte';
   import Board from '$lib/components/Board.svelte';
+  import BankruptNotice from '$lib/components/BankruptNotice.svelte';
   import CardReveal from '$lib/components/CardReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
   import Countdown from '$lib/components/Countdown.svelte';
@@ -83,6 +84,8 @@
   let lastRoll = $state<[number, number] | null>(null);
   let rolling = $state(0);
   let card = $state<{ deck: string; deckName: string; icon: string; text: string; who: string } | null>(null);
+  /** your bankruptcy, explained with its figures (BankruptNotice) */
+  let bankruptcy = $state<{ owed: number; had: number; to: string | null; transferred: number } | null>(null);
   let banner = $state<string | null>(null);
   let stamped = $state<string | null>(null);
   let floats = $state<{ id: number; player: string; amount: number }[]>([]);
@@ -282,6 +285,9 @@
           const text = deck?.cards.find((c) => c.id === ev.data.card)?.text;
           card = { deck: ev.data.deck, deckName: loc(deck?.name), icon: deckIcon(board.squares, ev.data.deck), text: loc(text), who: game?.participants.find((p) => p.engine_id === ev.player)?.name ?? '' };
           await wait(1200);
+        } else if (ev.kind === 'bankrupt' && ev.player === myId && ev.data.owed != null && ev.data.had != null) {
+          bankruptcy = { owed: ev.data.owed, had: ev.data.had, transferred: ev.data.cash_transferred ?? 0,
+            to: ev.data.creditor ? game?.participants.find((p) => p.engine_id === ev.data.creditor)?.name ?? null : null };
         } else if (ev.kind === 'bought' || ev.kind === 'auction_won') {
           flash = ev.data.square;
           play('stamp');
@@ -540,29 +546,21 @@
                 </ol>
                 <dl class="sum num">
                   <dt>{t('debt.sum_have')}</dt><dd>{groupThousands(preview.cash)}</dd>
-                  <dt>{t(preview.bankrupt ? 'debt.sum_max' : 'debt.sum_raised')}</dt><dd class="plus">+{groupThousands(preview.raised)}</dd>
+                  <dt>{t('debt.sum_raised')}</dt><dd class="plus">+{groupThousands(preview.raised)}</dd>
                   <dt>{debtTo ? t('debt.sum_pay_to', { to: debtTo }) : t('debt.sum_pay')}</dt><dd class="minus">−{groupThousands(preview.debt)}</dd>
-                  {#if preview.bankrupt}
-                    <dt class="total">{t('debt.sum_short')}</dt><dd class="total minus">{t('common.pesetas', { n: preview.short })}</dd>
-                  {:else}
-                    <dt class="total">{t('debt.sum_left')}</dt><dd class="total">{t('common.pesetas', { n: preview.left })}</dd>
-                  {/if}
+                  <dt class="total">{t('debt.sum_left')}</dt><dd class="total">{t('common.pesetas', { n: preview.left })}</dd>
                 </dl>
-                {#if preview.bankrupt}
-                  <p class="ko">{t('debt.bankrupt', { n: preview.short, to: debtTo })}</p>
-                {:else}
-                  <ul class="consequences small">
-                    {#if preview.mortgaged.length}
-                      <li><RichText text={t('debt.no_rent', { list: preview.mortgaged.map((id) => CHIP(id)).join(', ') })} board={board!} /></li>
-                      <li>{t('debt.get_back', { n: preview.unmortgage_cost })}</li>
-                    {/if}
-                    {#if !preview.steps.some((st) => st.kind === 'sell')}<li>{t('debt.houses_kept')}</li>{/if}
-                  </ul>
-                {/if}
+                <ul class="consequences small">
+                  {#if preview.mortgaged.length}
+                    <li><RichText text={t('debt.no_rent', { list: preview.mortgaged.map((id) => CHIP(id)).join(', ') })} board={board!} /></li>
+                    <li>{t('debt.get_back', { n: preview.unmortgage_cost })}</li>
+                  {/if}
+                  {#if !preview.steps.some((st) => st.kind === 'sell')}<li>{t('debt.houses_kept')}</li>{/if}
+                </ul>
               {:else}
                 <p class="small">{t('confirm.liquidate.body')}</p>
               {/if}
-              <button class:danger={preview?.bankrupt} disabled={busy || animating} onclick={autoLiquidate}>{preview?.bankrupt ? t('debt.declare') : t('debt.auto')}</button>
+              <button disabled={busy || animating} onclick={autoLiquidate}>{t('debt.auto')}</button>
             {:else}
               <div class="progress" aria-hidden="true"><i style="width:{Math.min(100, (cash / gs.debt.amount) * 100)}%"></i></div>
               <p class="small">{t('debt.progress', { have: cash, of: gs.debt.amount })}</p>
@@ -777,6 +775,7 @@
       actions={game.square_actions[board.squares[selected].id] ?? []} onact={(a, s) => act(a, s)} onclose={() => (selected = null)} />
   {/if}
   {#if card}<CardReveal {...card} onclose={() => (card = null)} />{/if}
+  {#if bankruptcy}<BankruptNotice {...bankruptcy} onclose={() => (bankruptcy = null)} />{/if}
   {#if catchUp && board}
     <CatchUp events={catchUp} {board} participants={game.participants} me={myId} onclose={() => (catchUp = null)} />
   {/if}
@@ -815,7 +814,6 @@
   .sum dd { text-align: right; font-weight: 700; }
   .sum .total { border-top: 1.5px solid var(--text); padding-top: 3px; font-weight: 800; }
   .consequences { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
-  .ko { border: 2px solid var(--bad); background: var(--bad-soft); color: var(--on-soft); border-radius: var(--radius-sm, 6px); padding: 8px 10px; }
   .progress { height: 10px; border: 1.5px solid var(--text); border-radius: 999px; overflow: hidden; background: var(--surface-2); }
   .progress i { display: block; height: 100%; background: var(--good); transition: width 0.3s; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

@@ -230,8 +230,21 @@ await api(P2, 'POST', `/test/games/${B.gid}/state`, {
 await api(P2, 'POST', '/test/dice', { rolls: [[1, 2]] });
 await open(P2, B.gid);
 assert(await P2.page.getByRole('button', { name: /^Catedral/ }).count() === 1, 'Tui board in play');
-// nothing to sell or mortgage: the debt cannot be paid, so bankruptcy is immediate
-await act(P2.page, 'Tirar los dados');
+// nothing to sell or mortgage: the debt cannot be paid, so bankruptcy is immediate, and explained
+await P2.page.getByRole('button', { name: 'Tirar los dados' }).click();
+const notice = P2.page.getByRole('dialog', { name: 'Bancarrota' });
+// with step-by-step animations, skip to the end until the notice shows
+for (let i = 0; i < 60 && !(await notice.isVisible().catch(() => false)); i++) {
+  const skip = P2.page.getByRole('button', { name: 'Ver el final' });
+  if (await skip.isVisible().catch(() => false)) await skip.click().catch(() => {});
+  await P2.page.waitForTimeout(300);
+}
+await notice.waitFor({ timeout: 5000 });
+const noticeText = await notice.innerText();
+assert(/Debías a /.test(noticeText) && /Faltaban/.test(noticeText), 'the notice says what was owed and what was missing');
+await P2.page.screenshot({ path: `${SHOTS}/scenario-bankrupt-notice.png` });
+await notice.getByRole('button', { name: 'Vale' }).click();
+await dismiss(P2.page);
 await P2.page.getByText(`¡Ganó ${Q2.name}!`).first().waitFor({ timeout: 15000 });
 await P2.page.screenshot({ path: `${SHOTS}/scenario-finished.png` });
 log(`${P2.name} went bankrupt on the Tui board and ${Q2.name} won`);

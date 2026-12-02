@@ -30,6 +30,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
   - dentro de cada turno se lee en orden, de arriba abajo;
   - lo que va junto va en una línea: la tirada con el movimiento y la Salida, la carta con lo que cobras o pagas, caer en «¡A Cruising!» con ir allí;
   - cada turno dice cuánto ganó o perdió quien jugaba.
+- **La bancarrota se explica:** cuando una deuda no se puede cubrir ni vendiendo e hipotecando todo, sigue siendo inmediata, pero ahora sale un aviso con el desglose: lo que debías, lo que llegabas a reunir, lo que faltaba y quién se queda con tu dinero y tus propiedades. El historial lo cuenta igual.
 - **Hipotecadas a la vista:**
   - en Propiedades llevan las mismas rayas que en el tablero, el punto del grupo hueco y la etiqueta «Hipotecada»;
   - arriba, un resumen con cuántas tienes hipotecadas y cuánto costaría recuperarlas;
@@ -38,6 +39,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ### Para quien administra
 
 - La partida incluye `liquidation_preview` cuando te toca pagar. Lo calcula el motor sobre una copia de la partida, así que el desglose coincide siempre con lo que hace el banco; un test lo comprueba.
+- El evento `bankrupt` de una deuda impagable lleva `owed`, `reason` y `had`. Los eventos antiguos, sin esos campos, se siguen mostrando como antes.
 - `e2e/layout.mjs` recorre también una subasta abierta y una deuda (las dos pestañas) en los 11 anchos, y pasa axe por esas pantallas. `LAYOUT_SHOTS=1` guarda una captura de cada pantalla.
 - Escenario nuevo: una subasta empatada desde la tarjeta nueva, en la que gana quien pujó antes. El de la deuda comprueba que el banco hace lo que anunciaba.
 

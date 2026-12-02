@@ -1,0 +1,48 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { t } from '$lib/i18n/index.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
+  import { groupThousands } from '$lib/money';
+  import { play } from '$lib/sound';
+
+  /*
+   * Your bankruptcy, explained: a payment you could not cover even selling and mortgaging
+   * everything (the engine decides it at once; this says why, with the figures).
+   */
+  let { owed, had, to, transferred, onclose }: {
+    owed: number; had: number; to: string | null; transferred: number; onclose: () => void;
+  } = $props();
+  let ok: HTMLButtonElement;
+  onMount(() => {
+    play('error');
+    ok?.focus();
+  });
+</script>
+
+<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="bankrupt-title">
+  <div class="card stack notice">
+    <h2 id="bankrupt-title" class="row"><Icon name="broke" size="1.3em" />{t('bankrupt.title')}</h2>
+    <p>{t('bankrupt.why')}</p>
+    <dl class="sum num">
+      <dt>{to ? t('bankrupt.owed_to', { to }) : t('bankrupt.owed')}</dt><dd>{groupThousands(owed)}</dd>
+      <dt>{t('bankrupt.had')}</dt><dd>{groupThousands(had)}</dd>
+      <dt class="total">{t('bankrupt.short')}</dt><dd class="total minus">{t('common.pesetas', { n: owed - had })}</dd>
+    </dl>
+    <p>{to ? t('bankrupt.to', { to, n: transferred }) : t('bankrupt.to_bank')}</p>
+    <p class="small muted">{t('bankrupt.after')}</p>
+    <button bind:this={ok} onclick={onclose}>{t('common.ok')}</button>
+  </div>
+</div>
+
+<style>
+  .overlay { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.45); display: grid; place-items: center; padding: 16px; }
+  .notice { max-width: 420px; width: 100%; border-left: 6px solid var(--bad); }
+  .notice h2 { margin: 0; gap: 8px; color: var(--bad); }
+  .notice p { margin: 0; }
+  .notice > button { justify-self: start; }
+  .sum { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; background: var(--surface-2); border-radius: var(--radius-sm, 6px); padding: 8px 10px; }
+  .sum dt, .sum dd { margin: 0; }
+  .sum dd { text-align: right; font-weight: 700; }
+  .sum .total { border-top: 1.5px solid var(--text); padding-top: 3px; font-weight: 800; }
+  .minus { color: var(--bad); }
+</style>

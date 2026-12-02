@@ -38,6 +38,9 @@
   import Lobby from './Lobby.svelte';
 
   const id = page.params.id ?? '';
+  /** the administration looking at any game (#116): same screen, read-only, never the chat */
+  const spectating = page.url.searchParams.has('admin');
+  const src = spectating ? `/admin/games/${id}` : `/games/${id}`;
   let game = $state<Game | null>(null);
   let board = $state<BoardT | null>(null);
   /** the debt card: «Que lo haga el banco» (first) or «Lo hago yo» */
@@ -51,7 +54,9 @@
   let notFound = $state(false);
   let busy = $state(false);
   let selected = $state<number | null>(null);
-  const TABS = ['players', 'props', 'trades', 'wall', 'history'] as const;
+  const ALL_TABS = ['players', 'props', 'trades', 'wall', 'history'] as const;
+  // a spectator has no trades and never sees the chat
+  const TABS: readonly (typeof ALL_TABS)[number][] = spectating ? ALL_TABS.filter((k) => k !== 'trades' && k !== 'wall') : ALL_TABS;
   const TAB_LABEL = { players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', wall: 'wall.title', history: 'game.history' } as const;
   /** the big moments get an icon in the history (#105: icons, not emoji) */
   const EVENT_ICON: Record<string, string> = {
@@ -60,13 +65,13 @@
   };
   const TAB_ICON = { players: 'people', props: 'house', trades: 'swap', wall: 'chat', history: 'list' } as const;
   /** on a phone the sections are a bar at the bottom: choosing one brings its panel into view */
-  function chooseTab(key: (typeof TABS)[number]) {
+  function chooseTab(key: (typeof ALL_TABS)[number]) {
     tab = key;
     if (matchMedia('(max-width: 899px)').matches) {
       requestAnimationFrame(() => document.getElementById('tabpanel')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }));
     }
   }
-  let tab = $state<(typeof TABS)[number]>('players');
+  let tab = $state<(typeof ALL_TABS)[number]>('players');
   /** arrow keys move between tabs (WAI-ARIA tabs pattern) */
   function tabKeys(e: KeyboardEvent) {
     const i = TABS.indexOf(tab);
@@ -132,7 +137,8 @@
     speechSynthesis.cancel();
     speechSynthesis.speak(say);
   });
-  let propFilter = $state<'mine' | 'free' | 'others'>('mine');
+  let propFilter = $state<'mine' | 'free' | 'others'>(spectating ? 'others' : 'mine');
+  const PROP_FILTERS = spectating ? (['others', 'free'] as const) : (['mine', 'free', 'others'] as const);
   const auctioned = $derived(new Set(Object.values(gs?.auctions ?? {}).map((a) => a.square)));
   const propLists = $derived.by(() => {
     const ownable = board && gs ? board.squares.filter((s) => gs.properties[s.id]) : [];
@@ -163,7 +169,7 @@
 
   async function loadAll() {
     try {
-      const g = await api<Game>(`/games/${id}`);
+      const g = await api<Game>(src);
       board = g.board ?? board;
       game = g;
       if (g.state) {
@@ -171,7 +177,7 @@
         lastRoll = g.state.last_roll;
       }
       if (g.status !== 'lobby') {
-        events = mergeEvents(events, await api<GameEvent[]>(`/games/${id}/events?before=2147483647&limit=300`));
+        events = mergeEvents(events, await api<GameEvent[]>(`${src}/events?before=2147483647&limit=300`));
         const unseen = events.filter((e) => e.seq > g.last_seen_seq && e.player !== g.participants.find((p) => p.is_me)?.engine_id && !QUIET_KINDS.has(e.kind));
         if (g.last_seen_seq > 0 && unseen.length > 0) catchUp = events.filter((e) => e.seq > g.last_seen_seq);
         markSeen();
@@ -183,6 +189,7 @@
   }
 
   function markSeen() {
+    if (spectating) return;
     if (document.visibilityState === 'visible') clearGameNotifications(id);
     if (lastSeq && document.visibilityState === 'visible') {
       api(`/games/${id}/seen`, { method: 'POST', body: { seq: lastSeq } }).catch(() => {});
@@ -196,7 +203,7 @@
       return;
     }
     try {
-      const g = await api<Game | null>(`/games/${id}/state?since=${game.activity}`);
+      const g = await api<Game | null>(`${src}/state?since=${game.activity}`);
       if (!g) return;
       if (game.status === 'lobby' && g.status !== 'lobby') {
         await loadAll();
@@ -215,7 +222,7 @@
    */
   async function applyUpdate(g: Game, known: GameEvent[] | null = null) {
     const before = game?.state ?? null;
-    const fresh = known ?? (g.status !== 'lobby' ? await api<GameEvent[]>(`/games/${id}/events?after=${lastSeq}`) : []);
+    const fresh = known ?? (g.status !== 'lobby' ? await api<GameEvent[]>(`${src}/events?after=${lastSeq}`) : []);
     const newOnes = fresh.filter((e) => e.seq > lastSeq);
     if (!newOnes.length || !before || !g.state || !board) {
       game = { ...g, board: undefined };
@@ -232,6 +239,11 @@
   let pollAgain = false;
   onMount(() => {
     loadAll();
+    if (spectating) {
+      // not in this game's live stream: look again every few seconds
+      const every = setInterval(poll, 10_000);
+      return () => clearInterval(every);
+    }
     clearGameNotifications(id);
     // live while on screen: the stream says when this game changed; poll() then fetches it
     return liveUpdates((changed) => {
@@ -445,6 +457,32 @@
   const cashOf = (engineId: string) => gs?.players.find((p) => p.id === engineId)?.cash ?? 0;
   const ownedBy = (engineId: string) => (board && gs ? board.squares.filter((s) => gs.properties[s.id]?.owner === engineId) : []);
   const groupColor = (gid?: string | null) => groupColorOf(board, gid);
+  // ------------------------------------------------------------------ the administration (#116)
+
+  let adminBusy = $state(false);
+  async function adminAction(kind: 'pass-turn' | 'end' | 'archive' | 'unarchive') {
+    if (!game) return;
+    const ask = {
+      'pass-turn': { title: t('admin.spec.pass_title', { who: current?.name ?? '' }), body: t('admin.spec.pass_body'), confirm: t('admin.spec.pass') },
+      end: { title: t('admin.spec.end_title', { name: game.name }), body: t('admin.spec.end_body'), confirm: t('admin.spec.end'), danger: true },
+      archive: { title: t('admin.spec.archive_title', { name: game.name }), body: t('admin.spec.archive_body'), confirm: t('admin.spec.archive') },
+      unarchive: null
+    }[kind];
+    if (ask && !(await askConfirm(ask))) return;
+    adminBusy = true;
+    try {
+      const g = await api<Game>(`${src}/${kind}`, { method: 'POST' });
+      if (g.board) board = g.board;
+      await applyUpdate(g);
+      const done = { 'pass-turn': 'admin.spec.done_pass', end: 'admin.spec.done_end', archive: 'admin.spec.done_archive', unarchive: 'admin.spec.done_unarchive' }[kind];
+      toast(t(done), 'good');
+    } catch (err) {
+      toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
+    } finally {
+      adminBusy = false;
+    }
+  }
+
   provideSquareOpener((squareId) => {
     if (!board) return;
     catchUp = null;
@@ -454,10 +492,35 @@
 
 <svelte:head><title>{game ? `${game.my_turn ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
 
+{#if spectating && game}
+  <div class="container">
+    <div class="card admin-bar" role="region" aria-label={t('admin.title')}>
+      <p class="row"><Icon name="zoom" /> <span>{t('admin.spec.banner')}</span></p>
+      {#if game.archived_at}<p class="small">{t('admin.spec.archived')}</p>{/if}
+      <div class="row wrap">
+        <a class="btn small secondary" href="{base}/admin?tab=games">{t('admin.spec.back')}</a>
+        {#if game.status === 'active'}
+          <button class="small" disabled={adminBusy || animating} onclick={() => adminAction('pass-turn')}>{t('admin.spec.pass')}</button>
+          <button class="small danger" disabled={adminBusy || animating} onclick={() => adminAction('end')}>{t('admin.spec.end')}</button>
+        {:else if game.archived_at}
+          <button class="small secondary" disabled={adminBusy} onclick={() => adminAction('unarchive')}>{t('admin.spec.unarchive')}</button>
+        {:else}
+          <button class="small secondary" disabled={adminBusy} onclick={() => adminAction('archive')}>{t('admin.spec.archive')}</button>
+        {/if}
+      </div>
+    </div>
+  </div>
+{/if}
+
 {#if notFound}
   <div class="narrow"><div class="card">404</div></div>
 {:else if !game || !board}
   <p class="center muted" style="margin-top:20vh">{t('common.loading')}</p>
+{:else if game.status === 'lobby' && spectating}
+  <div class="narrow"><div class="card stack">
+    <h1>{game.name}</h1>
+    <ul class="plain-list">{#each game.participants as p (p.id)}<li class="row"><Piece piece={p.piece} color={p.color} size={24} /> {p.name}</li>{/each}</ul>
+  </div></div>
 {:else if game.status === 'lobby'}
   <Lobby {game} onchange={(g) => { board = g.board ?? board; game = g; if (g.status !== 'lobby') loadAll(); }} />
 {:else if gs}
@@ -521,7 +584,7 @@
       {:else if game.status === 'finished'}
         <div class="card status">
           <strong>{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</strong>
-          <button class="small" onclick={rematch}>{t('game.rematch')}</button>
+          {#if !spectating}<button class="small" onclick={rematch}>{t('game.rematch')}</button>{/if}
         </div>
       {/if}
 
@@ -673,7 +736,7 @@
       {:else if tab === 'props'}
         <div class="card stack">
           <div class="seg" role="radiogroup" aria-label={t('props.filter')}>
-            {#each ['mine', 'free', 'others'] as const as f (f)}
+            {#each PROP_FILTERS as f (f)}
               <button type="button" role="radio" aria-checked={propFilter === f} class:on={propFilter === f} onclick={() => (propFilter = f)}>
                 {t(`props.${f}`)} <span class="muted">({propLists[f].length})</span>
               </button>
@@ -841,6 +904,9 @@
   .seg button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .seg button.on .muted { color: inherit; }
   .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .admin-bar { display: grid; gap: 8px; margin-top: 12px; border-left: 4px solid var(--accent-2); }
+  .admin-bar p { margin: 0; }
+  .wrap { flex-wrap: wrap; }
   .stepbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
     display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
   .auto-end { gap: 8px; }

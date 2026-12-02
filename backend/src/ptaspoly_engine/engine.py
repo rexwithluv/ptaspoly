@@ -111,6 +111,10 @@ def apply_action(board: Board, state: GameState, action: Action, dice: Dice) -> 
         _execute_trade(ctx, action)
     elif action.type == ActionType.RESOLVE_AUCTION:
         _resolve_auction(ctx, action)
+    elif action.type == ActionType.END_GAME:
+        if action.player != SYSTEM_PLAYER:
+            raise InvalidAction("not_allowed")
+        _end_game(ctx)
     elif action.type in SQUARE_ACTIONS and s.current_player.id != action.player:
         # off-turn management (classic rule: you may build or mortgage between turns)
         if not s.rules.off_turn_management:
@@ -676,6 +680,20 @@ def _check_last_standing(ctx: _Ctx) -> None:
         _finish(ctx, active[0].id if active else None, "last_standing")
 
 
+def _richest(ctx: _Ctx):
+    s = ctx.state
+    return max((p for p in s.players if not p.bankrupt), key=lambda p: net_worth(ctx.board, s, p.id))
+
+
+def _end_game(ctx: _Ctx) -> None:
+    """Ended from outside the rules (the administration): whoever is richest wins, as with the
+    round limit. Not a rule of the game, so it does not depend on the game's rule version."""
+    s = ctx.state
+    s.debt = None
+    s.turn_number += 1
+    _finish(ctx, _richest(ctx).id, "ended_by_admin")
+
+
 def _finish(ctx: _Ctx, winner: str | None, reason: str) -> None:
     s = ctx.state
     s.phase = Phase.FINISHED
@@ -713,10 +731,7 @@ def _advance_turn(ctx: _Ctx) -> None:
     if idx <= s.current:
         s.round += 1
         if s.rules.max_rounds and s.round > s.rules.max_rounds:
-            richest = max(
-                (p for p in s.players if not p.bankrupt),
-                key=lambda p: net_worth(ctx.board, s, p.id),
-            )
+            richest = _richest(ctx)
             s.turn_number += 1
             _finish(ctx, richest.id, "max_rounds")
             return

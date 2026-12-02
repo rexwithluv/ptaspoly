@@ -13,6 +13,7 @@
 - **Enlaces por email** (verificar, recuperar, cambiar correo): son de un solo uso, caducan (1 h para la recuperación y 48 h para el resto) y se guardan hasheados. «He olvidado mi contraseña» responde lo mismo exista o no la cuenta.
 - **Límite de intentos** con ventana deslizante, guardado en la base de datos para que funcione igual con varias réplicas: login (por IP y por email), registro, recuperación, verificación, invitaciones, acciones de juego y prueba de push.
 - **Registro de seguridad** (`security_events`): registro, inicios de sesión correctos y fallidos, cambios de credenciales y borrado de cuenta. Guarda la IP truncada (/24 en IPv4, /48 en IPv6) y se conserva 90 días.
+- **Panel de administración:** solo para cuentas `is_admin`. Puede mirar cualquier partida como espectador, con la misma vista que alguien de fuera: sin acciones, sin pujas propias, sin intercambios y **sin el chat**, que solo ven quienes juegan. Pasar turno, terminar, archivar y desactivar cuentas piden confirmación y quedan en el registro de seguridad, con quién lo hizo y sobre qué (`detail`).
 
 ## Peticiones
 

@@ -59,6 +59,8 @@ async function api(page, method, path, body) {
 
 // ------------------------------------------------------------------ data: a game in full swing
 const ana = await register('Ana');
+// Ana also looks after the platform: the admin panel's games and a game as a spectator (#116)
+sql(`UPDATE users SET is_admin = 1 WHERE email = 'ana.layout.${stamp}@example.com'`);
 const bea = await register('Bea');
 const { id: gid } = await api(ana.page, 'POST', '/games', { name: 'Partida de los domingos con nombre largo', board_id: 'default' });
 await api(bea.page, 'POST', `/games/${gid}/join`, {});
@@ -139,7 +141,11 @@ const SCREENS = [
   ['deuda-a-mano', `/games/${debtGame.id}`, async (page) => {
     await page.getByRole('tab', { name: 'Lo hago yo' }).click().catch(() => {});
     await page.waitForTimeout(300);
-  }, debtGame.first]
+  }, debtGame.first],
+  ['admin-partidas', '/admin?tab=games', async (page) => {
+    await page.getByRole('link', { name: /^Mirar la partida/ }).first().waitFor({ timeout: 5000 }).catch(() => {});
+  }],
+  ['espectador', `/games/${auctionGame.id}?admin`]
 ];
 
 /** runs in the page: what is wrong with the layout right now */
@@ -210,7 +216,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades']);
+const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador']);
 const problems = [];
 for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
   const pages = new Map();

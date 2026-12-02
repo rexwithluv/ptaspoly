@@ -433,7 +433,22 @@ await axe(cris.page, 'news (gl)');
   await ana.page.getByRole('button', { name: /invitación/i }).click();
   await ana.page.getByLabel('Enlace de invitación').first().waitFor();
   await axe(ana.page, 'admin invitations');
-  log('admin panel: summary, disable/enable an account, invitations');
+  // every game, whoever plays it (#116): the list with its filters, and one as a spectator without the chat
+  await ana.page.getByRole('tab', { name: 'Partidas' }).click();
+  const watch = ana.page.getByRole('link', { name: /^Mirar la partida/ }).first();
+  await watch.waitFor();
+  await axe(ana.page, 'admin games');
+  await ana.page.getByRole('button', { name: /^Salas/ }).click();
+  await ana.page.getByRole('button', { name: /^En curso/ }).click();
+  await ana.page.getByText(/· Ronda \d+/).first().waitFor(); // the running games are back
+  await watch.click();
+  await ana.page.getByText('Estás mirando como administración. El chat no se muestra.').waitFor();
+  await ana.page.getByRole('tab', { name: /Historial/ }).waitFor();
+  assert(await ana.page.getByRole('tab', { name: /Chat/ }).count() === 0, 'a spectator has no chat tab');
+  assert(await ana.page.getByRole('tab', { name: /Tratos/ }).count() === 0, 'nor trades');
+  assert(await ana.page.getByRole('button', { name: 'Pasar turno' }).count() === 1, 'the administration can pass the turn');
+  await axe(ana.page, 'admin spectator');
+  log('admin panel: summary, disable/enable an account, invitations, every game as a spectator');
 }
 // the installed app (#56): manifest with icons, shortcuts and screenshots, and iPhone launch screens, all served
 {

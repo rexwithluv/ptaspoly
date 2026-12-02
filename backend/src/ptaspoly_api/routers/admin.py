@@ -2,21 +2,30 @@
 
 Only for accounts with ``is_admin``. Minimal, respectful metrics (counts, no tracking). Every
 action is written to ``security_events``. No reports or moderation queue for now.
+
+Games (#116): every game can be looked at as a spectator (board, money, history) and the stuck
+ones can be passed, ended or archived. The chat is never shown: it belongs to the players.
 """
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
+from ptaspoly_engine import Dice
+
 from ..db import get_db, utcnow
-from ..models import Game, GameParticipant, Invitation, Notification, SecurityEvent, User
+from ..deps import get_dice
+from ..models import Game, GameEvent, GameParticipant, Invitation, Notification, SecurityEvent, User
 from ..security import get_current_user, log_security_event, revoke_sessions
+from ..services import games as svc
 from ..services.games import error
 from ..settings import get_settings
+from .background import dispatch_now
+from .games import events_page
 from .invitations import serialize_invitation
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -128,3 +137,194 @@ def invitations(admin: User = Depends(require_admin), db: Session = Depends(get_
         User.id.in_([i.created_by for i in rows if i.created_by]))).all()) if rows else {}
     return [{**serialize_invitation(i, db), "created_by": names.get(i.created_by), "created_at": i.created_at.isoformat()}
             for i in rows]
+
+
+# ------------------------------------------------------------------ games (#116)
+
+OVERDUE = timedelta(minutes=10)  # the worker plays expired turns within a minute: 10 means it did not
+IDLE = timedelta(days=3)  # nothing played in a running game for this long
+GAME_FILTERS = ("active", "stuck", "lobby", "finished", "abandoned", "archived")
+GAMES_PAGE = 50
+
+
+def _last_event_at():
+    return (
+        select(GameEvent.game_id, func.max(GameEvent.created_at).label("at"))
+        .group_by(GameEvent.game_id)
+        .subquery()
+    )
+
+
+def _stuck(last, now: datetime):
+    return (Game.status == "active") & Game.archived_at.is_(None) & (
+        (Game.turn_deadline < now - OVERDUE) | (func.coalesce(last.c.at, Game.started_at) < now - IDLE)
+    )
+
+
+def _filtered(stmt, which: str, last, now: datetime):
+    if which == "archived":
+        return stmt.where(Game.archived_at.is_not(None))
+    if which == "stuck":
+        return stmt.where(_stuck(last, now))
+    return stmt.where(Game.status == which, Game.archived_at.is_(None))
+
+
+def _admin_row(g: Game, last_at: datetime | None, admin: User, now: datetime) -> dict:
+    current = next((p for p in g.participants if p.id == g.current_participant_id), None)
+    winner = next((p for p in g.participants if p.id == g.winner_participant_id), None)
+    activity = last_at or g.started_at or g.created_at
+    stuck = None
+    if g.status == "active" and g.archived_at is None:
+        if g.turn_deadline and g.turn_deadline < now - OVERDUE:
+            stuck = "overdue"
+        elif activity < now - IDLE:
+            stuck = "idle"
+    colors = svc.player_colors(g)
+    return {
+        "id": g.public_id,
+        "name": g.name,
+        "status": g.status,
+        "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
+        "players": [
+            {"name": svc.display_name(p, admin.locale), "piece": p.piece, "status": p.status,
+             "color": colors.get(p.id) or "#8a8178"}
+            for p in g.participants
+        ],
+        "round": (g.state or {}).get("round"),
+        "turn_number": g.turn_number,
+        "current_player": svc.display_name(current, admin.locale) if current else None,
+        "turn_deadline": g.turn_deadline.isoformat() if g.turn_deadline else None,
+        "created_at": g.created_at.isoformat(),
+        "finished_at": g.finished_at.isoformat() if g.finished_at else None,
+        "last_activity_at": activity.isoformat(),
+        "archived_at": g.archived_at.isoformat() if g.archived_at else None,
+        "winner": svc.display_name(winner, admin.locale) if winner else None,
+        "stuck": stuck,
+    }
+
+
+@router.get("/games")
+def games(
+    which: str = Query(default="active", alias="filter", pattern="^(" + "|".join(GAME_FILTERS) + ")$"),
+    offset: int = Query(default=0, ge=0),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Every game, whoever plays it: one page of the chosen filter and how many each filter has."""
+    now, last = utcnow(), _last_event_at()
+    base = select(Game).outerjoin(last, last.c.game_id == Game.id)
+    counts = {
+        f: _count(db, _filtered(select(func.count()).select_from(Game).outerjoin(last, last.c.game_id == Game.id),
+                                f, last, now))
+        for f in GAME_FILTERS
+    }
+    order = {
+        "active": (Game.turn_deadline.asc(),),
+        "stuck": (Game.turn_deadline.asc(),),
+        "lobby": (Game.created_at.desc(),),
+        "finished": (Game.finished_at.desc(),),
+        "abandoned": (Game.created_at.desc(),),
+        "archived": (Game.archived_at.desc(),),
+    }[which]
+    rows = db.execute(
+        _filtered(base.add_columns(last.c.at), which, last, now)
+        .order_by(*order, Game.id.desc()).offset(offset).limit(GAMES_PAGE)
+    ).all()
+    return {
+        "counts": counts,
+        "games": [_admin_row(g, at, admin, now) for g, at in rows],
+        "more": offset + len(rows) < counts[which],
+    }
+
+
+def _admin_game(db: Session, public_id: str, lock: bool = False) -> Game:
+    return svc.get_game(db, public_id, lock=lock)
+
+
+@router.get("/games/{public_id}")
+def game(public_id: str, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Any game as a spectator: board, money, properties, open auctions (without amounts) and
+    history. Never the chat, never trades, never anyone's own bids."""
+    return svc.serialize_game(_admin_game(db, public_id), admin, include_board=True, db=db, spectator=True)
+
+
+@router.get("/games/{public_id}/state")
+def game_state(
+    public_id: str,
+    since: int | None = Query(default=None, ge=0),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    g = _admin_game(db, public_id)
+    if since is not None and since == g.activity:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED)
+    return svc.serialize_game(g, admin, db=db, spectator=True)
+
+
+@router.get("/games/{public_id}/events")
+def game_events(
+    public_id: str,
+    after: int = Query(default=0, ge=0),
+    before: int | None = Query(default=None, ge=1),
+    limit: int = Query(default=100, ge=1, le=500),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    return events_page(db, _admin_game(db, public_id), after, before, limit)
+
+
+def _done(db: Session, request: Request, admin: User, kind: str, g: Game) -> dict:
+    log_security_event(db, request, kind, admin.id, detail=f"game:{g.public_id}")
+    db.commit()
+    return svc.serialize_game(g, admin, db=db, spectator=True)
+
+
+@router.post("/games/{public_id}/pass-turn")
+def pass_turn(
+    public_id: str, request: Request, background: BackgroundTasks, admin: User = Depends(require_admin),
+    db: Session = Depends(get_db), dice: Dice = Depends(get_dice),
+):
+    """The bank plays the current turn now, as when it expires (it counts as that player's timeout)."""
+    g = _admin_game(db, public_id, lock=True)
+    if g.status != "active":
+        raise error("game_not_active", status.HTTP_409_CONFLICT)
+    svc.timeout_turn(db, g, dice)
+    background.add_task(dispatch_now)  # the next player's «your turn»
+    return _done(db, request, admin, "admin_passed_turn", g)
+
+
+@router.post("/games/{public_id}/end")
+def end(
+    public_id: str, request: Request, background: BackgroundTasks, admin: User = Depends(require_admin),
+    db: Session = Depends(get_db), dice: Dice = Depends(get_dice),
+):
+    """End a running game now: the richest wins, as with the round limit, and everyone is told."""
+    g = _admin_game(db, public_id, lock=True)
+    if g.status != "active":
+        raise error("game_not_active", status.HTTP_409_CONFLICT)
+    svc.end_game(db, g, dice)
+    background.add_task(dispatch_now)  # «the game is over» for everyone
+    return _done(db, request, admin, "admin_ended_game", g)
+
+
+@router.post("/games/{public_id}/archive")
+def archive(public_id: str, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Out of everyone's lists. A running game has to be ended first; a lobby is given up."""
+    g = _admin_game(db, public_id, lock=True)
+    if g.status == "active":
+        raise error("end_it_first", status.HTTP_409_CONFLICT)
+    if g.archived_at is None:
+        if g.status == "lobby":
+            g.status = "abandoned"
+        g.archived_at = utcnow()
+        svc.bump_activity(db, g)
+    return _done(db, request, admin, "admin_archived_game", g)
+
+
+@router.post("/games/{public_id}/unarchive")
+def unarchive(public_id: str, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    g = _admin_game(db, public_id, lock=True)
+    if g.archived_at is not None:
+        g.archived_at = None
+        svc.bump_activity(db, g)
+    return _done(db, request, admin, "admin_unarchived_game", g)

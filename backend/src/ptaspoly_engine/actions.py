@@ -26,6 +26,7 @@ class ActionType(StrEnum):
     RESOLVE_AUCTION = "resolve_auction"  # system: close an auction with the sealed bids
     PAY_DEBT = "pay_debt"
     AUTO_LIQUIDATE = "auto_liquidate"  # let the bank sell/mortgage automatically to pay the debt
+    END_GAME = "end_game"  # system: the administration ends the game now; the richest wins
 
 
 SQUARE_ACTIONS = {ActionType.BUILD, ActionType.SELL_BUILDING, ActionType.MORTGAGE, ActionType.UNMORTGAGE}

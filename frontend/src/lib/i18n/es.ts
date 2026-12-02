@@ -403,6 +403,7 @@ export const es = {
   'bankrupt.had': 'Vendiendo e hipotecando todo',
   'bankrupt.short': 'Faltaban',
   'bankrupt.to': (p: P) => `${p.to} se queda con tu dinero (${ptas(p.n)}) y tus propiedades.`,
+  'bankrupt.to_props': (p: P) => `${p.to} se queda con tus propiedades.`,
   'bankrupt.to_bank': 'Tus propiedades vuelven a la banca, libres para quien las quiera.',
   'bankrupt.after': 'Quedas fuera de esta partida, pero puedes seguir mirándola y escribiendo en el chat.',
   'debt.title': 'Te toca pagar',

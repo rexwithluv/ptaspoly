@@ -5,6 +5,7 @@
 // animations with "end the turn by itself", and a bankruptcy that ends the game (on the Tui
 // board) followed by a rematch. Everything is still played through the real interface.
 import { execSync } from 'node:child_process';
+import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
@@ -243,6 +244,8 @@ await notice.waitFor({ timeout: 5000 });
 const noticeText = await notice.innerText();
 assert(/Debías a /.test(noticeText) && /Faltaban/.test(noticeText), 'the notice says what was owed and what was missing');
 await P2.page.screenshot({ path: `${SHOTS}/scenario-bankrupt-notice.png` });
+const axeNotice = await new AxeBuilder({ page: P2.page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+assert(!axeNotice.violations.length, `the notice passes axe: ${axeNotice.violations.map((v) => v.id).join(', ')}`);
 await notice.getByRole('button', { name: 'Vale' }).click();
 await dismiss(P2.page);
 await P2.page.getByText(`¡Ganó ${Q2.name}!`).first().waitFor({ timeout: 15000 });

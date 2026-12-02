@@ -20,7 +20,7 @@
 </script>
 
 <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="bankrupt-title">
-  <div class="card stack notice">
+  <div class="card stack broke">
     <h2 id="bankrupt-title" class="row"><Icon name="broke" size="1.3em" />{t('bankrupt.title')}</h2>
     <p>{t('bankrupt.why')}</p>
     <dl class="sum num">
@@ -28,7 +28,7 @@
       <dt>{t('bankrupt.had')}</dt><dd>{groupThousands(had)}</dd>
       <dt class="total">{t('bankrupt.short')}</dt><dd class="total minus">{t('common.pesetas', { n: owed - had })}</dd>
     </dl>
-    <p>{to ? t('bankrupt.to', { to, n: transferred }) : t('bankrupt.to_bank')}</p>
+    <p>{to ? t(transferred > 0 ? 'bankrupt.to' : 'bankrupt.to_props', { to, n: transferred }) : t('bankrupt.to_bank')}</p>
     <p class="small muted">{t('bankrupt.after')}</p>
     <button bind:this={ok} onclick={onclose}>{t('common.ok')}</button>
   </div>
@@ -36,10 +36,10 @@
 
 <style>
   .overlay { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.45); display: grid; place-items: center; padding: 16px; }
-  .notice { max-width: 420px; width: 100%; border-left: 6px solid var(--bad); }
-  .notice h2 { margin: 0; gap: 8px; color: var(--bad); }
-  .notice p { margin: 0; }
-  .notice > button { justify-self: start; }
+  .broke { max-width: 420px; width: 100%; border-left: 6px solid var(--bad); }
+  .broke h2 { margin: 0; gap: 8px; color: var(--bad); }
+  .broke p { margin: 0; }
+  .broke > button { justify-self: start; }
   .sum { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; background: var(--surface-2); border-radius: var(--radius-sm, 6px); padding: 8px 10px; }
   .sum dt, .sum dd { margin: 0; }
   .sum dd { text-align: right; font-weight: 700; }

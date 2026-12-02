@@ -396,6 +396,7 @@ export const gl: Dict = {
   'bankrupt.had': 'Vendendo e hipotecando todo',
   'bankrupt.short': 'Faltaban',
   'bankrupt.to': (p: P) => `${p.to} queda co teu diñeiro (${ptas(p.n)}) e as túas propiedades.`,
+  'bankrupt.to_props': (p: P) => `${p.to} queda coas túas propiedades.`,
   'bankrupt.to_bank': 'As túas propiedades volven á banca, libres para quen as queira.',
   'bankrupt.after': 'Quedas fóra desta partida, pero podes seguir mirándoa e escribindo no chat.',
   'debt.title': 'Tócache pagar',

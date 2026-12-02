@@ -113,7 +113,8 @@ Para la app nueva, vuelve a poner los Ingress viejos y arranca otra vez la de `c
   ```
   borra el namespace `casina` (con su base de datos y sus copias; las nuevas están en `ptaspoly`). Después borra `migration/`.
 - **GitHub:** Packages → `casina-backend` y `casina-frontend` → *Delete package*.
-- **DMARC:** cuando lleve unas semanas sin problemas, puedes endurecerlo de `p=none` a `p=quarantine`.
+- **Brevo, solo desde tu servidor:** cuando ya llegue el primer correo, en Brevo → Security → Authorized IPs añade la IP desde la que sale el servidor y, en SMTP & API, activa el bloqueo de IPs no autorizadas para las claves SMTP. Si alguien consiguiera la clave, no podría usarla desde otro sitio. Hazlo después del corte: con la IP equivocada, los correos fallan.
+- **Seguimiento:** en Brevo deja desactivado el seguimiento de aperturas y clics, y no configures el «subdominio con marca»: la app no sigue a nadie.
 
 ## 6. Tu carpeta local
 

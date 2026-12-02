@@ -24,6 +24,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Los correos llegan de `avisos@ptaspoly.rexwithluv.dev`.** Si contestas, la respuesta va a `hola@ptaspoly.rexwithluv.dev`, que alguien lee. Si alguno cae en spam, marca que no lo es.
 - Para cualquier cosa sobre tus datos, escribe a `privacidad@ptaspoly.rexwithluv.dev`.
 
+### Arreglado
+
+- El aviso de bancarrota no salía si pasabas al final del turno con «Ver el final».
+
 ### Para quien administra
 
 **Al desplegar** hay una mudanza con unos minutos de parada. Sigue `docs/MIGRATION-2.0.md`: DNS, correo con Brevo y Cloudflare Email Routing, y después `scripts/migrate-to-ptaspoly.sh` (`--check` para ensayar, `--rollback` para volver y `--cleanup` a la semana).

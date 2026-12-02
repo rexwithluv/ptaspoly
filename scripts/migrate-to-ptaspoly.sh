@@ -33,6 +33,8 @@ check() {
   kubectl -n "$OLD_NS" get secret "$OLD_NS-secrets" >/dev/null || fail "secret $OLD_NS-secrets not found"
   [[ -f deploy/instance.env ]] || fail "deploy/instance.env not found (copy it from the old checkout)"
   grep -q '^namespace: ptaspoly' kustomization.yaml || fail "this checkout is not v2.0 (kustomization.yaml)"
+  grep -Eq '^ *newTag: *2\.' kustomization.yaml \
+    || fail "kustomization.yaml does not deploy a 2.x release yet: wait for the pinned release and git pull"
   if getent hosts ptaspoly.rexwithluv.dev >/dev/null; then
     echo "DNS: ptaspoly.rexwithluv.dev resolves"
   else

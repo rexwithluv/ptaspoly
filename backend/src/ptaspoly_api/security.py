@@ -108,11 +108,14 @@ def user_agent(request: Request) -> str:
     return (request.headers.get("user-agent") or "")[:255]
 
 
-def log_security_event(db: Session, request: Request | None, kind: str, user_id: int | None) -> None:
+def log_security_event(
+    db: Session, request: Request | None, kind: str, user_id: int | None, detail: str | None = None
+) -> None:
     db.add(
         SecurityEvent(
             user_id=user_id,
             kind=kind,
+            detail=detail,
             ip_prefix=ip_prefix(client_ip(request)) if request else None,
             user_agent=user_agent(request) if request else None,
         )

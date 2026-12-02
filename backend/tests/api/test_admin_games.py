@@ -1,0 +1,135 @@
+"""Admin panel, games (#116): every game as a spectator, never the chat, and the actions on stuck games."""
+
+from datetime import timedelta
+
+from sqlalchemy import select, update
+
+from ptaspoly_api.db import utcnow
+from ptaspoly_api.models import Game, GameEvent, GameParticipant, Notification, SecurityEvent
+
+from .conftest import API
+from .test_games import setup_game
+
+SECRET = "contraseña-del-wifi-9381"
+
+
+def _ids(admin, which="active"):
+    return [g["id"] for g in admin.get(f"{API}/admin/games", params={"filter": which}).json()["games"]]
+
+
+def test_only_the_administration(register):
+    gid, (a, _b, _c), _ = setup_game(register)
+    for path in ("", f"/{gid}", f"/{gid}/state", f"/{gid}/events"):
+        assert a.get(f"{API}/admin/games{path}").status_code == 403
+    for action in ("pass-turn", "end", "archive", "unarchive"):
+        assert a.post(f"{API}/admin/games/{gid}/{action}").status_code == 403
+
+
+def test_list_with_filters_and_counts(register):
+    admin = register("Admin", admin=True)
+    gid, (a, _b, _c), _ = setup_game(register)
+    lobby = a.post(f"{API}/games", json={"name": "Sala"}).json()["id"]
+    data = admin.get(f"{API}/admin/games").json()
+    assert data["counts"]["active"] == 1 and data["counts"]["lobby"] == 1 and data["counts"]["stuck"] == 0
+    row = data["games"][0]
+    assert row["id"] == gid and row["current_player"] == "Ana" and row["round"] == 1
+    assert [p["name"] for p in row["players"]] == ["Ana", "Bea", "Cris"] and row["stuck"] is None
+    assert _ids(admin, "lobby") == [lobby]
+    assert admin.get(f"{API}/admin/games", params={"filter": "nope"}).status_code == 422
+
+
+def test_stuck_games(register, db):
+    admin = register("Admin", admin=True)
+    gid, _, _ = setup_game(register)
+    # the worker did not play an expired turn
+    db.execute(update(Game).where(Game.public_id == gid).values(turn_deadline=utcnow() - timedelta(minutes=30)))
+    db.commit()
+    data = admin.get(f"{API}/admin/games", params={"filter": "stuck"}).json()
+    assert data["counts"]["stuck"] == 1 and data["games"][0]["stuck"] == "overdue"
+    # nothing played for days, with a long turn time
+    game_id = db.scalar(select(Game.id).where(Game.public_id == gid))
+    old = utcnow() - timedelta(days=4)
+    db.execute(update(Game).where(Game.id == game_id).values(turn_deadline=utcnow() + timedelta(days=1), started_at=old))
+    db.execute(update(GameEvent).where(GameEvent.game_id == game_id).values(created_at=old))
+    db.commit()
+    assert admin.get(f"{API}/admin/games", params={"filter": "stuck"}).json()["games"][0]["stuck"] == "idle"
+
+
+def test_spectator_view_never_shows_the_chat(register):
+    admin = register("Admin", admin=True)
+    gid, (a, _b, _c), _ = setup_game(register)
+    assert a.post(f"{API}/games/{gid}/messages", json={"text": SECRET}).status_code == 201
+    for path in ("", "/state", "/events?before=2147483647&limit=500"):
+        r = admin.get(f"{API}/admin/games/{gid}{path}")
+        assert r.status_code == 200 and SECRET not in r.text
+    game = admin.get(f"{API}/admin/games/{gid}").json()
+    assert game["spectator"] and game["board"] and game["state"]
+    assert game["me"] is None and game["allowed_actions"] == [] and not any(p["is_me"] for p in game["participants"])
+    # and the players' chat stays closed to the administration
+    assert admin.get(f"{API}/games/{gid}/messages").status_code == 404
+
+
+def test_spectating_your_own_game_shows_no_private_data(register):
+    admin = register("Admin", admin=True)
+    gid = admin.post(f"{API}/games", json={"name": "Mía"}).json()["id"]
+    b = register("Bea")
+    assert b.post(f"{API}/games/{gid}/join", json={}).status_code == 200
+    assert admin.post(f"{API}/games/{gid}/start").status_code == 200
+    game = admin.get(f"{API}/admin/games/{gid}").json()
+    assert game["me"] is None and game["allowed_actions"] == [] and game["my_turn"] is False
+
+
+def test_pass_turn(register, db):
+    admin = register("Admin", admin=True)
+    gid, _, game = setup_game(register)
+    r = admin.post(f"{API}/admin/games/{gid}/pass-turn")
+    assert r.status_code == 200, r.text
+    after = r.json()
+    assert after["turn_number"] > game["turn_number"] and after["current_participant_id"] != game["current_participant_id"]
+    db.rollback()
+    ana = db.get(GameParticipant, game["current_participant_id"])
+    assert ana.consecutive_timeouts == 1  # it counts as a timeout of whoever had the turn
+    event = db.scalar(select(SecurityEvent).where(SecurityEvent.kind == "admin_passed_turn"))
+    assert event.detail == f"game:{gid}" and event.user_id is not None
+
+
+def test_end_a_game(register, db):
+    admin = register("Admin", admin=True)
+    gid, (a, _b, _c), _ = setup_game(register)
+    r = admin.post(f"{API}/admin/games/{gid}/end")
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "finished" and r.json()["winner_participant_id"]
+    events = a.get(f"{API}/games/{gid}/events", params={"before": 2147483647, "limit": 5}).json()
+    assert events[-1]["kind"] == "game_finished" and events[-1]["data"]["reason"] == "ended_by_admin"
+    db.rollback()
+    game_id = db.scalar(select(Game.id).where(Game.public_id == gid))
+    assert db.scalar(select(Notification).where(Notification.game_id == game_id, Notification.kind == "game_finished"))
+    assert db.scalar(select(SecurityEvent).where(SecurityEvent.kind == "admin_ended_game"))
+    assert admin.post(f"{API}/admin/games/{gid}/end").status_code == 409
+
+
+def test_archive_and_unarchive(register, db):
+    admin = register("Admin", admin=True)
+    gid, (a, _b, _c), _ = setup_game(register)
+    assert admin.post(f"{API}/admin/games/{gid}/archive").json()["detail"]["code"] == "end_it_first"
+    admin.post(f"{API}/admin/games/{gid}/end")
+    assert gid in [g["id"] for g in a.get(f"{API}/games").json()]
+    assert admin.post(f"{API}/admin/games/{gid}/archive").status_code == 200
+    # out of the players' lists and the admin's usual filters, but still reachable by its link
+    assert gid not in [g["id"] for g in a.get(f"{API}/games").json()]
+    assert a.get(f"{API}/games/finished").json()["games"] == []
+    assert gid not in _ids(admin, "finished") and _ids(admin, "archived") == [gid]
+    assert a.get(f"{API}/games/{gid}").status_code == 200
+    assert admin.post(f"{API}/admin/games/{gid}/unarchive").status_code == 200
+    assert gid in [g["id"] for g in a.get(f"{API}/games").json()] and _ids(admin, "archived") == []
+    db.rollback()
+    kinds = set(db.scalars(select(SecurityEvent.kind)))
+    assert {"admin_archived_game", "admin_unarchived_game"} <= kinds
+
+
+def test_archiving_a_lobby_gives_it_up(register):
+    admin = register("Admin", admin=True)
+    a = register("Ana")
+    lobby = a.post(f"{API}/games", json={"name": "Sala vacía"}).json()["id"]
+    assert admin.post(f"{API}/admin/games/{lobby}/archive").json()["status"] == "abandoned"
+    assert lobby not in [g["id"] for g in a.get(f"{API}/games").json()]

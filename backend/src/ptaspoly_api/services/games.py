@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from ptaspoly_engine import (
     RULES_VERSION,
+    SYSTEM_PLAYER,
     Action,
     ActionType,
     Board,
@@ -241,7 +242,7 @@ def submit_action(
         type_ = ActionType(action_type)
     except ValueError:
         raise error("unknown_action") from None
-    if type_ == ActionType.TIMEOUT:
+    if type_ in (ActionType.TIMEOUT, ActionType.END_GAME):
         raise error("unknown_action")
 
     state = game_state(game)
@@ -279,21 +280,35 @@ def run_timeouts(db: Session, dice: Dice, now: datetime | None = None, limit: in
         )
     )
     for game in games:
-        state = game_state(game)
-        current = _participant_by_engine_id(game, state.current_player.id)
-        if current is None:  # pragma: no cover - defensive
-            continue
-        settings = GameSettings.model_validate(game.settings)
-        result = apply_action(
-            game_board(game), state, Action(type=ActionType.TIMEOUT, player=current.engine_id), dice
-        )
-        if not current.autopilot:  # asked for it: not a sign of having left
-            current.consecutive_timeouts += 1
-            if current.consecutive_timeouts >= settings.dormant_after_timeouts and current.status == "active":
-                current.status = "dormant"
-        _persist(db, game, result.state, result.events, auto=True, previous_turn=state.turn_number)
+        timeout_turn(db, game, dice)
     db.commit()
     return len(games)
+
+
+def timeout_turn(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
+    """Play the current turn as if it had expired (the caller holds the row lock). Used by the
+    worker when the deadline passes and by the administration's «pass turn» (#116): both count
+    as a timeout of that player."""
+    state = game_state(game)
+    current = _participant_by_engine_id(game, state.current_player.id)
+    if current is None:  # pragma: no cover - defensive
+        return []
+    settings = GameSettings.model_validate(game.settings)
+    result = apply_action(
+        game_board(game), state, Action(type=ActionType.TIMEOUT, player=current.engine_id), dice
+    )
+    if not current.autopilot:  # asked for it: not a sign of having left
+        current.consecutive_timeouts += 1
+        if current.consecutive_timeouts >= settings.dormant_after_timeouts and current.status == "active":
+            current.status = "dormant"
+    return _persist(db, game, result.state, result.events, auto=True, previous_turn=state.turn_number)
+
+
+def end_game(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
+    """The administration ends a running game now (#116): the richest wins, everyone is told."""
+    state = game_state(game)
+    result = apply_action(game_board(game), state, Action(type=ActionType.END_GAME, player=SYSTEM_PLAYER), dice)
+    return _persist(db, game, result.state, result.events, auto=True, previous_turn=state.turn_number)
 
 
 def set_autopilot(db: Session, game: Game, user: User, on: bool) -> None:
@@ -634,9 +649,11 @@ def liquidation_preview(board: Board, state: GameState, player_id: str) -> dict[
 
 
 def serialize_game(
-    game: Game, viewer: User, include_board: bool = False, db: Session | None = None
+    game: Game, viewer: User, include_board: bool = False, db: Session | None = None, spectator: bool = False
 ) -> dict[str, Any]:
-    me = participant_of(game, viewer)
+    # a spectator (the administration, #116) sees what any outsider would, even in their own game:
+    # no actions, no own bids, no trades
+    me = None if spectator else participant_of(game, viewer)
     allowed: list[str] = []
     sq_actions: dict[str, list[str]] = {}
     preview: dict[str, Any] | None = None
@@ -661,7 +678,10 @@ def serialize_game(
         "turn_deadline": game.turn_deadline.isoformat() if game.turn_deadline else None,
         "current_participant_id": game.current_participant_id,
         "winner_participant_id": game.winner_participant_id,
-        "participants": [serialize_participant(p, viewer, game, colors) for p in game.participants],
+        "participants": [
+            {**serialize_participant(p, viewer, game, colors), **({"is_me": False} if spectator else {})}
+            for p in game.participants
+        ],
         "me": me.id if me else None,
         "my_turn": bool(me and game.status == "active" and game.current_participant_id == me.id),
         "allowed_actions": allowed,
@@ -678,6 +698,8 @@ def serialize_game(
                             if o.status == "pending" and me and o.from_participant_id == me.id),
         },
         "last_seen_seq": me.last_seen_seq if me else 0,
+        "spectator": spectator,
+        "archived_at": game.archived_at.isoformat() if game.archived_at else None,
     }
     if db is not None:
         latest = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0

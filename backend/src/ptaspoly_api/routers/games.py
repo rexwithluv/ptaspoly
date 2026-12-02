@@ -127,7 +127,12 @@ def _game_row(db: Session, g: Game, user: User) -> dict:
 
 
 def _mine(user: User):
-    return select(Game).join(GameParticipant, GameParticipant.game_id == Game.id).where(GameParticipant.user_id == user.id)
+    # games archived by the administration (#116) leave everyone's lists
+    return (
+        select(Game)
+        .join(GameParticipant, GameParticipant.game_id == Game.id)
+        .where(GameParticipant.user_id == user.id, Game.archived_at.is_(None))
+    )
 
 
 def _finished_page(db: Session, user: User, offset: int, limit: int) -> list[Game]:
@@ -195,7 +200,11 @@ def get_events(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    game = _visible_game(db, public_id, user)
+    return events_page(db, _visible_game(db, public_id, user), after, before, limit)
+
+
+def events_page(db: Session, game: Game, after: int, before: int | None, limit: int) -> list[dict]:
+    """Events after ``after`` (oldest first), or the ``limit`` latest before ``before``."""
     stmt = select(GameEvent).where(GameEvent.game_id == game.id, GameEvent.seq > after)
     if before is not None:
         stmt = stmt.where(GameEvent.seq < before).order_by(GameEvent.seq.desc()).limit(limit)

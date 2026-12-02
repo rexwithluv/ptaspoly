@@ -590,7 +590,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   let game = INITIAL();
   let opts = { skin: 'tradicional', mode: 'light', view: '2d', sound: false, desktop: false, userMode: false };
   let likes = new Set();
-  try { likes = new Set(JSON.parse(localStorage.getItem('casina-theme-likes') || '[]')); } catch (e) { /* storage unavailable */ }
+  try { likes = new Set(JSON.parse(localStorage.getItem('ptaspoly-theme-likes') || '[]')); } catch (e) { /* storage unavailable */ }
 
   const $ = (id) => document.getElementById(id);
   const app = $('app'), board = $('board'), screens = $('screens');
@@ -947,7 +947,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   $('like').addEventListener('change', (e) => {
     if (e.target.checked) likes.add(opts.skin); else likes.delete(opts.skin);
-    try { localStorage.setItem('casina-theme-likes', JSON.stringify([...likes])); } catch (err) { /* ignore */ }
+    try { localStorage.setItem('ptaspoly-theme-likes', JSON.stringify([...likes])); } catch (err) { /* ignore */ }
     renderPick();
   });
   $('copy').addEventListener('click', async () => {

@@ -123,7 +123,7 @@ class Dispatcher:
             if s.email_enabled:
                 notifiers["email"] = EmailNotifier(
                     s.smtp_host, s.smtp_port, s.smtp_from, s.smtp_user, s.smtp_password,
-                    s.smtp_starttls, s.smtp_ssl,
+                    s.smtp_starttls, s.smtp_ssl, s.smtp_reply_to,
                 )
         self.notifiers = notifiers
 

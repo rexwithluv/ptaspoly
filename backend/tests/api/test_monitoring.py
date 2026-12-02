@@ -5,8 +5,8 @@ import logging
 
 import httpx
 
-from casina_api import worker as worker_module
-from casina_api.logs import JsonFormatter, request_id
+from ptaspoly_api import worker as worker_module
+from ptaspoly_api.logs import JsonFormatter, request_id
 
 from .conftest import API
 
@@ -20,10 +20,10 @@ def test_every_response_has_a_request_id(client):
 
 
 def test_access_log_line(client, caplog):
-    with caplog.at_level(logging.INFO, logger="casina.access"):
+    with caplog.at_level(logging.INFO, logger="ptaspoly.access"):
         client.get(f"{API}/help/rules")
         client.get("/healthz")
-    lines = [r for r in caplog.records if r.name == "casina.access"]
+    lines = [r for r in caplog.records if r.name == "ptaspoly.access"]
     assert len(lines) == 1  # probes are not logged
     assert lines[0].status == 200 and lines[0].path.endswith("/help/rules") and lines[0].ms >= 0
 
@@ -31,7 +31,7 @@ def test_access_log_line(client, caplog):
 def test_json_formatter_includes_request_id_and_extras():
     token = request_id.set("req-12345678")
     try:
-        record = logging.LogRecord("casina.access", logging.INFO, __file__, 1, "GET %s", ("/x",), None)
+        record = logging.LogRecord("ptaspoly.access", logging.INFO, __file__, 1, "GET %s", ("/x",), None)
         record.request_id = request_id.get()
         record.status = 200
         data = json.loads(JsonFormatter().format(record))

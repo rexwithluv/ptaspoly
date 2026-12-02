@@ -12,6 +12,9 @@
   .md :global(table) { border-collapse: collapse; width: 100%; font-size: 0.9rem; table-layout: fixed; }
   .md :global(th), .md :global(td) { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; hyphens: auto; }
   .md :global(td code) { white-space: normal; overflow-wrap: anywhere; hyphens: none; font-size: 0.85em; }
+  /* long addresses and links (an e-mail in code, a URL) break too instead of scrolling the page sideways */
+  .md { overflow-wrap: anywhere; }
+  .md :global(code) { white-space: normal; overflow-wrap: anywhere; hyphens: none; }
   .md :global(h1) { font-size: 1.5rem; }
   .md :global(h2) { font-size: 1.15rem; margin-top: 1.2em; }
 </style>

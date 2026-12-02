@@ -1,6 +1,6 @@
 """Background worker: expires turns, sends reminders, delivers the notification outbox, purges data.
 
-Run with ``python -m casina_api.worker``. Every step is idempotent and uses row locks with
+Run with ``python -m ptaspoly_api.worker``. Every step is idempotent and uses row locks with
 SKIP LOCKED, so an accidental second worker (e.g. during a rolling update) is harmless.
 """
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import httpx
 
-from casina_engine import SecureDice
+from ptaspoly_engine import SecureDice
 
 from .db import get_sessionmaker, utcnow
 from .logs import setup_logging
@@ -24,8 +24,8 @@ from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
 from .settings import get_settings
 
-log = logging.getLogger("casina.worker")
-HEARTBEAT = Path("/tmp/casina-worker-heartbeat")  # noqa: S108 - checked by the liveness probe
+log = logging.getLogger("ptaspoly.worker")
+HEARTBEAT = Path("/tmp/ptaspoly-worker-heartbeat")  # noqa: S108 - checked by the liveness probe
 PURGE_EVERY_SECONDS = 6 * 3600
 PING_EVERY_SECONDS = 5 * 60
 

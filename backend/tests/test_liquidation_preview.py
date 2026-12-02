@@ -3,8 +3,8 @@ exactly what happens when you do."""
 
 from pathlib import Path
 
-from casina_api.services.games import liquidation_preview
-from casina_engine import Action, ActionType, FixedDice, Rules, apply_action, load_board, new_game
+from ptaspoly_api.services.games import liquidation_preview
+from ptaspoly_engine import Action, ActionType, FixedDice, Rules, apply_action, load_board, new_game
 
 CONFIG = Path(__file__).resolve().parents[2] / "config"
 

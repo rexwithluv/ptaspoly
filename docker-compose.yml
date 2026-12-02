@@ -1,29 +1,31 @@
-# Local development: http://localhost:8080/casina  ·  e-mails: http://localhost:8025
+# Local development: http://localhost:8080  ·  e-mails: http://localhost:8025
 #   cp .env.example .env && docker compose up --build
-#   docker compose exec backend python -m casina_api.cli create-invite --admin
+#   docker compose exec backend python -m ptaspoly_api.cli create-invite --admin
+# The project name is fixed, so containers and volumes do not depend on the folder's name.
+name: ptaspoly
 x-backend-env: &backend-env
-  CASINA_DATABASE_URL: mysql+pymysql://casina:${MARIADB_PASSWORD:-casina-dev-password}@mariadb:3306/casina?charset=utf8mb4
-  CASINA_PUBLIC_URL: ${CASINA_PUBLIC_URL:-http://localhost:8080/casina}
-  CASINA_COOKIE_SECURE: ${CASINA_COOKIE_SECURE:-false}
-  CASINA_APP_NAME: ${CASINA_APP_NAME:-PtasPoly}
-  CASINA_VAPID_PUBLIC_KEY: ${CASINA_VAPID_PUBLIC_KEY:-}
-  CASINA_VAPID_PRIVATE_KEY: ${CASINA_VAPID_PRIVATE_KEY:-}
-  CASINA_VAPID_SUBJECT: ${CASINA_VAPID_SUBJECT:-mailto:you@example.com}
-  CASINA_SMTP_HOST: ${CASINA_SMTP_HOST:-mailpit}
-  CASINA_SMTP_PORT: ${CASINA_SMTP_PORT:-1025}
-  CASINA_SMTP_STARTTLS: ${CASINA_SMTP_STARTTLS:-false}
-  CASINA_SMTP_FROM: ${CASINA_SMTP_FROM:-PtasPoly <no-reply@localhost>}
-  CASINA_PRIVACY_CONTACT: ${CASINA_PRIVACY_CONTACT:-privacy@example.com}
+  PTASPOLY_DATABASE_URL: mysql+pymysql://ptaspoly:${MARIADB_PASSWORD:-ptaspoly-dev-password}@mariadb:3306/ptaspoly?charset=utf8mb4
+  PTASPOLY_PUBLIC_URL: ${PTASPOLY_PUBLIC_URL:-http://localhost:8080}
+  PTASPOLY_COOKIE_SECURE: ${PTASPOLY_COOKIE_SECURE:-false}
+  PTASPOLY_APP_NAME: ${PTASPOLY_APP_NAME:-PtasPoly}
+  PTASPOLY_VAPID_PUBLIC_KEY: ${PTASPOLY_VAPID_PUBLIC_KEY:-}
+  PTASPOLY_VAPID_PRIVATE_KEY: ${PTASPOLY_VAPID_PRIVATE_KEY:-}
+  PTASPOLY_VAPID_SUBJECT: ${PTASPOLY_VAPID_SUBJECT:-mailto:you@example.com}
+  PTASPOLY_SMTP_HOST: ${PTASPOLY_SMTP_HOST:-mailpit}
+  PTASPOLY_SMTP_PORT: ${PTASPOLY_SMTP_PORT:-1025}
+  PTASPOLY_SMTP_STARTTLS: ${PTASPOLY_SMTP_STARTTLS:-false}
+  PTASPOLY_SMTP_FROM: ${PTASPOLY_SMTP_FROM:-PtasPoly <no-reply@localhost>}
+  PTASPOLY_PRIVACY_CONTACT: ${PTASPOLY_PRIVACY_CONTACT:-privacy@example.com}
   # e2e only (e2e/scenarios.mjs): scripted dice and game set-up; refused unless the URL is localhost
-  CASINA_TEST_MODE: ${CASINA_TEST_MODE:-false}
+  PTASPOLY_TEST_MODE: ${PTASPOLY_TEST_MODE:-false}
 
 services:
   mariadb:
     image: mariadb:11.4
     environment:
-      MARIADB_DATABASE: casina
-      MARIADB_USER: casina
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-casina-dev-password}
+      MARIADB_DATABASE: ptaspoly
+      MARIADB_USER: ptaspoly
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-ptaspoly-dev-password}
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root-dev-password}
     volumes: [mariadb-data:/var/lib/mysql]
     healthcheck:
@@ -34,29 +36,29 @@ services:
 
   # migrate, backend and worker run the same image: it is built once (by backend)
   migrate:
-    image: casina-backend:dev
+    image: ptaspoly-backend:dev
     pull_policy: never
     command: ["alembic", "upgrade", "head"]
     environment: *backend-env
     depends_on: { mariadb: { condition: service_healthy } }
 
   backend:
-    image: casina-backend:dev
+    image: ptaspoly-backend:dev
     build: { context: ., dockerfile: backend/Dockerfile }
     environment: *backend-env
     volumes: ["./config:/app/config:ro"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   worker:
-    image: casina-backend:dev
+    image: ptaspoly-backend:dev
     pull_policy: never
-    command: ["python", "-m", "casina_api.worker"]
+    command: ["python", "-m", "ptaspoly_api.worker"]
     environment: *backend-env
     volumes: ["./config:/app/config:ro"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   frontend:
-    image: casina-frontend:dev
+    image: ptaspoly-frontend:dev
     build: { context: ./frontend }
 
   proxy:

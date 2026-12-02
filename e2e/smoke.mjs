@@ -6,11 +6,11 @@ import { execSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium, devices } from 'playwright';
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
 const SHOTS = process.env.SHOTS_DIR ?? 'e2e/screenshots';
 const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
-const invite = () => sh('docker compose exec -T backend python -m casina_api.cli create-invite').match(/Code: (\S+)/)[1];
-const sql = (q) => sh(`docker compose exec -T mariadb mariadb -ucasina -p"$\{MARIADB_PASSWORD:-casina-dev-password\}" casina -N -e "${q}"`);
+const invite = () => sh('docker compose exec -T backend python -m ptaspoly_api.cli create-invite').match(/Code: (\S+)/)[1];
+const sql = (q) => sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"$\{MARIADB_PASSWORD:-ptaspoly-dev-password\}" ptaspoly -N -e "${q}"`);
 const assert = (cond, msg) => { if (!cond) throw new Error('ASSERTION FAILED: ' + msg); };
 const log = (msg) => console.log('✓ ' + msg);
 

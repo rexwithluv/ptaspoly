@@ -1,6 +1,6 @@
 """End-to-end test helpers: scripted dice and game set-up. NEVER available in production.
 
-Mounted only when CASINA_TEST_MODE=true AND the public URL is localhost (create_app refuses
+Mounted only when PTASPOLY_TEST_MODE=true AND the public URL is localhost (create_app refuses
 to start otherwise). The e2e scenarios use them to reach rare situations quickly (a debt,
 Cruising, a full colour group, the end of a game) instead of rolling until they happen.
 """
@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from casina_engine import Dice, GameState, SecureDice, check_invariants
+from ptaspoly_engine import Dice, GameState, SecureDice, check_invariants
 
 from ..db import get_db
 from ..models import User

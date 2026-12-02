@@ -3,7 +3,7 @@ import { gl } from './gl';
 
 export type Locale = 'es' | 'gl';
 const dicts: Record<Locale, Dict> = { es, gl };
-const STORAGE_KEY = 'casina.locale';
+const STORAGE_KEY = 'ptaspoly.locale';
 
 function initialLocale(): Locale {
   try {

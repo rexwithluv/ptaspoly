@@ -1,6 +1,6 @@
 """Check that every saved game still loads and plays with the code about to be deployed.
 
-Run by ``python -m casina_api.cli check-games`` in the backend's init containers, after the
+Run by ``python -m ptaspoly_api.cli check-games`` in the backend's init containers, after the
 migrations: if any game is broken the new release does not start and the previous one keeps
 serving, so nobody's game is corrupted by an update.
 """
@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from casina_engine import Board, GameState, check_invariants
+from ptaspoly_engine import Board, GameState, check_invariants
 
 from ..models import Game
 from .games import GameSettings

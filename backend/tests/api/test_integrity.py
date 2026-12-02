@@ -2,9 +2,9 @@
 
 from sqlalchemy import select
 
-from casina_api import cli
-from casina_api.models import Game
-from casina_api.services.integrity import check_games
+from ptaspoly_api import cli
+from ptaspoly_api.models import Game
+from ptaspoly_api.services.integrity import check_games
 
 from .conftest import API
 from .test_games import act, setup_game

@@ -5,8 +5,8 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import func, select, update
 
-from casina_api.db import utcnow
-from casina_api.models import (
+from ptaspoly_api.db import utcnow
+from ptaspoly_api.models import (
     Game,
     GameMessage,
     GameParticipant,
@@ -16,9 +16,9 @@ from casina_api.models import (
     User,
     UserSession,
 )
-from casina_api.services import retention
-from casina_api.services.integrity import check_games
-from casina_api.settings import get_settings
+from ptaspoly_api.services import retention
+from ptaspoly_api.services.integrity import check_games
+from ptaspoly_api.settings import get_settings
 
 from .conftest import API
 from .test_games import act, setup_game
@@ -28,7 +28,7 @@ OLD = timedelta(days=400)
 
 @pytest.fixture
 def smtp(monkeypatch):
-    monkeypatch.setenv("CASINA_SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("PTASPOLY_SMTP_HOST", "smtp.example.com")
     get_settings.cache_clear()
     yield get_settings()
     get_settings.cache_clear()

@@ -1,7 +1,7 @@
 import pytest
 
-from casina_engine import Action, ActionType, InvalidAction, Phase, Rules, apply_action
-from casina_engine.state import HOTEL_LEVEL
+from ptaspoly_engine import Action, ActionType, InvalidAction, Phase, Rules, apply_action
+from ptaspoly_engine.state import HOTEL_LEVEL
 
 
 def act(board, state, dice, player, type_, square=None):
@@ -375,8 +375,8 @@ def test_wrong_phase_rejected(board, game):
 
 def test_board_voice_defaults_for_saved_copies(board):
     """#109: boards say how the app talks on them; copies saved by games before that load as "default"."""
-    from casina_engine import load_board
-    from casina_engine.board import Board
+    from ptaspoly_engine import load_board
+    from ptaspoly_engine.board import Board
 
     from .conftest import CONFIG_DIR
 

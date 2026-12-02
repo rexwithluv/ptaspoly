@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from casina_engine import (
+from ptaspoly_engine import (
     Action,
     ActionType,
     InvalidAction,
@@ -18,12 +18,12 @@ from casina_engine import (
     load_board,
     new_game,
 )
-from casina_engine.state import Phase
+from ptaspoly_engine.state import Phase
 
 from .conftest import CONFIG_DIR
 
-# number of random games; CI lowers it on pull requests (CASINA_SIM_SEEDS)
-SEEDS = int(os.environ.get("CASINA_SIM_SEEDS", "120"))
+# number of random games; CI lowers it on pull requests (PTASPOLY_SIM_SEEDS)
+SEEDS = int(os.environ.get("PTASPOLY_SIM_SEEDS", "120"))
 
 
 def check_invariants(board, state):

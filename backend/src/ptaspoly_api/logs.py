@@ -1,4 +1,4 @@
-"""Logging: readable lines locally, one JSON object per line in production (CASINA_LOG_FORMAT=json).
+"""Logging: readable lines locally, one JSON object per line in production (PTASPOLY_LOG_FORMAT=json).
 
 Every log line written while serving a request carries its ``request_id``, which is also sent
 back in the ``X-Request-ID`` header, so a problem a player reports can be found in the logs.
@@ -49,7 +49,7 @@ def setup_logging(fmt: str = "text", level: int = logging.INFO) -> None:
     root = logging.getLogger()
     root.handlers[:] = [handler]
     root.setLevel(level)
-    # uvicorn's own loggers go through ours (its access log is replaced by casina.access)
+    # uvicorn's own loggers go through ours (its access log is replaced by ptaspoly.access)
     for name in ("uvicorn", "uvicorn.error"):
         logging.getLogger(name).handlers[:] = []
         logging.getLogger(name).propagate = True

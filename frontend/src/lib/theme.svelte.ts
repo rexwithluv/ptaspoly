@@ -32,7 +32,7 @@ export function knownSkin(name: unknown): Skin {
   return RETIRED[name] ?? 'tradicional';
 }
 const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false };
-const KEY = 'casina.ui';
+const KEY = 'ptaspoly.ui';
 
 function load(): UiPrefs {
   try {

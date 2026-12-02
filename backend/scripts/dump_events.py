@@ -15,7 +15,7 @@ import json
 import random
 from pathlib import Path
 
-from casina_engine import (
+from ptaspoly_engine import (
     SYSTEM_PLAYER,
     Action,
     ActionType,

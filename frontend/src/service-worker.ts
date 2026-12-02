@@ -6,7 +6,7 @@ import { base, build, files, version } from '$service-worker';
 import { APP_NAME } from '$lib/brand';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
-const CACHE = `casina-${version}`;
+const CACHE = `ptaspoly-${version}`;
 // App shell: built JS/CSS and static files. API responses are never cached.
 const ASSETS = [...build, ...files.filter((f) => !f.endsWith('.png') || f.includes('icon-192'))];
 

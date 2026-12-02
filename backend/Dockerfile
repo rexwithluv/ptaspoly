@@ -10,10 +10,10 @@ RUN python -m venv /venv && /venv/bin/pip install ".[api]"
 FROM python:3.13-slim
 # version shown in the app and in /healthz (v1.2.3 for releases, sha-xxxxxxx otherwise)
 ARG VERSION=dev
-ENV CASINA_VERSION=${VERSION}
+ENV PTASPOLY_VERSION=${VERSION}
 ENV PATH=/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    CASINA_CONFIG_DIR=/app/config
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin casina
+    PTASPOLY_CONFIG_DIR=/app/config
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin ptaspoly
 WORKDIR /app
 COPY --from=build /venv /venv
 COPY backend/alembic.ini ./
@@ -23,5 +23,5 @@ COPY config ./config
 COPY CHANGELOG.md ./
 USER 10001
 EXPOSE 8000
-# The same image runs the API (default), the worker (python -m casina_api.worker) and migrations.
-CMD ["uvicorn", "casina_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header", "--no-access-log"]
+# The same image runs the API (default), the worker (python -m ptaspoly_api.worker) and migrations.
+CMD ["uvicorn", "ptaspoly_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header", "--no-access-log"]

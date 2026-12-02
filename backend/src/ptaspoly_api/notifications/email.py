@@ -24,14 +24,19 @@ class EmailNotifier:
         password: str = "",
         starttls: bool = True,
         use_ssl: bool = False,
+        reply_to: str = "",
     ) -> None:
         self.host, self.port, self.sender = host, port, sender
+        # replies go here (e.g. hola@…) while the sender is a no-reply address
+        self.reply_to = reply_to
         self.user, self.password = user, password
         self.starttls, self.use_ssl = starttls, use_ssl
 
     def build(self, recipient: Recipient, message: Message) -> EmailMessage:
         msg = EmailMessage()
         msg["From"] = self.sender
+        if self.reply_to:
+            msg["Reply-To"] = self.reply_to
         msg["To"] = recipient.email
         msg["Subject"] = message.subject or message.title
         msg["Message-ID"] = make_msgid(domain=self.sender.split("@")[-1].strip(">") or None)

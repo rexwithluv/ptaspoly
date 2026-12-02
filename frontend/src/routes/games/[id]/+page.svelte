@@ -269,6 +269,11 @@
     skipping = false;
     try {
       for (const ev of list) {
+        // your own bankruptcy is always explained, even when skipping to the end
+        if (ev.kind === 'bankrupt' && ev.player === myId && ev.data.owed != null && ev.data.had != null) {
+          bankruptcy = { owed: ev.data.owed, had: ev.data.had, transferred: ev.data.cash_transferred ?? 0,
+            to: ev.data.creditor ? game?.participants.find((p) => p.engine_id === ev.data.creditor)?.name ?? null : null };
+        }
         if (skipping) {
           events = mergeEvents(events, [ev]);
           continue;
@@ -285,9 +290,6 @@
           const text = deck?.cards.find((c) => c.id === ev.data.card)?.text;
           card = { deck: ev.data.deck, deckName: loc(deck?.name), icon: deckIcon(board.squares, ev.data.deck), text: loc(text), who: game?.participants.find((p) => p.engine_id === ev.player)?.name ?? '' };
           await wait(1200);
-        } else if (ev.kind === 'bankrupt' && ev.player === myId && ev.data.owed != null && ev.data.had != null) {
-          bankruptcy = { owed: ev.data.owed, had: ev.data.had, transferred: ev.data.cash_transferred ?? 0,
-            to: ev.data.creditor ? game?.participants.find((p) => p.engine_id === ev.data.creditor)?.name ?? null : null };
         } else if (ev.kind === 'bought' || ev.kind === 'auction_won') {
           flash = ev.data.square;
           play('stamp');

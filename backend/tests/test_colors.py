@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from casina_api.services.colors import (
+from ptaspoly_api.services.colors import (
     MIN_DISTANCE,
     PLAYER_PALETTE,
     distance,

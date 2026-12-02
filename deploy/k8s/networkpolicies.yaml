@@ -36,7 +36,7 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchLabels: { casina/db-client: "true" }
+            matchLabels: { ptaspoly/db-client: "true" }
       ports: [{ port: 3306, protocol: TCP }]
 ---
 # Backup pods may only reach MariaDB, DNS and HTTPS (the monitor ping). With an external

@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 # project-wide values that stay in kustomization.yaml
-PROJECT_KEYS = {"CASINA_COOKIE_SECURE", "CASINA_LOG_FORMAT"}
+PROJECT_KEYS = {"PTASPOLY_COOKIE_SECURE", "PTASPOLY_LOG_FORMAT"}
 
 
 def main() -> int:
@@ -33,16 +33,16 @@ def main() -> int:
     values: list[str] = []
     in_env = False
     for line in lines:
-        if re.match(r"\s*-\s*name:\s*casina-env\s*$", line):
+        if re.match(r"\s*-\s*name:\s*ptaspoly-env\s*$", line):
             in_env = True
             continue
         if in_env and re.match(r"\s*-\s*name:\s*", line):
             break  # next generator
-        match = re.match(r"\s*-\s*(CASINA_[A-Z0-9_]+)=(.*)$", line) if in_env else None
+        match = re.match(r"\s*-\s*(PTASPOLY_[A-Z0-9_]+)=(.*)$", line) if in_env else None
         if match and match.group(1) not in PROJECT_KEYS:
             values.append(f"{match.group(1)}={match.group(2).strip()}")
     if not values:
-        print(f"No casina-env literals found in {source}. Copy deploy/instance.env.example by hand instead.")
+        print(f"No ptaspoly-env literals found in {source}. Copy deploy/instance.env.example by hand instead.")
         return 1
     target.parent.mkdir(parents=True, exist_ok=True)
     header = "# Settings of this instance, migrated from kustomization.yaml (issue #43). Not in git.\n"

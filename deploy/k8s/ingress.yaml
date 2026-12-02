@@ -1,49 +1,57 @@
-# Same pattern as the other apps on rexwithluv.dev: Traefik, websecure entrypoint, TLS handled by
-# Traefik's existing configuration. Only /casina paths are claimed; nothing else on the host is touched.
-# Traefik ranks routers by rule length, so these win over the "/" rule of the main site.
+# The app on its own subdomain, ptaspoly.rexwithluv.dev (v2.0), with Traefik: websecure entrypoint and
+# TLS from Traefik's existing configuration (docs/MIGRATION-2.0.md says how to check the certificate
+# covers the subdomain; if Traefik issues certificates with a resolver, add its name below).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: casina
+  name: ptaspoly
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
+    # traefik.ingress.kubernetes.io/router.tls.certresolver: letsencrypt
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: ptaspoly.rexwithluv.dev
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: backend, port: { number: 80 } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: frontend, port: { number: 80 } } }
+---
+# The address before v2.0, rexwithluv.dev/casina (and www.), sends people to the new one for good,
+# keeping the rest of the path: /casina/games/abc -> https://ptaspoly.rexwithluv.dev/games/abc.
+# Only /casina is claimed on that host; nothing else of the main site is touched.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: old-address
+spec:
+  redirectRegex:
+    regex: ^https?://(?:www\.)?rexwithluv\.dev/casina/?(.*)
+    replacement: https://ptaspoly.rexwithluv.dev/${1}
+    permanent: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ptaspoly-old-address
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: ptaspoly-old-address@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
     - host: rexwithluv.dev
       http:
         paths:
-          - path: /casina/api
-            pathType: Prefix
-            backend: { service: { name: backend, port: { number: 80 } } }
           - path: /casina
             pathType: Prefix
             backend: { service: { name: frontend, port: { number: 80 } } }
----
-# www.rexwithluv.dev/casina/* -> rexwithluv.dev/casina/* so there is a single origin
-# (cookies and push subscriptions are bound to the exact origin).
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: www-redirect
-spec:
-  redirectRegex:
-    regex: ^https?://www\.rexwithluv\.dev/(.*)
-    replacement: https://rexwithluv.dev/${1}
-    permanent: true
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: casina-www
-  annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: websecure
-    traefik.ingress.kubernetes.io/router.tls: "true"
-    traefik.ingress.kubernetes.io/router.middlewares: casina-www-redirect@kubernetescrd
-spec:
-  ingressClassName: traefik
-  rules:
     - host: www.rexwithluv.dev
       http:
         paths:

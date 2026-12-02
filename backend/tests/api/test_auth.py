@@ -1,6 +1,6 @@
 from sqlalchemy import select
 
-from casina_api.models import EmailToken, Notification, SecurityEvent, User, UserSession
+from ptaspoly_api.models import EmailToken, Notification, SecurityEvent, User, UserSession
 
 from .conftest import API, PASSWORD, create_invite, make_client
 
@@ -35,7 +35,7 @@ def test_register_login_logout(app, client, db):
         "locale": "gl", "accept_legal": True})
     assert r.status_code == 201
     cookie = r.headers["set-cookie"]
-    assert "HttpOnly" in cookie and "SameSite=strict" in cookie and "Path=/casina/api" in cookie
+    assert "HttpOnly" in cookie and "SameSite=strict" in cookie and "Path=/api" in cookie
     me = client.get(f"{API}/me").json()
     assert me["email"] == "lyn@example.com" and me["locale"] == "gl" and me["legal_pending"] == []
     assert not me["email_verified"]
@@ -58,7 +58,7 @@ def test_register_login_logout(app, client, db):
     kinds = {e.kind for e in db.scalars(select(SecurityEvent))}
     assert {"registered", "login", "login_failed"} <= kinds
     # stored token is a hash, never the cookie value
-    token = other.cookies.get("casina_session")
+    token = other.cookies.get("ptaspoly_session")
     assert token and not db.scalar(select(UserSession).where(UserSession.token_hash == token))
 
 
@@ -76,7 +76,7 @@ def test_csrf_header_required(register):
     r = c.patch(f"{API}/me", json={"display_name": "Hack"})
     assert r.status_code == 403 and r.json()["detail"]["code"] == "csrf_header_missing"
     r = c.patch(f"{API}/me", json={"display_name": "Hack"},
-                headers={"X-Requested-With": "casina", "Origin": "https://evil.example"})
+                headers={"X-Requested-With": "ptaspoly", "Origin": "https://evil.example"})
     assert r.json()["detail"]["code"] == "csrf_bad_origin"
 
 
@@ -134,7 +134,7 @@ def test_sessions_list_and_revoke(register, app):
 def test_invitation_flow(register, app):
     c = register("Ana")
     inv = c.post(f"{API}/invitations", json={"max_uses": 2}).json()
-    assert inv["link"].endswith(f"/casina/invite/{inv['code']}")
+    assert inv["link"].endswith(f"/invite/{inv['code']}")
     anon = make_client(app)
     info = anon.get(f"{API}/invitations/{inv['code']}").json()
     assert info["invited_by"] == "Ana"

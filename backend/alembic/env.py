@@ -3,9 +3,9 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from casina_api import models  # noqa: F401 - registers tables
-from casina_api.db import Base
-from casina_api.settings import get_settings
+from ptaspoly_api import models  # noqa: F401 - registers tables
+from ptaspoly_api.db import Base
+from ptaspoly_api.settings import get_settings
 
 config = context.config
 if config.config_file_name is not None:

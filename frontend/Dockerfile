@@ -5,8 +5,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-ARG BASE_PATH=/casina
-# the app's name everywhere in the interface (keep it equal to CASINA_APP_NAME on the backend)
+ARG BASE_PATH=
+# the app's name everywhere in the interface (keep it equal to PTASPOLY_APP_NAME on the backend)
 ARG APP_NAME=PtasPoly
 # version shown in the footer (v1.2.3 for releases, sha-xxxxxxx otherwise)
 ARG VERSION=dev
@@ -19,6 +19,6 @@ FROM nginxinc/nginx-unprivileged:1.31-alpine
 USER 0
 RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/build /usr/share/nginx/html/casina
+COPY --from=build /app/build /usr/share/nginx/html
 EXPOSE 8080
 USER 101

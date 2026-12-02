@@ -1,6 +1,6 @@
 """In a game, look-alike colours are replaced for whoever sits later (issue #75)."""
 
-from casina_api.services.colors import MIN_DISTANCE, PLAYER_PALETTE, distance
+from ptaspoly_api.services.colors import MIN_DISTANCE, PLAYER_PALETTE, distance
 
 from .conftest import API
 from .test_games import setup_game

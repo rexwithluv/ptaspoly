@@ -1,9 +1,9 @@
 """Admin commands.
 
-    python -m casina_api.cli create-invite --admin --uses 1 --days 7
-    python -m casina_api.cli check-worker     # liveness probe for the worker
-    python -m casina_api.cli check-games      # every saved game loads and plays (run before a release starts)
-    python -m casina_api.cli rehearse         # migrations + check-games on a copy of the real data
+    python -m ptaspoly_api.cli create-invite --admin --uses 1 --days 7
+    python -m ptaspoly_api.cli check-worker     # liveness probe for the worker
+    python -m ptaspoly_api.cli check-games      # every saved game loads and plays (run before a release starts)
+    python -m ptaspoly_api.cli rehearse         # migrations + check-games on a copy of the real data
 """
 
 from __future__ import annotations
@@ -69,12 +69,12 @@ def rehearse() -> int:
 
     password = os.environ.get("MARIADB_ROOT_PASSWORD", "")
     host = os.environ.get("DB_HOST", "")
-    database = os.environ.get("REHEARSAL_DB", "casina_rehearsal")
+    database = os.environ.get("REHEARSAL_DB", "ptaspoly_rehearsal")
     if not password or not host:
         print("rehearsal skipped: no MariaDB root password or host")
         return 0
     port = os.environ.get("DB_PORT", "3306")
-    os.environ["CASINA_DATABASE_URL"] = (
+    os.environ["PTASPOLY_DATABASE_URL"] = (
         f"mysql+pymysql://root:{quote(password, safe='')}@{host}:{port}/{database}?charset=utf8mb4"
     )
     get_settings.cache_clear()
@@ -94,7 +94,7 @@ def rehearse() -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="casina")
+    parser = argparse.ArgumentParser(prog="ptaspoly")
     sub = parser.add_subparsers(dest="command", required=True)
     inv = sub.add_parser("create-invite", help="create a registration invitation")
     inv.add_argument("--admin", action="store_true", help="the new account will be an administrator")

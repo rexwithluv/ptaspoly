@@ -1,6 +1,6 @@
 #!/bin/bash
 # Database copy into the backups volume. usage: backup.sh <prefix> <copies to keep>
-# Runs in the mariadb image: nightly (CronJob "backup", prefix "casina") and before every
+# Runs in the mariadb image: nightly (CronJob "backup", prefix "ptaspoly") and before every
 # release starts (backend init container "backup", prefix "pre-release").
 set -euo pipefail
 prefix="$1"; keep="$2"

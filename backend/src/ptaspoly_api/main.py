@@ -40,7 +40,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
     )
 
-    access = logging.getLogger("casina.access")
+    access = logging.getLogger("ptaspoly.access")
     quiet_paths = {"/healthz", "/readyz", f"{prefix}/healthz", f"{prefix}/readyz"}
 
     @app.middleware("http")
@@ -82,13 +82,13 @@ def create_app() -> FastAPI:
     if settings.test_mode:
         # e2e helpers (scripted dice, game set-up): only ever on a localhost stack
         if not settings.test_mode_allowed:
-            raise RuntimeError("CASINA_TEST_MODE is only allowed when CASINA_PUBLIC_URL is localhost")
+            raise RuntimeError("PTASPOLY_TEST_MODE is only allowed when PTASPOLY_PUBLIC_URL is localhost")
         from . import deps
         from .routers import testing
 
         app.include_router(testing.router, prefix=prefix)
         app.dependency_overrides[deps.get_dice] = lambda: testing.dice
-        logging.getLogger("casina").warning("TEST MODE: scripted dice and /test endpoints are enabled")
+        logging.getLogger("ptaspoly").warning("TEST MODE: scripted dice and /test endpoints are enabled")
     # unprefixed probes for Kubernetes
     app.include_router(health.router)
     return app

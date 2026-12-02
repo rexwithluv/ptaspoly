@@ -25,9 +25,9 @@ jobs:
         image: mariadb:11.4
         env:
           MARIADB_ROOT_PASSWORD: root
-          MARIADB_DATABASE: casina_test
-          MARIADB_USER: casina
-          MARIADB_PASSWORD: casina
+          MARIADB_DATABASE: ptaspoly_test
+          MARIADB_USER: ptaspoly
+          MARIADB_PASSWORD: ptaspoly
         ports: ["3306:3306"]
         options: >-
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
@@ -44,19 +44,19 @@ jobs:
       - name: Rules engine tests
         env:
           # fewer random simulated games on pull requests; the full set runs on main
-          CASINA_SIM_SEEDS: ${{ github.event_name == 'pull_request' && '30' || '120' }}
+          PTASPOLY_SIM_SEEDS: ${{ github.event_name == 'pull_request' && '30' || '120' }}
         run: pytest tests/engine -q -n auto --cov --cov-report=
       - name: Games saved by earlier releases still load and play
         run: pytest tests/compat -q -n auto --cov --cov-append --cov-report=
       - name: API tests (MariaDB)
         env:
-          TEST_DATABASE_URL: mysql+pymysql://casina:casina@127.0.0.1:3306/casina_test?charset=utf8mb4
+          TEST_DATABASE_URL: mysql+pymysql://ptaspoly:ptaspoly@127.0.0.1:3306/ptaspoly_test?charset=utf8mb4
         run: pytest tests/api tests/test_*.py -q --cov --cov-append --cov-report=
       - name: Migrations keep running games intact and match the models
         env:
-          CASINA_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/casina_test?charset=utf8mb4
+          PTASPOLY_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/ptaspoly_test?charset=utf8mb4
         run: |
-          mysql -h127.0.0.1 -uroot -proot -e "DROP DATABASE casina_test; CREATE DATABASE casina_test"
+          mysql -h127.0.0.1 -uroot -proot -e "DROP DATABASE ptaspoly_test; CREATE DATABASE ptaspoly_test"
           # first schema + games from the first release -> every migration -> check-games
           python tests/compat/migrate_with_games.py
           alembic check
@@ -64,21 +64,21 @@ jobs:
         env:
           DB_HOST: 127.0.0.1
           MARIADB_ROOT_PASSWORD: root
-          CASINA_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/casina_test?charset=utf8mb4
+          PTASPOLY_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/ptaspoly_test?charset=utf8mb4
         run: |
           mkdir -p /tmp/backups && chmod 777 /tmp/backups
-          tool() { docker run --rm --network host -e DB_HOST -e DB_NAME=casina_test -e DB_USER=root -e MYSQL_PWD=root \
+          tool() { docker run --rm --network host -e DB_HOST -e DB_NAME=ptaspoly_test -e DB_USER=root -e MYSQL_PWD=root \
             -v /tmp/backups:/backups -v "$GITHUB_WORKSPACE/deploy/scripts:/scripts:ro" mariadb:11.4 bash "/scripts/$1" "${@:2}"; }
           # the init containers, in order: copy, load the copy, migrate + check it, drop it
           tool backup.sh pre-release 5
           tool rehearsal.sh load
-          python -m casina_api.cli rehearse
+          python -m ptaspoly_api.cli rehearse
           # a game that would break, in the copy only: the rehearsal must fail...
-          mysql -h127.0.0.1 -uroot -proot casina_rehearsal -e "UPDATE games SET state = JSON_SET(state, '\$.players[0].cash', -5) ORDER BY id LIMIT 1"
-          if python -m casina_api.cli rehearse; then echo "the rehearsal should have failed"; exit 1; fi
+          mysql -h127.0.0.1 -uroot -proot ptaspoly_rehearsal -e "UPDATE games SET state = JSON_SET(state, '\$.players[0].cash', -5) ORDER BY id LIMIT 1"
+          if python -m ptaspoly_api.cli rehearse; then echo "the rehearsal should have failed"; exit 1; fi
           tool rehearsal.sh drop
           # ...and the real data is untouched
-          python -m casina_api.cli check-games
+          python -m ptaspoly_api.cli check-games
       - name: Coverage (fails below the minimum in pyproject.toml)
         run: |
           echo "### Backend: $(coverage report --format=total)% of the code covered by tests" >> "$GITHUB_STEP_SUMMARY" || true
@@ -148,10 +148,10 @@ jobs:
       - name: Start the stack
         run: |
           cp .env.example .env
-          echo "CASINA_TEST_MODE=true" >> .env  # scripted dice for e2e/scenarios.mjs (localhost only)
+          echo "PTASPOLY_TEST_MODE=true" >> .env  # scripted dice for e2e/scenarios.mjs (localhost only)
           docker compose up -d
-          for i in $(seq 60); do curl -fsS http://localhost:8080/casina/api/readyz >/dev/null 2>&1 && break; sleep 2; done
-          curl -fsS http://localhost:8080/casina/ >/dev/null
+          for i in $(seq 60); do curl -fsS http://localhost:8080/api/readyz >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS http://localhost:8080/ >/dev/null
       - name: Install Playwright
         working-directory: e2e
         run: npm ci && npx playwright install --with-deps chromium
@@ -207,8 +207,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - { name: casina-backend, context: ., dockerfile: backend/Dockerfile }
-          - { name: casina-frontend, context: frontend, dockerfile: frontend/Dockerfile }
+          - { name: ptaspoly-backend, context: ., dockerfile: backend/Dockerfile }
+          - { name: ptaspoly-frontend, context: frontend, dockerfile: frontend/Dockerfile }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -348,9 +348,9 @@ jobs:
           file: backend/Dockerfile
           platforms: linux/amd64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/casina-backend:${{ steps.version.outputs.new }}
+          tags: ghcr.io/${{ github.repository_owner }}/ptaspoly-backend:${{ steps.version.outputs.new }}
           build-args: VERSION=${{ steps.version.outputs.new }}
-          cache-from: type=gha,scope=casina-backend
+          cache-from: type=gha,scope=ptaspoly-backend
           sbom: true
           provenance: mode=max
       - if: steps.version.outputs.new
@@ -362,23 +362,23 @@ jobs:
           file: frontend/Dockerfile
           platforms: linux/amd64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/casina-frontend:${{ steps.version.outputs.new }}
+          tags: ghcr.io/${{ github.repository_owner }}/ptaspoly-frontend:${{ steps.version.outputs.new }}
           build-args: VERSION=${{ steps.version.outputs.new }}
-          cache-from: type=gha,scope=casina-frontend
+          cache-from: type=gha,scope=ptaspoly-frontend
           sbom: true
           provenance: mode=max
       - if: steps.version.outputs.new
         name: Signed provenance of the backend image X.Y.Z
         uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
         with:
-          subject-name: ghcr.io/${{ github.repository_owner }}/casina-backend
+          subject-name: ghcr.io/${{ github.repository_owner }}/ptaspoly-backend
           subject-digest: ${{ steps.backend.outputs.digest }}
           push-to-registry: true
       - if: steps.version.outputs.new
         name: Signed provenance of the frontend image X.Y.Z
         uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
         with:
-          subject-name: ghcr.io/${{ github.repository_owner }}/casina-frontend
+          subject-name: ghcr.io/${{ github.repository_owner }}/ptaspoly-frontend
           subject-digest: ${{ steps.frontend.outputs.digest }}
           push-to-registry: true
       - if: steps.version.outputs.new
@@ -387,7 +387,7 @@ jobs:
           V: ${{ steps.version.outputs.new }}
           OWNER: ${{ github.repository_owner }}
         run: |
-          for img in casina-backend casina-frontend; do
+          for img in ptaspoly-backend ptaspoly-frontend; do
             docker buildx imagetools create -t "ghcr.io/$OWNER/$img:${V#v}" "ghcr.io/$OWNER/$img:$V"
           done
       - if: steps.version.outputs.new

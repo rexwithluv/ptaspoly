@@ -28,7 +28,7 @@ def test_game_content_ships_inside_the_image():
     assert "COPY CHANGELOG.md ./" in dockerfile  # the "what's new" page (issue #62)
     kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
     names = {g["name"] for g in kustomization["configMapGenerator"]}
-    assert not names & {"casina-boards", "casina-cards", "casina-help", "casina-legal"}, names
+    assert not names & {"ptaspoly-boards", "ptaspoly-cards", "ptaspoly-help", "ptaspoly-legal"}, names
     for name, spec in _deployments():
         for container in [*spec.get("initContainers", []), *spec["containers"]]:
             paths = {m["mountPath"] for m in container.get("volumeMounts", [])}
@@ -48,24 +48,46 @@ def test_both_images_are_pinned_to_the_same_release():
 def test_instance_settings_are_not_in_git():
     """Your SMTP, contacts and URL live in deploy/instance.env (ignored), never in kustomization.yaml."""
     kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
-    env = next(g for g in kustomization["configMapGenerator"] if g["name"] == "casina-env")
+    env = next(g for g in kustomization["configMapGenerator"] if g["name"] == "ptaspoly-env")
     assert env["envs"] == ["deploy/instance.env"]
     literals = {item.split("=", 1)[0] for item in env.get("literals", [])}
-    assert literals <= {"CASINA_COOKIE_SECURE", "CASINA_LOG_FORMAT"}, literals
+    assert literals <= {"PTASPOLY_COOKIE_SECURE", "PTASPOLY_LOG_FORMAT"}, literals
     assert "deploy/instance.env" in (ROOT / ".gitignore").read_text().splitlines()
     example = (ROOT / "deploy" / "instance.env.example").read_text()
-    for key in ("CASINA_PUBLIC_URL", "CASINA_SMTP_HOST", "CASINA_DB_HOST", "CASINA_PRIVACY_CONTACT"):
+    for key in ("PTASPOLY_PUBLIC_URL", "PTASPOLY_SMTP_HOST", "PTASPOLY_DB_HOST", "PTASPOLY_PRIVACY_CONTACT"):
         assert f"\n{key}=" in example, key
 
 
 def test_production_never_enables_test_mode():
     """Scripted dice must never reach the cluster (they are for the local e2e stack only)."""
     for path in [ROOT / "kustomization.yaml", ROOT / "deploy" / "instance.env.example", *(ROOT / "deploy" / "k8s").glob("*.yaml")]:
-        assert "CASINA_TEST_MODE" not in path.read_text(), path
+        assert "PTASPOLY_TEST_MODE" not in path.read_text(), path
 
 
 @pytest.mark.parametrize("conf", ["frontend/nginx.conf", "deploy/dev/proxy.conf"])
 def test_redirects_keep_the_public_address(conf):
     """nginx sits behind Traefik on port 8080: an absolute redirect would send visitors to
-    http://rexwithluv.dev:8080/... (e.g. /casina -> /casina/), so redirects must be relative."""
+    http://rexwithluv.dev:8080/... (e.g. a directory without its trailing slash), so redirects must be relative."""
     assert "absolute_redirect off;" in (ROOT / conf).read_text()
+
+
+def test_the_app_lives_on_its_subdomain_and_the_old_address_redirects():
+    """v2.0: ptaspoly.rexwithluv.dev at the root (API under /api), and rexwithluv.dev/casina sends
+    people there for good, keeping the rest of the path."""
+    docs = _docs(ROOT / "deploy" / "k8s" / "ingress.yaml")
+    main = next(d for d in docs if d["kind"] == "Ingress" and d["metadata"]["name"] == "ptaspoly")
+    [rule] = main["spec"]["rules"]
+    assert rule["host"] == "ptaspoly.rexwithluv.dev"
+    assert {p["path"] for p in rule["http"]["paths"]} == {"/api", "/"}
+    middleware = next(d for d in docs if d["kind"] == "Middleware")
+    old = next(d for d in docs if d["kind"] == "Ingress" and d["metadata"]["name"] == "ptaspoly-old-address")
+    assert old["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == f"ptaspoly-{middleware['metadata']['name']}@kubernetescrd"
+    import re
+    regex = middleware["spec"]["redirectRegex"]
+    for url, new in [("https://rexwithluv.dev/casina/games/abc", "https://ptaspoly.rexwithluv.dev/games/abc"),
+                     ("https://www.rexwithluv.dev/casina", "https://ptaspoly.rexwithluv.dev/"),
+                     ("https://rexwithluv.dev/casina/", "https://ptaspoly.rexwithluv.dev/")]:
+        assert re.sub(regex["regex"], regex["replacement"].replace("${1}", r"\1"), url) == new
+    assert regex["permanent"] is True
+    kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
+    assert kustomization["namespace"] == "ptaspoly"

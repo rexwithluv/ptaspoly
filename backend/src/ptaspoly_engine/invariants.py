@@ -1,7 +1,7 @@
 """Consistency checks for a saved game state.
 
 Used by the random simulations, by the saved-game compatibility tests and by
-``casina_api.cli check-games``, which runs before every new release starts serving.
+``ptaspoly_api.cli check-games``, which runs before every new release starts serving.
 """
 
 from __future__ import annotations

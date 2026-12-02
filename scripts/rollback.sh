@@ -11,7 +11,7 @@
 # Restoring loses whatever was played since that copy was taken: it asks before doing it.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-NS=casina
+NS=ptaspoly
 with_data=false
 file=""
 while [[ $# -gt 0 ]]; do

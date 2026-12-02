@@ -8,7 +8,7 @@ export function groupColor(board: Board | null | undefined, groupId?: string | n
 }
 
 /** What getting a mortgaged property back costs: its mortgage value plus the interest, rounded up
- *  (the engine's unmortgage_cost, casina_engine/building.py). */
+ *  (the engine's unmortgage_cost, ptaspoly_engine/building.py). */
 export function unmortgageCost(square: { price?: number | null }, rules: { unmortgage_interest_pct?: number }): number {
   const value = Math.floor((square.price ?? 0) / 2);
   return value + Math.ceil((value * (rules.unmortgage_interest_pct ?? 10)) / 100);

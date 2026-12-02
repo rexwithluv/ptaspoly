@@ -5,7 +5,7 @@
 - **Registro solo por invitación.** Los códigos tienen usos máximos y caducidad, y la consulta pública de un código tiene límite de intentos por IP.
 - **Contraseñas** con argon2id (`argon2-cffi`, perfil RFC 9106). Se exige un mínimo de 10 caracteres y se rechazan las contraseñas comunes. Los parámetros se actualizan solos (*rehash*) al iniciar sesión. Para que no se pueda adivinar si un email tiene cuenta midiendo el tiempo de respuesta, el login siempre ejecuta una verificación argon2.
 - **Sesiones en servidor.**
-  - El navegador recibe un token aleatorio de 256 bits en la cookie `casina_session` (`HttpOnly; Secure; SameSite=Strict; Path=/casina/api`). La base de datos solo guarda su sha256.
+  - El navegador recibe un token aleatorio de 256 bits en la cookie `ptaspoly_session` (`HttpOnly; Secure; SameSite=Strict; Path=/api`). La base de datos solo guarda su sha256.
   - Duran 60 días desde el último uso.
   - Se rotan al cambiar o recuperar la contraseña.
   - Cada usuaria ve y puede cerrar sus sesiones desde el perfil.
@@ -16,7 +16,7 @@
 
 ## Peticiones
 
-- **CSRF.** La cookie es `SameSite=Strict`. Además, toda petición que modifica datos debe llevar la cabecera `X-Requested-With: casina` (un formulario de otro sitio no puede añadirla) y, si el navegador envía `Origin`, tiene que ser el de la app. También se rechaza `Sec-Fetch-Site: cross-site`.
+- **CSRF.** La cookie es `SameSite=Strict`. Además, toda petición que modifica datos debe llevar la cabecera `X-Requested-With: ptaspoly` (un formulario de otro sitio no puede añadirla) y, si el navegador envía `Origin`, tiene que ser el de la app. También se rechaza `Sec-Fetch-Site: cross-site`.
 - **Validación.** Todo lo que entra pasa por esquemas Pydantic con longitudes máximas. El servidor es autoritativo: los dados, los precios y las reglas solo existen en el servidor.
 - **Cabeceras:**
   - API: `Content-Security-Policy: default-src 'none'`, `Cache-Control: no-store`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: same-origin`.
@@ -27,16 +27,15 @@
 - **SSRF.** Las suscripciones push solo se aceptan si apuntan a los servicios oficiales: FCM, Mozilla, Apple y WNS.
 - **XSS.** Svelte escapa todo por defecto. El único `{@html}` es el Markdown legal, que viene de ficheros propios y además pasa por DOMPurify.
 
-## Riesgo aceptado: subruta compartida
+## Origen propio (desde la v2.0)
 
-La app está en `rexwithluv.dev/casina`, el **mismo origen** que las demás apps del dominio. Un XSS en cualquiera de ellas podría hacer peticiones a `/casina/api` con la sesión de la usuaria. Cómo lo mitigamos:
+La app está en su propio subdominio, `ptaspoly.rexwithluv.dev`: su **origen** no lo comparte con ninguna otra web. Hasta la v1.x estaba en `rexwithluv.dev/casina`, el mismo origen que el resto del dominio, y un XSS en cualquier otra app podría haber hecho peticiones con la sesión de la usuaria. Ahora:
 
-- la cookie es `HttpOnly`, así que no se puede leer desde JavaScript, y está limitada a `Path=/casina/api`;
-- no se guarda nada sensible en `localStorage`, solo el idioma y si ya viste la bienvenida;
+- las cookies, el almacenamiento local y el service worker son solo de PtasPoly;
+- la cookie es `HttpOnly` y está limitada a `Path=/api`;
+- no se guarda nada sensible en `localStorage`, solo el idioma, los ajustes de apariencia y si ya viste la bienvenida;
 - las acciones críticas piden la contraseña;
-- la CSP de Casiña es estricta.
-
-**Si en algún momento te preocupa más:** sirve la app en un subdominio (por ejemplo `casina.rexwithluv.dev`). Basta con cambiar `CASINA_PUBLIC_URL`, `BASE_PATH` del frontend, el Ingress y las rutas del manifest.
+- la CSP es estricta.
 
 ## Infraestructura
 

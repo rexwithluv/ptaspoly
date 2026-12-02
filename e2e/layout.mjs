@@ -1,7 +1,7 @@
 // Responsive layout check: every main screen at many widths, from a small phone to a wide desktop,
 // including a desktop browser on half the screen. For each one: no sideways scroll, every button,
 // tab and field fully on screen, not cut by its container, its text fits, and no two of them overlap.
-//   CASINA_TEST_MODE=true docker compose up -d && node e2e/layout.mjs
+//   PTASPOLY_TEST_MODE=true docker compose up -d && node e2e/layout.mjs
 // Fails listing every problem; pictures of the screens with problems go to $SHOTS_DIR.
 // LAYOUT_SIZES=phone-375,desktop-1280 limits the sizes; LAYOUT_SHOTS=1 saves every screen, LAYOUT_DARK=1 in dark mode.
 import { execSync } from 'node:child_process';
@@ -9,13 +9,13 @@ import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
-const API = `${new URL(BASE).pathname}/api`;
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
+const API = `${new URL(BASE).pathname.replace(/\/$/, '')}/api`;
 const SHOTS = process.env.SHOTS_DIR ?? 'e2e/screenshots';
 mkdirSync(SHOTS, { recursive: true });
 const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
-const invite = () => sh('docker compose exec -T backend python -m casina_api.cli create-invite').match(/Code: (\S+)/)[1];
-const sql = (q) => sh(`docker compose exec -T mariadb mariadb -ucasina -p"$\{MARIADB_PASSWORD:-casina-dev-password\}" casina -N -e "${q}"`);
+const invite = () => sh('docker compose exec -T backend python -m ptaspoly_api.cli create-invite').match(/Code: (\S+)/)[1];
+const sql = (q) => sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"$\{MARIADB_PASSWORD:-ptaspoly-dev-password\}" ptaspoly -N -e "${q}"`);
 const stamp = Date.now();
 const PASSWORD = 'una frase bastante larga';
 
@@ -49,7 +49,7 @@ async function register(name) {
 
 async function api(page, method, path, body) {
   const res = await page.evaluate(async ([url, method, body]) => {
-    const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'casina', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'ptaspoly', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const text = await r.text();
     return { status: r.status, body: text ? JSON.parse(text) : null };
   }, [`${API}${path}`, method, body ?? null]);

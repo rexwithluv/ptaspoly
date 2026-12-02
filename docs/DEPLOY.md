@@ -1,10 +1,12 @@
-# Despliegue en K3s (rexwithluv.dev/casina)
+# Despliegue en K3s (ptaspoly.rexwithluv.dev)
 
-Todo va en el namespace `casina`. No se toca nada de las demás apps: el Ingress solo reclama las rutas `/casina…` de `rexwithluv.dev` y `www.rexwithluv.dev`.
+Todo va en el namespace `ptaspoly`, en su propio subdominio. No se toca nada de las demás apps: en `rexwithluv.dev` y `www.rexwithluv.dev` solo se reclama la ruta antigua `/casina`, que redirige para siempre a la dirección nueva.
+
+> **¿Vienes de la v1.x (`rexwithluv.dev/casina`, namespace `casina`)?** Sigue [MIGRATION-2.0.md](MIGRATION-2.0.md).
 
 ## 0. Requisitos y comprobaciones
 
-1. **Que nada use ya `/casina`.** Abre `https://rexwithluv.dev/casina`: ahora mismo debería darte el 404 de la web principal.
+1. **Que el subdominio llegue al servidor y tenga certificado.** En Cloudflare, un registro `ptaspoly` hacia el VPS (como el de `rexwithluv.dev`). Comprueba el certificado con `curl -vI https://ptaspoly.rexwithluv.dev 2>&1 | grep -i -E 'subject|issuer|expire'` (antes del despliegue dará 404, pero el certificado debe cubrir el subdominio).
 2. **Que la etiqueta de los pods de Traefik coincida** con la que usa la NetworkPolicy `allow-traefik`:
 
    ```bash
@@ -35,16 +37,16 @@ Todo va en el namespace `casina`. No se toca nada de las demás apps: el Ingress
 
 Cada push a `main` ejecuta `.github/workflows/ci.yml`. Pasa los tests y publica dos imágenes para amd64 (la arquitectura del VPS; si algún día usas ARM, añade `linux/arm64` en `platforms` del workflow):
 
-- `ghcr.io/rexwithluv/casina-backend:{latest, sha-xxxxxxx}`
-- `ghcr.io/rexwithluv/casina-frontend:{latest, sha-xxxxxxx}`
+- `ghcr.io/rexwithluv/ptaspoly-backend:{latest, sha-xxxxxxx}`
+- `ghcr.io/rexwithluv/ptaspoly-frontend:{latest, sha-xxxxxxx}`
 
 Por defecto los paquetes de GHCR son **privados**. Hay dos opciones:
 
-- **Hacerlos públicos.** En GitHub: tu perfil → Packages → `casina-backend` → Package settings → Change visibility. Repite con `casina-frontend`.
+- **Hacerlos públicos.** En GitHub: tu perfil → Packages → `ptaspoly-backend` → Package settings → Change visibility. Repite con `ptaspoly-frontend`.
 - **Mantenerlos privados** y crear un `imagePullSecret` con un token con permiso `read:packages`:
 
   ```bash
-  kubectl -n casina create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=rexwithluv --docker-password=<TOKEN>
+  kubectl -n ptaspoly create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=rexwithluv --docker-password=<TOKEN>
   ```
 
   Después añade `imagePullSecrets: [{ name: ghcr }]` a los tres Deployments, o con un parche en `kustomization.yaml`.
@@ -52,8 +54,8 @@ Por defecto los paquetes de GHCR son **privados**. Hay dos opciones:
 **Comprobar que una imagen es la que construyó el CI.** Cada imagen lleva una procedencia firmada (qué commit y qué workflow la construyeron) y su inventario de componentes (SBOM). Antes de desplegar una versión puedes verificarla con la CLI de GitHub:
 
 ```bash
-gh attestation verify oci://ghcr.io/rexwithluv/casina-backend:1.10.1 --owner rexwithluv
-gh attestation verify oci://ghcr.io/rexwithluv/casina-frontend:1.10.1 --owner rexwithluv
+gh attestation verify oci://ghcr.io/rexwithluv/ptaspoly-backend:1.10.1 --owner rexwithluv
+gh attestation verify oci://ghcr.io/rexwithluv/ptaspoly-frontend:1.10.1 --owner rexwithluv
 ```
 
 **Imágenes antiguas.** `.github/workflows/cleanup.yml` borra cada lunes las imágenes `sha-xxxxxxx` de más de 30 días, conservando siempre las 10 más recientes. Las versiones (`1.10.1`, `v1.10.1`) y `latest` no se tocan nunca. Para ver qué borraría, lánzalo a mano desde *Actions* con «dry run».
@@ -61,7 +63,7 @@ gh attestation verify oci://ghcr.io/rexwithluv/casina-frontend:1.10.1 --owner re
 ## 2. Secretos (una sola vez)
 
 ```bash
-kubectl create namespace casina
+kubectl create namespace ptaspoly
 ```
 
 ```bash
@@ -76,18 +78,18 @@ Edita `secret.env`:
   openssl rand -hex 24
   ```
 
-- `CASINA_VAPID_PUBLIC_KEY` y `CASINA_VAPID_PRIVATE_KEY`: genéralas con el script de abajo y **guárdalas bien**. Si cambian, todas las suscripciones push dejan de valer.
+- `PTASPOLY_VAPID_PUBLIC_KEY` y `PTASPOLY_VAPID_PRIVATE_KEY`: genéralas con el script de abajo y **guárdalas bien**. Si cambian, todas las suscripciones push dejan de valer.
 
   ```bash
   python3 scripts/generate_vapid_keys.py
   ```
 
-- `CASINA_SMTP_USER` y `CASINA_SMTP_PASSWORD`: las credenciales de tu proveedor SMTP. Opciones gratuitas: Gmail con una contraseña de aplicación, o Brevo.
+- `PTASPOLY_SMTP_USER` y `PTASPOLY_SMTP_PASSWORD`: las credenciales de tu proveedor SMTP. Opciones gratuitas: Gmail con una contraseña de aplicación, o Brevo.
 
 Crea el Secret y borra el fichero local:
 
 ```bash
-kubectl -n casina create secret generic casina-secrets --from-env-file=secret.env
+kubectl -n ptaspoly create secret generic ptaspoly-secrets --from-env-file=secret.env
 ```
 
 ```bash
@@ -106,9 +108,9 @@ cp deploy/instance.env.example deploy/instance.env
 
 Edita en él:
 
-- `CASINA_VAPID_SUBJECT`: tu email, por ejemplo `mailto:tu@correo.com`.
-- `CASINA_SMTP_HOST`, `CASINA_SMTP_PORT`, `CASINA_SMTP_FROM`.
-- `CASINA_PRIVACY_CONTACT` y `CASINA_DATA_CONTROLLER`: aparecen en la política de privacidad.
+- `PTASPOLY_VAPID_SUBJECT`: tu email, por ejemplo `mailto:tu@correo.com`.
+- `PTASPOLY_SMTP_HOST`, `PTASPOLY_SMTP_PORT`, `PTASPOLY_SMTP_FROM`.
+- `PTASPOLY_PRIVACY_CONTACT` y `PTASPOLY_DATA_CONTROLLER`: aparecen en la política de privacidad.
 
 Sin ese fichero, `kubectl apply -k .` falla avisando de que falta `deploy/instance.env`. Así nunca se despliega con los valores de ejemplo por error.
 
@@ -141,13 +143,13 @@ kubectl apply -k .
 ```
 
 ```bash
-kubectl -n casina get pods -w
+kubectl -n ptaspoly get pods -w
 ```
 
 Cuando todo esté en `Running`, crea tu invitación de administradora:
 
 ```bash
-kubectl -n casina exec deploy/backend -- python -m casina_api.cli create-invite --admin
+kubectl -n ptaspoly exec deploy/backend -- python -m ptaspoly_api.cli create-invite --admin
 ```
 
 Abre el enlace que imprime, regístrate y desde tu perfil invita a tus amigas.
@@ -157,7 +159,7 @@ Abre el enlace que imprime, regístrate y desde tu perfil invita a tus amigas.
 Si ya tienes una MariaDB, puedes prescindir del StatefulSet:
 
 1. Crea la base de datos y el usuario en ella. Usa una contraseña de letras y números y ponla en el Secret como `MARIADB_PASSWORD`.
-2. En `deploy/instance.env`, cambia `CASINA_DB_HOST`, `CASINA_DB_NAME` y `CASINA_DB_USER`.
+2. En `deploy/instance.env`, cambia `PTASPOLY_DB_HOST`, `PTASPOLY_DB_NAME` y `PTASPOLY_DB_USER`.
 3. Quita `deploy/k8s/mariadb.yaml` de `resources` y la NetworkPolicy `mariadb-clients` de `deploy/k8s/networkpolicies.yaml`.
 4. Si la base de datos está fuera del clúster, comprueba que el VPS puede llegar a ella.
 
@@ -223,7 +225,7 @@ scripts/rollback.sh --with-data
 4. Vacía la base y carga la copia `pre-release-*` más reciente, la que se hizo justo antes de arrancar la versión actual.
 5. Vuelve a la versión anterior.
 
-**Se pierde lo jugado desde esa copia.** Ojo: si el backend se reinició después de la actualización (un reinicio del VPS, por ejemplo), la copia `pre-release` más reciente ya es posterior a la actualización; en ese caso elige una anterior. Para elegir otra copia, añade `--file casina-AAAAMMDD-HHMMSS.sql.gz`; la sección 6 explica cómo ver las que hay.
+**Se pierde lo jugado desde esa copia.** Ojo: si el backend se reinició después de la actualización (un reinicio del VPS, por ejemplo), la copia `pre-release` más reciente ya es posterior a la actualización; en ese caso elige una anterior. Para elegir otra copia, añade `--file ptaspoly-AAAAMMDD-HHMMSS.sql.gz`; la sección 6 explica cómo ver las que hay.
 
 ### Qué pasa al arrancar una versión nueva
 
@@ -231,7 +233,7 @@ Antes de que la versión nueva atienda a nadie, el backend ejecuta estos pasos (
 
 1. **`backup`:** una copia de la base de datos tal como estaba (`pre-release-*.sql.gz`; se guardan las 5 últimas).
 2. **Ensayo** (`rehearsal-load`, `rehearsal`, `rehearsal-drop`):
-   - carga esa copia en una base temporal `casina_rehearsal`;
+   - carga esa copia en una base temporal `ptaspoly_rehearsal`;
    - aplica allí las migraciones de la versión nueva y comprueba todas las partidas;
    - borra la base temporal.
 
@@ -242,15 +244,15 @@ Antes de que la versión nueva atienda a nadie, el backend ejecuta estos pasos (
 Si cualquiera falla, el pod nuevo no arranca y **la versión anterior sigue sirviendo**; nadie nota nada. Para ver qué partida falla y por qué:
 
 ```bash
-kubectl -n casina get pods -l app.kubernetes.io/name=backend
+kubectl -n ptaspoly get pods -l app.kubernetes.io/name=backend
 ```
 
 ```bash
-kubectl -n casina logs <pod-nuevo> -c rehearsal
+kubectl -n ptaspoly logs <pod-nuevo> -c rehearsal
 ```
 
 ```bash
-kubectl -n casina logs <pod-nuevo> -c check-games
+kubectl -n ptaspoly logs <pod-nuevo> -c check-games
 ```
 
 (Usa el nombre del pod más reciente: `logs deploy/backend` puede coger el antiguo.)
@@ -261,39 +263,39 @@ Las migraciones siempre son compatibles con la versión anterior (solo añaden c
 
 Son automáticas:
 
-- **Cada noche a las 04:17** (hora de Madrid), el CronJob `backup` guarda `casina-AAAAMMDD-HHMMSS.sql.gz` y conserva las **14** últimas.
+- **Cada noche a las 04:17** (hora de Madrid), el CronJob `backup` guarda `ptaspoly-AAAAMMDD-HHMMSS.sql.gz` y conserva las **14** últimas.
 - **Antes de cada actualización**, el paso `backup` guarda `pre-release-*.sql.gz` y conserva las **5** últimas.
 
 `mariadb-dump --single-transaction` lee una foto coherente sin bloquear la partida, así que se puede hacer con gente jugando. Una copia a medias se descarta (falla el job) y las anteriores se mantienen.
 
-Las copias viven en el PVC `casina-backups` (2Gi), que está **en el mismo disco del VPS**: protegen de errores y de actualizaciones fallidas, no de perder el disco. Para tener una copia fuera, descárgala de vez en cuando a tu ordenador.
+Las copias viven en el PVC `ptaspoly-backups` (2Gi), que está **en el mismo disco del VPS**: protegen de errores y de actualizaciones fallidas, no de perder el disco. Para tener una copia fuera, descárgala de vez en cuando a tu ordenador.
 
 **Ver las copias y si la última salió bien:**
 
 ```bash
-kubectl -n casina get cronjob backup
+kubectl -n ptaspoly get cronjob backup
 ```
 
 ```bash
-kubectl -n casina get jobs -l app.kubernetes.io/name=backup
+kubectl -n ptaspoly get jobs -l app.kubernetes.io/name=backup
 ```
 
 **Hacer una copia ahora mismo:**
 
 ```bash
-kubectl -n casina create job --from=cronjob/backup backup-manual-$(date +%s)
+kubectl -n ptaspoly create job --from=cronjob/backup backup-manual-$(date +%s)
 ```
 
 **Descargar una copia a tu ordenador.** Abre un pod temporal con el volumen montado:
 
 ```bash
-kubectl -n casina run backup-shell --rm -i --tty --restart=Never --image=busybox:1.36 --overrides='{"spec":{"securityContext":{"runAsUser":10001,"runAsGroup":10001},"volumes":[{"name":"b","persistentVolumeClaim":{"claimName":"casina-backups"}}],"containers":[{"name":"backup-shell","image":"busybox:1.36","stdin":true,"tty":true,"command":["sh"],"volumeMounts":[{"name":"b","mountPath":"/backups"}]}]}}'
+kubectl -n ptaspoly run backup-shell --rm -i --tty --restart=Never --image=busybox:1.36 --overrides='{"spec":{"securityContext":{"runAsUser":10001,"runAsGroup":10001},"volumes":[{"name":"b","persistentVolumeClaim":{"claimName":"ptaspoly-backups"}}],"containers":[{"name":"backup-shell","image":"busybox:1.36","stdin":true,"tty":true,"command":["sh"],"volumeMounts":[{"name":"b","mountPath":"/backups"}]}]}}'
 ```
 
 Dentro verás los ficheros con `ls -lh /backups`. Desde otra terminal, cópialo (cambia el nombre por el que quieras):
 
 ```bash
-kubectl -n casina cp backup-shell:/backups/casina-20261128-041700.sql.gz ./casina-20261128-041700.sql.gz
+kubectl -n ptaspoly cp backup-shell:/backups/ptaspoly-20261128-041700.sql.gz ./ptaspoly-20261128-041700.sql.gz
 ```
 
 Sal del pod con `exit` y se borra solo.
@@ -301,19 +303,19 @@ Sal del pod con `exit` y se borra solo.
 **Restaurar una copia.** Lo más fácil es `scripts/rollback.sh --with-data` (sección 5). A mano: para el backend y el worker para que nadie juegue mientras tanto:
 
 ```bash
-kubectl -n casina scale deploy/backend deploy/worker --replicas=0
+kubectl -n ptaspoly scale deploy/backend deploy/worker --replicas=0
 ```
 
 Carga la copia que descargaste:
 
 ```bash
-gunzip -c casina-20261128-041700.sql.gz | kubectl -n casina exec -i mariadb-0 -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" casina'
+gunzip -c ptaspoly-20261128-041700.sql.gz | kubectl -n ptaspoly exec -i mariadb-0 -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" ptaspoly'
 ```
 
 Vuelve a arrancar. `check-games` revisará las partidas restauradas antes de abrir:
 
 ```bash
-kubectl -n casina scale deploy/backend deploy/worker --replicas=1
+kubectl -n ptaspoly scale deploy/backend deploy/worker --replicas=1
 ```
 
 El volumen de MariaDB usa `local-path`: los datos viven en el disco del nodo (`/var/lib/rancher/k3s/storage/…`). Si borras el namespace, se borran los datos **y las copias**.
@@ -323,7 +325,7 @@ El volumen de MariaDB usa `local-path`: los datos viven en el disco del nodo (`/
 Tres avisos te dicen si algo se para, sin tener que estar mirando. Se configuran una vez y tardan unos 10 minutos.
 
 **1. Que la app responde (UptimeRobot, gratis):**
-1. Crea una cuenta en uptimerobot.com y añade un monitor **HTTP(s)** con la URL `https://rexwithluv.dev/casina/api/readyz`, cada 5 minutos.
+1. Crea una cuenta en uptimerobot.com y añade un monitor **HTTP(s)** con la URL `https://ptaspoly.rexwithluv.dev/api/readyz`, cada 5 minutos.
 2. Elige cómo avisarte: email o la app del móvil.
 
 `readyz` responde `200` solo si el backend funciona y llega a la base de datos.
@@ -336,11 +338,11 @@ Tres avisos te dicen si algo se para, sin tener que estar mirando. Se configuran
 3. Copia la URL de cada uno (`https://hc-ping.com/…`) y añádelas al Secret:
 
    ```bash
-   kubectl -n casina patch secret casina-secrets --type merge -p '{"stringData":{"CASINA_HEALTHCHECK_WORKER_URL":"https://hc-ping.com/…","CASINA_HEALTHCHECK_BACKUP_URL":"https://hc-ping.com/…"}}'
+   kubectl -n ptaspoly patch secret ptaspoly-secrets --type merge -p '{"stringData":{"PTASPOLY_HEALTHCHECK_WORKER_URL":"https://hc-ping.com/…","PTASPOLY_HEALTHCHECK_BACKUP_URL":"https://hc-ping.com/…"}}'
    ```
 
    ```bash
-   kubectl -n casina rollout restart deploy/worker
+   kubectl -n ptaspoly rollout restart deploy/worker
    ```
 
 A partir de ahí:
@@ -353,7 +355,7 @@ Sin estas URLs no se envía nada.
 **Logs.** En producción el backend y el worker escriben una línea JSON por evento. Cada petición lleva un `request_id`, que también se devuelve en la cabecera `X-Request-ID`. Para ver los errores recientes:
 
 ```bash
-kubectl -n casina logs deploy/backend -c api --since=1h | grep -E '"level": "(warning|error)"'
+kubectl -n ptaspoly logs deploy/backend -c api --since=1h | grep -E '"level": "(warning|error)"'
 ```
 
 ## 8. Recursos
@@ -372,26 +374,26 @@ kubectl -n casina logs deploy/backend -c api --since=1h | grep -E '"level": "(wa
 - **Error 502 o timeout desde fuera:** comprueba la NetworkPolicy `allow-traefik` (paso 0.2). Para descartarla, bórrala temporalmente:
 
   ```bash
-  kubectl -n casina delete networkpolicy allow-traefik
+  kubectl -n ptaspoly delete networkpolicy allow-traefik
   ```
 
 - **El backend no arranca y en el log de `migrate` aparece "Access denied":** las contraseñas del Secret no coinciden con las de una base de datos ya creada. Las variables de MariaDB solo se aplican la primera vez que arranca con el volumen vacío.
 
   ```bash
-  kubectl -n casina logs deploy/backend -c migrate
+  kubectl -n ptaspoly logs deploy/backend -c migrate
   ```
 
 - **El backend nuevo no arranca y `check-games` dice `BROKEN game …`:** esa versión rompería esa partida, así que no se ha puesto en marcha y sigue la anterior. Vuelve a fijar el tag anterior en `kustomization.yaml` y avísame con el log.
 - **El job `backup` falla:** mira su log. Si usas una MariaDB externa, ajusta la NetworkPolicy `backup-egress`.
 
   ```bash
-  kubectl -n casina logs job/<nombre-del-job>
+  kubectl -n ptaspoly logs job/<nombre-del-job>
   ```
 
 - **No llegan avisos push:** revisa los logs del worker y que las claves VAPID estén en el Secret. En iPhone, la app tiene que estar añadida a la pantalla de inicio.
 
   ```bash
-  kubectl -n casina logs deploy/worker
+  kubectl -n ptaspoly logs deploy/worker
   ```
 
-- **Sesiones distintas con y sin `www`:** no debería pasar. El Ingress `casina-www` redirige `www.rexwithluv.dev/casina` a `rexwithluv.dev/casina`.
+- **Sesiones distintas con y sin `www`:** no debería pasar. El Ingress `ptaspoly-www` redirige `www.ptaspoly.rexwithluv.dev` a `ptaspoly.rexwithluv.dev`.

@@ -11,7 +11,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from casina_engine import Dice
+from ptaspoly_engine import Dice
 
 from ..db import get_db, utcnow
 from ..deps import get_dice
@@ -420,7 +420,7 @@ def export_data(user: User = Depends(get_current_user), db: Session = Depends(ge
     return Response(
         content=json.dumps(data, ensure_ascii=False, indent=2),
         media_type="application/json",
-        headers={"Content-Disposition": 'attachment; filename="casina-my-data.json"'},
+        headers={"Content-Disposition": 'attachment; filename="ptaspoly-my-data.json"'},
     )
 
 

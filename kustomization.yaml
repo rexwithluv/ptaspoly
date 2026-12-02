@@ -3,7 +3,7 @@
 # (Lives at the root so it can read ./config; manifests are in deploy/k8s.)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: casina
+namespace: ptaspoly
 
 resources:
   - deploy/k8s/namespace.yaml
@@ -16,28 +16,28 @@ resources:
   - deploy/k8s/networkpolicies.yaml
 
 labels:
-  - pairs: { app.kubernetes.io/part-of: casina }
+  - pairs: { app.kubernetes.io/part-of: ptaspoly }
 
 # The version deployed: images built by CI from one commit (sha-<7 chars>). Change it with
 # scripts/release.sh and go back with scripts/rollback.sh (docs/DEPLOY.md, section 5).
 images:
-  - name: ghcr.io/rexwithluv/casina-backend
+  - name: ghcr.io/rexwithluv/ptaspoly-backend
     newTag: 1.12.0
-  - name: ghcr.io/rexwithluv/casina-frontend
+  - name: ghcr.io/rexwithluv/ptaspoly-frontend
     newTag: 1.12.0
 
 configMapGenerator:
   # Non-secret settings. The ones that belong to YOUR instance (URL, SMTP, contacts, database)
   # live in deploy/instance.env, which git ignores: copy deploy/instance.env.example once
   # (docs/DEPLOY.md, 3). Only project-wide values stay here.
-  - name: casina-env
+  - name: ptaspoly-env
     envs:
       - deploy/instance.env
     literals:
-      - CASINA_COOKIE_SECURE=true
-      - CASINA_LOG_FORMAT=json
+      - PTASPOLY_COOKIE_SECURE=true
+      - PTASPOLY_LOG_FORMAT=json
   # Scripts for backups, the release rehearsal and restores (mariadb image)
-  - name: casina-backup-script
+  - name: ptaspoly-backup-script
     files:
       - deploy/scripts/backup.sh
       - deploy/scripts/rehearsal.sh

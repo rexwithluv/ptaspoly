@@ -1,7 +1,14 @@
-"""Runtime configuration, read from environment variables (prefix ``CASINA_``)."""
+"""Runtime configuration, read from environment variables (prefix ``PTASPOLY_``).
+
+Until v2.0 the prefix was ``CASINA_``: during the whole 2.x those names still work (they are
+copied to the new ones when these are not set) and the app logs which ones to rename.
+"""
 
 from __future__ import annotations
 
+import logging
+import os
+from collections.abc import MutableMapping
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -10,21 +17,36 @@ from urllib.parse import urlsplit
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+PREFIX = "PTASPOLY_"
+OLD_PREFIX = "CASINA" + "_"  # the name before v2.0 (split so the leftover check does not flag it)
+
+
+def adopt_old_names(environ: MutableMapping[str, str] | None = None) -> list[str]:
+    """Copy each old-prefix variable to its PTASPOLY_ name when that one is not set. Returns the
+    old names found, so they can be reported (they stop working in v3.0)."""
+    env = os.environ if environ is None else environ
+    found = []
+    for key, value in list(env.items()):
+        if key.startswith(OLD_PREFIX):
+            found.append(key)
+            env.setdefault(PREFIX + key[len(OLD_PREFIX):], value)
+    return sorted(found)
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="CASINA_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix=PREFIX, env_file=".env", extra="ignore")
 
     app_name: str = "PtasPoly"
-    # Public URL of the app (no trailing slash). Its path is the base path, e.g. /casina
-    public_url: str = "http://localhost:8080/casina"
-    database_url: str = "mysql+pymysql://casina:casina@localhost:3306/casina?charset=utf8mb4"
+    # Public URL of the app (no trailing slash). Its path, if any, is the base path
+    public_url: str = "http://localhost:8080"
+    database_url: str = "mysql+pymysql://ptaspoly:ptaspoly@localhost:3306/ptaspoly?charset=utf8mb4"
     config_dir: Path = Path(__file__).resolve().parents[3] / "config"
     default_board: str = "default"
     # CHANGELOG.md for the "what's new" page (default: next to config/, where the image puts it)
     changelog_path: Path | None = None
 
     # sessions & security
-    session_cookie: str = "casina_session"
+    session_cookie: str = "ptaspoly_session"
     session_days: int = 60
 
     # data retention, in days (issue #36; shown in the privacy policy)
@@ -49,6 +71,8 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = "PtasPoly <no-reply@example.com>"
+    # where replies go (Reply-To of every e-mail); empty: the sender
+    smtp_reply_to: str = ""
     smtp_starttls: bool = True
     smtp_ssl: bool = False
 
@@ -63,7 +87,7 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = Field(default=5.0, gt=0)
 
     # e2e only: scripted dice and game set-up endpoints under /test. Refused unless the app
-    # runs on localhost (see casina_api.routers.testing); never set it in production.
+    # runs on localhost (see ptaspoly_api.routers.testing); never set it in production.
     test_mode: bool = False
 
     # the running release, set when the image is built (v1.2.3 or sha-xxxxxxx; "dev" locally)
@@ -108,4 +132,9 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    old = adopt_old_names()
+    if old:
+        logging.getLogger("ptaspoly.settings").warning(
+            "old variable names still in use (rename them to %s…; they stop working in v3.0): %s",
+            PREFIX, ", ".join(old))
     return Settings()

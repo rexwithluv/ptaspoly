@@ -3,8 +3,8 @@
 ## 1. Arquitectura
 
 ```
- Navegador / PWA ─https─► Traefik ─/casina/api─► backend (FastAPI) ─┐
-                               └──/casina─────► frontend (nginx, SPA) │
+ Navegador / PWA ─https─► Traefik ─/api─► backend (FastAPI) ───┐
+            (ptaspoly.rexwithluv.dev)  └──/───► frontend (nginx, SPA) │
                                                                       ▼
  Apple / Google / Mozilla push ◄── worker (misma imagen) ◄──────► MariaDB
                      (y SMTP)        · turnos caducados
@@ -14,8 +14,8 @@
 ```
 
 - **Servidor autoritativo.** Los dados se tiran en el servidor con `secrets.SystemRandom`, y el cliente solo envía intenciones («tirar», «comprar»…). El resultado de cada tirada queda guardado en un evento.
-- **Motor puro** (`casina_engine`). La función `apply_action(board, state, action, dice)` devuelve un estado nuevo y una lista de eventos, sin efectos secundarios. Un test impide que el motor importe FastAPI o SQLAlchemy. Una simulación con bots aleatorios juega 120 partidas completas y comprueba invariantes en cada paso.
-- **Mismo origen.** La SPA y la API comparten `rexwithluv.dev/casina`, así que no hace falta CORS y la cookie es de primera parte. Los riesgos de compartir dominio están en [SECURITY.md](SECURITY.md).
+- **Motor puro** (`ptaspoly_engine`). La función `apply_action(board, state, action, dice)` devuelve un estado nuevo y una lista de eventos, sin efectos secundarios. Un test impide que el motor importe FastAPI o SQLAlchemy. Una simulación con bots aleatorios juega 120 partidas completas y comprueba invariantes en cada paso.
+- **Origen propio.** La SPA y la API comparten `ptaspoly.rexwithluv.dev` (la API en `/api`), así que no hace falta CORS y la cookie es de primera parte. Desde la v2.0 la app tiene subdominio propio y no comparte origen con ninguna otra web ([SECURITY.md](SECURITY.md)).
 
 ## 2. Turnos asíncronos: cómo se evitan los bloqueos
 
@@ -136,7 +136,7 @@ Columnas nuevas de la fase 2: `games.activity`, `game_participants.last_seen_seq
 
 - **Interfaz** (`frontend/src/lib/i18n/{es,gl}.ts`): diccionarios tipados. Si a una clave le falta la traducción en gallego, el compilador da error.
 - **Historial:** se guarda como datos (`kind` + `data`), así que cada persona lo lee en su idioma.
-- **Push y emails:** `backend/src/casina_api/i18n/{es,gl}.json`, en el idioma de la destinataria.
+- **Push y emails:** `backend/src/ptaspoly_api/i18n/{es,gl}.json`, en el idioma de la destinataria.
 - **Tablero y cartas:** cada texto lleva `{es, gl}` dentro del YAML.
 
 ## 6 bis. Temas y animaciones
@@ -178,15 +178,15 @@ Una actualización **nunca cambia cómo se juega una partida ya empezada**. Al e
 
 **Cómo se comprueba:**
 
-- `backend/tests/compat/saved/` guarda estados reales generados por el motor de cada versión publicada (MVP y fase 2), creados con `make_fixtures.py`. Cada versión nueva debe cargarlos sin cambiar nada y seguir jugándolos 300 acciones con los invariantes en orden (`casina_engine.invariants`). Cuando una versión cambia el formato, se le añaden sus propios estados **y se conservan los viejos**.
+- `backend/tests/compat/saved/` guarda estados reales generados por el motor de cada versión publicada (MVP y fase 2), creados con `make_fixtures.py`. Cada versión nueva debe cargarlos sin cambiar nada y seguir jugándolos 300 acciones con los invariantes en orden (`ptaspoly_engine.invariants`). Cuando una versión cambia el formato, se le añaden sus propios estados **y se conservan los viejos**.
 - En el CI, `migrate_with_games.py` crea el esquema de la primera versión con partidas dentro, aplica todas las migraciones y ejecuta `check-games`.
 - En producción, antes de tocar la base real, cada versión se **ensaya sobre una copia de los datos reales**: migraciones y `check-games` en una base temporal. Después se migra de verdad y se vuelve a ejecutar `check-games`. Si algo falla, la versión no arranca (ver `docs/DEPLOY.md`, sección 5).
 
 ## 7. Estructura
 
 ```
-backend/src/casina_engine   motor puro (board, state, actions, engine, rent, building, dice, config_loader)
-backend/src/casina_api      API, modelos, seguridad, notificaciones, worker, CLI
+backend/src/ptaspoly_engine   motor puro (board, state, actions, engine, rent, building, dice, config_loader)
+backend/src/ptaspoly_api      API, modelos, seguridad, notificaciones, worker, CLI
 backend/alembic             migraciones
 backend/tests               engine/ (reglas + simulación) y api/
 config/                     tablero, cartas y textos legales (editables)

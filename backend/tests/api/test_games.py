@@ -2,11 +2,11 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from casina_api.db import utcnow
-from casina_api.models import Game, GameParticipant, Notification
-from casina_api.notifications.base import Delivery
-from casina_api.notifications.dispatcher import Dispatcher
-from casina_api.services.games import run_timeouts, send_reminders
+from ptaspoly_api.db import utcnow
+from ptaspoly_api.models import Game, GameParticipant, Notification
+from ptaspoly_api.notifications.base import Delivery
+from ptaspoly_api.notifications.dispatcher import Dispatcher
+from ptaspoly_api.services.games import run_timeouts, send_reminders
 
 from .conftest import API, PASSWORD, FakeNotifier, ScriptedDice
 
@@ -109,7 +109,7 @@ def test_reminders(register, db):
 def test_dispatcher_push_then_email_fallback(register, db, app):
     gid, (a, b, c), _ = setup_game(register)
     # Ana has a push subscription; Bea and Cris do not (and their e-mail is unverified)
-    from casina_api.models import PushSubscription, User
+    from ptaspoly_api.models import PushSubscription, User
 
     ana = db.scalar(select(User).where(User.display_name == "Ana"))
     bea = db.scalar(select(User).where(User.display_name == "Bea"))
@@ -129,8 +129,8 @@ def test_dispatcher_push_then_email_fallback(register, db, app):
 
 def test_dispatcher_removes_expired_subscription_and_retries(register, db):
     register("Ana")
-    from casina_api.models import PushSubscription, User
-    from casina_api.notifications.dispatcher import enqueue
+    from ptaspoly_api.models import PushSubscription, User
+    from ptaspoly_api.notifications.dispatcher import enqueue
 
     ana = db.scalar(select(User))
     db.add(PushSubscription(user_id=ana.id, endpoint="https://fcm.googleapis.com/x", endpoint_hash="h",

@@ -1,5 +1,5 @@
-// Rule scenarios against the docker compose stack started with CASINA_TEST_MODE=true:
-//   CASINA_TEST_MODE=true docker compose up -d && node e2e/scenarios.mjs
+// Rule scenarios against the docker compose stack started with PTASPOLY_TEST_MODE=true:
+//   PTASPOLY_TEST_MODE=true docker compose up -d && node e2e/scenarios.mjs
 // Scripted dice (POST /test/dice) and game set-up (POST /test/games/<id>/state) reach rare
 // situations at once: Cruising, building and selling, a debt the bank settles, step-by-step
 // animations with "end the turn by itself", and a bankruptcy that ends the game (on the Tui
@@ -8,14 +8,14 @@ import { execSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
-const API = `${new URL(BASE).pathname}/api`;
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
+const API = `${new URL(BASE).pathname.replace(/\/$/, '')}/api`;
 const SHOTS = process.env.SHOTS_DIR ?? 'e2e/screenshots';
 const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
-const invite = () => sh('docker compose exec -T backend python -m casina_api.cli create-invite').match(/Code: (\S+)/)[1];
+const invite = () => sh('docker compose exec -T backend python -m ptaspoly_api.cli create-invite').match(/Code: (\S+)/)[1];
 const assert = (cond, msg) => { if (!cond) throw new Error('ASSERTION FAILED: ' + msg); };
 const log = (msg) => console.log('✓ ' + msg);
-const sql = (q) => sh(`docker compose exec -T mariadb mariadb -ucasina -p"$\{MARIADB_PASSWORD:-casina-dev-password\}" casina -N -e "${q}"`);
+const sql = (q) => sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"$\{MARIADB_PASSWORD:-ptaspoly-dev-password\}" ptaspoly -N -e "${q}"`);
 const stamp = Date.now();
 sql('DELETE FROM rate_limit_hits'); // registrations are limited per IP
 const browser = await chromium.launch();
@@ -42,7 +42,7 @@ async function api(p, method, path, body) {
   const res = await p.page.evaluate(async ([url, method, body]) => {
     const r = await fetch(url, {
       method, credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'casina', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { 'X-Requested-With': 'ptaspoly', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined
     });
     const text = await r.text();

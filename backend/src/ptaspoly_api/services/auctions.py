@@ -13,7 +13,7 @@ from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from casina_engine import SYSTEM_PLAYER, Action, ActionType, Bid, Dice, InvalidAction, apply_action
+from ptaspoly_engine import SYSTEM_PLAYER, Action, ActionType, Bid, Dice, InvalidAction, apply_action
 
 from ..db import utcnow
 from ..models import AuctionBid, AuctionRow, Game, User

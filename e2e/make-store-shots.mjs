@@ -1,17 +1,17 @@
 // The screenshots of the install dialog (manifest "screenshots"): a game on a phone and on a
-// desktop, in the default theme. Needs the stack with CASINA_TEST_MODE=true. From the repo root:
+// desktop, in the default theme. Needs the stack with PTASPOLY_TEST_MODE=true. From the repo root:
 //   node e2e/make-store-shots.mjs
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
-const API = `${new URL(BASE).pathname}/api`;
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
+const API = `${new URL(BASE).pathname.replace(/\/$/, '')}/api`;
 const OUT = new URL('../frontend/static/screens/', import.meta.url);
 mkdirSync(OUT, { recursive: true });
 const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
-const invite = () => sh('docker compose exec -T backend python -m casina_api.cli create-invite').match(/Code: (\S+)/)[1];
-sh(`docker compose exec -T mariadb mariadb -ucasina -p"\${MARIADB_PASSWORD:-casina-dev-password}" casina -N -e "DELETE FROM rate_limit_hits"`);
+const invite = () => sh('docker compose exec -T backend python -m ptaspoly_api.cli create-invite').match(/Code: (\S+)/)[1];
+sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"\${MARIADB_PASSWORD:-ptaspoly-dev-password}" ptaspoly -N -e "DELETE FROM rate_limit_hits"`);
 const browser = await chromium.launch();
 const stamp = Date.now();
 
@@ -29,7 +29,7 @@ async function register(name, context) {
   return page;
 }
 const api = (page, method, path, body) => page.evaluate(async ([url, method, body]) => {
-  const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'casina', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'ptaspoly', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   return r.json();
 }, [`${API}${path}`, method, body ?? null]);
 

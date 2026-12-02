@@ -3,7 +3,7 @@
 #
 #   scripts/release.sh              # the latest commit on origin/main (sha-xxxxxxx)
 #   scripts/release.sh 5147d4a      # a specific commit (its images must exist: CI publishes
-#                                   # ghcr.io/rexwithluv/casina-{backend,frontend}:sha-<7 chars>)
+#                                   # ghcr.io/rexwithluv/ptaspoly-{backend,frontend}:sha-<7 chars>)
 #   scripts/release.sh v1.2.0       # a published release (SemVer tag; images 1.2.0)
 #
 # It edits kustomization.yaml, checks that it still renders and commits the change.

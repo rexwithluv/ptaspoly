@@ -2,16 +2,16 @@
 
 import pytest
 
-from casina_api.main import create_app
-from casina_api.settings import get_settings
+from ptaspoly_api.main import create_app
+from ptaspoly_api.settings import get_settings
 
 from .conftest import API, PASSWORD, create_invite, make_client
 
 
 @pytest.fixture
 def test_mode(monkeypatch, db_reset):
-    monkeypatch.setenv("CASINA_TEST_MODE", "true")
-    monkeypatch.setenv("CASINA_PUBLIC_URL", "http://localhost:8080/casina")
+    monkeypatch.setenv("PTASPOLY_TEST_MODE", "true")
+    monkeypatch.setenv("PTASPOLY_PUBLIC_URL", "http://localhost:8080")
     get_settings.cache_clear()
     yield create_app()
     monkeypatch.undo()
@@ -24,15 +24,15 @@ def test_helpers_absent_by_default(register):
 
 
 def test_test_mode_refused_outside_localhost(monkeypatch):
-    monkeypatch.setenv("CASINA_TEST_MODE", "true")
-    monkeypatch.setenv("CASINA_PUBLIC_URL", "https://rexwithluv.dev/casina")
+    monkeypatch.setenv("PTASPOLY_TEST_MODE", "true")
+    monkeypatch.setenv("PTASPOLY_PUBLIC_URL", "https://ptaspoly.rexwithluv.dev")
     get_settings.cache_clear()
     try:
         with pytest.raises(RuntimeError, match="only allowed"):
             create_app()
     finally:
-        monkeypatch.delenv("CASINA_TEST_MODE")
-        monkeypatch.delenv("CASINA_PUBLIC_URL")
+        monkeypatch.delenv("PTASPOLY_TEST_MODE")
+        monkeypatch.delenv("PTASPOLY_PUBLIC_URL")
         get_settings.cache_clear()
 
 

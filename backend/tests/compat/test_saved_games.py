@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from casina_engine import (
+from ptaspoly_engine import (
     SYSTEM_PLAYER,
     Action,
     ActionType,

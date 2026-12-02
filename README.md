@@ -2,16 +2,16 @@
 
 Juego de mesa web de compra-venta de propiedades, **por turnos y asíncrono**, para un grupo pequeño de amigas (3-6). Cada una juega su turno cuando puede y la app avisa con un «¡te toca!». Mecánicas clásicas de este tipo de juegos, con tablero, cartas y textos propios, en tono gallego y con humor.
 
-> El juego se llama **PtasPoly** (el código y el repositorio conservan el nombre interno `casina`). Para cambiar el nombre visible hay que tocar dos sitios con el mismo valor:
-> - `CASINA_APP_NAME` en el backend (`deploy/instance.env` o `docker-compose.yml`): emails y avisos push.
+> El juego se llama **PtasPoly** y vive en <https://ptaspoly.rexwithluv.dev> (hasta la v1.x se llamaba internamente «casina»; la v2.0 lo cambió en todas partes, ver [docs/MIGRATION-2.0.md](docs/MIGRATION-2.0.md)). Para cambiar el nombre visible hay que tocar dos sitios con el mismo valor:
+> - `PTASPOLY_APP_NAME` en el backend (`deploy/instance.env` o `docker-compose.yml`): emails y avisos push.
 > - `APP_NAME` al construir la imagen del frontend (`build-args` en `.github/workflows/ci.yml`; en local, `PUBLIC_APP_NAME=… npm run build`): la interfaz, la pestaña del navegador y el icono instalado.
 
 ## Qué hay
 
 | Parte | Tecnología | Dónde |
 |---|---|---|
-| Motor de reglas (puro, sin web ni BD) | Python + Pydantic | `backend/src/casina_engine` |
-| API, cuentas, notificaciones, worker | FastAPI, SQLAlchemy 2, MariaDB, Alembic | `backend/src/casina_api` |
+| Motor de reglas (puro, sin web ni BD) | Python + Pydantic | `backend/src/ptaspoly_engine` |
+| API, cuentas, notificaciones, worker | FastAPI, SQLAlchemy 2, MariaDB, Alembic | `backend/src/ptaspoly_api` |
 | Interfaz (PWA, móvil primero, es/gl) | SvelteKit (SPA estática) + nginx | `frontend/` |
 | Tablero, cartas y textos legales editables | YAML / Markdown | `config/` |
 | Despliegue | Docker Compose (local), Kustomize + K3s/Traefik (producción) | `docker-compose.yml`, `kustomization.yaml`, `deploy/k8s/` |
@@ -46,10 +46,10 @@ docker compose up -d --build
 ```
 
 ```bash
-docker compose exec backend python -m casina_api.cli create-invite --admin
+docker compose exec backend python -m ptaspoly_api.cli create-invite --admin
 ```
 
-Abre el enlace que imprime el último comando y crea la primera cuenta. La app está en <http://localhost:8080/casina> y los correos que envía se ven en <http://localhost:8025> (mailpit).
+Abre el enlace que imprime el último comando y crea la primera cuenta. La app está en <http://localhost:8080> y los correos que envía se ven en <http://localhost:8025> (mailpit).
 
 En `localhost` los avisos push funcionan en Chrome y Firefox de escritorio. En el móvil necesitas HTTPS, es decir, producción.
 
@@ -73,9 +73,9 @@ Frontend:
 cd frontend && npm ci && npm run dev
 ```
 
-`npm run dev` redirige `/casina/api` a `localhost:8000`.
+`npm run dev` redirige `/api` a `localhost:8000`.
 
-Pruebas de extremo a extremo (necesitan el stack de Compose levantado con `CASINA_TEST_MODE=true` y Playwright):
+Pruebas de extremo a extremo (necesitan el stack de Compose levantado con `PTASPOLY_TEST_MODE=true` y Playwright):
 
 ```bash
 node e2e/smoke.mjs      # todas las pantallas, con axe (accesibilidad AA), en los cinco temas

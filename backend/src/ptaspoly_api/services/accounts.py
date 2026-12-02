@@ -11,7 +11,7 @@ from fastapi import Request
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from casina_engine import Dice
+from ptaspoly_engine import Dice
 
 from ..db import utcnow
 from ..models import (

@@ -61,6 +61,8 @@
   $effect(() => { if (session.me?.is_admin && tab === 'games') loadGames(filter); });
 
   function show(next: Tab, nextFilter: Filter = filter) {
+    // never show the rows of the previous filter under the new one, not even for a moment
+    if (nextFilter !== filter) { gameRows = []; more = false; }
     tab = next;
     filter = nextFilter;
     const params = new URLSearchParams({ tab: next, ...(next === 'games' ? { filter: nextFilter } : {}) });
@@ -140,7 +142,7 @@
             </button>
           {/each}
         </div>
-        {#if counts && gameRows.length === 0}
+        {#if counts && gameRows.length === 0 && counts[filter] === 0}
           <p class="muted">{t('admin.g.empty')}</p>
         {/if}
         <ul class="rows">

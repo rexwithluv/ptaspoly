@@ -440,6 +440,7 @@ await axe(cris.page, 'news (gl)');
   await axe(ana.page, 'admin games');
   await ana.page.getByRole('button', { name: /^Salas/ }).click();
   await ana.page.getByRole('button', { name: /^En curso/ }).click();
+  await ana.page.getByText(/· Ronda \d+/).first().waitFor(); // the running games are back
   await watch.click();
   await ana.page.getByText('Estás mirando como administración. El chat no se muestra.').waitFor();
   await ana.page.getByRole('tab', { name: /Historial/ }).waitFor();

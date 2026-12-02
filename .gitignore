@@ -15,3 +15,5 @@ dist/
 deploy/instance.env
 .coverage
 .coverage.*
+deploy/instance.env.v1
+migration/

@@ -8,7 +8,7 @@
   import { session } from '$lib/session.svelte';
 
   function done() {
-    try { localStorage.setItem('casina.onboarding', 'done'); } catch { /* ignore */ }
+    try { localStorage.setItem('ptaspoly.onboarding', 'done'); } catch { /* ignore */ }
     const next = page.url.searchParams.get('next') ?? '';
     goto(next.startsWith(base + '/') && !next.startsWith('//') ? next : `${base}/`);
   }

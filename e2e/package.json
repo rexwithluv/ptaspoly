@@ -1,5 +1,5 @@
 {
-  "name": "casina-e2e",
+  "name": "ptaspoly-e2e",
   "private": true,
   "type": "module",
   "description": "End-to-end and accessibility checks against the docker compose stack",

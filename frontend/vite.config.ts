@@ -14,6 +14,6 @@ export default defineConfig({
   test: { include: ['src/**/*.test.ts'], environment: 'node' },
   server: {
     // in development, proxy the API to the backend (uvicorn on :8000)
-    proxy: { '/casina/api': process.env.API_URL ?? 'http://localhost:8000' }
+    proxy: { '/api': process.env.API_URL ?? 'http://localhost:8000' }
   }
 });

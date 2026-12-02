@@ -3,8 +3,8 @@
 ## 1. Arquitectura
 
 ```
- Navegador / PWA ─https─► Traefik ─/casina/api─► backend (FastAPI) ─┐
-                               └──/casina─────► frontend (nginx, SPA) │
+ Navegador / PWA ─https─► Traefik ─/api─► backend (FastAPI) ───┐
+            (ptaspoly.rexwithluv.dev)  └──/───► frontend (nginx, SPA) │
                                                                       ▼
  Apple / Google / Mozilla push ◄── worker (misma imagen) ◄──────► MariaDB
                      (y SMTP)        · turnos caducados
@@ -15,7 +15,7 @@
 
 - **Servidor autoritativo.** Los dados se tiran en el servidor con `secrets.SystemRandom`, y el cliente solo envía intenciones («tirar», «comprar»…). El resultado de cada tirada queda guardado en un evento.
 - **Motor puro** (`ptaspoly_engine`). La función `apply_action(board, state, action, dice)` devuelve un estado nuevo y una lista de eventos, sin efectos secundarios. Un test impide que el motor importe FastAPI o SQLAlchemy. Una simulación con bots aleatorios juega 120 partidas completas y comprueba invariantes en cada paso.
-- **Mismo origen.** La SPA y la API comparten `rexwithluv.dev/casina`, así que no hace falta CORS y la cookie es de primera parte. Los riesgos de compartir dominio están en [SECURITY.md](SECURITY.md).
+- **Origen propio.** La SPA y la API comparten `ptaspoly.rexwithluv.dev` (la API en `/api`), así que no hace falta CORS y la cookie es de primera parte. Desde la v2.0 la app tiene subdominio propio y no comparte origen con ninguna otra web ([SECURITY.md](SECURITY.md)).
 
 ## 2. Turnos asíncronos: cómo se evitan los bloqueos
 

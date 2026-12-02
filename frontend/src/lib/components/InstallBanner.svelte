@@ -9,7 +9,7 @@
    * (issue #56). Android offers a real "Install" button when the browser allows it; iPhone shows
    * the Share → "Add to Home Screen" steps. Closing it hides it for 30 days.
    */
-  const KEY = 'casina.install-dismissed';
+  const KEY = 'ptaspoly.install-dismissed';
   const QUIET_DAYS = 30;
   type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 

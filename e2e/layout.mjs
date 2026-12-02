@@ -9,13 +9,13 @@ import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
-const API = `${new URL(BASE).pathname}/api`;
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
+const API = `${new URL(BASE).pathname.replace(/\/$/, '')}/api`;
 const SHOTS = process.env.SHOTS_DIR ?? 'e2e/screenshots';
 mkdirSync(SHOTS, { recursive: true });
 const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
 const invite = () => sh('docker compose exec -T backend python -m ptaspoly_api.cli create-invite').match(/Code: (\S+)/)[1];
-const sql = (q) => sh(`docker compose exec -T mariadb mariadb -ucasina -p"$\{MARIADB_PASSWORD:-casina-dev-password\}" casina -N -e "${q}"`);
+const sql = (q) => sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"$\{MARIADB_PASSWORD:-ptaspoly-dev-password\}" ptaspoly -N -e "${q}"`);
 const stamp = Date.now();
 const PASSWORD = 'una frase bastante larga';
 
@@ -49,7 +49,7 @@ async function register(name) {
 
 async function api(page, method, path, body) {
   const res = await page.evaluate(async ([url, method, body]) => {
-    const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'casina', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'ptaspoly', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const text = await r.text();
     return { status: r.status, body: text ? JSON.parse(text) : null };
   }, [`${API}${path}`, method, body ?? null]);

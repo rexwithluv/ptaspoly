@@ -21,7 +21,7 @@ export async function api<T = any>(path: string, opts: Options = {}): Promise<T>
       method: opts.method ?? 'GET',
       credentials: 'same-origin',
       headers: {
-        'X-Requested-With': 'casina',
+        'X-Requested-With': 'ptaspoly',
         ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {})
       },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,

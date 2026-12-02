@@ -6,13 +6,13 @@ import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium, devices } from 'playwright';
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
-const API = `${new URL(BASE).pathname}/api`;
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
+const API = `${new URL(BASE).pathname.replace(/\/$/, '')}/api`;
 const SHOTS = process.env.SHOTS_DIR ?? 'e2e/screens';
 mkdirSync(SHOTS, { recursive: true });
 const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
 const invite = () => sh('docker compose exec -T backend python -m ptaspoly_api.cli create-invite').match(/Code: (\S+)/)[1];
-const sql = (q) => sh(`docker compose exec -T mariadb mariadb -ucasina -p"$\{MARIADB_PASSWORD:-casina-dev-password\}" casina -N -e "${q}"`);
+const sql = (q) => sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"$\{MARIADB_PASSWORD:-ptaspoly-dev-password\}" ptaspoly -N -e "${q}"`);
 const stamp = Date.now();
 const PASSWORD = 'una frase bastante larga';
 sql('DELETE FROM rate_limit_hits');
@@ -64,7 +64,7 @@ async function person(name, onWelcome) {
   await phone.getByRole('button', { name: 'Entrar', exact: true }).click();
   await phone.waitForURL(new RegExp(`${BASE}/?$`));
   // the welcome screen shows once per device; this one has seen it
-  await phone.evaluate(() => localStorage.setItem('casina.onboarding', 'done'));
+  await phone.evaluate(() => localStorage.setItem('ptaspoly.onboarding', 'done'));
   const p = { name, desktop, phone, pages: { phone, desktop } };
   if (onWelcome) {
     await phone.goto(`${BASE}/welcome`);
@@ -79,7 +79,7 @@ async function api(page, method, path, body) {
   const res = await page.evaluate(async ([url, method, body]) => {
     const r = await fetch(url, {
       method, credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'casina', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { 'X-Requested-With': 'ptaspoly', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined
     });
     const text = await r.text();
@@ -311,7 +311,7 @@ await shot('aceptar-textos-actualizados', ana.pages);
 
 // Galician
 await api(bea.desktop, 'PATCH', '/me', { locale: 'gl' });
-for (const page of Object.values(bea.pages)) await page.evaluate(() => localStorage.setItem('casina.locale', 'gl'));
+for (const page of Object.values(bea.pages)) await page.evaluate(() => localStorage.setItem('ptaspoly.locale', 'gl'));
 await goto(bea, '/games');
 await shot('mis-partidas-en-gallego', bea.pages);
 await goto(bea, '/profile');

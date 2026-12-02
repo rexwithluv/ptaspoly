@@ -29,7 +29,7 @@ const key = (g: GameRow) => `${g.id}:${g.turn_number}`;
  */
 function announce(game: GameRow) {
   try {
-    const mark = `casina.turn.${game.id}`;
+    const mark = `ptaspoly.turn.${game.id}`;
     if (localStorage.getItem(mark) === key(game)) return; // another tab already did
     localStorage.setItem(mark, key(game));
   } catch {

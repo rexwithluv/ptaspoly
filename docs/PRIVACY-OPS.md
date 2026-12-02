@@ -42,7 +42,7 @@ Solo hay cookies técnicas (la de sesión) y almacenamiento local para preferenc
 1. **Contener:** escala los Deployments a 0 o revoca credenciales. Para invalidar todas las sesiones:
 
    ```bash
-   kubectl -n casina exec mariadb-0 -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" casina -e "DELETE FROM sessions"'
+   kubectl -n ptaspoly exec mariadb-0 -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" ptaspoly -e "DELETE FROM sessions"'
    ```
 
 2. **Evaluar:** qué datos se han visto afectados, de cuántas personas y desde cuándo. Revisa `security_events` y los logs.

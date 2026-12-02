@@ -15,7 +15,7 @@
    */
   type Filter = 'all' | 'turn' | 'active' | 'lobby' | 'finished';
   const FILTERS: Filter[] = ['all', 'turn', 'active', 'lobby', 'finished'];
-  const KEY = 'casina.games-filter';
+  const KEY = 'ptaspoly.games-filter';
 
   /* finished games beyond the first page (#21): loaded on demand with "show more" */
   const FINISHED_PAGE = 20;
@@ -82,7 +82,7 @@
   onMount(() => {
     let onboarded = false;
     try {
-      onboarded = localStorage.getItem('casina.onboarding') === 'done';
+      onboarded = localStorage.getItem('ptaspoly.onboarding') === 'done';
       const saved = localStorage.getItem(KEY) as Filter | null;
       if (saved && FILTERS.includes(saved)) filter = saved;
     } catch { /* ignore */ }

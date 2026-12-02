@@ -30,17 +30,17 @@ GitHub → tu perfil → **Packages** → `ptaspoly-backend` → **Package setti
 1. Crea una cuenta gratis en **brevo.com** y completa el perfil (nombre, «empresa» = PtasPoly, web = `https://ptaspoly.rexwithluv.dev`). A veces Brevo revisa la cuenta a mano: espera su correo si te lo pide.
 2. Arriba a la derecha → **Senders, Domains & Dedicated IPs** → **Domains** → **Add a domain** → `ptaspoly.rexwithluv.dev`.
    - En «Método de configuración» elige **Registros DNS individuales**, **no** la «Configuración gestionada por Brevo». Esa delega todo el DNS de `ptaspoly.rexwithluv.dev` a Brevo con registros NS, y se romperían el CNAME de la app, el proxy de Cloudflare y Email Routing.
-   - Si te ofrece **conectar con Cloudflare** para añadirlos, acéptalo y crea los registros él solo.
-   - Si no, añádelos a mano: te da unos pocos registros (TXT `brevo-code:…`, DKIM y DMARC). Créalos en Cloudflare → DNS con **la nube gris** (solo DNS). Cloudflare añade `.rexwithluv.dev` solo: si Brevo pone `brevo1._domainkey.ptaspoly.rexwithluv.dev`, el nombre es `brevo1._domainkey.ptaspoly`. Si te da un SPF, júntalo con el de Email Routing (1.4, punto 4). Luego pulsa *Authenticate* en Brevo (puede tardar unos minutos).
+   - En «Cómo se añadirán los registros», **Automático**: te lleva a Cloudflare, autorizas y crea los registros él solo. Comprueba después que salen con la nube gris.
+   - Si no, añádelos a mano: te da unos pocos registros (TXT `brevo-code:…` y DKIM). Créalos en Cloudflare → DNS con **la nube gris** (solo DNS). Cloudflare añade `.rexwithluv.dev` solo: si Brevo pone `brevo1._domainkey.ptaspoly.rexwithluv.dev`, el nombre es `brevo1._domainkey.ptaspoly`. Luego pulsa *Authenticate* en Brevo (puede tardar unos minutos).
+   - Si después te ofrece un «subdominio con marca», pulsa *Omitir*: solo sirve para el seguimiento de enlaces, que no usamos.
 3. **Senders** → **Add a sender**: nombre `PtasPoly`, correo `avisos@ptaspoly.rexwithluv.dev`.
 4. **SMTP & API** → **SMTP** → **Generate a new SMTP key**. Guarda el **login** y la **clave**: los pide el script del corte. No los guardes en git.
 
 ### 1.4 Recibir en `hola@` y `privacidad@` (Cloudflare Email Routing)
-1. Cloudflare → `rexwithluv.dev` → **Email** → **Email Routing** → **Settings** → **Subdomains** → añade `ptaspoly.rexwithluv.dev` (crea sus MX y su SPF).
-2. **Destination addresses** → tu Gmail → pulsa el enlace de verificación que te llega.
-3. **Routing rules**: `hola@ptaspoly.rexwithluv.dev` y `privacidad@ptaspoly.rexwithluv.dev` → tu Gmail.
-4. **Un solo SPF por nombre.** Brevo y Email Routing piden SPF para el mismo nombre: deja **uno** que incluya los dos:
-   `v=spf1 include:spf.brevo.com include:_spf.mx.cloudflare.net ~all`
+1. Cloudflare → `rexwithluv.dev` → **Email** → **Email Routing** → activarlo. En **Settings** → **DNS records**, si el dominio principal tenía `v=spf1 -all`, bórralo (*Conflicting* → *Delete*) y pulsa **Add missing records**. El DMARC `p=reject` del dominio sigue impidiendo suplantaciones.
+2. **Settings** → **Subdomains** → añade `ptaspoly.rexwithluv.dev`. Cloudflare crea y gestiona (*Locked*) sus MX y su SPF: no hace falta tocarlos. Brevo envía con su propia dirección de rebote y lo que valida los correos es su DKIM.
+3. **Routing rules** → **Create routing rule**, en el dominio `ptaspoly.rexwithluv.dev`, con la acción *Send to an email* y tu Gmail como destino: `hola`, `privacidad` y `avisos` (por si alguien contesta a un aviso sin respetar el `Reply-To`). La primera vez llega a Gmail un correo de verificación de Cloudflare. El *Catch-all* se queda desactivado.
+4. Prueba: escribe desde otra cuenta a `hola@ptaspoly.rexwithluv.dev`; tiene que llegar y salir en el *Activity log*.
 
 En Gmail no hay que tocar nada. Opcional: Gmail → Configuración → Cuentas → *Enviar como* `hola@ptaspoly.rexwithluv.dev`, con el SMTP de Brevo, si quieres contestar desde esa dirección.
 

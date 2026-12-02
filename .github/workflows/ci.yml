@@ -17,7 +17,48 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  already-tested:
+    # A merge to main usually carries exactly the code its pull request already tested (same file
+    # tree, byte for byte). Then the tests are not run again: main goes straight to the images and
+    # the release. If main moved meanwhile (another merge), the tree differs and everything runs.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      tested: ${{ steps.check.outputs.tested }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          tested=false
+          if [[ "$EVENT" == push && "$REF" == refs/heads/main ]]; then
+            head=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null)][0].head.sha // empty' || true)
+            if [[ -n "$head" ]]; then
+              mine=$(gh api "repos/$REPO/commits/$SHA" --jq .commit.tree.sha)
+              theirs=$(gh api "repos/$REPO/commits/$head" --jq .commit.tree.sha)
+              # every test job of the pull request's last commit passed
+              ok=$(gh api "repos/$REPO/commits/$head/check-runs?per_page=100" --jq \
+                '[.check_runs[] | select(.name | test("^(backend|frontend|manifests|e2e \\(game\\)|e2e \\(screens\\))$")) | .conclusion] | (length == 5 and all(. == "success"))')
+              echo "pull request head $head: tree $theirs, tests passed: $ok; main tree $mine"
+              [[ "$mine" == "$theirs" && "$ok" == true ]] && tested=true
+            fi
+          fi
+          echo "tested=$tested" >> "$GITHUB_OUTPUT"
+          if [[ $tested == true ]]; then
+            echo "Same code as the pull request, which passed every test: not testing it again." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   backend:
+    needs: [already-tested]
+    if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -88,6 +129,8 @@ jobs:
         run: pip-audit --strict --skip-editable
 
   frontend:
+    needs: [already-tested]
+    if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -108,6 +151,8 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
 
   manifests:
+    needs: [already-tested]
+    if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -127,6 +172,8 @@ jobs:
     # "game" (every screen checked with axe in the four themes, light and dark, plus the rule
     # scenarios) and "screens" (a picture of every screen on a phone and a desktop, to review, and the
     # responsive layout check at 11 widths)
+    needs: [already-tested]
+    if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -192,10 +239,13 @@ jobs:
           retention-days: 7
 
   images:
-    needs: [backend, frontend, manifests, e2e]
+    needs: [already-tested, backend, frontend, manifests, e2e]
     # main and version tags build, publish and scan the images. Pull requests skip this job:
-    # the e2e job already builds both images from the same Dockerfiles (and so checks them)
-    if: github.event_name == 'push'
+    # the e2e job already builds both images from the same Dockerfiles (and so checks them).
+    # The test jobs either passed or were skipped because the pull request already passed them.
+    if: >-
+      github.event_name == 'push' && !cancelled() && needs.already-tested.result == 'success' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

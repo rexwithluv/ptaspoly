@@ -13,6 +13,30 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.0.0] — 2026-12-02
+
+### Cambiado
+
+- **PtasPoly tiene casa propia: https://ptaspoly.rexwithluv.dev.** La dirección antigua (`rexwithluv.dev/casina`) te lleva sola a la nueva, también desde enlaces viejos y correos.
+  - **Tienes que volver a entrar una vez** con tu correo y tu contraseña: la sesión iba atada a la dirección antigua.
+  - **Si la tenías instalada en el móvil**, quítala y vuelve a añadirla desde la dirección nueva.
+  - Tus partidas, tus datos, tus ajustes y los avisos activados siguen como estaban. El idioma y la apariencia se recuperan solos al entrar.
+- **Los correos llegan de `avisos@ptaspoly.rexwithluv.dev`.** Si contestas, la respuesta va a `hola@ptaspoly.rexwithluv.dev`, que alguien lee. Si alguno cae en spam, marca que no lo es.
+- Para cualquier cosa sobre tus datos, escribe a `privacidad@ptaspoly.rexwithluv.dev`.
+
+### Para quien administra
+
+**Al desplegar** hay una mudanza con unos minutos de parada. Sigue `docs/MIGRATION-2.0.md`: DNS, correo con Brevo y Cloudflare Email Routing, y después `scripts/migrate-to-ptaspoly.sh` (`--check` para ensayar, `--rollback` para volver y `--cleanup` a la semana).
+
+- **Todo se llama `ptaspoly`:** namespace, `ptaspoly-env`, `ptaspoly-secrets`, la base de datos, las imágenes `ghcr.io/rexwithluv/ptaspoly-backend` y `-frontend`, los paquetes `ptaspoly_api` y `ptaspoly_engine` y la CLI (`python -m ptaspoly_api.cli`).
+- **Variables `PTASPOLY_*`.** Las `CASINA_*` siguen valiendo durante toda la v2.x, con un aviso en el log que dice cuáles quedan; dejan de valer en la v3.0. El script de la mudanza renombra el Secret y `deploy/instance.env`.
+- **La app está en la raíz** de su subdominio y la API en `/api`. El Ingress `ptaspoly-old-address` redirige permanentemente `rexwithluv.dev/casina/…` a la misma ruta en la dirección nueva.
+- **Origen propio:** las cookies, el almacenamiento y el service worker ya no se comparten con nada más del dominio (`docs/SECURITY.md`).
+- **`PTASPOLY_SMTP_REPLY_TO`** (nuevo): la cabecera `Reply-To` de todos los correos. Los ejemplos de configuración traen Brevo.
+- Cambian la cabecera anti-CSRF (`X-Requested-With: ptaspoly`), la cookie (`ptaspoly_session`) y las claves del navegador (`ptaspoly.*`).
+- Docker Compose tiene nombre fijo (`ptaspoly`), así que no depende del nombre de la carpeta. La app local queda en `http://localhost:8080`. Cómo recuperar la base de datos local antigua: `docs/MIGRATION-2.0.md`, 6.
+- Test nuevo, `test_no_old_name.py`: falla si el nombre antiguo aparece fuera de una lista cerrada (este histórico, la guía de la mudanza y el tema «Casiña»).
+
 ## [v1.12.0] — 2026-12-02
 
 ### Cambiado

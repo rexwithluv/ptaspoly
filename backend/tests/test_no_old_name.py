@@ -20,7 +20,9 @@ ALLOWED_DIRS = ("backend/tests/compat/saved/",)  # games saved by old releases, 
 # lines that use the word for something else, or point at the history
 ALLOWED_LINES = [
     re.compile(rf"['\"]{OLD}['\"]"),  # the id of the «Casiña» theme (no ñ in ids)
-    re.compile(rf"skin='{OLD}'|theme\.{OLD}\b|^\s*{OLD}:|->\s*{OLD}\b|\b{OLD}\s*,\s*minimal"),  # the theme, again
+    re.compile(
+        rf"skin='{OLD}'|theme\.{OLD}\b|^\s*{OLD}:|->\s*{OLD}\b|\b{OLD}\s*,\s*minimal"
+    ),  # the theme, again
     re.compile(rf"{OLD}1234"),  # a password nobody may use
     re.compile(rf"\b{OLD}:\s*[\"'\[]"),  # the theme as a key of a map of themes
     re.compile(rf"rexwithluv\.dev/{OLD}|ruta antigua `/{OLD}`"),  # the old address, which redirects
@@ -29,10 +31,20 @@ ALLOWED_LINES = [
 
 
 def test_the_old_name_is_gone():
-    files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    files = subprocess.run(  # noqa: S603
+        ["git", "ls-files"],  # noqa: S607
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
     offenders = []
     for name in files:
-        if name in ALLOWED_FILES or name.startswith(ALLOWED_DIRS) or name.endswith((".png", ".jpg", ".woff2", ".ico")):
+        if (
+            name in ALLOWED_FILES
+            or name.startswith(ALLOWED_DIRS)
+            or name.endswith((".png", ".jpg", ".woff2", ".ico"))
+        ):
             continue
         try:
             text = (ROOT / name).read_text(encoding="utf-8")

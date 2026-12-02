@@ -1,6 +1,7 @@
 <script lang="ts">
   import { askConfirm } from '$lib/confirm.svelte';
   import { loc, t } from '$lib/i18n/index.svelte';
+  import { unmortgageCost as unmortgageCostOf } from '$lib/squares';
   import type { Board, GameState } from '$lib/types';
 
   let { board, state, squareId, actions, busy = false, onact }: {
@@ -12,7 +13,7 @@
   const prop = $derived(state.properties[squareId]);
   const group = $derived(board.groups.find((g) => g.id === square.group));
   const mortgageValue = $derived(Math.floor((square.price ?? 0) / 2));
-  const unmortgageCost = $derived(mortgageValue + Math.ceil((mortgageValue * (state.rules.unmortgage_interest_pct ?? 10)) / 100));
+  const unmortgageCost = $derived(unmortgageCostOf(square, state.rules));
   const sellValue = $derived(Math.floor((group?.build_cost ?? 0) / 2));
   const labels = $derived({
     build: prop?.level === 4 ? t('act.hotel', { n: group?.build_cost ?? 0 }) : t('act.build', { n: group?.build_cost ?? 0 }),

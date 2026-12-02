@@ -4,10 +4,13 @@
   import type { Board, GameState, Participant } from '$lib/types';
   import ActionButtons from './SquareActions.svelte';
   import Sheet from './Sheet.svelte';
+  import SquareHints from './SquareHints.svelte';
   import TitleDeed from './TitleDeed.svelte';
 
-  let { board, state, participants, index, actions = [], busy = false, onact, onclose }: {
+  let { board, state, participants, index, me = null, actions = [], busy = false, onact, onclose }: {
     board: Board; state: GameState; participants: Participant[]; index: number;
+    /** the reader's engine id: hints about a free square (would it complete a group?) */
+    me?: string | null;
     actions?: string[]; busy?: boolean; onact?: (type: string, square: string) => void; onclose: () => void;
   } = $props();
 
@@ -26,6 +29,7 @@
       {#if prop?.mortgaged} · <strong>{t('game.mortgaged')}</strong>{/if}
       {#if inAuction} · <span class="badge warn"><Icon name="gavel" size="1em" /> {t('auction.title')}</span>{/if}
     </p>
+    {#if !prop?.owner}<SquareHints {board} {state} {me} squareId={square.id} {participants} rent={false} />{/if}
     {#if actions.length && onact}
       <ActionButtons {board} {state} squareId={square.id} {actions} {busy} {onact} />
     {/if}

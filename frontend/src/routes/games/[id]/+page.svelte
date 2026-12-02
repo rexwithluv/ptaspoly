@@ -13,20 +13,22 @@
   import Dice3D from '$lib/components/Dice3D.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import SquareActions from '$lib/components/SquareActions.svelte';
+  import SquareHints from '$lib/components/SquareHints.svelte';
   import SquareSheet from '$lib/components/SquareSheet.svelte';
   import TitleDeed from '$lib/components/TitleDeed.svelte';
   import TradePanel from '$lib/components/TradePanel.svelte';
   import Wall from '$lib/components/Wall.svelte';
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
+  import { historyTurns } from '$lib/history';
   import { narrate } from '$lib/narrator';
   import { errorMessage, formatDateTime, i18n, loc, setBoardVoice, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { deckIcon } from '$lib/icons/square-icon';
   import { askConfirm } from '$lib/confirm.svelte';
   import RichText from '$lib/components/RichText.svelte';
-  import { groupColor as groupColorOf, provideSquareOpener } from '$lib/squares';
+  import { CHIP, groupColor as groupColorOf, provideSquareOpener, unmortgageCost } from '$lib/squares';
   import { liveUpdates } from '$lib/live';
-  import { ptas } from '$lib/money';
+  import { groupThousands, ptas } from '$lib/money';
   import { clearGameNotifications } from '$lib/push';
   import { play } from '$lib/sound';
   import { reducedMotion, setUi, ui } from '$lib/theme.svelte';
@@ -37,6 +39,8 @@
   const id = page.params.id ?? '';
   let game = $state<Game | null>(null);
   let board = $state<BoardT | null>(null);
+  /** the debt card: «Que lo haga el banco» (first) or «Lo hago yo» */
+  let debtTab = $state<'bank' | 'me'>('bank');
   // the board's voice (#109) for every text on this page; back to the default when leaving
   $effect(() => {
     setBoardVoice(board?.voice);
@@ -137,20 +141,8 @@
   });
   const myProperties = $derived(board && gs && myId ? board.squares.filter((s) => gs.properties[s.id]?.owner === myId) : []);
   const debtTo = $derived(gs?.debt?.creditor ? game?.participants.find((p) => p.engine_id === gs.debt?.creditor)?.name : null);
-  const historyGroups = $derived.by(() => {
-    if (!board || !game) return [];
-    const groups: { turn: string; items: { ev: GameEvent; text: string }[] }[] = [];
-    for (const ev of events) {
-      if (ev.kind === 'turn_started' || !groups.length) {
-        groups.push({ turn: describeEvent(ev, board, game.participants, myId) ?? '', items: [] });
-        if (ev.kind === 'turn_started') continue;
-      }
-      if (ev.kind === 'can_buy') continue;
-      const text = describeEvent(ev, board, game.participants, myId, true);
-      if (text) groups[groups.length - 1].items.push({ ev, text });
-    }
-    return groups.reverse();
-  });
+  /** the history (H1): turns newest first, each told in order, related events in one line (lib/history.ts) */
+  const historyGroups = $derived(board && game ? historyTurns(events, board, game.participants, myId) : []);
 
   const wait = (ms: number) =>
     new Promise((r) => setTimeout(r, reducedMotion() || skipping ? Math.min(ms, 40) : ms * pace()));
@@ -526,19 +518,67 @@
       {/if}
 
       {#if game.my_turn && gs.phase === 'raising_funds' && gs.debt}
+        {@const preview = game.liquidation_preview}
+        {@const cash = myPlayer?.cash ?? 0}
         <div class="card stack debt">
           <h2>{t('debt.title')}</h2>
-          <p>{t('debt.body', { amount: gs.debt.amount, to: debtTo })}</p>
-          {#if (myPlayer?.cash ?? 0) < gs.debt.amount}<p class="small muted">{t('debt.short', { n: gs.debt.amount - (myPlayer?.cash ?? 0) })}</p>{/if}
-          {#each myProperties.filter((s) => (game?.square_actions[s.id] ?? []).length) as sq (sq.id)}
-            <div class="prop-row">
-              <span class="row"><i class="dot" style="background:{groupColor(sq.group)}"></i>{loc(sq.name)}</span>
-              <SquareActions {board} state={gs} squareId={sq.id} actions={game.square_actions[sq.id]} busy={busy || animating} onact={(a, s) => act(a, s)} />
-            </div>
-          {/each}
-          <div class="row">
-            {#if allowed.has('pay_debt')}<button disabled={busy || animating} onclick={() => act('pay_debt')}>{t('debt.pay', { amount: gs.debt.amount })}</button>{/if}
-            <button class="secondary" disabled={busy || animating} onclick={autoLiquidate}>{t('debt.auto')}</button>
+          <p>{t('debt.head', { amount: gs.debt.amount, to: debtTo, cash })}{#if cash < gs.debt.amount}{' · '}<strong class="short">{t('debt.short_inline', { n: gs.debt.amount - cash })}</strong>{/if}</p>
+          <!-- two ways to pay: the bank does it (first, with exactly what it would do) or you choose -->
+          <div class="debt-tabs" role="tablist" aria-label={t('debt.how')}>
+            {#each ['bank', 'me'] as const as d (d)}
+              <button role="tab" id="debt-tab-{d}" aria-controls="debt-panel" aria-selected={debtTab === d} class:on={debtTab === d} onclick={() => (debtTab = d)}>{t(`debt.tab_${d}`)}</button>
+            {/each}
+          </div>
+          <div class="debt-panel" id="debt-panel" role="tabpanel" aria-labelledby="debt-tab-{debtTab}">
+            {#if debtTab === 'bank'}
+              {#if preview}
+                <p class="small muted">{t('debt.preview_note')}</p>
+                <ol class="steps">
+                  {#each preview.steps as st, i (i)}
+                    <li><span><RichText text={t(st.kind === 'mortgage' ? 'debt.step_mortgage' : 'debt.step_sell', { sq: CHIP(st.square) })} board={board!} /></span><b class="plus num">+{groupThousands(st.amount)}</b></li>
+                  {/each}
+                </ol>
+                <dl class="sum num">
+                  <dt>{t('debt.sum_have')}</dt><dd>{groupThousands(preview.cash)}</dd>
+                  <dt>{t(preview.bankrupt ? 'debt.sum_max' : 'debt.sum_raised')}</dt><dd class="plus">+{groupThousands(preview.raised)}</dd>
+                  <dt>{debtTo ? t('debt.sum_pay_to', { to: debtTo }) : t('debt.sum_pay')}</dt><dd class="minus">−{groupThousands(preview.debt)}</dd>
+                  {#if preview.bankrupt}
+                    <dt class="total">{t('debt.sum_short')}</dt><dd class="total minus">{t('common.pesetas', { n: preview.short })}</dd>
+                  {:else}
+                    <dt class="total">{t('debt.sum_left')}</dt><dd class="total">{t('common.pesetas', { n: preview.left })}</dd>
+                  {/if}
+                </dl>
+                {#if preview.bankrupt}
+                  <p class="ko">{t('debt.bankrupt', { n: preview.short, to: debtTo })}</p>
+                {:else}
+                  <ul class="consequences small">
+                    {#if preview.mortgaged.length}
+                      <li><RichText text={t('debt.no_rent', { list: preview.mortgaged.map((id) => CHIP(id)).join(', ') })} board={board!} /></li>
+                      <li>{t('debt.get_back', { n: preview.unmortgage_cost })}</li>
+                    {/if}
+                    {#if !preview.steps.some((st) => st.kind === 'sell')}<li>{t('debt.houses_kept')}</li>{/if}
+                  </ul>
+                {/if}
+              {:else}
+                <p class="small">{t('confirm.liquidate.body')}</p>
+              {/if}
+              <button class:danger={preview?.bankrupt} disabled={busy || animating} onclick={autoLiquidate}>{preview?.bankrupt ? t('debt.declare') : t('debt.auto')}</button>
+            {:else}
+              <div class="progress" aria-hidden="true"><i style="width:{Math.min(100, (cash / gs.debt.amount) * 100)}%"></i></div>
+              <p class="small">{t('debt.progress', { have: cash, of: gs.debt.amount })}</p>
+              {#each myProperties.filter((s) => !gs?.properties[s.id]?.mortgaged) as sq (sq.id)}
+                {@const acts = game.square_actions[sq.id] ?? []}
+                <div class="prop-row">
+                  <span class="row"><i class="dot" style="--c:{groupColor(sq.group)}"></i><RichText text={CHIP(sq.id)} board={board!} />{#if gs.properties[sq.id]?.level}<span class="muted small">{t('game.level', { n: gs.properties[sq.id].level })}</span>{/if}</span>
+                  {#if acts.length}
+                    <SquareActions {board} state={gs} squareId={sq.id} actions={acts} busy={busy || animating} onact={(a, s) => act(a, s)} />
+                  {:else}
+                    <p class="small muted">{t('debt.locked')}</p>
+                  {/if}
+                </div>
+              {/each}
+              {#if allowed.has('pay_debt')}<button disabled={busy || animating} onclick={() => act('pay_debt')}>{t('debt.pay', { amount: gs.debt.amount })}</button>{/if}
+            {/if}
           </div>
           {#if game.turn_deadline}<p class="muted small">{t('debt.deadline', { when: formatDateTime(game.turn_deadline) })}</p>{/if}
         </div>
@@ -549,6 +589,7 @@
             <TitleDeed {board} square={board.squares.find((s) => s.id === stamped)!} stamped />
           {:else if allowed.has('buy') && pendingSquare}
             <TitleDeed {board} square={pendingSquare} />
+            <SquareHints {board} state={gs} me={myId} squareId={pendingSquare.id} participants={game.participants} rent={false} />
             <div class="two cta">
               <button class="big" disabled={busy || animating || (myPlayer?.cash ?? 0) < (pendingSquare.price ?? 0)} onclick={() => act('buy')}>
                 {t('game.buy_short', { price: pendingSquare.price })}
@@ -616,7 +657,7 @@
                   {#if pl?.in_jail}<span class="badge">{t('game.in_jail')}</span>{/if}
                   {#if pl?.jail_cards.length}<span class="badge" title={t('game.cards_held', { n: pl.jail_cards.length })}><Icon name="ticket" /> {pl.jail_cards.length}</span>{/if}
                 </span>
-                <span class="dots">{#each owned as sq (sq.id)}<i style="background:{groupColor(sq.group)}" class:mort={gs.properties[sq.id]?.mortgaged} title={loc(sq.name)}></i>{/each}</span>
+                <span class="dots">{#each owned as sq (sq.id)}<i style="--c:{groupColor(sq.group)}" class:mort={gs.properties[sq.id]?.mortgaged} title={loc(sq.name)}></i>{/each}</span>
               </div>
               <span class="cash num">{ptas(cashOf(p.engine_id))}
                 {#each floats.filter((f) => f.player === p.engine_id) as f (f.id)}
@@ -643,12 +684,14 @@
             {#if myProperties.length === 0}
               <p class="muted">{t('game.no_properties')}</p>
             {:else}
+              {@const mortgaged = myProperties.filter((sq) => gs?.properties[sq.id]?.mortgaged)}
+              <p class="small props-summary">{t('props.summary', { n: myProperties.length, m: mortgaged.length, cost: mortgaged.reduce((sum, sq) => sum + unmortgageCost(sq, gs!.rules), 0) })}</p>
               {#each myProperties as sq (sq.id)}
                 {@const prop = gs.properties[sq.id]}
-                <div class="prop-row">
+                <div class="prop-row" class:mortgaged-row={prop.mortgaged}>
                   <button class="plain row name" onclick={() => (selected = board!.squares.indexOf(sq))}>
-                    <i class="dot" style="background:{groupColor(sq.group)}"></i>{loc(sq.name)}
-                    <span class="muted small">{#if prop.mortgaged}{t('game.mortgaged')}{:else if prop.level}{t('game.level', { n: prop.level })}{/if}</span>
+                    <i class="dot" class:hollow={prop.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}
+                    {#if prop.mortgaged}<span class="mort-tag"><Icon name="coins" size="1em" />{t('game.mortgaged')}</span>{:else if prop.level}<span class="muted small">{t('game.level', { n: prop.level })}</span>{/if}
                   </button>
                   {#if (game.square_actions[sq.id] ?? []).length}
                     <SquareActions {board} state={gs} squareId={sq.id} actions={game.square_actions[sq.id]} busy={busy || animating} onact={(a, s) => act(a, s)} />
@@ -664,12 +707,13 @@
               {#each propLists[propFilter] as sq (sq.id)}
                 {@const prop = gs.properties[sq.id]}
                 {@const owner = game.participants.find((p) => p.engine_id === prop?.owner)}
-                <li>
+                <li class:mortgaged-row={prop?.mortgaged}>
                   <button class="plain row name" onclick={() => (selected = board!.squares.indexOf(sq))}>
-                    <i class="dot" style="background:{groupColor(sq.group)}"></i>{loc(sq.name)}
+                    <i class="dot" class:hollow={prop?.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}
                     <span class="muted small">
-                      {#if propFilter === 'free'}{t('game.price', { n: sq.price ?? 0 })}{:else}{owner?.name ?? '—'}{#if prop?.mortgaged} · {t('game.mortgaged')}{:else if prop?.level} · {t('game.level', { n: prop.level })}{/if}{/if}
+                      {#if propFilter === 'free'}{t('game.price', { n: sq.price ?? 0 })}{:else}{owner?.name ?? '—'}{#if prop?.level && !prop.mortgaged} · {t('game.level', { n: prop.level })}{/if}{/if}
                     </span>
+                    {#if prop?.mortgaged}<span class="mort-tag"><Icon name="coins" size="1em" />{t('game.mortgaged')}</span>{/if}
                     {#if auctioned.has(sq.id)}<span class="badge warn">{t('auction.title')}</span>{/if}
                   </button>
                 </li>
@@ -685,11 +729,17 @@
         <div class="card history">
           {#each historyGroups as group, gi (gi)}
             <section>
-              <h3>{group.turn}</h3>
+              <div class="turn-head">
+                <h3>{group.title}</h3>
+                {#if group.balance != null && group.lines.length}
+                  {@const text = t('hist.balance', { n: group.balance, abs: groupThousands(Math.abs(group.balance)) })}
+                  <span class="balance num" class:plus={group.balance > 0} class:minus={group.balance < 0} title={t('hist.balance_label', { text })}>{text}</span>
+                {/if}
+              </div>
               <ul>
-                {#each [...group.items].reverse() as { ev, text } (ev.seq)}
-                  <li class:mine={ev.player === myId || ev.data.to === myId} class:marked={EVENT_ICON[ev.kind]} title={formatDateTime(ev.at)}>
-                    {#if EVENT_ICON[ev.kind]}<span class="ev-icon"><Icon name={EVENT_ICON[ev.kind]} /></span>{/if}<RichText {text} board={board!} />{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
+                {#each group.lines as { ev, text, money, mine } (ev.seq)}
+                  <li class:mine class:marked={EVENT_ICON[ev.kind]} title={formatDateTime(ev.at)}>
+                    {#if EVENT_ICON[ev.kind]}<span class="ev-icon"><Icon name={EVENT_ICON[ev.kind]} /></span>{/if}<RichText {text} board={board!} />{#if money != null} <b class="money num" class:plus={money > 0} class:minus={money < 0}>{money > 0 ? '+' : money < 0 ? '−' : '±'}{groupThousands(Math.abs(money))}</b>{/if}{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
                   </li>
                 {/each}
               </ul>
@@ -723,7 +773,7 @@
     </div>
   {/if}
   {#if selected !== null}
-    <SquareSheet {board} state={gs} participants={game.participants} index={selected} {busy}
+    <SquareSheet {board} state={gs} participants={game.participants} index={selected} me={myId} {busy}
       actions={game.square_actions[board.squares[selected].id] ?? []} onact={(a, s) => act(a, s)} onclose={() => (selected = null)} />
   {/if}
   {#if card}<CardReveal {...card} onclose={() => (card = null)} />{/if}
@@ -750,6 +800,24 @@
   .status { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .debt { border-left: 4px solid var(--bad); }
   .debt h2, .debt p { margin: 0; }
+  .debt .short { color: var(--bad); }
+  .debt-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--text); border-radius: var(--radius-sm, 6px) var(--radius-sm, 6px) 0 0; overflow: hidden; }
+  :global(:root[data-skin]) .debt-tabs.debt-tabs button { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--surface); color: var(--text); min-height: 44px; }
+  :global(:root[data-skin]) .debt-tabs.debt-tabs button.on { background: var(--text); color: var(--bg); }
+  .debt-panel { display: grid; gap: 8px; border: 2px solid var(--text); border-top: 0; border-radius: 0 0 var(--radius-sm, 6px) var(--radius-sm, 6px); padding: 10px; margin-top: -12px; }
+  .debt-panel > button { justify-self: start; }
+  .steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+  .steps li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding-bottom: 3px; }
+  .plus { color: var(--good); }
+  .minus { color: var(--bad); }
+  .sum { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; background: var(--surface-2); border-radius: var(--radius-sm, 6px); padding: 8px 10px; }
+  .sum dt, .sum dd { margin: 0; }
+  .sum dd { text-align: right; font-weight: 700; }
+  .sum .total { border-top: 1.5px solid var(--text); padding-top: 3px; font-weight: 800; }
+  .consequences { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+  .ko { border: 2px solid var(--bad); background: var(--bad-soft); color: var(--on-soft); border-radius: var(--radius-sm, 6px); padding: 8px 10px; }
+  .progress { height: 10px; border: 1.5px solid var(--text); border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+  .progress i { display: block; height: 100%; background: var(--good); transition: width 0.3s; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .two .big { font-size: 1rem; }
   .logo { display: inline-flex; align-items: center; gap: 0.25em; }
@@ -840,17 +908,27 @@
   .tags { display: flex; gap: 4px; flex-wrap: wrap; }
   .tags:empty { display: none; }
   .dots { display: flex; gap: 2px; flex-wrap: wrap; }
-  .dots i { width: 9px; height: 9px; border-radius: 2px; }
-  .dots i.mort { opacity: 0.35; }
+  .dots i { width: 9px; height: 9px; border-radius: 2px; background: var(--c); }
+  /* mortgaged: hollow, as in the lists (not only a paler colour) */
+  .dots i.mort { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
   .cash { font-weight: 800; position: relative; white-space: nowrap; }
   .float { position: absolute; right: 0; top: -4px; color: var(--good); font-weight: 800; animation: rise 1.4s ease-out forwards; pointer-events: none; }
   .float.neg { color: var(--bad); }
   @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-36px); opacity: 0; } }
   .prop-row { display: grid; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
   .prop-row .name { justify-content: flex-start; font-weight: 700; gap: 6px; text-align: left; }
-  .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+  .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex-shrink: 0; background: var(--c); }
+  .dot.hollow { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+  /* a mortgaged property: the same stripes as its square on the board, a hollow dot and a tag */
+  .mortgaged-row { background-image: var(--mortgage-stripes); border-radius: var(--radius-sm, 6px); padding: 6px; }
+  .mort-tag { display: inline-flex; align-items: center; gap: 3px; font-family: var(--f-label, var(--f-heading)); font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.04em; border: 1.5px solid var(--text); border-radius: 4px; padding: 0 6px; background: var(--surface); color: var(--text); }
+  .props-summary { margin: 0; }
   .history { max-height: 62dvh; overflow: auto; display: grid; gap: 10px; font-size: 0.92rem; }
-  .history h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--accent); }
+  .history h3 { margin: 0; font-size: 0.9rem; color: var(--accent); }
+  .turn-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; padding-bottom: 2px; }
+  .balance { font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .money { white-space: nowrap; }
   .history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
   .history li.mine { font-weight: 800; }
   .history li.marked { list-style: none; margin-left: -18px; }

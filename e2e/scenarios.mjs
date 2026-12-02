@@ -195,6 +195,20 @@ await open(P, A.gid);
 await act(P.page, 'Tirar los dados');
 await P.page.getByText('Te toca pagar').waitFor();
 await P.page.screenshot({ path: `${SHOTS}/scenario-debt.png` });
+// before pressing it, the card says exactly what the bank would do (the engine's own preview)
+const { liquidation_preview: preview } = await api(P, 'GET', `/games/${A.gid}`);
+assert(preview && !preview.bankrupt && preview.steps.length > 0, 'the bank shows what it would do');
+const debtCard = P.page.locator('.debt');
+await debtCard.getByText('Te quedan').waitFor();
+assert((await debtCard.locator('.steps li').count()) === preview.steps.length, 'one line per step');
+assert((await debtCard.locator('.sum').innerText()).includes(`${preview.left} ptas`), 'what is left, as the preview says');
+// the squares in the breakdown open their sheet, like in the chat and the history
+await debtCard.locator('.steps').getByRole('button').first().click();
+await P.page.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
+// doing it yourself: what you have of what you owe
+await debtCard.getByRole('tab', { name: 'Lo hago yo' }).click();
+await debtCard.getByText(/^Llevas /).waitFor();
+await debtCard.getByRole('tab', { name: 'Que lo haga el banco' }).click();
 await P.page.getByRole('button', { name: 'Que lo haga el banco' }).click();
 await P.page.getByRole('alertdialog').getByRole('button', { name: 'Que lo haga el banco' }).click();
 await dismiss(P.page);
@@ -203,6 +217,7 @@ assert(await until(async () => !(await stateOf(P, A.gid)).debt, 8000), 'the bank
 state = await stateOf(P, A.gid);
 assert(!state.debt && playerIn(state, pid).cash >= 0 && !playerIn(state, pid).bankrupt, 'debt paid');
 assert(Object.values(state.properties).some((x) => x.owner === pid && x.mortgaged), 'by mortgaging');
+assert(playerIn(state, pid).cash === preview.left, `the bank did what it said (${playerIn(state, pid).cash} = ${preview.left})`);
 log(`${P.name} owed 705 pesetas and the bank settled it by mortgaging`);
 
 // ================================================================ game B: Tui board, bankruptcy and rematch
@@ -283,6 +298,42 @@ await open(U, D.gid);
 await U.page.getByRole('tab', { name: 'Historial' }).click();
 await U.page.locator('.history').getByText(/de tasas para salir de la revisión|Pagaste las tasas y saliste de la revisión/).first().waitFor({ timeout: 15000 });
 log(`${U.name} failed an exam on the USC board, went to the review and paid the fees`);
+
+// ================================================================ game E: a tied auction, with the new bid card
+const E = await startGame([ana, bea]);
+const R = E.first, S = E.second;
+const playE = async (who, type) => {
+  const g = await api(who, 'GET', `/games/${E.gid}`);
+  return api(who, 'POST', `/games/${E.gid}/actions`, { type, version: g.version });
+};
+await api(R, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 0 -> 3: a street nobody owns
+await playE(R, 'roll');
+await playE(R, 'decline'); // to auction
+const { auctions: [auction] } = await api(R, 'GET', `/games/${E.gid}`);
+const street = (await api(R, 'GET', `/games/${E.gid}`)).board?.squares?.find((s) => s.id === auction.square);
+// R bids the street's price first, through the API
+const price = street?.price ?? 60;
+await api(R, 'POST', `/games/${E.gid}/auctions/${auction.key}/bid`, { amount: price });
+// S, on the card: the quick button «precio de la calle», then + and −: the same amount, later
+await open(S, E.gid);
+const bidCard = S.page.locator('.auction').first();
+await bidCard.getByRole('button', { name: /Tu puja/ }).click();
+await bidCard.getByRole('radio', { name: /precio de la calle/ }).click();
+await bidCard.getByRole('button', { name: 'Diez más' }).click();
+await bidCard.getByRole('button', { name: 'Diez menos' }).click();
+await bidCard.getByRole('button', { name: `Pujar ${price} ptas` }).waitFor();
+assert(await bidCard.getByRole('radio', { name: /precio de la calle/ }).getAttribute('aria-checked') === 'true', 'the quick bid stays chosen');
+// typing a wrong amount says why next to the field and disables the button
+await bidCard.getByLabel('O escribe tu cifra').fill('5');
+await bidCard.getByText('La puja mínima es de 10 ptas.').waitFor();
+assert(await bidCard.getByRole('button', { name: 'Tu puja' }).isDisabled(), 'no bid below the minimum');
+await bidCard.getByLabel('O escribe tu cifra').fill(String(price));
+await S.page.screenshot({ path: `${SHOTS}/scenario-auction-card.png` });
+await bidCard.getByRole('button', { name: `Pujar ${price} ptas` }).click();
+// everyone answered: it closes now, and with a tie the earlier bid wins
+const won = await until(async () => (await stateOf(R, E.gid)).properties[auction.square]?.owner, 10000);
+assert(won === E.eid[R.name], `a tie goes to whoever bid first (${won})`);
+log(`${S.name} matched ${R.name}'s bid on the new card and ${R.name} won the tie by bidding first`);
 
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

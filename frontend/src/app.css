@@ -14,6 +14,7 @@ html, body {
 
 html { font-size: 16px; }
 /* text size preference (#79): everything in rem grows with it */
+:root { --mortgage-stripes: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklab, var(--text) 16%, transparent) 4px 6px); }
 :root[data-text='large'] { font-size: 18px; }
 :root[data-text='xlarge'] { font-size: 20px; }
 body { font-size: 1rem; }

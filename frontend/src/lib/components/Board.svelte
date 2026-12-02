@@ -214,7 +214,7 @@
   .price.plus { color: var(--good); font-weight: 800; }
   .levels { display: flex; gap: 1px; justify-content: center; color: var(--good); }
   .levels :global(svg:only-child) { color: var(--bad); }
-  .mortgaged::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklab, var(--text) 16%, transparent) 4px 6px); pointer-events: none; }
+  .mortgaged::after { content: ''; position: absolute; inset: 0; background: var(--mortgage-stripes); pointer-events: none; }
   .owner { position: absolute; pointer-events: none; }
   :global(:root[data-skin='casina']) .owner, :global(:root[data-skin='burbuja']) .owner { inset: 0; border: 2.5px solid var(--oc); border-radius: 2px; }
   :global(:root[data-skin='rua']) .owner { width: 0.9em; height: 0.9em; border-radius: 50%; background: var(--oc); right: 2px; bottom: 2px; }

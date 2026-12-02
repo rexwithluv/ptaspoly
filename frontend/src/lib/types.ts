@@ -102,6 +102,19 @@ export type Participant = {
   is_creator: boolean;
 };
 
+export type LiquidationPreview = {
+  debt: number;
+  creditor: string | null;
+  cash: number;
+  steps: { kind: 'mortgage' | 'sell'; square: string; amount: number; level?: number }[];
+  raised: number;
+  bankrupt: boolean;
+  short: number;
+  left: number;
+  mortgaged: string[];
+  unmortgage_cost: number;
+};
+
 export type Game = {
   id: string;
   name: string;
@@ -118,6 +131,8 @@ export type Game = {
   my_turn: boolean;
   allowed_actions: string[];
   square_actions: Record<string, string[]>;
+  /** when you owe money: exactly what «Que lo haga el banco» would do (the engine, run on a copy) */
+  liquidation_preview?: LiquidationPreview | null;
   state: GameState | null;
   board?: Board;
   activity: number;

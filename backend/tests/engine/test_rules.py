@@ -1,6 +1,7 @@
 import pytest
 
 from ptaspoly_engine import Action, ActionType, InvalidAction, Phase, Rules, apply_action
+from ptaspoly_engine.actions import SYSTEM_PLAYER
 from ptaspoly_engine.state import HOTEL_LEVEL
 
 
@@ -362,6 +363,21 @@ def test_max_rounds_finishes_with_richest(board, game):
     state.current = 2
     s = act(board, state, dice, "c", "end_turn").state
     assert s.phase == Phase.FINISHED and s.winner == "b"
+
+
+def test_the_administration_can_end_a_game_and_the_richest_wins(board, game):
+    state, dice = game()
+    state.players[2].cash = 9000
+    ended = apply_action(board, state, Action(type=ActionType.END_GAME, player=SYSTEM_PLAYER), dice)
+    assert ended.state.phase == Phase.FINISHED and ended.state.winner == "c"
+    finished = [e for e in ended.events if e.kind == "game_finished"]
+    assert finished and finished[0].data["reason"] == "ended_by_admin"
+    # only the system may do it, and a finished game cannot be ended again
+    with pytest.raises(InvalidAction) as exc:
+        apply_action(board, state, Action(type=ActionType.END_GAME, player="a"), dice)
+    assert exc.value.code == "not_allowed"
+    with pytest.raises(InvalidAction):
+        apply_action(board, ended.state, Action(type=ActionType.END_GAME, player=SYSTEM_PLAYER), dice)
 
 
 def test_wrong_phase_rejected(board, game):

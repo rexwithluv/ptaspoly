@@ -74,3 +74,21 @@ describe("the board's voice (#109)", () => {
     expect(t('game.use_card')).toBe('Usar a carta para saír de Cruising');
   });
 });
+
+describe('bankruptcy, explained', () => {
+  const people = [{ engine_id: 'a', name: 'Ana' }, { engine_id: 'b', name: 'Bea' }] as unknown as Participant[];
+  const bankrupt = (data: Record<string, unknown>) => ({ seq: 1, kind: 'bankrupt', player: 'a', data, turn: 1, auto: false, at: '' }) as unknown as GameEvent;
+  const withFigures = bankrupt({ creditor: 'b', cash_transferred: 695, owed: 905, had: 695, reason: 'rent' });
+  it('with the figures: owed, what everything came to and what was missing', () => {
+    i18n.locale = 'es';
+    expect(describeEvent(withFigures, boards.default, people, 'a')).toBe(
+      'Debías 905 ptas a Bea y, aun vendiendo e hipotecando todo, solo llegabas a 695 ptas (faltaban 210 ptas). Bancarrota: Bea se queda con tu dinero y tus propiedades.');
+    expect(describeEvent(withFigures, boards.default, people, 'b')).toContain('Ana te debía 905 ptas');
+    i18n.locale = 'gl';
+    expect(describeEvent(withFigures, boards.default, people, null)).toContain('faltaban 210 ptas');
+  });
+  it('older games, without the figures, read as before', () => {
+    i18n.locale = 'es';
+    expect(describeEvent(bankrupt({ creditor: 'b', cash_transferred: 0 }), boards.default, people, null)).toBe('Ana entró en bancarrota. Sus bienes pasaron a Bea.');
+  });
+});

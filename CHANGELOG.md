@@ -13,6 +13,36 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v1.12.0] — 2026-12-02
+
+### Cambiado
+
+- **Pujas sin barra deslizante:**
+  - botones grandes con las cifras típicas (mitad del precio, precio de la calle, un poco por encima, todo lo que tienes);
+  - siempre, un campo para escribir la cifra exacta, con − y + de 10 en 10 (manteniendo pulsado va más rápido, y también con las flechas del teclado);
+  - debajo, cuánto te quedaría y cuánto pujas respecto al precio;
+  - los errores salen junto al campo.
+- **«¿Completa un grupo?»:** al comprar, al pujar y en la ficha de una calle libre se avisa si con ella **completas un grupo** o si **otra persona lo completaría**. También se dice cuánto cobrarías de alquiler, cuántos transportes o servicios tendrías.
+- **Te toca pagar**, en dos pestañas:
+  - **«Que lo haga el banco»** enseña antes, paso a paso, exactamente lo que haría: qué hipoteca, qué vende y cuánto da cada cosa, cuánto te queda, qué alquileres dejas de cobrar y cuánto costará recuperarlas. Los nombres de las calles se pueden tocar.
+  - **«Lo hago yo»** tiene una barra con lo que llevas reunido y avisa si una calle no se puede hipotecar porque su grupo tiene casiñas.
+- **Historial más claro:**
+  - dentro de cada turno se lee en orden, de arriba abajo;
+  - lo que va junto va en una línea: la tirada con el movimiento y la Salida, la carta con lo que cobras o pagas, caer en «¡A Cruising!» con ir allí;
+  - cada turno dice cuánto ganó o perdió quien jugaba.
+- **La bancarrota se explica:** cuando una deuda no se puede cubrir ni vendiendo e hipotecando todo, sigue siendo inmediata, pero ahora sale un aviso con el desglose: lo que debías, lo que llegabas a reunir, lo que faltaba y quién se queda con tu dinero y tus propiedades. El historial lo cuenta igual.
+- **Hipotecadas a la vista:**
+  - en Propiedades llevan las mismas rayas que en el tablero, el punto del grupo hueco y la etiqueta «Hipotecada»;
+  - arriba, un resumen con cuántas tienes hipotecadas y cuánto costaría recuperarlas;
+  - en Jugadoras, los puntos de las hipotecadas salen huecos.
+
+### Para quien administra
+
+- La partida incluye `liquidation_preview` cuando te toca pagar. Lo calcula el motor sobre una copia de la partida, así que el desglose coincide siempre con lo que hace el banco; un test lo comprueba.
+- El evento `bankrupt` de una deuda impagable lleva `owed`, `reason` y `had`. Los eventos antiguos, sin esos campos, se siguen mostrando como antes.
+- `e2e/layout.mjs` recorre también una subasta abierta y una deuda (las dos pestañas) en los 11 anchos, y pasa axe por esas pantallas. `LAYOUT_SHOTS=1` guarda una captura de cada pantalla.
+- Escenario nuevo: una subasta empatada desde la tarjeta nueva, en la que gana quien pujó antes. El de la deuda comprueba que el banco hace lo que anunciaba.
+
 ## [v1.11.0] — 2026-11-30
 
 ### Seguridad

@@ -239,8 +239,16 @@ def test_debt_you_cannot_cover_is_immediate_bankruptcy(board, game):
         state.properties[sid].owner = "b"
     state.properties["s03"].level = 5
     state.players[0].cash = 10
-    s = act(board, state, dice, "a", "roll").state
+    state.properties["s09"].owner = "a"  # mortgage value 95
+    r = act(board, state, dice, "a", "roll")
+    s = r.state
     assert s.player("a").bankrupt and s.debt is None
+    # the event says why: what was owed and what everything sold and mortgaged came to
+    bankrupt = next(e for e in r.events if e.kind == "bankrupt")
+    rent = board.square("s03").rents[5]
+    assert bankrupt.data["owed"] == rent and bankrupt.data["reason"] == "rent"
+    assert bankrupt.data["had"] == 10 + 95 < rent
+    assert bankrupt.data["creditor"] == "b" and bankrupt.data["cash_transferred"] == 10 + 95
 
 
 def test_debt_after_doubles_keeps_extra_roll(board, game):

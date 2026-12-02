@@ -62,6 +62,10 @@ export function describeEvent(
     case 'left_jail':
       return say(`ev.left_jail.${d.method}`, p);
     case 'bankrupt':
+      // a payment that could not be covered says why: what was owed and what everything came to
+      if (d.owed != null && d.had != null) {
+        return say('ev.bankrupt.debt', { ...p, to: d.creditor ? name(d.creditor) : null, owed: d.owed, had: d.had, short: d.owed - d.had });
+      }
       return say('ev.bankrupt', { ...p, to: d.creditor ? name(d.creditor) : null });
     case 'game_finished':
       return say(`ev.game_finished.${d.reason}`, { who: name(ev.player) });

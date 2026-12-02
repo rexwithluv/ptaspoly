@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from . import building, trades
 from .actions import SQUARE_ACTIONS, SYSTEM_PLAYER, Action, ActionType, Event, InvalidAction
@@ -570,7 +571,8 @@ def _pay(
             ctx.state.player(creditor).cash += amount
         ctx.emit("paid", payer.id, amount=amount, to=creditor, reason=reason, square=square)
         return True
-    _declare_bankrupt(ctx, payer, creditor)
+    # what was owed and what everything sold and mortgaged came to: clients explain the bankruptcy
+    _declare_bankrupt(ctx, payer, creditor, owed=amount, reason=reason, had=payer.cash)
     return False
 
 
@@ -622,7 +624,10 @@ def _raise_funds(ctx: _Ctx, player: PlayerState, target: int) -> None:
         )
 
 
-def _declare_bankrupt(ctx: _Ctx, player: PlayerState, creditor: str | None) -> None:
+def _declare_bankrupt(
+    ctx: _Ctx, player: PlayerState, creditor: str | None, **debt: Any
+) -> None:
+    """``debt`` (owed, reason, had) goes into the event when a payment could not be covered."""
     s = ctx.state
     if s.current_player.id == player.id:
         s.debt = None
@@ -650,7 +655,7 @@ def _declare_bankrupt(ctx: _Ctx, player: PlayerState, creditor: str | None) -> N
             prop.mortgaged = False
     if creditor and remaining:
         s.player(creditor).cash += remaining
-    ctx.emit("bankrupt", player.id, creditor=creditor, cash_transferred=remaining if creditor else 0)
+    ctx.emit("bankrupt", player.id, creditor=creditor, cash_transferred=remaining if creditor else 0, **debt)
     _check_last_standing(ctx)
     if creditor and transferred_mortgaged and s.rules.mortgaged_transfer_interest and not s.finished:
         fee = sum(trades.mortgage_interest(ctx.board, s, sid) for sid in transferred_mortgaged)

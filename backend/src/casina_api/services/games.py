@@ -27,6 +27,7 @@ from casina_engine import (
     Board,
     Dice,
     Event,
+    FixedDice,
     GameState,
     InvalidAction,
     Rules,
@@ -37,6 +38,7 @@ from casina_engine import (
     new_game,
     square_actions,
 )
+from casina_engine.building import unmortgage_cost
 
 from ..db import utcnow
 from ..i18n import t
@@ -588,16 +590,62 @@ def serialize_auction(auction: AuctionRow, game: Game, me: GameParticipant | Non
     return data
 
 
+def liquidation_preview(board: Board, state: GameState, player_id: str) -> dict[str, Any] | None:
+    """Exactly what «Que lo haga el banco» would do now: the engine's own automatic liquidation,
+    run on a copy of the game (apply_action never touches the state it is given). Steps in order
+    (mortgage / sell a building), what it raises, and either the cash left and what getting the
+    mortgages back will cost, or how much is still missing (bankruptcy)."""
+    debt = state.debt
+    if debt is None or state.current_player.id != player_id:
+        return None
+    before = state.player(player_id).cash
+    try:
+        # paying a debt never rolls the dice: an empty FixedDice would raise if it ever did
+        result = apply_action(board, state, Action(type=ActionType.AUTO_LIQUIDATE, player=player_id), FixedDice([]))
+    except (InvalidAction, AssertionError):
+        return None
+    steps: list[dict[str, Any]] = []
+    bankrupt = False
+    for ev in result.events:
+        if ev.player != player_id:
+            continue
+        if ev.kind == "mortgaged":
+            steps.append({"kind": "mortgage", "square": ev.data["square"], "amount": ev.data["amount"]})
+        elif ev.kind == "building_sold":
+            steps.append({"kind": "sell", "square": ev.data["square"], "amount": ev.data["refund"], "level": ev.data["level"]})
+        elif ev.kind == "bankrupt":
+            bankrupt = True
+    raised = sum(s["amount"] for s in steps)
+    mortgaged = [s["square"] for s in steps if s["kind"] == "mortgage"]
+    after = result.state.player(player_id)
+    return {
+        "debt": debt.amount,
+        "creditor": debt.creditor,
+        "cash": before,
+        "steps": steps,
+        "raised": raised,
+        "bankrupt": bankrupt,
+        # bankrupt: what is missing even after selling and mortgaging everything
+        "short": max(0, debt.amount - before - raised) if bankrupt else 0,
+        "left": 0 if bankrupt else after.cash,
+        "mortgaged": mortgaged,
+        "unmortgage_cost": 0 if bankrupt else sum(unmortgage_cost(board, result.state, sid) for sid in mortgaged),
+    }
+
+
 def serialize_game(
     game: Game, viewer: User, include_board: bool = False, db: Session | None = None
 ) -> dict[str, Any]:
     me = participant_of(game, viewer)
     allowed: list[str] = []
     sq_actions: dict[str, list[str]] = {}
+    preview: dict[str, Any] | None = None
     if game.status == "active" and me is not None:
         board, state = game_board(game), game_state(game)
         allowed = allowed_actions(board, state, me.engine_id)
         sq_actions = square_actions(board, state, me.engine_id)
+        if "auto_liquidate" in allowed:
+            preview = liquidation_preview(board, state, me.engine_id)
     colors = player_colors(game)
     data: dict[str, Any] = {
         "id": game.public_id,
@@ -618,6 +666,8 @@ def serialize_game(
         "my_turn": bool(me and game.status == "active" and game.current_participant_id == me.id),
         "allowed_actions": allowed,
         "square_actions": sq_actions,
+        # when you owe money: exactly what the bank would do for you (the debt card shows it)
+        "liquidation_preview": preview,
         "state": public_state(game),
         "activity": game.activity,
         "auctions": [serialize_auction(a, game, me) for a in game.auctions if a.status == "open"],

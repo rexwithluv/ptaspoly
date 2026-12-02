@@ -1,27 +1,72 @@
 <script lang="ts">
   import { api, ApiError } from '$lib/api';
-  import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
+  import { bidCheck, quickBids, stepBid } from '$lib/auction';
+  import { askConfirm } from '$lib/confirm.svelte';
+  import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { play } from '$lib/sound';
   import { toast } from '$lib/toast.svelte';
-  import { ptas } from '$lib/money';
   import { CHIP } from '$lib/squares';
   import type { Auction, Board, Game } from '$lib/types';
   import RichText from './RichText.svelte';
+  import SquareHints from './SquareHints.svelte';
 
+  /*
+   * A sealed auction (issue: the slider was awkward). What helps to decide first (would it complete
+   * a group, rent, your money), then quick bids in big buttons, and always a field for an exact
+   * amount with − / + (10 at a time; hold to go faster; arrow keys too).
+   */
   let { auction, game, board, onchanged }: { auction: Auction; game: Game; board: Board; onchanged: (g: Game) => void } = $props();
   const square = $derived(board.squares.find((s) => s.id === auction.square));
   const me = $derived(game.participants.find((p) => p.is_me));
   const myCash = $derived(game.state?.players.find((p) => p.id === me?.engine_id)?.cash ?? 0);
   const total = $derived(game.participants.filter((p) => p.status === 'active' || p.status === 'dormant').length);
   const min = $derived(auction.min_bid ?? 10);
+  const price = $derived(square?.price ?? 0);
   const answered = $derived(auction.my_bid != null);
+  const quick = $derived(quickBids(price, myCash, min));
   let open = $state(false);
-  let amount = $state(0);
+  let typed = $state('');
   let busy = $state(false);
-  $effect(() => {
-    if (!amount) amount = Math.min(myCash, Math.max(min, auction.my_bid?.amount ?? Math.round((square?.price ?? 100) * 0.6)));
-  });
+  const check = $derived(bidCheck(typed, min, myCash));
+  const chosen = $derived(quick.find((q) => q.amount === check.value && !check.problem)?.amount ?? null);
+  const id = $derived(`bid-${auction.key}`);
+
+  function start() {
+    const initial = auction.my_bid?.amount ?? Math.round((price || 100) * 0.6 / 5) * 5;
+    typed = String(Math.max(min, Math.min(myCash, initial)));
+    open = true;
+  }
+
+  // − / +: one step per click (also from the keyboard or a screen reader); held down with a finger
+  // or the mouse, it repeats and speeds up, and the click that ends the hold adds nothing more
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let held = false;
+  const step = (delta: number) => (typed = String(stepBid(check.value, delta, min, myCash)));
+  function hold(delta: number) {
+    held = false;
+    let n = 0;
+    const again = () => { held = true; n++; step(n > 10 ? delta * 5 : delta); timer = setTimeout(again, 90); };
+    timer = setTimeout(again, 400);
+  }
+  function release() {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  }
+  function tap(delta: number) {
+    if (!held) step(delta);
+    held = false;
+  }
+  function keys(e: KeyboardEvent) {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    step((e.key === 'ArrowUp' ? 10 : -10) * (e.shiftKey ? 10 : 1));
+  }
+
+  async function pick(amount: number, what: string) {
+    if (what === 'all' && !(await askConfirm({ title: t('confirm.bid_all.title'), body: t('confirm.bid_all.body', { n: amount }), confirm: t('auction.bid', { n: amount }) }))) return;
+    typed = String(amount);
+  }
 
   async function send(value: number | null) {
     busy = true;
@@ -42,7 +87,7 @@
 <div class="auction card" class:answered>
   <div class="spread">
     <strong class="row title"><Icon name="gavel" /><RichText text={t('auction.heading', { sq: CHIP(auction.square) })} {board} /></strong>
-    {#if square?.price}<span class="badge num">{t('game.price', { n: square.price })}</span>{/if}
+    {#if price}<span class="badge num">{t('game.price', { n: price })}</span>{/if}
   </div>
   <div class="spread small muted">
     <span>{t('auction.summary', { when: formatDateTime(auction.ends_at), n: auction.responded.length, total })}</span>
@@ -51,32 +96,58 @@
     {/if}
   </div>
   {#if open}
-    <p class="small muted">{t('auction.info', { when: formatDateTime(auction.ends_at), n: auction.responded.length, total })} {t('auction.secret')}</p>
+    <p class="small muted">{t('auction.secret')}</p>
+    {#if game.state}<SquareHints {board} state={game.state} me={me?.engine_id ?? null} squareId={auction.square} participants={game.participants} />{/if}
+    <p class="small">{t('auction.cash', { n: myCash })}</p>
     {#if myCash >= min}
-      <div class="bid">
-        <input type="range" min={min} max={myCash} step="5" bind:value={amount} aria-label={t('auction.your_bid')} />
-        <output class="num">{ptas(amount)}</output>
+      {#if quick.length}
+        <div class="quick" role="radiogroup" aria-label={t('auction.quick')}>
+          {#each quick as q (q.amount)}
+            <button type="button" role="radio" aria-checked={chosen === q.amount} class="secondary" onclick={() => pick(q.amount, q.what)}>
+              <b class="num">{t('common.pesetas', { n: q.amount })}</b><small>{t(`auction.q.${q.what}`)}</small>
+            </button>
+          {/each}
+        </div>
+      {/if}
+      <label class="small exact" for={id}>{t('auction.exact')}</label>
+      <div class="stepper">
+        <button type="button" class="secondary" aria-label={t('auction.less')} disabled={busy}
+          onclick={() => tap(-10)} onpointerdown={() => hold(-10)} onpointerup={release} onpointerleave={release} onpointercancel={release}>−</button>
+        <input {id} class="num" inputmode="numeric" autocomplete="off" bind:value={typed} onkeydown={keys}
+          aria-invalid={check.problem ? 'true' : undefined} aria-describedby="{id}-err {id}-left" />
+        <button type="button" class="secondary" aria-label={t('auction.more')} disabled={busy}
+          onclick={() => tap(10)} onpointerdown={() => hold(10)} onpointerup={release} onpointerleave={release} onpointercancel={release}>+</button>
       </div>
+      <p class="err small" id="{id}-err" aria-live="polite">{#if check.problem}{t(`auction.err.${check.problem}`, { n: check.problem === 'too_high' ? myCash : min })}{/if}</p>
+      <p class="small" id="{id}-left">{#if !check.problem}{t('auction.left', { left: myCash - check.value, diff: price ? check.value - price : 0, priced: !!price })}{/if}</p>
+    {:else}
+      <p class="small">{t('auction.cannot', { n: min })}</p>
     {/if}
     <div class="row">
-      {#if myCash >= min}<button class="small" disabled={busy} onclick={() => send(amount)}>{t('auction.bid', { n: amount })}</button>{/if}
+      {#if myCash >= min}<button class="small" disabled={busy || !!check.problem} onclick={() => send(check.value)}>{check.problem ? t('auction.your_bid') : t('auction.bid', { n: check.value })}</button>{/if}
       <button class="small secondary" disabled={busy} onclick={() => send(null)}>{t('auction.pass')}</button>
       <button class="small link" onclick={() => (open = false)}>{t('common.close')}</button>
     </div>
   {:else if me}
-    <button class="small" class:secondary={answered} onclick={() => (open = true)}>
+    <button class="small" class:secondary={answered} onclick={start}>
       {answered ? t('auction.change') : t('auction.your_bid')}
     </button>
   {/if}
 </div>
 
 <style>
-  .auction { display: grid; gap: 6px; padding: 10px 12px; border-left: 4px solid var(--warn); }
+  .auction { display: grid; gap: 8px; padding: 10px 12px; border-left: 4px solid var(--warn); }
   .auction.answered { border-left-color: var(--line); }
   .auction p { margin: 0; }
   .title { gap: 6px; }
-  .bid { display: flex; align-items: center; gap: 10px; }
-  .bid input { flex: 1; margin: 0; }
-  .bid output { font-weight: 800; min-width: 3.5em; text-align: right; }
-  .auction > button { justify-self: start; }
+  .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 6px; }
+  .quick button { display: grid; justify-items: start; gap: 0; text-align: left; min-height: 52px; padding: 6px 10px; margin: 0; }
+  .quick button small { font-family: var(--f-body); font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+  .quick button[aria-checked='true'] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .exact { font-weight: 700; }
+  .stepper { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 6px; }
+  .stepper button { margin: 0; padding: 0; min-height: 48px; font-size: 1.4rem; touch-action: manipulation; user-select: none; }
+  .stepper input { margin: 0; min-width: 0; text-align: center; font-family: var(--f-num, var(--f-heading)); font-size: 1.5rem; font-weight: 700; }
+  .err { color: var(--bad); font-weight: 700; min-height: 0; }
+  .err:empty { display: none; }
 </style>

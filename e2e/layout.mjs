@@ -3,8 +3,10 @@
 // tab and field fully on screen, not cut by its container, its text fits, and no two of them overlap.
 //   CASINA_TEST_MODE=true docker compose up -d && node e2e/layout.mjs
 // Fails listing every problem; pictures of the screens with problems go to $SHOTS_DIR.
+// LAYOUT_SIZES=phone-375,desktop-1280 limits the sizes; LAYOUT_SHOTS=1 saves every screen, LAYOUT_DARK=1 in dark mode.
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080/casina';
@@ -65,10 +67,41 @@ const eid = Object.fromEntries(game.participants.map((x) => [x.name, x.engine_id
 const me = game.participants.find((x) => x.id === game.current_participant_id).name === 'Ana' ? ana : bea;
 const them = me === ana ? bea : ana;
 await api(me.page, 'POST', `/test/games/${gid}/state`, {
-  properties: { s01: { owner: eid[me.name], level: 2 }, s02: { owner: eid[me.name], level: 1 }, s06: { owner: eid[them.name] }, s11: { owner: eid[them.name], mortgaged: true } }
+  properties: { s01: { owner: eid[me.name], level: 2 }, s02: { owner: eid[me.name], level: 1 }, s06: { owner: eid[them.name] }, s11: { owner: eid[them.name], mortgaged: true },
+    s13: { owner: eid[me.name], mortgaged: true }, s14: { owner: eid[me.name] } }
 });
 await api(them.page, 'POST', `/games/${gid}/messages`, { text: 'Hola, ¿alguien me vende una calle? Pago bien, de verdad, palabra.' });
 await api(ana.page, 'POST', '/games', { name: 'Sala de espera', board_id: 'usc' });
+
+/** another started game between the two, and who plays first in it */
+async function another(name) {
+  const { id } = await api(ana.page, 'POST', '/games', { name, board_id: 'default' });
+  await api(bea.page, 'POST', `/games/${id}/join`, {});
+  const g = await api(ana.page, 'POST', `/games/${id}/start`);
+  const ids = Object.fromEntries(g.participants.map((x) => [x.name, x.engine_id]));
+  const first = g.participants.find((x) => x.id === g.current_participant_id).name === 'Ana' ? ana : bea;
+  const play = async (type) => {
+    const now = await api(first.page, 'GET', `/games/${id}`);
+    return api(first.page, 'POST', `/games/${id}/actions`, { type, version: now.version });
+  };
+  return { id, ids, first, play };
+}
+// an open auction: the first player lands on a free street and sends it to auction
+const auctionGame = await another('Con subasta');
+await api(auctionGame.first.page, 'POST', '/test/dice', { rolls: [[1, 2]] });
+await auctionGame.play('roll');
+await auctionGame.play('decline');
+// a debt: no cash, lands on the other's piso universitario, owns streets to mortgage and a casiña to sell
+const debtGame = await another('Con deuda');
+const other = debtGame.first === ana ? bea : ana;
+await api(debtGame.first.page, 'POST', `/test/games/${debtGame.id}/state`, {
+  players: { [debtGame.ids[debtGame.first.name]]: { cash: 100, position: 10 } },
+  properties: { s07: { owner: debtGame.ids[other.name], level: 5 }, s21: { owner: debtGame.ids[debtGame.first.name] },
+    s09: { owner: debtGame.ids[debtGame.first.name] }, s15: { owner: debtGame.ids[debtGame.first.name], level: 1 },
+    s16: { owner: debtGame.ids[debtGame.first.name] }, s17: { owner: debtGame.ids[debtGame.first.name] } }
+});
+await api(debtGame.first.page, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 10 -> 13
+await debtGame.play('roll');
 
 /** the screens: [name, path, prepare(page)?] */
 const tabTo = (label) => async (page) => {
@@ -97,7 +130,16 @@ const SCREENS = [
   ['partida-chat', `/games/${gid}`, tabTo('Chat')],
   ['partida-historial', `/games/${gid}`, tabTo('Historial')],
   ['partida-3d', `/games/${gid}`, view3d],
-  ['partida-otra', `/games/${gid}`, null, them]
+  ['partida-otra', `/games/${gid}`, null, them],
+  ['subasta', `/games/${auctionGame.id}`, async (page) => {
+    await page.locator('.auction').first().getByRole('button', { name: /Tu puja|Cambiar mi puja/ }).click().catch(() => {});
+    await page.waitForTimeout(300);
+  }, auctionGame.first === ana ? bea : ana],
+  ['deuda-banco', `/games/${debtGame.id}`, null, debtGame.first],
+  ['deuda-a-mano', `/games/${debtGame.id}`, async (page) => {
+    await page.getByRole('tab', { name: 'Lo hago yo' }).click().catch(() => {});
+    await page.waitForTimeout(300);
+  }, debtGame.first]
 ];
 
 /** runs in the page: what is wrong with the layout right now */
@@ -168,12 +210,14 @@ function inspect() {
   return [...new Set(out)];
 }
 
+const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades']);
 const problems = [];
 for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
   const pages = new Map();
   for (const who of [ana, bea]) {
     const page = await who.ctx.newPage();
     await page.setViewportSize({ width, height });
+    if (process.env.LAYOUT_DARK) await page.emulateMedia({ colorScheme: 'dark' });
     pages.set(who, page);
   }
   for (const [screen, path, prepare, as] of SCREENS) {
@@ -190,6 +234,13 @@ for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes
     }
     if (prepare) await prepare(page);
     const found = await page.evaluate(inspect);
+    // the screens new in this suite (auction, debt) also get the accessibility check, on a phone and a desktop
+    if (AXE_SCREENS.has(screen) && (size === 'phone-375' || size === 'desktop-1280')) {
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      for (const v of result.violations) found.push(`axe ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
+    }
+    // LAYOUT_SHOTS=1: a picture of every screen, to review by eye
+    if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${SHOTS}/look-${screen}-${size}${process.env.LAYOUT_DARK ? '-dark' : ''}.png`, fullPage: true }).catch(() => {});
     if (found.length) {
       problems.push(...found.map((f) => `${size} ${screen}: ${f}`));
       await page.screenshot({ path: `${SHOTS}/layout-${screen}-${size}.png`, fullPage: true }).catch(() => {});

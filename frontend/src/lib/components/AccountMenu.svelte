@@ -38,10 +38,10 @@
 
 {#if me}
   <div class="account" bind:this={box}>
-    <button bind:this={button} class="plain who" aria-expanded={open} aria-controls="account-menu"
-      aria-label={t('account.menu', { name: me.display_name })} onclick={() => (open = !open)}>
-      <Piece piece={me.piece} color={me.avatar_color} size={30} ring />
-      <span class="name" aria-hidden="true">{me.display_name}</span>
+    <!-- named by what it shows (WCAG 2.5.3): "Ana, menú de tu cuenta" -->
+    <button bind:this={button} class="plain who" aria-expanded={open} aria-controls="account-menu" onclick={() => (open = !open)}>
+      <span aria-hidden="true" class="token"><Piece piece={me.piece} color={me.avatar_color} size={30} ring /></span>
+      <span class="name">{me.display_name}</span><span class="vh">, {t('account.menu')}</span>
       <span class="caret" aria-hidden="true">▾</span>
     </button>
     <ul id="account-menu" class="menu card" hidden={!open}>
@@ -73,8 +73,10 @@
   .menu a:hover, .menu .out:hover { background: var(--surface-2); }
   .menu a[aria-current='page'] { color: var(--primary); }
   .sep { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
-  /* on a phone the token alone: the name stays in the button's label */
+  .token { display: inline-flex; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* on a phone the token alone: the name is still read out */
   @media (max-width: 560px) {
-    .name { display: none; }
+    .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
 </style>

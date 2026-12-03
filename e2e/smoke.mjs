@@ -308,7 +308,7 @@ await bea.page.getByRole('radio', { name: /Tradicional/ }).click();
 await bea.page.getByLabel('Modo oscuro').selectOption('auto');
 // the account menu (#111): profile, settings and sign out; Escape closes it and gives the focus back
 await bea.page.goto(`${BASE}/`);
-const menuButton = bea.page.getByRole('button', { name: /^Menú de tu cuenta/ });
+const menuButton = bea.page.getByRole('button', { name: /menú de tu cuenta$/ });
 await menuButton.click();
 await bea.page.getByRole('link', { name: 'Ajustes' }).waitFor();
 await axe(bea.page, 'account menu open');

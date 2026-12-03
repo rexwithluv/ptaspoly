@@ -15,7 +15,7 @@ export const gl: Dict = {
   'nav.games': 'Partidas',
   'nav.profile': 'Perfil',
   'nav.settings': 'Axustes',
-  'account.menu': (p: P) => `Menú da túa conta (${p.name})`,
+  'account.menu': 'menú da túa conta',
   'settings.title': 'Axustes',
   'settings.sections': 'Seccións dos axustes',
   'settings.language': 'Idioma',

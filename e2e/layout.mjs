@@ -125,7 +125,7 @@ const SCREENS = [
   ['perfil', '/profile'],
   ['ajustes', '/settings'],
   ['menu-cuenta', '/', async (page) => {
-    await page.getByRole('button', { name: /^Menú de tu cuenta/ }).click();
+    await page.getByRole('button', { name: /menú de tu cuenta$/ }).click();
     await page.getByRole('link', { name: 'Ajustes' }).waitFor({ timeout: 3000 }).catch(() => {});
   }],
   ['ayuda', '/help'],

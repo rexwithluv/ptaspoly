@@ -14,7 +14,7 @@ export const es = {
   'nav.games': 'Partidas',
   'nav.profile': 'Perfil',
   'nav.settings': 'Ajustes',
-  'account.menu': (p: P) => `Menú de tu cuenta (${p.name})`,
+  'account.menu': 'menú de tu cuenta',
   'settings.title': 'Ajustes',
   'settings.sections': 'Secciones de los ajustes',
   'settings.language': 'Idioma',

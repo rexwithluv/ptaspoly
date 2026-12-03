@@ -59,20 +59,32 @@ def username_problem(name: str) -> str | None:
     return None
 
 
-def suggest_username(db: Session, user: User) -> str:
-    """A free @nick made from the display name: "Ana María" -> "anamaria", "anamaria2"..."""
+def nick_base(text: str) -> str:
+    """Letters, digits and _ only, lower case, without accents: "Ana María" -> "anamaria"."""
     import unicodedata
 
-    plain = unicodedata.normalize("NFKD", user.display_name).encode("ascii", "ignore").decode().lower()
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     base = re.sub(r"[^a-z0-9_]", "", plain)[:16] or "xogo"
-    if len(base) < 3:
-        base = (base + "___")[:3]
-    taken = set(db.scalars(select(User.username).where(User.username.like(f"{base}%"))))
-    for n in ["", *range(2, 1000)]:
-        candidate = f"{base}{n}"
-        if candidate not in taken and username_problem(candidate) is None:
-            return candidate
-    return f"{base[:12]}{user.id}"
+    return base if len(base) >= 3 else (base + "___")[:3]
+
+
+def free_nicks(db: Session, base: str, how_many: int, extra: tuple[str, ...] = ()) -> list[str]:
+    """Free, valid @nicks made from ``base``: the ``extra`` endings first, then base2, base3..."""
+    taken = set(db.scalars(select(User.username).where(User.username.like(f"{base[:16]}%"))))
+    found: list[str] = []
+    for ending in [*extra, "", *range(2, 1000)]:
+        candidate = f"{base[:16]}{ending}"[:20]
+        if candidate not in taken and candidate not in found and username_problem(candidate) is None:
+            found.append(candidate)
+            if len(found) == how_many:
+                break
+    return found
+
+
+def suggest_username(db: Session, user: User) -> str:
+    """A free @nick made from the display name: "Ana María" -> "anamaria", "anamaria2"..."""
+    free = free_nicks(db, nick_base(user.display_name), 1)
+    return free[0] if free else f"{nick_base(user.display_name)[:12]}{user.id}"
 
 
 def serialize_me(db: Session, user: User) -> dict:

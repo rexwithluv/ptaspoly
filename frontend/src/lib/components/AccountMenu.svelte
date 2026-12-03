@@ -1,0 +1,82 @@
+<script lang="ts">
+  /*
+   * The account menu (#111): your token and name, top right, opening Profile, Settings,
+   * Administration (admins only) and Sign out. A disclosure button with a list of links:
+   * Escape closes it and gives the focus back, tapping outside or navigating closes it.
+   */
+  import { base } from '$app/paths';
+  import { page } from '$app/state';
+  import { t } from '$lib/i18n/index.svelte';
+  import { session } from '$lib/session.svelte';
+  import Piece from './Piece.svelte';
+
+  let { onlogout }: { onlogout: () => void } = $props();
+  let open = $state(false);
+  let button = $state<HTMLButtonElement | null>(null);
+  let box = $state<HTMLDivElement | null>(null);
+  const me = $derived(session.me);
+  const here = (path: string) => page.url.pathname.startsWith(base + path);
+
+  // navigating closes it
+  $effect(() => {
+    void page.url.pathname;
+    open = false;
+  });
+
+  function keys(e: KeyboardEvent) {
+    if (e.key === 'Escape' && open) {
+      open = false;
+      button?.focus();
+    }
+  }
+  function outside(e: PointerEvent) {
+    if (open && box && !box.contains(e.target as Node)) open = false;
+  }
+</script>
+
+<svelte:window onkeydown={keys} onpointerdown={outside} />
+
+{#if me}
+  <div class="account" bind:this={box}>
+    <!-- named by what it shows (WCAG 2.5.3): "Ana, menú de tu cuenta" -->
+    <button bind:this={button} class="plain who" aria-expanded={open} aria-controls="account-menu" onclick={() => (open = !open)}>
+      <span aria-hidden="true" class="token"><Piece piece={me.piece} color={me.avatar_color} size={30} ring /></span>
+      <span class="name">{me.display_name}</span><span class="vh">, {t('account.menu')}</span>
+      <span class="caret" aria-hidden="true">▾</span>
+    </button>
+    <ul id="account-menu" class="menu card" hidden={!open}>
+      <li><a href="{base}/profile" aria-current={here('/profile') ? 'page' : undefined}>{t('nav.profile')}</a></li>
+      <li><a href="{base}/settings" aria-current={here('/settings') ? 'page' : undefined}>{t('nav.settings')}</a></li>
+      {#if me.is_admin}
+        <li><a href="{base}/admin" aria-current={here('/admin') ? 'page' : undefined}>{t('admin.title')}</a></li>
+      {/if}
+      <li class="sep"><button class="plain out" onclick={() => { open = false; onlogout(); }}>{t('nav.logout')}</button></li>
+    </ul>
+  </div>
+{/if}
+
+<style>
+  .account { position: relative; }
+  .who { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 2px 6px 2px 2px; border-radius: 999px; color: var(--text); background: transparent; font-weight: 700; box-shadow: none; }
+  .who[aria-expanded='true'] { background: var(--surface-2); }
+  .name { max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .caret { font-size: 0.8em; }
+  .menu {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 200px;
+    list-style: none; margin: 0; padding: 6px; display: grid; gap: 2px; box-shadow: var(--shadow, 0 8px 24px rgb(0 0 0 / 0.18));
+  }
+  .menu[hidden] { display: none; }
+  .menu a, .menu .out {
+    display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm);
+    color: var(--text); text-decoration: none; font-weight: 700; text-align: left; background: transparent; box-shadow: none;
+  }
+  .menu a:hover, .menu .out:hover { background: var(--surface-2); }
+  .menu a[aria-current='page'] { color: var(--primary); }
+  .sep { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+  .token { display: inline-flex; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* on a phone the token alone: the name is still read out */
+  @media (max-width: 560px) {
+    .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+</style>

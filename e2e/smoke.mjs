@@ -265,11 +265,11 @@ const themes = [['Casiña', 'casina'], ['Duro', 'duro'], ['Burbuja', 'burbuja'],
 for (const [label, key] of themes) {
   for (const mode of ['light', 'dark']) {
     for (const p of [ana, bea]) {
-      await p.page.goto(`${BASE}/profile`);
-      await p.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+      await p.page.goto(`${BASE}/settings`);
+      await p.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
       await p.page.getByRole('radio', { name: new RegExp(label) }).click();
       await p.page.getByLabel('Modo oscuro').selectOption(mode);
-      if (p === bea) await axe(p.page, `profile ${key}/${mode}`);
+      if (p === bea) await axe(p.page, `settings ${key}/${mode}`);
       await open(p, gameUrl);
       const root = await p.page.evaluate(() => ({ ...document.documentElement.dataset }));
       assert(root.skin === key && root.mode === mode, `theme ${key}/${mode} applied`);
@@ -303,13 +303,49 @@ await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
 log('home: O Xornal the first time of the day, then the summary; it can be read again');
 
 // ---------------------------------------------------------------- free properties, square chips, autopilot
-await bea.page.goto(`${BASE}/profile`);
+await bea.page.goto(`${BASE}/settings`);
 await bea.page.getByRole('radio', { name: /Tradicional/ }).click();
 await bea.page.getByLabel('Modo oscuro').selectOption('auto');
-// #74: @nick, pronouns and form of address, then seen by the others in the game
+// the account menu (#111): profile, settings and sign out; Escape closes it and gives the focus back
+await bea.page.goto(`${BASE}/`);
+const menuButton = bea.page.getByRole('button', { name: /menú de tu cuenta$/ });
+await menuButton.click();
+await bea.page.getByRole('link', { name: 'Ajustes' }).waitFor();
+await axe(bea.page, 'account menu open');
+await bea.page.keyboard.press('Escape');
+await bea.page.getByRole('link', { name: 'Ajustes' }).waitFor({ state: 'hidden' });
+assert(await menuButton.evaluate((b) => b === document.activeElement), 'Escape gives the focus back to the menu button');
+await menuButton.click();
+await bea.page.getByRole('link', { name: 'Perfil' }).click();
+await bea.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+// old links to moved sections land in Settings
+await bea.page.goto(`${BASE}/`);
+await bea.page.goto(`${BASE}/profile#p-security`);
+await bea.page.waitForURL(/\/settings#p-security$/, { waitUntil: 'commit' });
+await bea.page.goto(`${BASE}/profile`);
+await bea.page.evaluate(() => { location.hash = '#p-notifications'; });
+await bea.page.waitForURL(/\/settings#p-notifications$/, { waitUntil: 'commit' });
+await bea.page.goto(`${BASE}/profile`);
+log('account menu: open, Escape, profile; old links go to Settings');
+// #74 and #111: @nick checked while typing, pronouns and form of address, then seen by the others in the game
 const beaNick = `bea_${String(stamp).slice(-8)}`;
-assert(/^bea\d*$/.test(await bea.page.getByLabel('Nombre de usuario').inputValue()), 'a @nick is suggested from the name');
-await bea.page.getByLabel('Nombre de usuario').fill(beaNick);
+const nickField = bea.page.getByLabel('Nombre de usuario');
+assert(/^bea\d*$/.test(await nickField.inputValue()), 'a @nick is suggested from the name');
+const anaNick = sql(`SELECT username FROM users WHERE email = 'ana.${stamp}@example.com'`).trim();
+await nickField.fill(anaNick);
+await bea.page.getByText(`@${anaNick} ya lo tiene otra persona.`).waitFor();
+const suggestion = bea.page.getByRole('button', { name: /^Usar @/ }).first();
+await suggestion.waitFor();
+await axe(bea.page, 'profile: @nick taken, with suggestions');
+await suggestion.click();
+await bea.page.getByText(/está libre\.$/).waitFor();
+await nickField.fill('admin');
+await bea.page.getByText('Ese nombre está reservado. Prueba con otro.').waitFor();
+await nickField.fill('a b');
+await bea.page.getByText('Solo letras sin tildes, números y _.').waitFor();
+await nickField.fill(beaNick);
+await bea.page.getByText(`@${beaNick} está libre.`).waitFor();
+assert(await bea.page.locator('.seen').getByText(`@${beaNick}`).count() === 1, 'how the others see you, live');
 await bea.page.getByLabel('Pronombres (opcional)').fill('ella');
 await bea.page.getByRole('radio', { name: /En femenino/ }).check();
 await bea.page.locator('#p-basics').getByRole('button', { name: 'Guardar' }).click();
@@ -322,19 +358,19 @@ await ana.page.getByText(`@${beaNick}`).waitFor();
 assert(await ana.page.getByText('· ella').count() > 0, 'pronouns shown next to the name');
 log('@nick, pronouns and form of address saved and shown to the others');
 // very large text on a phone: the game still fits the width and passes axe (#79)
-await ana.page.goto(`${BASE}/profile`);
+await ana.page.goto(`${BASE}/settings`);
 await ana.page.getByLabel('Tamaño de letra').selectOption('xlarge');
 await open(ana, gameUrl);
 const sideways = await ana.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 assert(sideways <= 1, `no sideways scrolling with very large text (${sideways}px)`);
 await ana.page.screenshot({ path: `${SHOTS}/game-xlarge-text-phone.png` });
 await axe(ana.page, 'game with very large text (phone)');
-await ana.page.goto(`${BASE}/profile`);
+await ana.page.goto(`${BASE}/settings`);
 await ana.page.getByLabel('Tamaño de letra').selectOption('normal');
 log('very large text: game fits a phone and passes axe');
 // high contrast (#79), in light and dark: applied, and the game still passes axe
 for (const mode of ['light', 'dark']) {
-  await bea.page.goto(`${BASE}/profile`);
+  await bea.page.goto(`${BASE}/settings`);
   await bea.page.getByLabel('Modo oscuro').selectOption(mode);
   const box = bea.page.getByLabel(/Alto contraste/);
   if (!(await box.isChecked())) await box.check();
@@ -343,7 +379,7 @@ for (const mode of ['light', 'dark']) {
   await bea.page.screenshot({ path: `${SHOTS}/game-high-contrast-${mode}.png` });
   await axe(bea.page, `game in high contrast (${mode})`);
 }
-await bea.page.goto(`${BASE}/profile`);
+await bea.page.goto(`${BASE}/settings`);
 await bea.page.getByLabel(/Alto contraste/).uncheck();
 await bea.page.getByLabel('Modo oscuro').selectOption('light');
 log('high contrast in light and dark: applied and passes axe');
@@ -368,7 +404,7 @@ assert(sql("SELECT autopilot FROM game_participants p JOIN users u ON u.id = p.u
 await bea.page.getByLabel('Jugar en automático').uncheck();
 log('autopilot switched on and off without leaving the game');
 
-await bea.page.goto(`${BASE}/profile`);
+await bea.page.goto(`${BASE}/settings`);
 await bea.page.getByRole('radio', { name: /Duro/ }).click();
 await bea.page.getByLabel('Tablero en 3D').check();
 await open(bea, gameUrl);
@@ -376,8 +412,9 @@ assert((await bea.page.evaluate(() => document.documentElement.dataset.view)) ==
 await bea.page.screenshot({ path: `${SHOTS}/theme-duro-3d-desktop.png` });
 log('3D board view');
 
-await cris.page.goto(`${BASE}/profile`);
-await cris.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+await cris.page.goto(`${BASE}/settings`);
+await cris.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
+await axe(cris.page, 'settings');
 await cris.page.waitForTimeout(800);
 await cris.page.getByLabel('Idioma').selectOption('gl');
 await cris.page.waitForFunction(() => document.querySelector('select')?.value === 'gl');

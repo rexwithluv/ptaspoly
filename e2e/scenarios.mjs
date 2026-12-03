@@ -140,8 +140,8 @@ await act(P.page, /^Terminar turno/);
 log(`${P.name} went to Cruising`);
 
 // ---------------------------------------------------------------- step by step + end the turn by itself
-await Q.page.goto(`${BASE}/profile`);
-await Q.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+await Q.page.goto(`${BASE}/settings`);
+await Q.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
 await Q.page.getByLabel('Velocidad de las animaciones').selectOption('step');
 await Q.page.getByLabel(/Terminar el turno solo/).check();
 await api(Q, 'POST', '/test/dice', { rolls: [[1, 3]] }); // 0 -> 4: a tax, nothing to decide
@@ -167,7 +167,8 @@ await open(P, A.gid);
 assert(await P.page.getByText('Estás de Cruising').isVisible(), 'in-Cruising hint');
 await P.page.getByRole('button', { name: /^Pagar 50 ptas del taxi/ }).click();
 await dismiss(P.page);
-assert(!playerIn(await stateOf(P, A.gid), pid).in_jail, 'paid the taxi');
+// the server answers in its own time: wait for it rather than reading the state at once
+assert(await until(async () => !playerIn(await stateOf(P, A.gid), pid).in_jail, 8000), 'paid the taxi');
 log(`${P.name} paid the taxi out of Cruising`);
 
 // ---------------------------------------------------------------- build, then sell (with confirmation)

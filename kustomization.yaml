@@ -22,9 +22,9 @@ labels:
 # scripts/release.sh and go back with scripts/rollback.sh (docs/DEPLOY.md, section 5).
 images:
   - name: ghcr.io/rexwithluv/ptaspoly-backend
-    newTag: 2.1.0
+    newTag: 2.2.0
   - name: ghcr.io/rexwithluv/ptaspoly-frontend
-    newTag: 2.1.0
+    newTag: 2.2.0
 
 configMapGenerator:
   # Non-secret settings. The ones that belong to YOUR instance (URL, SMTP, contacts, database)

@@ -319,8 +319,12 @@ await menuButton.click();
 await bea.page.getByRole('link', { name: 'Perfil' }).click();
 await bea.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
 // old links to moved sections land in Settings
+await bea.page.goto(`${BASE}/`);
 await bea.page.goto(`${BASE}/profile#p-security`);
-await bea.page.waitForURL(/\/settings#p-security$/);
+await bea.page.waitForURL(/\/settings#p-security$/, { waitUntil: 'commit' });
+await bea.page.goto(`${BASE}/profile`);
+await bea.page.evaluate(() => { location.hash = '#p-notifications'; });
+await bea.page.waitForURL(/\/settings#p-notifications$/, { waitUntil: 'commit' });
 await bea.page.goto(`${BASE}/profile`);
 log('account menu: open, Escape, profile; old links go to Settings');
 // #74 and #111: @nick checked while typing, pronouns and form of address, then seen by the others in the game

@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
+  import { page } from '$app/state';
   import { APP_NAME } from '$lib/brand';
   import { PLAYER_PALETTE } from '$lib/colors';
   import { api, ApiError } from '$lib/api';
@@ -30,12 +31,12 @@
   type Stats = { games: { played: number; active: number; finished: number; won: number }; rent: { total: number; week: number };
     best_square: { name: Record<string, string>; amount: number } | null; on_time_streak: number };
   let stats = $state<Stats | null>(null);
+  // also when only the #… changes while already here
+  $effect(() => {
+    const hash = page.url.hash;
+    if (MOVED.includes(hash.replace(/^#p-/, ''))) goto(`${base}/settings${hash}`, { replaceState: true });
+  });
   onMount(() => {
-    const moved = location.hash.replace(/^#p-/, '');
-    if (MOVED.includes(moved)) {
-      goto(`${base}/settings${location.hash}`, { replaceState: true });
-      return;
-    }
     api<Stats>('/me/stats').then((s) => (stats = s)).catch(() => {});
   });
 

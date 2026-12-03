@@ -67,7 +67,7 @@
   }
   .menu[hidden] { display: none; }
   .menu a, .menu .out {
-    display: flex; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm);
     color: var(--text); text-decoration: none; font-weight: 700; text-align: left; background: transparent; box-shadow: none;
   }
   .menu a:hover, .menu .out:hover { background: var(--surface-2); }

@@ -123,6 +123,11 @@ const SCREENS = [
   ['partidas', '/games'],
   ['nueva-partida', '/games/new'],
   ['perfil', '/profile'],
+  ['ajustes', '/settings'],
+  ['menu-cuenta', '/', async (page) => {
+    await page.getByRole('button', { name: /^Menú de tu cuenta/ }).click();
+    await page.getByRole('link', { name: 'Ajustes' }).waitFor({ timeout: 3000 }).catch(() => {});
+  }],
   ['ayuda', '/help'],
   ['novedades', '/news'],
   ['privacidad', '/privacy'],
@@ -216,7 +221,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador']);
+const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'menu-cuenta']);
 const problems = [];
 for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
   const pages = new Map();

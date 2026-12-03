@@ -168,6 +168,8 @@ await goto(ana, '/games');
 await shot('mis-partidas-vacia', ana.pages);
 await goto(ana, '/profile');
 await shot('perfil', ana.pages);
+await goto(ana, '/settings');
+await shot('ajustes', ana.pages);
 await goto(ana, '/games/new');
 await shot('nueva-partida', ana.pages);
 
@@ -316,6 +318,8 @@ await goto(bea, '/games');
 await shot('mis-partidas-en-gallego', bea.pages);
 await goto(bea, '/profile');
 await shot('perfil-en-gallego', bea.pages);
+await goto(bea, '/settings');
+await shot('axustes-en-gallego', bea.pages);
 
 await browser.close();
 console.log(`${done.length} screens in ${SHOTS}`);

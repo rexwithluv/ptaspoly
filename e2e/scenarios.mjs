@@ -140,8 +140,8 @@ await act(P.page, /^Terminar turno/);
 log(`${P.name} went to Cruising`);
 
 // ---------------------------------------------------------------- step by step + end the turn by itself
-await Q.page.goto(`${BASE}/profile`);
-await Q.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+await Q.page.goto(`${BASE}/settings`);
+await Q.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
 await Q.page.getByLabel('Velocidad de las animaciones').selectOption('step');
 await Q.page.getByLabel(/Terminar el turno solo/).check();
 await api(Q, 'POST', '/test/dice', { rolls: [[1, 3]] }); // 0 -> 4: a tax, nothing to decide

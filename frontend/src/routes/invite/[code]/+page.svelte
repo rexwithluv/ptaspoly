@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NickField from '$lib/components/NickField.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -71,10 +72,7 @@
           <label class="radio"><input type="radio" name="address" value={a} bind:group={form.address} /> {t(`profile.address_${a}`)}</label>
         {/each}
       </fieldset>
-      <label>{t('profile.username')}
-        <span class="nick"><span aria-hidden="true">@</span><input maxlength="20" autocapitalize="none" spellcheck="false" placeholder={nickHint}
-          aria-describedby="nick-help" bind:value={form.username} /></span>
-        <span class="muted small" id="nick-help">{t('auth.username_help')}</span></label>
+      <NickField bind:value={form.username} help={t('auth.username_help')} placeholder={nickHint} id="register-nick" />
       <label>{t('profile.pronouns')}<input maxlength="20" aria-describedby="pron-help" bind:value={form.pronouns} />
         <span class="muted small" id="pron-help">{t('profile.pronouns_help')}</span></label>
       <label>{t('auth.email')}<input type="email" required autocomplete="email" bind:value={form.email} /></label>
@@ -113,7 +111,5 @@
   .address { border: none; padding: 0; margin: 0; display: grid; gap: 4px; }
   .address legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
   .radio { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 400; }
-  .nick { display: flex; align-items: center; gap: 4px; font-weight: 700; }
-  .nick input { flex: 1; }
   label > .small { display: block; font-weight: 400; margin-top: 4px; }
 </style>

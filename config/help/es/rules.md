@@ -35,11 +35,11 @@ Puedes proponer un intercambio **cuando quieras**, aunque no sea tu turno: peset
 ## Juego sin prisas (asíncrono)
 - Cada turno tiene un **plazo**. Si se acaba, el **piloto automático** juega por ti con prudencia: tira, no compra y termina el turno.
 - Si se te pasan varios turnos seguidos, quedas **dormida** y tus turnos tendrán un plazo corto hasta que vuelvas a jugar.
-- **Modo vacaciones**: en tu perfil. Tus turnos se juegan solos enseguida y no te llegan avisos.
+- **Modo vacaciones**: en Ajustes. Tus turnos se juegan solos enseguida y no te llegan avisos.
 - **Horas de silencio**: los avisos esperan a que acaben.
 - Puedes construir, hipotecar y negociar también cuando no es tu turno.
 - **Jugar en automático** (pestaña con la lista de participantes): tus turnos de esa partida se juegan solos a los dos minutos, sin sacarte de ella. Quítalo cuando quieras.
-- En tu perfil puedes elegir la **velocidad de las animaciones** (también **paso a paso**) y **terminar el turno solo** cuando no queda nada que decidir.
+- En Ajustes puedes elegir la **velocidad de las animaciones** (también **paso a paso**) y **terminar el turno solo** cuando no queda nada que decidir.
 
 ## Chat
 Cada partida tiene un chat para hablar entre quienes jugáis. Escribe `#` y el nombre de una casilla (por ejemplo `#Teis`) para que aparezca como tarjetita. Los mensajes solo se ven dentro de la app: no mandan avisos.

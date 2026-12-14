@@ -26,6 +26,12 @@ Hipotecar te da la mitad del precio. Una calle hipotecada **no cobra alquiler**.
 ## Deudas
 Si te toca pagar y no te llega el dinero, **eliges tú qué vender o hipotecar** durante un rato. Si no lo haces a tiempo, el banco lo hace por ti. Si ni vendiéndolo todo llega, es **bancarrota** y tus bienes pasan a quien le debías.
 
+## Noche de farolas (regla opcional)
+Si quien crea la partida la activa, **una vez por partida** una deuda que no podrías pagar ni vendiéndolo todo no te arruina al momento: sales a la calle y eliges una de **tres farolas**.
+- Dos esconden un cliente: uno **generoso**, que te paga la deuda y te deja propina (lo normal, 500 ptas; con suerte, mucho más, y hay clientes VIP), y uno **justo**, que te paga lo que debías y ni un duro más.
+- En la otra te espera una **paliza**: acabas en el hospital y en bancarrota.
+- Qué hay en cada farola se decide al elegir. Si no eliges a tiempo, se elige una al azar.
+
 ## Subastas (selladas)
 Cuando nadie compra una calle, sale a subasta. Cada participante, **también quien no la quiso comprar**, puja **en secreto** (puede cambiar su puja hasta el cierre) o pasa. Gana la puja más alta al acabar el plazo, o antes si ya ha respondido todo el mundo. En caso de empate gana quien pujó antes. Al cerrar se ven todas las pujas.
 

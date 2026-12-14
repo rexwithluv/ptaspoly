@@ -13,6 +13,22 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.3.0] — 2026-12-14
+
+### Cambiado
+
+- **Regla opcional nueva, «Noche de farolas».** Al crear la partida puedes activarla.
+  - Una vez por partida, si te toca pagar algo que no cubrirías ni vendiéndolo todo, no te arruinas al momento: sales a la calle y eliges una de tres farolas.
+  - Dos esconden un cliente que te paga la deuda. El **generoso** además te deja propina: lo normal son 500 ptas, a veces más, y alguna vez aparece un cliente VIP. El **justo** te paga lo que debías, ni un duro más.
+  - En la otra te espera una **paliza**: acabas en el hospital y en bancarrota.
+  - Si no eliges a tiempo, se elige una farola al azar.
+- **Tablero de la USC:** la Facultade de Filoloxía y la de Filosofía sustituyen a la Biblioteca Concepción Arenal y al CiTIUS, que no eran facultades. Las partidas que ya están en marcha siguen con su tablero; las nuevas y las revanchas salen con el nuevo.
+
+### Para quien administra
+
+- La regla se guarda en cada partida como `rules.streetlights` y por defecto está apagada, así que las partidas guardadas no cambian. Acción nueva `pick_streetlight`, con `choice` 0, 1 o 2.
+- No hay que hacer nada al desplegar.
+
 ## [v2.2.0] — 2026-12-03
 
 ### Cambiado

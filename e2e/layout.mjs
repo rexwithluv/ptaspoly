@@ -76,8 +76,8 @@ await api(them.page, 'POST', `/games/${gid}/messages`, { text: 'Hola, ¿alguien 
 await api(ana.page, 'POST', '/games', { name: 'Sala de espera', board_id: 'usc' });
 
 /** another started game between the two, and who plays first in it */
-async function another(name) {
-  const { id } = await api(ana.page, 'POST', '/games', { name, board_id: 'default' });
+async function another(name, settings = undefined) {
+  const { id } = await api(ana.page, 'POST', '/games', { name, board_id: 'default', settings });
   await api(bea.page, 'POST', `/games/${id}/join`, {});
   const g = await api(ana.page, 'POST', `/games/${id}/start`);
   const ids = Object.fromEntries(g.participants.map((x) => [x.name, x.engine_id]));
@@ -103,6 +103,13 @@ await api(debtGame.first.page, 'POST', `/test/games/${debtGame.id}/state`, {
     s16: { owner: debtGame.ids[debtGame.first.name] }, s17: { owner: debtGame.ids[debtGame.first.name] } }
 });
 await api(debtGame.first.page, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 10 -> 13
+// «Noche de farolas»: 10 ptas, nothing to sell, and the 200 ptas tax on square 4
+const nightGame = await another('Con farolas', { rules: { streetlights: true } });
+await api(nightGame.first.page, 'POST', `/test/games/${nightGame.id}/state`, {
+  players: { [nightGame.ids[nightGame.first.name]]: { cash: 10, position: 0 } }
+});
+await api(nightGame.first.page, 'POST', '/test/dice', { rolls: [[1, 3]] });
+await nightGame.play('roll');
 await debtGame.play('roll');
 
 /** the screens: [name, path, prepare(page)?] */
@@ -150,7 +157,8 @@ const SCREENS = [
   ['admin-partidas', '/admin?tab=games', async (page) => {
     await page.getByRole('link', { name: /^Mirar la partida/ }).first().waitFor({ timeout: 5000 }).catch(() => {});
   }],
-  ['espectador', `/games/${auctionGame.id}?admin`]
+  ['espectador', `/games/${auctionGame.id}?admin`],
+  ['farolas', `/games/${nightGame.id}`, null, nightGame.first]
 ];
 
 /** runs in the page: what is wrong with the layout right now */
@@ -221,7 +229,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'menu-cuenta']);
+const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'menu-cuenta', 'farolas']);
 const problems = [];
 for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
   const pages = new Map();

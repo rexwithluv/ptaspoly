@@ -41,11 +41,11 @@ export type GameState = {
   rules: {
     starting_cash: number; salary: number; jail_fine: number; max_rounds: number | null; unmortgage_interest_pct: number;
     auction_mode?: 'off' | 'sealed'; auction_min_bid?: number; off_turn_management?: boolean; manual_debts?: boolean;
-    mortgaged_transfer_interest?: boolean;
+    mortgaged_transfer_interest?: boolean; streetlights?: boolean;
   };
   players: PlayerState[];
   current: number;
-  phase: 'awaiting_roll' | 'in_jail' | 'awaiting_buy' | 'manage' | 'raising_funds' | 'finished';
+  phase: 'awaiting_roll' | 'in_jail' | 'awaiting_buy' | 'manage' | 'raising_funds' | 'streetlights' | 'finished';
   properties: Record<string, PropertyState>;
   turn_number: number;
   round: number;
@@ -55,6 +55,8 @@ export type GameState = {
   winner: string | null;
   auctions?: Record<string, { square: string; min_bid: number; opened_by: string | null }>;
   debt?: { amount: number; creditor: string | null; reason: string; square: string | null } | null;
+  /** «Noche de farolas»: who already had their night out */
+  streetlights_used?: string[];
 };
 
 export type Auction = {

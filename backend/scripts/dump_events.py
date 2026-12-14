@@ -20,6 +20,7 @@ from ptaspoly_engine import (
     Action,
     ActionType,
     Bid,
+    FixedDice,
     InvalidAction,
     Rules,
     SeededDice,
@@ -40,14 +41,15 @@ PER_VARIANT = 3
 def variant(ev) -> str:
     """kind plus the field that changes the sentence (reason, forced...)."""
     d = ev.data
-    extra = d.get("reason") or d.get("method") or ("forced" if d.get("forced") else "")
+    extra = d.get("reason") or d.get("method") or d.get("outcome") or ("forced" if d.get("forced") else "")
     return f"{ev.kind}.{extra}" if extra else ev.kind
 
 
 def play(board, seed: int, keep: dict[str, list]) -> None:
     rng, dice = random.Random(seed), SeededDice(seed)
     players = [f"p{i}" for i in range(rng.randint(2, 5))]
-    result = new_game(board, players, Rules(max_rounds=40, limited_buildings=seed % 2 == 0), dice)
+    rules = Rules(max_rounds=40, limited_buildings=seed % 2 == 0, streetlights=seed % 3 == 0)
+    result = new_game(board, players, rules, dice)
     state = result.state
 
     def record(events):
@@ -101,11 +103,28 @@ def play(board, seed: int, keep: dict[str, list]) -> None:
                 continue
             square = rng.choice(owned)
         try:
-            r = apply_action(board, state, Action(type=ActionType(choice), player=pid, square=square), dice)
+            pick = rng.randint(0, 2) if choice == "pick_streetlight" else None
+            r = apply_action(board, state, Action(type=ActionType(choice), player=pid, square=square, choice=pick), dice)
         except InvalidAction:
             continue
         state = r.state
         record(r.events)
+
+
+def streetlights(board, keep: dict[str, list]) -> None:
+    """«Noche de farolas» needs someone broke beyond selling everything, which random bots
+    rarely are: force it, once per streetlight (FixedDice does not shuffle: 0, 1, 2 are the
+    generous client, the fair one and the beating)."""
+    for choice in range(3):
+        dice = FixedDice([(1, 3)])
+        state = new_game(board, ["p0", "p1"], Rules(streetlights=True), dice).state
+        state.players[0].cash = 10  # and the 200 ptas tax at square 4
+        offered = apply_action(board, state, Action(type=ActionType.ROLL, player="p0"), dice)
+        picked = apply_action(board, offered.state, Action(type=ActionType.PICK_STREETLIGHT, player="p0", choice=choice), dice)
+        for ev in [*offered.events, *picked.events]:
+            bucket = keep.setdefault(variant(ev), [])
+            if len(bucket) < PER_VARIANT:
+                bucket.append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
 
 
 def main() -> None:
@@ -114,6 +133,7 @@ def main() -> None:
         board = load_board(CONFIG, board_id)
         for seed in range(120):
             play(board, seed, keep)
+    streetlights(load_board(CONFIG, "default"), keep)
     events = [e for v in sorted(keep) for e in keep[v]]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(events, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

@@ -21,7 +21,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base, BigId, utcnow
 
-PIECES = ("octopus", "empanada", "bagpipe", "scallop", "umbrella", "granary", "cow", "witch", "lighthouse", "barnacle")
+PIECES = (
+    "octopus", "empanada", "bagpipe", "scallop", "umbrella", "granary", "cow", "witch", "lighthouse", "barnacle",
+    "queimada", "sardine", "censer",  # v2.4.0 (#111); same order as PIECE_GLYPHS in frontend Piece.svelte
+)
 LOCALES = ("es", "gl")
 
 

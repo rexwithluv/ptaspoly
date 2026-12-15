@@ -13,6 +13,17 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.4.0] — 2026-12-15
+
+### Cambiado
+
+- **Fichas nuevas:** las diez de siempre están redibujadas con el mismo trazo que los iconos del tablero, y se distinguen mejor a tamaño pequeño. Hay **tres fichas gallegas nuevas: queimada, sardiña y botafumeiro**. Las eliges en tu Perfil.
+
+### Para quien administra
+
+- `PIECES` (backend) y `PIECE_GLYPHS` (frontend, `Piece.svelte`) tienen ahora 13 fichas, y una prueba comprueba que coinciden. Las partidas y las cuentas guardadas no cambian.
+- No hay que hacer nada al desplegar.
+
 ## [v2.3.1] — 2026-12-15
 
 ### Cambiado

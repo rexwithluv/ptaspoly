@@ -13,6 +13,19 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.3.1] — 2026-12-15
+
+### Cambiado
+
+- Mantenimiento: la app funciona ahora sobre versiones más nuevas de Python y de sus librerías. Al jugar no cambia nada.
+
+### Para quien administra
+
+- La imagen del backend pasa a **Python 3.15**, y la del frontend lleva al día svelte, marked, DOMPurify y las tipografías. Las dos pasan el escaneo de Trivy.
+- CI con las versiones nuevas de las actions: setup-node 7, upload-artifact 7, build-push-action 7 y attest-build-provenance 4. Las pruebas usan vitest 5.
+- `CLAUDE.md` nuevo, con lo imprescindible para trabajar en el código.
+- No hay que hacer nada al desplegar.
+
 ## [v2.3.0] — 2026-12-14
 
 ### Cambiado

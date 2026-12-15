@@ -12,6 +12,7 @@ Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{
 |---|---|---|
 | Correo electrónico | Iniciar sesión, recuperar o contrasinal e, se o activas, avisarte da túa quenda | Execución do servizo que pides (art. 6.1.b RXPD) |
 | Contrasinal (só un *hash* argon2id, nunca o contrasinal en claro) | Protexer a túa conta | Execución do servizo |
+| Se activas a verificación en dous pasos: a clave da túa app de autenticación (cifrada) e os teus códigos de recuperación (só un *hash*) | Comprobar que es ti ao entrar | Execución do servizo |
 | Nome visible, ficha, cor e idioma | Amosarte nas partidas | Execución do servizo |
 | Nome de usuario (@nick), como queres que te tratemos e os teus pronomes, se os pos (todo opcional) | Identificarte sen amosar o teu correo e falarte como prefires | Execución do servizo |
 | Partidas, xogadas e historial | Que o xogo funcione | Execución do servizo |
@@ -55,4 +56,4 @@ Podes acceder aos teus datos, rectificalos, suprimilos, opoñerte ao seu tratame
 Se cres que non tratamos ben os teus datos, podes reclamar ante a **Axencia Española de Protección de Datos** (www.aepd.es).
 
 ## Seguridade
-As conexións van cifradas (HTTPS). Os contrasinais gárdanse con argon2id. As sesións usan cookies `HttpOnly` e `SameSite=Strict`. Os intentos de acceso teñen un límite.
+As conexións van cifradas (HTTPS). Os contrasinais gárdanse con argon2id. Podes activar a verificación en dous pasos, obrigatoria para quen administra. As sesións usan cookies `HttpOnly` e `SameSite=Strict`. Os intentos de acceso teñen un límite.

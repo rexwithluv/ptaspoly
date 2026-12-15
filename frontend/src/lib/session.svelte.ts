@@ -25,6 +25,10 @@ export type Me = {
   username: string | null;
   /** a free @nick made from the display name, until the player picks one */
   username_suggestion: string | null;
+  /** two-step verification (#129): on for this account, offered by this server, and missing for an admin */
+  two_factor: boolean;
+  two_factor_available: boolean;
+  two_factor_required: boolean;
 };
 
 export const session = $state<{ me: Me | null; loaded: boolean }>({ me: null, loaded: false });

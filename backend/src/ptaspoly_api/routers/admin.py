@@ -35,6 +35,8 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 def require_admin(user: User = Depends(get_current_user)) -> User:
     if not user.is_admin:
         raise error("forbidden", status.HTTP_403_FORBIDDEN)
+    if tf.admin_needs_it(user):  # mandatory for the administration (#129)
+        raise error("two_factor_required", status.HTTP_403_FORBIDDEN)
     return user
 
 
@@ -96,6 +98,7 @@ def users(q: str = Query(default="", max_length=100), admin: User = Depends(requ
         {
             "id": u.id, "display_name": u.display_name, "email": u.email, "is_admin": u.is_admin,
             "verified": u.email_verified_at is not None, "disabled": u.disabled_at is not None,
+            "two_factor": u.totp_enabled_at is not None,
             "created_at": u.created_at.isoformat(), "last_seen_at": u.last_seen_at.isoformat() if u.last_seen_at else None,
             "games": int(seats.get(u.id, 0)),
         }

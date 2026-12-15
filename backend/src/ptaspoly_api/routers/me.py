@@ -114,6 +114,8 @@ def serialize_me(db: Session, user: User) -> dict:
         "username": user.username,
         "username_suggestion": None if user.username else suggest_username(db, user),
         "two_factor": user.totp_enabled_at is not None,
+        "two_factor_available": tf.available(),
+        "two_factor_required": tf.admin_needs_it(user),
     }
 
 

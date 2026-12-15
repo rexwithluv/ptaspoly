@@ -4,6 +4,7 @@
     python -m ptaspoly_api.cli check-worker     # liveness probe for the worker
     python -m ptaspoly_api.cli check-games      # every saved game loads and plays (run before a release starts)
     python -m ptaspoly_api.cli rehearse         # migrations + check-games on a copy of the real data
+    python -m ptaspoly_api.cli reset-2fa EMAIL  # two-step verification off, for a lost phone (#129)
 """
 
 from __future__ import annotations
@@ -93,6 +94,23 @@ def rehearse() -> int:
     return result
 
 
+def reset_two_factor(email: str) -> int:
+    from sqlalchemy import func, select
+
+    from .models import User
+    from .services import two_factor as tf
+
+    with get_sessionmaker()() as db:
+        user = db.scalar(select(User).where(func.lower(User.email) == email.strip().lower()))
+        if user is None:
+            print(f"No account with the e-mail {email}.", file=sys.stderr)
+            return 1
+        tf.switch_off(db, user)
+        db.commit()
+    print(f"Two-step verification is off for {email}; it can be switched on again in Settings.")
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="ptaspoly")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -104,6 +122,8 @@ def main() -> None:
     chk.add_argument("--max-age", type=int, default=120)
     sub.add_parser("check-games", help="exit 1 if any saved game does not load or breaks the rules")
     sub.add_parser("rehearse", help="migrations + check-games on the rehearsal copy of the database")
+    reset = sub.add_parser("reset-2fa", help="switch two-step verification off for an account")
+    reset.add_argument("email")
     args = parser.parse_args()
     if args.command == "create-invite":
         create_invite(args.admin, args.uses, args.days)
@@ -113,6 +133,8 @@ def main() -> None:
         sys.exit(check_games())
     elif args.command == "rehearse":
         sys.exit(rehearse())
+    elif args.command == "reset-2fa":
+        sys.exit(reset_two_factor(args.email))
 
 
 if __name__ == "__main__":

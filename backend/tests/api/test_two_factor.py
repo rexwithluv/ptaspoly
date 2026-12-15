@@ -84,6 +84,7 @@ def test_switch_off(register, totp_key):
 
 def test_the_administration_can_reset_it(app, register, totp_key, db):
     admin = register("Admin", admin=True)
+    turn_on(admin)
     ana = register("Ana")
     turn_on(ana)
     uid = next(r["id"] for r in admin.get(f"{API}/admin/users").json() if r["display_name"] == "Ana")
@@ -94,3 +95,34 @@ def test_the_administration_can_reset_it(app, register, totp_key, db):
     db.rollback()
     kinds = set(db.scalars(select(SecurityEvent.kind)))
     assert {"two_factor_on", "admin_reset_two_factor"} <= kinds
+
+
+def test_mandatory_for_the_administration(register, totp_key):
+    admin = register("Admin", admin=True)
+    me = admin.get(f"{API}/me").json()
+    assert me["two_factor_available"] and me["two_factor_required"]
+    r = admin.get(f"{API}/admin/overview")
+    assert r.status_code == 403 and r.json()["detail"]["code"] == "two_factor_required"
+    # no admin-sized invitations either
+    assert admin.post(f"{API}/invitations", json={"max_uses": 50}).status_code == 400
+    turn_on(admin)
+    assert admin.get(f"{API}/me").json()["two_factor_required"] is False
+    assert admin.get(f"{API}/admin/overview").status_code == 200
+
+
+def test_nothing_changes_for_the_administration_without_a_key(register):
+    admin = register("Admin", admin=True)
+    assert admin.get(f"{API}/me").json()["two_factor_required"] is False
+    assert admin.get(f"{API}/admin/overview").status_code == 200
+
+
+def test_the_command_line_switches_it_off(app, register, totp_key):
+    """For a lost phone when nobody else administers (docs/DEPLOY.md)."""
+    from ptaspoly_api import cli
+
+    ana = register("Ana")
+    turn_on(ana)
+    assert cli.reset_two_factor("nobody@example.com") == 1
+    assert cli.reset_two_factor("ANA@example.com") == 0
+    _, r = login(app)
+    assert "user" in r.json()

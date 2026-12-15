@@ -3,6 +3,7 @@
 // Needs: `npm ci` in e2e/ (playwright + axe), a Chromium for playwright, and `docker compose`
 // for invitations / DB tweaks. Every screen is also checked with axe (WCAG 2.2 A/AA).
 import { execSync } from 'node:child_process';
+import { totp } from './totp.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium, devices } from 'playwright';
 
@@ -455,6 +456,53 @@ await axe(cris.page, 'news (gl)');
 {
   sql(`UPDATE users SET is_admin = 1 WHERE email = 'ana.${stamp}@example.com'`);
   await ana.page.goto(`${BASE}/admin`);
+  // two-step verification is mandatory for the administration (#129): first the app, then the panel
+  await ana.page.getByRole('heading', { name: 'Activa la verificación en dos pasos' }).waitFor();
+  await axe(ana.page, 'admin: two-step verification needed');
+  await ana.page.getByRole('link', { name: 'Ir a Seguridad' }).click();
+  await ana.page.waitForURL(/\/settings#p-security$/);
+  await ana.page.getByText('Como administras la app').waitFor();
+  const tfa = ana.page.locator('#p-security');
+  await tfa.getByLabel('Contraseña actual').last().fill('una frase bastante larga');
+  await tfa.getByRole('button', { name: 'Empezar' }).click();
+  await tfa.getByRole('img', { name: 'Código QR para la app de autenticación' }).waitFor();
+  await axe(ana.page, 'settings: two-step verification, scan');
+  const secret = (await tfa.locator('code.key').textContent()).replace(/\s/g, '');
+  await tfa.getByLabel('Código de la app').fill('000000');
+  await tfa.getByRole('button', { name: 'Activar' }).click();
+  await tfa.getByText('Ese código no vale.').waitFor();
+  await tfa.getByLabel('Código de la app').fill(totp(secret));
+  await tfa.getByRole('button', { name: 'Activar' }).click();
+  const codes = tfa.getByRole('list', { name: 'Códigos de recuperación' }).locator('code');
+  await codes.first().waitFor();
+  assert(await codes.count() === 10, 'ten recovery codes');
+  const recovery = await codes.first().textContent();
+  await axe(ana.page, 'settings: two-step verification, recovery codes');
+  await tfa.getByRole('button', { name: 'Los he guardado' }).click();
+  await tfa.getByText('Te quedan 10 códigos de recuperación').waitFor();
+  // signing in now takes the code: from the app, or a recovery code once
+  for (const [what, code] of [['app', totp(secret)], ['recovery', recovery]]) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' });
+    const page = await ctx.newPage();
+    await page.goto(`${BASE}/login`);
+    await page.getByLabel('Correo electrónico').fill(`ana.${stamp}@example.com`);
+    await page.getByLabel('Contraseña').fill('una frase bastante larga');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    const field = page.getByLabel('Código de la app');
+    await field.waitFor();
+    assert(await field.evaluate((el) => el === document.activeElement), 'the code field gets the focus');
+    if (what === 'app') {
+      await field.fill('123456');
+      await page.getByRole('button', { name: 'Entrar' }).click();
+      await page.getByRole('alert').getByText('Ese código no vale.').waitFor();
+      await axe(page, 'login: two-step code');
+    }
+    await field.fill(code);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await page.waitForURL(new RegExp(`${BASE}/?$`));
+    await ctx.close();
+  }
+  await ana.page.goto(`${BASE}/admin`);
   await ana.page.getByText(/^Hay \d+ cuentas/).waitFor();
   await axe(ana.page, 'admin summary');
   await ana.page.getByRole('tab', { name: 'Usuarias' }).click();
@@ -487,7 +535,7 @@ await axe(cris.page, 'news (gl)');
   assert(await ana.page.getByRole('tab', { name: /Tratos/ }).count() === 0, 'nor trades');
   assert(await ana.page.getByRole('button', { name: 'Pasar turno' }).count() === 1, 'the administration can pass the turn');
   await axe(ana.page, 'admin spectator');
-  log('admin panel: summary, disable/enable an account, invitations, every game as a spectator');
+  log('admin panel: two-step verification first (QR, recovery codes, sign in with a code), summary, disable/enable an account, invitations, every game as a spectator');
 }
 // the installed app (#56): manifest with icons, shortcuts and screenshots, and iPhone launch screens, all served
 {

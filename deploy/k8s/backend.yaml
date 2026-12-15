@@ -118,6 +118,9 @@ spec:
               valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_SMTP_USER, optional: true } }
             - name: PTASPOLY_SMTP_PASSWORD
               valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_SMTP_PASSWORD, optional: true } }
+            # two-step verification (#129): without it, it is not offered and the administration does not need it
+            - name: PTASPOLY_TOTP_KEY
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_TOTP_KEY, optional: true } }
           resources: &res
             requests: { cpu: 50m, memory: 128Mi }
             limits: { cpu: 500m, memory: 256Mi }

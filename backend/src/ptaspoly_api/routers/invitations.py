@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db, utcnow
 from ..models import Game, Invitation, User
 from ..security import check_rate_limit, client_ip, get_current_user, new_code
+from ..services import two_factor as tf
 from ..services.games import error, participant_of
 from ..settings import get_settings
 from .auth import valid_invitation
@@ -37,7 +38,7 @@ def serialize_invitation(inv: Invitation, db: Session) -> dict:
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_invitation(body: InvitationIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if not user.is_admin and body.max_uses > 10:
+    if not tf.acts_as_admin(user) and body.max_uses > 10:
         raise error("too_many_uses")
     check_rate_limit(db, f"invite:create:{user.id}", 20, 86400)
     game_id = None

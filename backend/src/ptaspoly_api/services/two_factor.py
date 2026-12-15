@@ -27,6 +27,15 @@ def available() -> bool:
     return bool(get_settings().totp_key)
 
 
+def admin_needs_it(user: User) -> bool:
+    """An administrator without two-step verification while it is available: no admin powers yet."""
+    return user.is_admin and available() and user.totp_enabled_at is None
+
+
+def acts_as_admin(user: User) -> bool:
+    return user.is_admin and not admin_needs_it(user)
+
+
 def _fernet() -> Fernet:
     return Fernet(get_settings().totp_key.encode())
 

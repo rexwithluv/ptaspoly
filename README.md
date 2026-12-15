@@ -17,10 +17,11 @@ Juego de mesa web de compra-venta de propiedades, **por turnos y asíncrono**, p
 | Despliegue | Docker Compose (local), Kustomize + K3s/Traefik (producción) | `docker-compose.yml`, `kustomization.yaml`, `deploy/k8s/` |
 | CI/CD | GitHub Actions → GHCR | `.github/workflows/ci.yml` |
 
-Temas: Ría, Minimal, Moderno y Tradicional, con modo oscuro y vista 3D opcional. Cada jugadora elige el suyo en Perfil → Apariencia. Para comparar los temas está la galería `design/theme-gallery.html`: se abre directamente en el navegador.
+Temas: Tradicional, Casiña, Duro, Burbuja y Rúa, con modo oscuro, alto contraste y vista 3D opcional. Cada jugadora elige el suyo en Ajustes → Apariencia. Para comparar los temas está la galería `design/theme-gallery.html`: se abre directamente en el navegador.
 
 Documentación:
 
+- [CLAUDE.md](CLAUDE.md): lo imprescindible para trabajar en el código (estructura, pruebas, reglas que no se rompen y cómo publicar).
 - [docs/DESIGN.md](docs/DESIGN.md): arquitectura, turnos asíncronos, notificaciones y modelo de datos.
 - [docs/DEPLOY.md](docs/DEPLOY.md): despliegue en tu K3s paso a paso.
 - [docs/SECURITY.md](docs/SECURITY.md): medidas de seguridad y riesgos aceptados.

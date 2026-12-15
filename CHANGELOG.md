@@ -13,6 +13,65 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.3.0] — 2026-12-14
+
+### Cambiado
+
+- **Regla opcional nueva, «Noche de farolas».** Al crear la partida puedes activarla.
+  - Una vez por partida, si te toca pagar algo que no cubrirías ni vendiéndolo todo, no te arruinas al momento: sales a la calle y eliges una de tres farolas.
+  - Dos esconden un cliente que te paga la deuda. El **generoso** además te deja propina: lo normal son 500 ptas, a veces más, y alguna vez aparece un cliente VIP. El **justo** te paga lo que debías, ni un duro más.
+  - En la otra te espera una **paliza**: acabas en el hospital y en bancarrota.
+  - Si no eliges a tiempo, se elige una farola al azar.
+- **Tablero de la USC:** la Facultade de Filoloxía y la de Filosofía sustituyen a la Biblioteca Concepción Arenal y al CiTIUS, que no eran facultades. Las partidas que ya están en marcha siguen con su tablero; las nuevas y las revanchas salen con el nuevo.
+
+### Para quien administra
+
+- La regla se guarda en cada partida como `rules.streetlights` y por defecto está apagada, así que las partidas guardadas no cambian. Acción nueva `pick_streetlight`, con `choice` 0, 1 o 2.
+- No hay que hacer nada al desplegar.
+
+## [v2.2.0] — 2026-12-03
+
+### Cambiado
+
+- **Perfil y Ajustes, por separado.** Arriba a la derecha, tu ficha abre el menú de tu cuenta: Perfil, Ajustes y Salir.
+  - **Perfil** es quién eres: nombre, @nick, forma de trato, pronombres, ficha, color y tus números. Una tarjeta nueva enseña cómo te ven en las partidas, y cambia mientras editas.
+  - **Ajustes** es cómo funciona la app para ti: idioma, apariencia, «al jugar» (animaciones, sonido, terminar el turno solo, comentarista), avisos, vacaciones, horas de silencio, invitaciones, seguridad y tus datos.
+  - Los enlaces antiguos (por ejemplo, el de los avisos en los correos) te llevan solos al sitio nuevo.
+- **@nick comprobado mientras escribes**, en el perfil y al registrarte:
+  - si está libre o ya lo tiene otra persona, sin tener que guardar;
+  - si está cogido, te propone otros libres, que puedes usar con un toque;
+  - avisa al momento si sobra o falta algo (de 3 a 20 letras sin tildes, números o _) o si el nombre está reservado.
+
+### Para quien administra
+
+- La administración está ahora en el menú de la cuenta, no en la barra.
+- Endpoint nuevo `GET /api/users/nick-available?nick=`:
+  - responde `free`, `taken`, `yours`, `bad_format` o `reserved`, con hasta 3 sugerencias;
+  - funciona sin sesión, porque el registro lo necesita, con un límite de 20 consultas por minuto por IP sin sesión y 60 con sesión.
+- No hay que hacer nada al desplegar.
+
+## [v2.1.0] — 2026-12-02
+
+### Cambiado
+
+- Si una partida se queda parada, la administración ahora puede ayudar: jugar el turno de quien no responde, como cuando se acaba el plazo, o terminarla. En ese caso gana quien tenga más patrimonio, como con el límite de rondas, y el historial lo cuenta. El chat de cada partida sigue siendo solo de quienes juegan: la administración no lo ve.
+
+### Para quien administra
+
+- **Panel → Partidas:** todas las partidas, sean tuyas o no.
+  - Filtros: en curso, **atascadas**, salas, terminadas, abandonadas y archivadas, con cuántas hay en cada uno.
+  - Una partida está atascada si su turno venció hace más de 10 minutos (el worker no lo jugó) o si lleva 3 días sin jugadas.
+  - Si hay turnos vencidos, el resumen enlaza directamente a las atascadas.
+- **«Mirar»** abre la partida en modo espectador:
+  - tablero, saldos, propiedades, subastas (sin importes) e historial, refrescándose cada 10 segundos;
+  - **nunca el chat ni los intercambios**: la API no los devuelve, y hay un test que lo comprueba.
+- **Acciones**, cada una con confirmación y en el registro de seguridad (quién, qué partida y cuándo):
+  - **Pasar turno:** cuenta como un turno vencido de esa persona.
+  - **Terminar:** acción nueva del motor, `end_game`, con el motivo `ended_by_admin`. Se cancelan las subastas y los intercambios pendientes y se avisa a quienes juegan.
+  - **Archivar:** salas, abandonadas y terminadas. Las saca de las listas de todo el mundo; una sala archivada queda abandonada. Se pueden desarchivar.
+- **Migración:** `games.archived_at` y `security_events.detail`. Se aplica sola al desplegar.
+- `main` ya no repite las pruebas que pasó la PR si el código es idéntico: va directo a las imágenes y la publicación.
+
 ## [v2.0.0] — 2026-12-02
 
 ### Cambiado

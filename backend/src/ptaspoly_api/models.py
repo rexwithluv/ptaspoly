@@ -171,6 +171,8 @@ class Game(Base):
     started_at: Mapped[datetime | None] = mapped_column(DateTime)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime)
     winner_participant_id: Mapped[int | None] = mapped_column(BigId)
+    # archived by the administration (#116): out of everyone's lists; it can be unarchived
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime)
 
     participants: Mapped[list[GameParticipant]] = relationship(
         back_populates="game", order_by="GameParticipant.id", cascade="all, delete-orphan"
@@ -265,6 +267,8 @@ class SecurityEvent(Base):
     kind: Mapped[str] = mapped_column(String(40))
     ip_prefix: Mapped[str | None] = mapped_column(String(64))
     user_agent: Mapped[str | None] = mapped_column(String(255))
+    # what an administration action was about, e.g. "game:Ab12Cd34"
+    detail: Mapped[str | None] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
 
 

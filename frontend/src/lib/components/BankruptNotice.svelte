@@ -9,8 +9,8 @@
    * Your bankruptcy, explained: a payment you could not cover even selling and mortgaging
    * everything (the engine decides it at once; this says why, with the figures).
    */
-  let { owed, had, to, transferred, onclose }: {
-    owed: number; had: number; to: string | null; transferred: number; onclose: () => void;
+  let { owed, had, to, transferred, hospital = false, onclose }: {
+    owed: number; had: number; to: string | null; transferred: number; hospital?: boolean; onclose: () => void;
   } = $props();
   let ok: HTMLButtonElement;
   onMount(() => {
@@ -21,8 +21,10 @@
 
 <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="bankrupt-title">
   <div class="card stack broke">
-    <h2 id="bankrupt-title" class="row"><Icon name="broke" size="1.3em" />{t('bankrupt.title')}</h2>
-    <p>{t('bankrupt.why')}</p>
+    {#if hospital}<Icon name="beaten" size="5em" />{/if}
+    <h2 id="bankrupt-title" class="row">{#if !hospital}<Icon name="broke" size="1.3em" />{/if}{t('bankrupt.title')}</h2>
+    <!-- «Noche de farolas»: it was the wrong streetlight -->
+    <p>{hospital ? t('bankrupt.hospital') : t('bankrupt.why')}</p>
     <dl class="sum num">
       <dt>{to ? t('bankrupt.owed_to', { to }) : t('bankrupt.owed')}</dt><dd>{groupThousands(owed)}</dd>
       <dt>{t('bankrupt.had')}</dt><dd>{groupThousands(had)}</dd>

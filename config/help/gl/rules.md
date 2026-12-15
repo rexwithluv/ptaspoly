@@ -26,6 +26,12 @@ Hipotecar dáche a metade do prezo. Unha rúa hipotecada **non cobra aluguer**. 
 ## Débedas
 Se che toca pagar e non che chega o diñeiro, **escolles ti que vender ou hipotecar** durante un anaco. Se non o fas a tempo, o banco faino por ti. Se nin vendéndoo todo chega, é **bancarrota** e os teus bens pasan a quen lle debías.
 
+## Noite de farolas (regra opcional)
+Se quen crea a partida a activa, **unha vez por partida** unha débeda que non poderías pagar nin vendéndoo todo non te arruína de vez: saes á rúa e escolles unha de **tres farolas**.
+- Dúas agochan un cliente: un **xeneroso**, que che paga a débeda e che deixa propina (o normal, 500 ptas; con sorte, moito máis, e hai clientes VIP), e un **xusto**, que che paga o que debías e nin un patacón máis.
+- Na outra agárdache unha **malleira**: acabas no hospital e en bancarrota.
+- Que hai en cada farola decídese ao escoller. Se non escolles a tempo, escóllese unha ao chou.
+
 ## Poxas (seladas)
 Cando ninguén merca unha rúa, sae a poxa. Cada participante, **tamén quen non a quixo mercar**, poxa **en segredo** (pode cambiar a súa poxa ata o peche) ou pasa. Gaña a poxa máis alta ao rematar o prazo, ou antes se xa respondeu todo o mundo. En caso de empate gaña quen poxou antes. Ao pechar vense todas as poxas.
 
@@ -35,11 +41,11 @@ Podes propoñer un intercambio **cando queiras**, aínda que non sexa a túa que
 ## Xogo sen présa (asíncrono)
 - Cada quenda ten un **prazo**. Se se acaba, o **piloto automático** xoga por ti con prudencia: tira, non merca e remata a quenda.
 - Se se che pasan varias quendas seguidas, quedas **durmida** e as túas quendas terán un prazo curto ata que volvas xogar.
-- **Modo vacacións**: no teu perfil. As túas quendas xógase soas axiña e non che chegan avisos.
+- **Modo vacacións**: en Axustes. As túas quendas xógase soas axiña e non che chegan avisos.
 - **Horas de silencio**: os avisos agardan a que rematen.
 - Podes construír, hipotecar e negociar tamén cando non é a túa quenda.
 - **Xogar en automático** (lapela coa lista de participantes): as túas quendas desa partida xóganse soas aos dous minutos, sen sacarte dela. Quítao cando queiras.
-- No teu perfil podes escoller a **velocidade das animacións** (tamén **paso a paso**) e **rematar a quenda soa** cando non queda nada que decidir.
+- En Axustes podes escoller a **velocidade das animacións** (tamén **paso a paso**) e **rematar a quenda soa** cando non queda nada que decidir.
 
 ## Chat
 Cada partida ten un chat para falar entre quen xogades. Escribe `#` e o nome dunha casa (por exemplo `#Teis`) para que apareza como tarxetiña. As mensaxes só se ven dentro da app: non mandan avisos.

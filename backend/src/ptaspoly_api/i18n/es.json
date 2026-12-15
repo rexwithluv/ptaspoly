@@ -12,7 +12,7 @@
   "email.greeting": "Hola, {name}:",
   "email.signature": "Un abrazo,\nel equipo de {app}",
   "email.open_link": "Abrir {app}",
-  "email.footer": "Recibes este correo porque tienes una cuenta en {app}. Puedes cambiar tus avisos en tu perfil.",
+  "email.footer": "Recibes este correo porque tienes una cuenta en {app}. Puedes cambiar tus avisos en Ajustes.",
   "verify_email.subject": "Confirma tu correo en {app}",
   "verify_email.body": "Para confirmar tu dirección de correo, abre este enlace (caduca en 48 horas):\n\n{link}\n\nSi no te has registrado tú, ignora este mensaje.",
   "password_reset.subject": "Recuperar tu contraseña de {app}",

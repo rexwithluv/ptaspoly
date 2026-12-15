@@ -38,8 +38,8 @@
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
     return { size: n + 8, d };
   });
-  /** the key in groups of four, easier to type */
-  const grouped = $derived(secret.replace(/(.{4})/g, '$1 ').trim());
+  /** the key in groups of four, easier to type; a group never breaks across lines */
+  const groups = $derived(secret.match(/.{1,4}/g) ?? []);
 
   async function run(fn: () => Promise<void>) {
     busy = true; error = null;
@@ -111,7 +111,8 @@
           </svg>
         </div>
       {/if}
-      <p class="small">{t('tfa.key_text')} <code class="key">{grouped}</code></p>
+      <p class="small">{t('tfa.key_text')}</p>
+      <code class="key">{#each groups as g, i (i)}<span>{g}</span>{' '}{/each}</code>
       <form class="stack" onsubmit={(e) => { e.preventDefault(); confirm(); }}>
         <label>{t('tfa.code')}<input autocomplete="one-time-code" inputmode="numeric" maxlength="7" required bind:value={code} /></label>
         <div class="row">
@@ -150,7 +151,8 @@
   .steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
   .qr { justify-self: start; padding: 8px; background: #fff; border-radius: var(--radius-sm); border: 1px solid var(--line); line-height: 0; }
   .qr svg { width: min(200px, 60vw); height: auto; }
-  .key { word-break: break-all; font-size: 1rem; letter-spacing: 0.04em; }
+  .key { display: block; font-size: 1rem; letter-spacing: 0.04em; margin-top: -6px; }
+  .key span { white-space: nowrap; }
   .codes { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
   .codes li { padding: 6px 10px; border: 1px dashed var(--line); border-radius: var(--radius-sm); background: var(--surface-2); text-align: center; }
   .codes code { font-size: 1rem; }

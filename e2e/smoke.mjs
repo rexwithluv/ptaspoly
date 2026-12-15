@@ -323,6 +323,8 @@ await bea.page.goto(`${BASE}/`);
 await bea.page.goto(`${BASE}/profile#p-security`);
 await bea.page.waitForURL(/\/settings#p-security$/, { waitUntil: 'commit' });
 await bea.page.goto(`${BASE}/profile`);
+// the router must be up before the hash changes, or nobody hears it
+await bea.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
 await bea.page.evaluate(() => { location.hash = '#p-notifications'; });
 await bea.page.waitForURL(/\/settings#p-notifications$/, { waitUntil: 'commit' });
 await bea.page.goto(`${BASE}/profile`);

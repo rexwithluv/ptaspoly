@@ -147,6 +147,8 @@ def allowed_actions(board: Board, state: GameState, player_id: str) -> list[str]
         return [*off_turn, ActionType.RESIGN.value]
     phase = state.phase
     result: list[str] = []
+    if phase == Phase.STREETLIGHTS:
+        return [ActionType.PICK_STREETLIGHT.value]
     if phase == Phase.RAISING_FUNDS:
         assert state.debt is not None
         if player.cash >= state.debt.amount:
@@ -354,6 +356,9 @@ def _timeout(ctx: _Ctx, action: Action) -> None:
             _end_turn(ctx, Action(type=ActionType.END_TURN, player=player.id))
         elif s.phase == Phase.RAISING_FUNDS:
             _auto_liquidate(ctx, Action(type=ActionType.AUTO_LIQUIDATE, player=player.id))
+        elif s.phase == Phase.STREETLIGHTS:
+            choice = int(ctx.dice.shuffle(["0", "1", "2"])[0])
+            _pick_streetlight(ctx, Action(type=ActionType.PICK_STREETLIGHT, player=player.id, choice=choice))
         _settle(ctx)
     raise AssertionError("timeout did not finish the turn")  # pragma: no cover
 
@@ -372,6 +377,7 @@ _HANDLERS: dict[ActionType, Callable[[_Ctx, Action], None]] = {
     ActionType.TIMEOUT: _timeout,
     ActionType.PAY_DEBT: lambda ctx, action: _pay_debt(ctx, action),
     ActionType.AUTO_LIQUIDATE: lambda ctx, action: _auto_liquidate(ctx, action),
+    ActionType.PICK_STREETLIGHT: lambda ctx, action: _pick_streetlight(ctx, action),
 }
 
 
@@ -784,6 +790,22 @@ def _charge(
         s.phase = Phase.RAISING_FUNDS
         ctx.emit("debt_pending", player.id, amount=amount, to=creditor, reason=reason, square=square)
         return False
+    if (
+        s.rules.streetlights
+        and player.id not in s.streetlights_used
+        and amount > player.cash
+        and player.id == s.current_player.id
+        and not s.finished
+        and s.debt is None
+        and max_raisable(ctx.board, s, player.id) < amount
+    ):
+        # «Noche de farolas»: instead of going bankrupt, once per game, pick a streetlight
+        s.streetlights_used.append(player.id)
+        s.debt = DebtState(amount=amount, creditor=creditor, reason=reason, square=square)
+        s.phase = Phase.STREETLIGHTS
+        ctx.emit("streetlights_offered", player.id, amount=amount, to=creditor, reason=reason,
+                 square=square, missing=amount - player.cash)
+        return False
     return _pay(ctx, player, amount, creditor, reason, square=square)
 
 
@@ -808,6 +830,36 @@ def _auto_liquidate(ctx: _Ctx, action: Action) -> None:
     player = s.current_player
     s.debt = None
     ctx.emit("auto_liquidation", player.id, amount=debt.amount)
+    _pay(ctx, player, debt.amount, debt.creditor, debt.reason, square=debt.square)
+    _after_move(ctx)
+
+
+# the three streetlights hide two clients and a beating; which is which is decided when you pick
+STREETLIGHT_OUTCOMES = ("generous", "fair", "beaten")
+# a generous client's tip, as a draw of 50 with these weights: 500 is the usual one, 2500 a VIP
+STREETLIGHT_TIPS = (100,) * 10 + (500,) * 25 + (1000,) * 10 + (1500,) * 4 + (2500,) * 1
+
+
+def _pick_streetlight(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, Phase.STREETLIGHTS)
+    if action.choice is None:
+        raise InvalidAction("choose_streetlight")
+    debt = s.debt
+    assert debt is not None
+    player = s.current_player
+    outcome = ctx.dice.shuffle(list(STREETLIGHT_OUTCOMES))[action.choice]
+    if outcome == "beaten":
+        ctx.emit("streetlights_picked", player.id, choice=action.choice, outcome=outcome, amount=0, tip=0)
+        s.debt = None
+        _declare_bankrupt(ctx, player, debt.creditor, owed=debt.amount, reason=debt.reason, had=player.cash,
+                          streetlights=True)
+        return
+    missing = max(0, debt.amount - player.cash)
+    tip = int(ctx.dice.shuffle([str(t) for t in STREETLIGHT_TIPS])[0]) if outcome == "generous" else 0
+    player.cash += missing + tip
+    ctx.emit("streetlights_picked", player.id, choice=action.choice, outcome=outcome, amount=missing + tip, tip=tip)
+    s.debt = None
     _pay(ctx, player, debt.amount, debt.creditor, debt.reason, square=debt.square)
     _after_move(ctx)
 

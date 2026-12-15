@@ -6,6 +6,7 @@
   import BoardPreview from '$lib/components/BoardPreview.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
 
   type BoardOption = {
     id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number;
@@ -20,6 +21,7 @@
   let cash = $state(1500);
   let auctions = $state(true);
   let offTurn = $state(true);
+  let streetlights = $state(false);
   let error = $state<string | null>(null);
   let busy = $state(false);
   const TIMEOUTS = [60, 240, 720, 1440, 2880, 4320];
@@ -43,7 +45,7 @@
             turn_timeout_minutes: timeout,
             rules: {
               starting_cash: cash, max_rounds: maxRounds || null, auction_mode: auctions ? 'sealed' : 'off',
-              off_turn_management: offTurn, manual_debts: offTurn
+              off_turn_management: offTurn, manual_debts: offTurn, streetlights
             }
           }
         }
@@ -88,11 +90,14 @@
     </label>
     <label class="check"><input type="checkbox" bind:checked={auctions} /> {t('new.auctions')}</label>
     <label class="check"><input type="checkbox" bind:checked={offTurn} /> {t('new.off_turn')}</label>
+    <label class="check streetlights"><input type="checkbox" bind:checked={streetlights} aria-describedby="streetlights-help" />
+      <span><Icon name="night" /> {t('new.streetlights')}<span class="small muted block" id="streetlights-help">{t('new.streetlights_help')}</span></span></label>
     <button type="submit" disabled={busy}>{t('new.create')}</button>
   </form>
 </div>
 
 <style>
+  .streetlights .block { display: block; font-weight: 400; margin-top: 2px; }
   .boards { border: none; padding: 0; margin: 0; display: grid; gap: 8px; }
   .boards legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
   .board-option {

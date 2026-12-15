@@ -13,5 +13,6 @@
   "auction_min_bid": 10,
   "mortgaged_transfer_interest": true,
   "off_turn_management": true,
-  "manual_debts": true
+  "manual_debts": true,
+  "streetlights": false
 }

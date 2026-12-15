@@ -229,6 +229,7 @@ def submit_action(
     square: str | None,
     expected_version: int,
     dice: Dice,
+    choice: int | None = None,
 ) -> tuple[Game, list[GameEvent]]:
     game = get_game(db, public_id, lock=True)
     if game.status != "active":
@@ -249,7 +250,7 @@ def submit_action(
     previous_turn = state.turn_number
     try:
         result = apply_action(
-            game_board(game), state, Action(type=type_, player=participant.engine_id, square=square), dice
+            game_board(game), state, Action(type=type_, player=participant.engine_id, square=square, choice=choice), dice
         )
     except InvalidAction as exc:
         raise error(exc.code, status.HTTP_422_UNPROCESSABLE_CONTENT, **exc.details) from None
@@ -479,8 +480,8 @@ def _persist(
                 db, current.user_id, "your_turn", _note_payload(game),
                 f"your_turn:{game.id}:{state.turn_number}", game.id,
             )
-    if any(ev.kind == "debt_pending" for ev in engine_events) and game.turn_deadline:
-        # a short deadline to choose what to sell; afterwards the bank liquidates automatically
+    if any(ev.kind in ("debt_pending", "streetlights_offered") for ev in engine_events) and game.turn_deadline:
+        # a short deadline to choose what to sell (or a streetlight); afterwards the server does it
         game.turn_deadline = min(game.turn_deadline, now + timedelta(minutes=settings.debt_minutes))
         game.reminder_at = None
     db.flush()

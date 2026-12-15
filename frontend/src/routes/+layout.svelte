@@ -9,6 +9,7 @@
   import { api } from '$lib/api';
   import { i18n, setLocale, t } from '$lib/i18n/index.svelte';
   import { loadMe, session, setMe } from '$lib/session.svelte';
+  import AccountMenu from '$lib/components/AccountMenu.svelte';
   import ConfirmHost from '$lib/components/ConfirmHost.svelte';
   import Toasts from '$lib/components/Toasts.svelte';
   import InstallBanner from '$lib/components/InstallBanner.svelte';
@@ -99,9 +100,8 @@
       {/if}
       <a class="home" href="{base}/" aria-current={onHome ? 'page' : undefined}>{t('nav.home')}</a>
       <a href="{base}/games" aria-current={onList ? 'page' : undefined}>{t('nav.games')}</a>
-      {#if session.me.is_admin}<a class="admin" href="{base}/admin" aria-current={page.url.pathname.startsWith(base + '/admin') ? 'page' : undefined}>{t('admin.nav')}</a>{/if}
-      <a href="{base}/profile" aria-current={page.url.pathname.startsWith(base + '/profile') ? 'page' : undefined}>{t('nav.profile')}</a>
-      <button class="link" onclick={logout}>{t('nav.logout')}</button>
+      <!-- profile, settings, administration and sign out live in the account menu (#111) -->
+      <AccountMenu onlogout={logout} />
     {:else}
       <select aria-label={t('lang.label')} value={i18n.locale} onchange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as 'es' | 'gl')}>
         <option value="es">ES</option><option value="gl">GL</option>
@@ -182,7 +182,6 @@
   @media (max-width: 560px) {
     nav { gap: 8px; }
     nav a.turns .count { display: inline; }
-    nav a.admin { display: none; } /* on phones it lives at the top of the profile */
     nav a.home { display: none; } /* on phones the brand on the left is the way home */
     nav a.turns .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }

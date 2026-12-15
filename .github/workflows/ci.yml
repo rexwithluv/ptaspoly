@@ -17,7 +17,55 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  already-tested:
+    # A merge to main usually carries exactly the code its pull request already tested (same file
+    # tree, byte for byte). Then the tests are not run again: main goes straight to the images and
+    # the release. If main moved meanwhile (another merge), the tree differs and everything runs.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      tested: ${{ steps.check.outputs.tested }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          tested=false
+          if [[ "$EVENT" == push && "$REF" == refs/heads/main ]]; then
+            # right after a merge GitHub may not have linked the commit to its pull request yet
+            head=""
+            for _ in 1 2 3 4 5 6 7 8; do
+              head=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null)][0].head.sha // empty' || true)
+              [[ -n "$head" ]] && break
+              sleep 5
+            done
+            [[ -n "$head" ]] || echo "no merged pull request found for $SHA: testing everything"
+            if [[ -n "$head" ]]; then
+              mine=$(gh api "repos/$REPO/commits/$SHA" --jq .commit.tree.sha)
+              theirs=$(gh api "repos/$REPO/commits/$head" --jq .commit.tree.sha)
+              # every test job of the pull request's last commit passed
+              ok=$(gh api "repos/$REPO/commits/$head/check-runs?per_page=100" --jq \
+                '[.check_runs[] | select(.name | test("^(backend|frontend|manifests|e2e \\(game\\)|e2e \\(screens\\))$")) | .conclusion] | (length == 5 and all(. == "success"))')
+              echo "pull request head $head: tree $theirs, tests passed: $ok; main tree $mine"
+              [[ "$mine" == "$theirs" && "$ok" == true ]] && tested=true
+            fi
+          fi
+          echo "tested=$tested" >> "$GITHUB_OUTPUT"
+          if [[ $tested == true ]]; then
+            echo "Same code as the pull request, which passed every test: not testing it again." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   backend:
+    needs: [already-tested]
+    if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -88,6 +136,8 @@ jobs:
         run: pip-audit --strict --skip-editable
 
   frontend:
+    needs: [already-tested]
+    if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -108,6 +158,8 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
 
   manifests:
+    needs: [already-tested]
+    if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -127,6 +179,8 @@ jobs:
     # "game" (every screen checked with axe in the four themes, light and dark, plus the rule
     # scenarios) and "screens" (a picture of every screen on a phone and a desktop, to review, and the
     # responsive layout check at 11 widths)
+    needs: [already-tested]
+    if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -192,10 +246,13 @@ jobs:
           retention-days: 7
 
   images:
-    needs: [backend, frontend, manifests, e2e]
+    needs: [already-tested, backend, frontend, manifests, e2e]
     # main and version tags build, publish and scan the images. Pull requests skip this job:
-    # the e2e job already builds both images from the same Dockerfiles (and so checks them)
-    if: github.event_name == 'push'
+    # the e2e job already builds both images from the same Dockerfiles (and so checks them).
+    # The test jobs either passed or were skipped because the pull request already passed them.
+    if: >-
+      github.event_name == 'push' && !cancelled() && needs.already-tested.result == 'success' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -292,7 +349,11 @@ jobs:
   release:
     # a v* tag (SemVer) publishes a GitHub Release with notes grouped by PR label
     # (.github/release.yml); its images are tagged X.Y.Z by the images job
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    # (!cancelled and the images' result: the tests before them may have been skipped on purpose,
+    # and a skipped job anywhere upstream would otherwise skip this one too)
+    if: >-
+      !cancelled() && needs.images.result == 'success' &&
+      github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     needs: [images]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -310,7 +371,11 @@ jobs:
     # yet, publish it from this commit: images X.Y.Z (built with that version shown in the
     # app), the vX.Y.Z tag and a GitHub Release whose notes are that CHANGELOG section.
     # So a release is just a merged PR that moves "Sin publicar" into a version section.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Also when main skipped the tests because the pull request already passed them
+    # (already-tested): a skipped job upstream must not skip the release.
+    if: >-
+      !cancelled() && needs.images.result == 'success' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [images]
     runs-on: ubuntu-latest
     timeout-minutes: 30

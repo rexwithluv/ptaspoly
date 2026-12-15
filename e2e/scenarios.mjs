@@ -87,9 +87,9 @@ async function open(p, gid) {
 }
 
 /** a started two-player game: returns ids and who plays first */
-async function startGame(players, boardId = 'default') {
+async function startGame(players, boardId = 'default', settings = undefined) {
   const [ana, bea] = players;
-  const { id } = await api(ana, 'POST', '/games', { name: `Escenario ${boardId}`, board_id: boardId });
+  const { id } = await api(ana, 'POST', '/games', { name: `Escenario ${boardId}`, board_id: boardId, settings });
   await api(bea, 'POST', `/games/${id}/join`, {});
   const game = await api(ana, 'POST', `/games/${id}/start`);
   const engine = (p) => game.participants.find((x) => x.name === p.name).engine_id;
@@ -140,8 +140,8 @@ await act(P.page, /^Terminar turno/);
 log(`${P.name} went to Cruising`);
 
 // ---------------------------------------------------------------- step by step + end the turn by itself
-await Q.page.goto(`${BASE}/profile`);
-await Q.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+await Q.page.goto(`${BASE}/settings`);
+await Q.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
 await Q.page.getByLabel('Velocidad de las animaciones').selectOption('step');
 await Q.page.getByLabel(/Terminar el turno solo/).check();
 await api(Q, 'POST', '/test/dice', { rolls: [[1, 3]] }); // 0 -> 4: a tax, nothing to decide
@@ -167,7 +167,8 @@ await open(P, A.gid);
 assert(await P.page.getByText('Estás de Cruising').isVisible(), 'in-Cruising hint');
 await P.page.getByRole('button', { name: /^Pagar 50 ptas del taxi/ }).click();
 await dismiss(P.page);
-assert(!playerIn(await stateOf(P, A.gid), pid).in_jail, 'paid the taxi');
+// the server answers in its own time: wait for it rather than reading the state at once
+assert(await until(async () => !playerIn(await stateOf(P, A.gid), pid).in_jail, 8000), 'paid the taxi');
 log(`${P.name} paid the taxi out of Cruising`);
 
 // ---------------------------------------------------------------- build, then sell (with confirmation)
@@ -350,6 +351,39 @@ await bidCard.getByRole('button', { name: `Pujar ${price} ptas` }).click();
 const won = await until(async () => (await stateOf(R, E.gid)).properties[auction.square]?.owner, 10000);
 assert(won === E.eid[R.name], `a tie goes to whoever bid first (${won})`);
 log(`${S.name} matched ${R.name}'s bid on the new card and ${R.name} won the tie by bidding first`);
+
+// ---------------------------------------------------------------- «Noche de farolas» (optional rule)
+const N = await startGame([ana, bea], 'default', { rules: { streetlights: true } });
+const night = N.first;
+await api(night, 'POST', `/test/games/${N.gid}/state`, { players: { [N.eid[night.name]]: { cash: 10, position: 0 } } });
+await api(night, 'POST', '/test/dice', { rolls: [[1, 3]] }); // to the 200 ptas tax, with 10 ptas and nothing to sell
+await open(night, N.gid);
+await night.page.getByRole('button', { name: 'Tirar los dados' }).click();
+const lamps = night.page.getByRole('region', { name: 'Noche de farolas' });
+for (let i = 0; i < 40 && !(await lamps.isVisible().catch(() => false)); i++) {
+  const skip = night.page.getByRole('button', { name: 'Ver el final' });
+  if (await skip.isVisible().catch(() => false)) await skip.click().catch(() => {});
+  await night.page.waitForTimeout(300);
+}
+await lamps.waitFor({ timeout: 5000 });
+assert((await lamps.innerText()).includes('te faltan 190'), 'the card says what is missing');
+await night.page.screenshot({ path: `${SHOTS}/scenario-streetlights.png` });
+const axeLamps = await new AxeBuilder({ page: night.page }).include('[role="region"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+assert(!axeLamps.violations.length, `the streetlights card passes axe: ${axeLamps.violations.map((v) => v.id).join(', ')}`);
+await lamps.getByRole('button', { name: 'Farola 2' }).click();
+const after = await until(async () => { const st = await stateOf(night, N.gid); return st.phase !== 'streetlights' ? st : null; }, 10000);
+assert(after && after.streetlights_used.includes(N.eid[night.name]), 'the night out is used up');
+const out = playerIn(after, N.eid[night.name]);
+// the dialog that follows tells how it went: a client paid, or the hospital
+const dialog = night.page.getByRole('dialog');
+await dialog.waitFor({ timeout: 10000 });
+const told = await dialog.innerText();
+if (out.bankrupt) assert(/hospital/.test(told), 'a beating ends in hospital and bankruptcy');
+else assert(/Cliente|cliente/.test(told) && out.cash >= 0, 'a client paid the debt');
+await night.page.screenshot({ path: `${SHOTS}/scenario-streetlights-result.png` });
+const axeResult = await new AxeBuilder({ page: night.page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+assert(!axeResult.violations.length, `the result passes axe: ${axeResult.violations.map((v) => v.id).join(', ')}`);
+log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital and bankruptcy' : `a client paid (${out.cash} ptas left)`}`);
 
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

@@ -12,12 +12,11 @@
   import { api, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import NickField from '$lib/components/NickField.svelte';
-  import Piece from '$lib/components/Piece.svelte';
+  import Piece, { PIECES } from '$lib/components/Piece.svelte';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
   import { normalizeNick } from '$lib/nick';
   import { session, setMe } from '$lib/session.svelte';
 
-  const PIECES = ['octopus', 'empanada', 'bagpipe', 'scallop', 'umbrella', 'granary', 'cow', 'witch', 'lighthouse', 'barnacle'];
   /** sections that moved to Settings: old links (emails, help, bookmarks) still land in the right place */
   const MOVED = ['appearance', 'play', 'away', 'quiet', 'notifications', 'invite', 'security', 'data', 'language'];
   const me = session.me!;

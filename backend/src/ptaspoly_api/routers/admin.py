@@ -22,6 +22,7 @@ from ..deps import get_dice
 from ..models import Game, GameEvent, GameParticipant, Invitation, Notification, SecurityEvent, User
 from ..security import get_current_user, log_security_event, revoke_sessions
 from ..services import games as svc
+from ..services import two_factor as tf
 from ..services.games import error
 from ..settings import get_settings
 from .background import dispatch_now
@@ -127,6 +128,17 @@ def enable(user_id: int, request: Request, admin: User = Depends(require_admin),
     target = _target(db, admin, user_id)
     target.disabled_at = None
     log_security_event(db, request, "admin_enabled_user", target.id)
+    db.commit()
+
+
+@router.post("/users/{user_id}/two-factor-reset", status_code=status.HTTP_204_NO_CONTENT)
+def reset_two_factor(user_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Someone lost their phone and their recovery codes (#129): two-step verification off."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise error("not_found", status.HTTP_404_NOT_FOUND)
+    tf.switch_off(db, target)
+    log_security_event(db, request, "admin_reset_two_factor", admin.id, detail=f"user:{target.id}")
     db.commit()
 
 

@@ -18,6 +18,7 @@ from ..deps import get_dice
 from ..models import PIECES, Game, GameParticipant, NotificationPreference, User, UserSession
 from ..notifications.dispatcher import GAME_KINDS, preferences
 from ..security import (
+    check_rate_limit,
     clear_session_cookie,
     create_session,
     get_current_session,
@@ -28,6 +29,7 @@ from ..security import (
     revoke_sessions,
     verify_password,
 )
+from ..services import two_factor as tf
 from ..services.accounts import (
     accept_legal,
     delete_account,
@@ -111,6 +113,7 @@ def serialize_me(db: Session, user: User) -> dict:
         "pronouns": user.pronouns,
         "username": user.username,
         "username_suggestion": None if user.username else suggest_username(db, user),
+        "two_factor": user.totp_enabled_at is not None,
     }
 
 
@@ -307,6 +310,98 @@ def _require_password(db: Session, request: Request, user: User, password: str) 
         log_security_event(db, request, "reauth_failed", user.id)
         db.commit()
         raise error("wrong_password", status.HTTP_403_FORBIDDEN)
+
+
+# ------------------------------------------------------------------ two-step verification (#129)
+
+
+class TwoFactorCodeIn(BaseModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TwoFactorOffIn(BaseModel):
+    password: str = Field(max_length=128)
+    code: str = Field(min_length=6, max_length=20)
+
+
+def _two_factor_available() -> None:
+    if not tf.available():
+        raise error("two_factor_unavailable", status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+@router.get("/2fa")
+def two_factor_status(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    on = user.totp_enabled_at is not None
+    return {"available": tf.available(), "enabled": on, "recovery_left": tf.recovery_left(db, user) if on else 0}
+
+
+@router.post("/2fa/setup")
+def two_factor_setup(
+    body: PasswordConfirmIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    """Step 1: with your password, a new secret to scan (not active until a code confirms it)."""
+    _two_factor_available()
+    if user.totp_enabled_at is not None:
+        raise error("two_factor_already_on", status.HTTP_409_CONFLICT)
+    check_rate_limit(db, f"2fa:{user.id}", 20, 3600)
+    _require_password(db, request, user, body.password)
+    secret, stored = tf.new_secret()
+    user.totp_secret = stored
+    db.commit()
+    return {"secret": secret, "uri": tf.provisioning_uri(secret, user)}
+
+
+@router.post("/2fa/enable")
+def two_factor_enable(
+    body: TwoFactorCodeIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    """Step 2: a code from the app proves it was scanned; the recovery codes are shown once."""
+    _two_factor_available()
+    if user.totp_enabled_at is not None:
+        raise error("two_factor_already_on", status.HTTP_409_CONFLICT)
+    check_rate_limit(db, f"2fa:{user.id}", 20, 3600)
+    if not tf.check_code(user, body.code):
+        db.commit()
+        raise error("bad_code")
+    user.totp_enabled_at = utcnow()
+    codes = tf.new_recovery_codes(db, user)
+    log_security_event(db, request, "two_factor_on", user.id)
+    db.commit()
+    return {"recovery_codes": codes}
+
+
+@router.post("/2fa/recovery-codes")
+def two_factor_new_codes(
+    body: TwoFactorOffIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    """New recovery codes (the old ones stop working): password and a code from the app."""
+    _two_factor_available()
+    check_rate_limit(db, f"2fa:{user.id}", 20, 3600)
+    _require_password(db, request, user, body.password)
+    if user.totp_enabled_at is None or not tf.check_code(user, body.code):
+        db.commit()
+        raise error("bad_code")
+    codes = tf.new_recovery_codes(db, user)
+    log_security_event(db, request, "two_factor_new_codes", user.id)
+    db.commit()
+    return {"recovery_codes": codes}
+
+
+@router.post("/2fa/disable", status_code=status.HTTP_204_NO_CONTENT)
+def two_factor_disable(
+    body: TwoFactorOffIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    """Off: password and a code from the app (or a recovery code)."""
+    check_rate_limit(db, f"2fa:{user.id}", 20, 3600)
+    _require_password(db, request, user, body.password)
+    if user.totp_enabled_at is None:
+        return
+    if not (tf.check_code(user, body.code) or tf.use_recovery_code(db, user, body.code)):
+        db.commit()
+        raise error("bad_code")
+    tf.switch_off(db, user)
+    log_security_event(db, request, "two_factor_off", user.id)
+    db.commit()
 
 
 @router.put("/password")

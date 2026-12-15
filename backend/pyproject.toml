@@ -23,6 +23,7 @@ api = [
   "pywebpush>=2.0",
   "email-validator>=2.2",
   "httpx>=0.28",  # worker health check pings
+  "pyotp>=2.9",  # two-step verification (#129)
 ]
 dev = [
   "pytest>=8.3",

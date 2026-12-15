@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     # extra origins allowed for state-changing requests (comma separated), besides public_url
     extra_allowed_origins: str = ""
     login_rate_limit: int = 10  # attempts per 15 minutes per IP and per e-mail
+    # two-step verification (#129): a Fernet key that encrypts TOTP secrets; empty = not available
+    totp_key: str = ""
     trust_proxy_headers: bool = True
 
     # web push (VAPID). Generate with scripts/generate_vapid_keys.py

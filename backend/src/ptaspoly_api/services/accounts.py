@@ -37,6 +37,7 @@ TOKEN_LIFETIMES = {
     "verify": timedelta(hours=48),
     "change_email": timedelta(hours=48),
     "reset": timedelta(hours=1),
+    "login_2fa": timedelta(minutes=5),  # between the password and the code (#129); never e-mailed
 }
 TOKEN_NOTIFICATION = {"verify": "verify_email", "change_email": "change_email", "reset": "password_reset"}
 TOKEN_PAGES = {"verify": "verify", "change_email": "verify", "reset": "reset"}

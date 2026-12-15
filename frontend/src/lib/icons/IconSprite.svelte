@@ -55,6 +55,8 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 0 1 9.5 5a7 7 0 1 0 9.5 9.5z" fill="none" stroke="currentColor" style="stroke-width:calc(var(--icon-sw) * 1.2)" stroke-linejoin="round"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" style="stroke-width:calc(var(--icon-sw) * 1.2)" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></g></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" style="stroke-width:calc(var(--icon-sw) * 1.2)" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 21 20H3z"/><path d="M12 10v4.5M12 17.2v.3"/></g></symbol>
+    <!-- two-step verification (#129): a shield with a check, the accent inside -->
+    <symbol id="i-shield" viewBox="0 0 24 24"><g stroke="currentColor" style="stroke-width:calc(var(--icon-sw) * 1.2)" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 5.8v5.4c0 4.3-2.9 7.7-7 9.3-4.1-1.6-7-5-7-9.3V5.8z" style="fill:var(--icon-fill)"/><path d="M8.8 12.2l2.3 2.3 4.3-4.6" fill="none" style="stroke:var(--icon-2)"/></g></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <!-- brand marks (#25): the drawn coin is the logo; the tilted stamp is the house seal (see lib/brand-mark.ts) -->
     <symbol id="i-logo" viewBox="0 0 100 100">{@html coinMark('var(--accent)', 'var(--accent-ink)')}</symbol>

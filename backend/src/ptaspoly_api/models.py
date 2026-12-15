@@ -58,6 +58,9 @@ class User(Base):
     username: Mapped[str | None] = mapped_column(String(20), unique=True)  # @nick, lowercase
     # the last day (in the player's own time zone) they saw "O Xornal" on the home screen (#78)
     last_paper_date: Mapped[date | None] = mapped_column(Date)
+    # two-step verification (#129): the TOTP secret, encrypted with PTASPOLY_TOTP_KEY; on once confirmed
+    totp_secret: Mapped[str | None] = mapped_column(String(255))
+    totp_enabled_at: Mapped[datetime | None] = mapped_column(DateTime)
     # the newest app version whose "what's new" this player has seen ("v1.3.0"); None = never
     last_seen_version: Mapped[str | None] = mapped_column(String(20))
 
@@ -98,6 +101,17 @@ class InvitationUse(Base):
     invitation_id: Mapped[int] = mapped_column(ForeignKey("invitations.id", ondelete="CASCADE"), index=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     used_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class RecoveryCode(Base):
+    """One-time codes to sign in when the authenticator app is lost (#129). Only their sha256."""
+
+    __tablename__ = "recovery_codes"
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class EmailToken(Base):

@@ -203,6 +203,7 @@ jobs:
         run: |
           cp .env.example .env
           echo "PTASPOLY_TEST_MODE=true" >> .env  # scripted dice for e2e/scenarios.mjs (localhost only)
+          echo "PTASPOLY_TOTP_KEY=$(openssl rand -base64 32 | tr '+/' '-_')" >> .env  # two-step verification on, as in production
           docker compose up -d
           for i in $(seq 60); do curl -fsS http://localhost:8080/api/readyz >/dev/null 2>&1 && break; sleep 2; done
           curl -fsS http://localhost:8080/ >/dev/null

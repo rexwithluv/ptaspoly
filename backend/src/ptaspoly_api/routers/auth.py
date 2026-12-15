@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db, utcnow
-from ..models import PIECES, Game, Invitation, InvitationUse, User, UserSession
+from ..models import PIECES, EmailToken, Game, Invitation, InvitationUse, User, UserSession
 from ..security import (
     check_rate_limit,
     clear_session_cookie,
@@ -17,11 +17,14 @@ from ..security import (
     get_current_session,
     hash_password,
     log_security_event,
+    new_token,
     password_problem,
     revoke_sessions,
+    token_hash,
     verify_password,
 )
-from ..services.accounts import accept_legal, consume_token, send_email_token
+from ..services import two_factor as tf
+from ..services.accounts import TOKEN_LIFETIMES, accept_legal, consume_token, send_email_token
 from ..services.changelog import parse_version
 from ..services.games import error
 from ..settings import get_settings
@@ -143,11 +146,53 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         db.commit()
         raise error("invalid_credentials", status.HTTP_401_UNAUTHORIZED)
     assert user is not None
+    if user.totp_enabled_at is not None and tf.available():
+        # two-step verification (#129): no session yet, a short-lived ticket for the code
+        ticket, now = new_token(), utcnow()
+        db.add(EmailToken(user_id=user.id, purpose="login_2fa", token_hash=token_hash(ticket),
+                          created_at=now, expires_at=now + TOKEN_LIFETIMES["login_2fa"]))
+        db.commit()
+        return {"two_factor": True, "ticket": ticket}
     create_session(db, user, request, response)
     user.last_seen_at = utcnow()
     log_security_event(db, request, "login", user.id)
     db.commit()
     return {"user": serialize_me(db, user)}
+
+
+class LoginCodeIn(BaseModel):
+    ticket: str = Field(max_length=100)
+    code: str = Field(min_length=6, max_length=20)
+
+
+@router.post("/login/2fa")
+def login_second_step(body: LoginCodeIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    """The code from the app (or a recovery code) after the password: then the session."""
+    limit = get_settings().login_rate_limit
+    check_rate_limit(db, f"login2fa:ip:{client_ip(request)}", limit * 3, 900)
+    row = db.scalar(select(EmailToken).where(EmailToken.token_hash == token_hash(body.ticket)).with_for_update())
+    if row is None or row.purpose != "login_2fa" or row.used_at or row.expires_at < utcnow():
+        db.commit()
+        raise error("login_expired", status.HTTP_401_UNAUTHORIZED)
+    user = db.get(User, row.user_id)
+    assert user is not None
+    check_rate_limit(db, f"login2fa:user:{user.id}", limit, 900)
+    recovery = False
+    ok = tf.check_code(user, body.code)
+    if not ok and tf.use_recovery_code(db, user, body.code):
+        ok = recovery = True
+    if not ok or user.disabled_at is not None:
+        log_security_event(db, request, "two_factor_failed", user.id)
+        db.commit()
+        raise error("bad_code", status.HTTP_401_UNAUTHORIZED)
+    row.used_at = utcnow()
+    create_session(db, user, request, response)
+    user.last_seen_at = utcnow()
+    log_security_event(db, request, "login", user.id)
+    if recovery:
+        log_security_event(db, request, "two_factor_recovery_used", user.id)
+    db.commit()
+    return {"user": serialize_me(db, user), "recovery_left": tf.recovery_left(db, user)}
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

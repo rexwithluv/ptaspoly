@@ -18,7 +18,7 @@
     last_24h: { failed_notifications: number; failed_logins: number };
   };
   type UserRow = { id: number; display_name: string; email: string; is_admin: boolean; verified: boolean; disabled: boolean;
-    created_at: string; last_seen_at: string | null; games: number };
+    created_at: string; last_seen_at: string | null; games: number; two_factor: boolean };
   type Invite = { code: string; link: string; uses: number; max_uses: number; expires_at: string; created_by: string | null; created_at: string };
 
   type GameRow = { id: string; name: string; status: string; board_colors: string[];
@@ -57,8 +57,10 @@
       error = t('err.generic');
     }
   }
-  $effect(() => { if (session.me?.is_admin) load(); });
-  $effect(() => { if (session.me?.is_admin && tab === 'games') loadGames(filter); });
+  // two-step verification is mandatory for the administration (#129): nothing loads without it
+  const canAdmin = $derived(!!session.me?.is_admin && !session.me.two_factor_required);
+  $effect(() => { if (canAdmin) load(); });
+  $effect(() => { if (canAdmin && tab === 'games') loadGames(filter); });
 
   function show(next: Tab, nextFilter: Filter = filter) {
     // never show the rows of the previous filter under the new one, not even for a moment
@@ -97,6 +99,12 @@
     await api(`/admin/users/${u.id}/${u.disabled ? 'enable' : 'disable'}`, { method: 'POST' });
     await load();
   }
+  async function resetTwoFactor(u: UserRow) {
+    if (!(await askConfirm({ title: t('admin.tfa_reset_title', { name: u.display_name }), body: t('admin.tfa_reset_body'),
+      confirm: t('admin.tfa_reset'), danger: true }))) return;
+    await api(`/admin/users/${u.id}/two-factor-reset`, { method: 'POST' });
+    await load();
+  }
   async function createInvite(e: Event) {
     e.preventDefault();
     await api('/invitations', { method: 'POST', body: newInvite });
@@ -110,6 +118,12 @@
   <h1>{t('admin.title')}</h1>
   {#if !session.me?.is_admin}
     <p class="card">{t('admin.only')}</p>
+  {:else if session.me.two_factor_required}
+    <div class="card stack tfa-needed">
+      <h2><svg width="24" height="24" aria-hidden="true"><use href="#i-shield" /></svg>{t('admin.tfa_needed_title')}</h2>
+      <p>{t('admin.tfa_needed')}</p>
+      <a class="btn" href="{base}/settings#p-security">{t('admin.tfa_needed_go')}</a>
+    </div>
   {:else}
     {#if error}<p class="error">{error}</p>{/if}
     <div class="seg" role="tablist" aria-label={t('admin.title')}>
@@ -178,11 +192,14 @@
           {#each users as u (u.id)}
             <li>
               <div class="who">
-                <span><strong>{u.display_name}</strong>{#if u.is_admin} <span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled} <span class="badge">{t('admin.disabled')}</span>{/if}</span>
+                <span><strong>{u.display_name}</strong>{#if u.is_admin} <span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled} <span class="badge">{t('admin.disabled')}</span>{/if}{#if u.two_factor} <span class="badge">{t('admin.tfa_badge')}</span>{/if}</span>
                 <span class="muted small">{u.email} · {t('admin.user_meta', { games: u.games, when: u.last_seen_at ? formatDateTime(u.last_seen_at) : t('admin.never') })}{u.verified ? '' : ` · ${t('admin.unverified')}`}</span>
               </div>
-              {#if !u.is_admin && u.id !== session.me?.id}
-                <button class="small secondary" onclick={() => toggle(u)}>{u.disabled ? t('admin.enable') : t('admin.disable')}</button>
+              {#if u.id !== session.me?.id && (!u.is_admin || u.two_factor)}
+                <div class="row user-actions">
+                  {#if u.two_factor}<button class="small secondary" onclick={() => resetTwoFactor(u)}>{t('admin.tfa_reset')}</button>{/if}
+                  {#if !u.is_admin}<button class="small secondary" onclick={() => toggle(u)}>{u.disabled ? t('admin.enable') : t('admin.disable')}</button>{/if}
+                </div>
               {/if}
             </li>
           {/each}
@@ -217,6 +234,9 @@
   .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .rows li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+  .user-actions { gap: 6px; justify-content: flex-end; }
+  .tfa-needed h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
+  .tfa-needed .btn { justify-self: start; }
   .grow { flex: 1; }
   .warn { color: var(--bad); font-weight: 700; }
   .filters button { min-height: 40px; padding: 4px 12px; }

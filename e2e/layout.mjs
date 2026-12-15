@@ -6,6 +6,7 @@
 // LAYOUT_SIZES=phone-375,desktop-1280 limits the sizes; LAYOUT_SHOTS=1 saves every screen, LAYOUT_DARK=1 in dark mode.
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { totp } from './totp.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 
@@ -61,6 +62,14 @@ async function api(page, method, path, body) {
 const ana = await register('Ana');
 // Ana also looks after the platform: the admin panel's games and a game as a spectator (#116)
 sql(`UPDATE users SET is_admin = 1 WHERE email = 'ana.layout.${stamp}@example.com'`);
+// with two-step verification on, as an administrator must (#129)
+{
+  const { available } = await api(ana.page, 'GET', '/me/2fa');
+  if (available) {
+    const { secret } = await api(ana.page, 'POST', '/me/2fa/setup', { password: PASSWORD });
+    await api(ana.page, 'POST', '/me/2fa/enable', { code: totp(secret) });
+  }
+}
 const bea = await register('Bea');
 const { id: gid } = await api(ana.page, 'POST', '/games', { name: 'Partida de los domingos con nombre largo', board_id: 'default' });
 await api(bea.page, 'POST', `/games/${gid}/join`, {});
@@ -131,6 +140,15 @@ const SCREENS = [
   ['nueva-partida', '/games/new'],
   ['perfil', '/profile'],
   ['ajustes', '/settings'],
+  // two-step verification (#129): the QR step, for someone who does not have it yet
+  ['ajustes-2fa', '/settings#p-security', async (page) => {
+    const box = page.locator('#p-security');
+    await box.getByRole('button', { name: 'Empezar' }).waitFor({ timeout: 5000 }).catch(() => {});
+    await box.getByLabel('Contraseña actual').last().fill(PASSWORD).catch(() => {});
+    await box.getByRole('button', { name: 'Empezar' }).click({ timeout: 3000 }).catch(() => {});
+    await box.getByRole('img', { name: /Código QR/ }).waitFor({ timeout: 5000 }).catch(() => {});
+  }, bea],
+  ['admin-usuarias', '/admin?tab=users', null, ana],
   ['menu-cuenta', '/', async (page) => {
     await page.getByRole('button', { name: /menú de tu cuenta$/ }).click();
     await page.getByRole('link', { name: 'Ajustes' }).waitFor({ timeout: 3000 }).catch(() => {});
@@ -229,7 +247,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'menu-cuenta', 'farolas']);
+const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'menu-cuenta', 'farolas']);
 const problems = [];
 for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
   const pages = new Map();

@@ -13,6 +13,30 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.5.0] — 2026-12-15
+
+### Añadido
+
+- **Verificación en dos pasos:** en Ajustes → Seguridad puedes pedir, además de la contraseña, un código de una app de autenticación del móvil (Aegis, Google Authenticator, 1Password...).
+  - Se activa en un minuto: escaneas un QR, escribes el código y guardas diez códigos de recuperación por si pierdes el móvil.
+  - Es opcional para jugar, y obligatoria para quien administra la app.
+  - Desde Ajustes puedes desactivarla o pedir códigos de recuperación nuevos.
+
+### Para quien administra
+
+- La verificación en dos pasos necesita una clave nueva, `PTASPOLY_TOTP_KEY`, en el Secret. Está explicado en `docs/DEPLOY.md`, sección 2. Genérala una vez con:
+
+  ```bash
+  openssl rand -base64 32 | tr '+/' '-_'
+  ```
+
+- **Sin la clave no cambia nada:** la verificación no se ofrece y el panel de administración funciona como antes. Con la clave, el panel pide activarla antes de entrar.
+- **Si alguien pierde el móvil y los códigos de recuperación**, se la quitas desde el panel, en Usuarias. Si eres tú: `python -m ptaspoly_api.cli reset-2fa correo`.
+- Por dentro:
+  - los secretos se guardan cifrados con la clave y los códigos de recuperación, como hash;
+  - hay una migración nueva (`users.totp_secret`, `users.totp_enabled_at` y la tabla `recovery_codes`), que se aplica sola al arrancar.
+- La política de privacidad menciona los datos de la verificación en dos pasos. Solo se guardan si alguien la activa y sirven para lo que ya estaba (proteger la cuenta), así que la versión no cambia y nadie tiene que volver a aceptarla.
+
 ## [v2.4.0] — 2026-12-15
 
 ### Cambiado

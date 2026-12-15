@@ -85,6 +85,13 @@ Edita `secret.env`:
   ```
 
 - `PTASPOLY_SMTP_USER` y `PTASPOLY_SMTP_PASSWORD`: las credenciales de tu proveedor SMTP. Opciones gratuitas: Gmail con una contraseña de aplicación, o Brevo.
+- `PTASPOLY_TOTP_KEY`: la clave que cifra los secretos de la verificación en dos pasos. Genérala **una vez** y guárdala bien; si cambia, se desactiva la de todo el mundo.
+
+  ```bash
+  openssl rand -base64 32 | tr '+/' '-_'
+  ```
+
+  Sin ella, la verificación en dos pasos no se ofrece y el panel de administración no la pide. Con ella, quien administra tiene que activarla antes de usar el panel.
 
 Crea el Secret y borra el fichero local:
 
@@ -97,6 +104,18 @@ shred -u secret.env
 ```
 
 `secret.env` está en `.gitignore`; no lo subas nunca.
+
+**Añadir la clave de la verificación en dos pasos a un Secret que ya existe** (desde v2.5.0):
+
+```bash
+kubectl -n ptaspoly patch secret ptaspoly-secrets --type merge -p "{\"stringData\":{\"PTASPOLY_TOTP_KEY\":\"$(openssl rand -base64 32 | tr '+/' '-_')\"}}"
+```
+
+```bash
+kubectl -n ptaspoly rollout restart deployment/backend
+```
+
+Después, entra en Ajustes → Seguridad y actívala antes de volver al panel de administración. Si alguien pierde el móvil y los códigos de recuperación, se la quitas desde el panel, en Usuarias. Si eres tú quien la pierde y no hay nadie más que administre: `kubectl -n ptaspoly exec deploy/backend -- python -m ptaspoly_api.cli reset-2fa tu@correo`.
 
 ## 3. Configuración no secreta
 

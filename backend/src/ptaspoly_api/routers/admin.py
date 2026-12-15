@@ -22,6 +22,7 @@ from ..deps import get_dice
 from ..models import Game, GameEvent, GameParticipant, Invitation, Notification, SecurityEvent, User
 from ..security import get_current_user, log_security_event, revoke_sessions
 from ..services import games as svc
+from ..services import two_factor as tf
 from ..services.games import error
 from ..settings import get_settings
 from .background import dispatch_now
@@ -34,6 +35,8 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 def require_admin(user: User = Depends(get_current_user)) -> User:
     if not user.is_admin:
         raise error("forbidden", status.HTTP_403_FORBIDDEN)
+    if tf.admin_needs_it(user):  # mandatory for the administration (#129)
+        raise error("two_factor_required", status.HTTP_403_FORBIDDEN)
     return user
 
 
@@ -95,6 +98,7 @@ def users(q: str = Query(default="", max_length=100), admin: User = Depends(requ
         {
             "id": u.id, "display_name": u.display_name, "email": u.email, "is_admin": u.is_admin,
             "verified": u.email_verified_at is not None, "disabled": u.disabled_at is not None,
+            "two_factor": u.totp_enabled_at is not None,
             "created_at": u.created_at.isoformat(), "last_seen_at": u.last_seen_at.isoformat() if u.last_seen_at else None,
             "games": int(seats.get(u.id, 0)),
         }
@@ -127,6 +131,17 @@ def enable(user_id: int, request: Request, admin: User = Depends(require_admin),
     target = _target(db, admin, user_id)
     target.disabled_at = None
     log_security_event(db, request, "admin_enabled_user", target.id)
+    db.commit()
+
+
+@router.post("/users/{user_id}/two-factor-reset", status_code=status.HTTP_204_NO_CONTENT)
+def reset_two_factor(user_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Someone lost their phone and their recovery codes (#129): two-step verification off."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise error("not_found", status.HTTP_404_NOT_FOUND)
+    tf.switch_off(db, target)
+    log_security_event(db, request, "admin_reset_two_factor", admin.id, detail=f"user:{target.id}")
     db.commit()
 
 

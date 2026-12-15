@@ -12,6 +12,7 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 |---|---|---|
 | Correo electrónico | Iniciar sesión, recuperar la contraseña y, si lo activas, avisarte de tu turno | Ejecución del servicio que pides (art. 6.1.b RGPD) |
 | Contraseña (solo un *hash* argon2id, nunca la contraseña en claro) | Proteger tu cuenta | Ejecución del servicio |
+| Si activas la verificación en dos pasos: la clave de tu app de autenticación (cifrada) y tus códigos de recuperación (solo un *hash*) | Comprobar que eres tú al entrar | Ejecución del servicio |
 | Nombre visible, ficha, color e idioma | Mostrarte en las partidas | Ejecución del servicio |
 | Nombre de usuario (@nick), cómo quieres que te tratemos y tus pronombres, si los pones (todo opcional) | Identificarte sin enseñar tu correo y hablarte como prefieres | Ejecución del servicio |
 | Partidas, jugadas e historial | Que el juego funcione | Ejecución del servicio |
@@ -55,4 +56,4 @@ Puedes acceder a tus datos, rectificarlos, suprimirlos, oponerte a su tratamient
 Si crees que no tratamos bien tus datos, puedes reclamar ante la **Agencia Española de Protección de Datos** (www.aepd.es).
 
 ## Seguridad
-Las conexiones van cifradas (HTTPS). Las contraseñas se guardan con argon2id. Las sesiones usan cookies `HttpOnly` y `SameSite=Strict`. Los intentos de acceso tienen un límite.
+Las conexiones van cifradas (HTTPS). Las contraseñas se guardan con argon2id. Puedes activar la verificación en dos pasos, obligatoria para quien administra. Las sesiones usan cookies `HttpOnly` y `SameSite=Strict`. Los intentos de acceso tienen un límite.

@@ -12,6 +12,7 @@
   import { api, API, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import PushSetup from '$lib/components/PushSetup.svelte';
+  import TwoFactor from '$lib/components/TwoFactor.svelte';
   import { describeAgent } from '$lib/device';
   import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
   import { session, setMe } from '$lib/session.svelte';
@@ -218,6 +219,7 @@
     <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" bind:value={em.current_password} /></label>
     <button class="secondary" onclick={changeEmail}>{t('profile.change_email')}</button>
     {/if}
+    <TwoFactor />
     <div class="row spread"><h3>{t('profile.sessions')}</h3>
       {#if sessions.length > 1}<button class="secondary small" onclick={closeOthers}>{t('profile.close_others')}</button>{/if}</div>
     <ul class="sessions">

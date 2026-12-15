@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 # Build context: repository root (needs ./backend and ./config)
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /app
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 COPY backend/pyproject.toml ./
 COPY backend/src ./src
 RUN python -m venv /venv && /venv/bin/pip install ".[api]"
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 # version shown in the app and in /healthz (v1.2.3 for releases, sha-xxxxxxx otherwise)
 ARG VERSION=dev
 ENV PTASPOLY_VERSION=${VERSION}

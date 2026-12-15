@@ -28,7 +28,8 @@ export function narrate(ev: GameEvent, board: Board, participants: Participant[]
     case 'passed_go': key = 'narr.go'; break;
     case 'built': key = d.level === 5 ? 'narr.hotel' : 'narr.built'; break;
     case 'mortgaged': key = d.forced ? 'narr.mortgaged_forced' : null; break;
-    case 'bankrupt': key = 'narr.bankrupt'; break;
+    case 'bankrupt': key = d.streetlights ? 'narr.hospital' : 'narr.bankrupt'; break;
+    case 'streetlights_offered': key = 'narr.streetlights'; break;
     case 'auction_won': key = 'narr.auction_won'; break;
     case 'trade_executed': key = 'narr.trade'; break;
     case 'game_finished': key = 'narr.finished'; break;

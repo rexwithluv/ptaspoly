@@ -14,6 +14,7 @@ class Phase(StrEnum):
     AWAITING_BUY = "awaiting_buy"
     MANAGE = "manage"
     RAISING_FUNDS = "raising_funds"  # the active player owes money and chooses what to sell
+    STREETLIGHTS = "streetlights"  # optional rule: about to go bankrupt, the player picks a streetlight
     FINISHED = "finished"
 
 
@@ -49,6 +50,9 @@ class Rules(BaseModel):
     mortgaged_transfer_interest: bool = True  # receiving a mortgaged property costs its interest
     off_turn_management: bool = True  # build / sell / (un)mortgage when it is not your turn
     manual_debts: bool = True  # the active player chooses what to sell when short of money
+    # «Noche de farolas»: once per game, a debt that would bankrupt you sends you to pick one of
+    # three streetlights instead (two clients pay it, one gives you a beating)
+    streetlights: bool = False
 
 
 class PlayerState(BaseModel):
@@ -105,6 +109,8 @@ class GameState(BaseModel):
     auctions: dict[str, AuctionState] = Field(default_factory=dict)
     auction_seq: int = 0
     debt: DebtState | None = None
+    # players who already had their «Noche de farolas» (once per player and game)
+    streetlights_used: list[str] = Field(default_factory=list)
 
     # ---- helpers ----
 

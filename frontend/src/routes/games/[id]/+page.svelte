@@ -8,6 +8,8 @@
   import AuctionCard from '$lib/components/AuctionCard.svelte';
   import Board from '$lib/components/Board.svelte';
   import BankruptNotice from '$lib/components/BankruptNotice.svelte';
+  import StreetlightsCard from '$lib/components/StreetlightsCard.svelte';
+  import StreetlightsResult from '$lib/components/StreetlightsResult.svelte';
   import CardReveal from '$lib/components/CardReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
   import Countdown from '$lib/components/Countdown.svelte';
@@ -60,7 +62,7 @@
   const TAB_LABEL = { players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', wall: 'wall.title', history: 'game.history' } as const;
   /** the big moments get an icon in the history (#105: icons, not emoji) */
   const EVENT_ICON: Record<string, string> = {
-    bankrupt: 'broke', resigned: 'broke', game_finished: 'trophy', auction_opened: 'gavel', auction_won: 'gavel',
+    bankrupt: 'broke', resigned: 'broke', streetlights_offered: 'night', streetlights_picked: 'night', game_finished: 'trophy', auction_opened: 'gavel', auction_won: 'gavel',
     auction_no_sale: 'gavel', trade_executed: 'swap', turn_timed_out: 'clock'
   };
   const TAB_ICON = { players: 'people', props: 'house', trades: 'swap', wall: 'chat', history: 'list' } as const;
@@ -90,7 +92,9 @@
   let rolling = $state(0);
   let card = $state<{ deck: string; deckName: string; icon: string; text: string; who: string } | null>(null);
   /** your bankruptcy, explained with its figures (BankruptNotice) */
-  let bankruptcy = $state<{ owed: number; had: number; to: string | null; transferred: number } | null>(null);
+  let bankruptcy = $state<{ owed: number; had: number; to: string | null; transferred: number; hospital: boolean } | null>(null);
+  /** «Noche de farolas»: a client paid your debt (StreetlightsResult) */
+  let nightOut = $state<{ outcome: 'generous' | 'vip' | 'fair'; tip: number } | null>(null);
   let banner = $state<string | null>(null);
   let stamped = $state<string | null>(null);
   let floats = $state<{ id: number; player: string; amount: number }[]>([]);
@@ -283,8 +287,11 @@
       for (const ev of list) {
         // your own bankruptcy is always explained, even when skipping to the end
         if (ev.kind === 'bankrupt' && ev.player === myId && ev.data.owed != null && ev.data.had != null) {
-          bankruptcy = { owed: ev.data.owed, had: ev.data.had, transferred: ev.data.cash_transferred ?? 0,
+          bankruptcy = { owed: ev.data.owed, had: ev.data.had, transferred: ev.data.cash_transferred ?? 0, hospital: !!ev.data.streetlights,
             to: ev.data.creditor ? game?.participants.find((p) => p.engine_id === ev.data.creditor)?.name ?? null : null };
+        }
+        if (ev.kind === 'streetlights_picked' && ev.player === myId && ev.data.outcome !== 'beaten') {
+          nightOut = { outcome: ev.data.tip >= 2500 ? 'vip' : ev.data.outcome, tip: ev.data.tip ?? 0 };
         }
         if (skipping) {
           events = mergeEvents(events, [ev]);
@@ -362,14 +369,14 @@
 
   // ------------------------------------------------------------------ actions
 
-  async function act(type: string, square: string | null = null) {
+  async function act(type: string, square: string | null = null, choice: number | null = null) {
     if (!game || busy) return;
     cancelAutoEnd();
     busy = true;
     try {
       const r = await api<{ game: Game; events: GameEvent[] }>(`/games/${id}/actions`, {
         method: 'POST',
-        body: { type, square, version: game.version }
+        body: { type, square, choice, version: game.version }
       });
       if (type === 'buy' && pendingSquare) {
         stamped = pendingSquare.id;
@@ -586,6 +593,11 @@
           <strong>{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</strong>
           {#if !spectating}<button class="small" onclick={rematch}>{t('game.rematch')}</button>{/if}
         </div>
+      {/if}
+
+      {#if game.my_turn && gs.phase === 'streetlights' && gs.debt}
+        <StreetlightsCard amount={gs.debt.amount} missing={Math.max(0, gs.debt.amount - (myPlayer?.cash ?? 0))} to={debtTo ?? null}
+          busy={busy || animating} onpick={(n) => act('pick_streetlight', null, n)} />
       {/if}
 
       {#if game.my_turn && gs.phase === 'raising_funds' && gs.debt}
@@ -841,6 +853,7 @@
   {/if}
   {#if card}<CardReveal {...card} onclose={() => (card = null)} />{/if}
   {#if bankruptcy}<BankruptNotice {...bankruptcy} onclose={() => (bankruptcy = null)} />{/if}
+  {#if nightOut}<StreetlightsResult {...nightOut} onclose={() => (nightOut = null)} />{/if}
   {#if catchUp && board}
     <CatchUp events={catchUp} {board} participants={game.participants} me={myId} onclose={() => (catchUp = null)} />
   {/if}

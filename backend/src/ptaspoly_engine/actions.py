@@ -27,6 +27,7 @@ class ActionType(StrEnum):
     PAY_DEBT = "pay_debt"
     AUTO_LIQUIDATE = "auto_liquidate"  # let the bank sell/mortgage automatically to pay the debt
     END_GAME = "end_game"  # system: the administration ends the game now; the richest wins
+    PICK_STREETLIGHT = "pick_streetlight"  # «Noche de farolas»: choice 0, 1 or 2
 
 
 SQUARE_ACTIONS = {ActionType.BUILD, ActionType.SELL_BUILDING, ActionType.MORTGAGE, ActionType.UNMORTGAGE}
@@ -59,6 +60,7 @@ class Action(BaseModel):
     auction: str | None = None
     trade: TradeOffer | None = None
     bids: list[Bid] | None = None
+    choice: int | None = Field(default=None, ge=0, le=2)  # which streetlight
 
 
 class Event(BaseModel):

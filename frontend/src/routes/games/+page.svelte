@@ -1,5 +1,6 @@
 <script lang="ts">
   import { APP_NAME } from '$lib/brand';
+  import CopyLink from '$lib/components/CopyLink.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -29,7 +30,6 @@
   let query = $state('');
   let showFinished = $state(false);
   let inviteLink = $state<string | null>(null);
-  let copied = $state(false);
   let now = $state(Date.now());
 
   const kind = (g: GameRow): Exclude<Filter, 'all'> =>
@@ -94,11 +94,6 @@
   async function invite() {
     const inv = await api<{ link: string }>('/invitations', { method: 'POST', body: { max_uses: 1, expires_days: 7 } });
     inviteLink = inv.link;
-  }
-  async function copy() {
-    if (!inviteLink) return;
-    await navigator.clipboard.writeText(inviteLink);
-    copied = true;
   }
 </script>
 
@@ -192,8 +187,7 @@
   <div class="invite stack">
       <button class="secondary small" onclick={invite}>{t('games.invite_friend')}</button>
       {#if inviteLink}
-        <div class="row"><input readonly value={inviteLink} onfocus={(e) => e.currentTarget.select()} />
-          <button class="small" onclick={copy}>{copied ? t('common.copied') : t('common.copy')}</button></div>
+        <CopyLink value={inviteLink} label={t('admin.link')} autocopy />
       {/if}
     </div>
 </div>

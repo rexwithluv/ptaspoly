@@ -4,6 +4,7 @@
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { api, ApiError } from '$lib/api';
+  import CopyLink from '$lib/components/CopyLink.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import { askConfirm } from '$lib/confirm.svelte';
@@ -58,11 +59,10 @@
     <button onclick={join}>{t('lobby.join')}</button>
   {:else}
     <div class="card stack">
-      <label class="small" for="share-link">{t('lobby.share')}</label>
-      <input id="share-link" readonly value={shareLink} onfocus={(e) => e.currentTarget.select()} />
+      <CopyLink value={shareLink} label={t('lobby.share')} title={game.name} />
       <p class="small">{t('lobby.invite_new')}</p>
       <button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>
-      {#if invite}<input readonly value={invite} aria-label={t('lobby.create_invite')} onfocus={(e) => e.currentTarget.select()} />{/if}
+      {#if invite}<CopyLink value={invite} label={t('admin.link')} title={game.name} autocopy />{/if}
     </div>
     {#if me.is_creator}
       <button onclick={start} disabled={game.participants.length < 2}>{t('lobby.start')}</button>

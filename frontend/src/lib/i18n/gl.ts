@@ -41,6 +41,8 @@ export const gl: Dict = {
   'common.copy': 'Copiar',
   'common.copied': '¡Copiado!',
   'time.up': 'Acabou o tempo',
+  'common.share': 'Compartir',
+  'common.link_copied': 'Ligazón copiada',
   'common.or': 'ou',
   'common.pesetas': (p: P) => `${ptas(p.n)}`,
   'common.retry': 'Tentar de novo',

@@ -13,6 +13,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.10.0] — 2026-12-21
+
+### Nuevo
+
+- **Copiar enlaces con un botón:** el enlace de la sala, las invitaciones de la sala, de Ajustes y de la lista de partidas, y las del panel de administración tienen un botón **Copiar**, que cambia a «¡Copiado!» un momento.
+- **Una invitación nueva se copia sola** al crearla, y te avisa con «Enlace copiado». Si el navegador no lo deja, queda el botón.
+- **En el móvil, Compartir** abre el menú del teléfono para mandar el enlace por WhatsApp, Telegram o lo que uses.
+
 ## [v2.9.1] — 2026-12-21
 
 ### Arreglado

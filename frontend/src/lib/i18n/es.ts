@@ -40,6 +40,8 @@ export const es = {
   'common.copy': 'Copiar',
   'common.copied': '¡Copiado!',
   'time.up': 'Se acabó el tiempo',
+  'common.share': 'Compartir',
+  'common.link_copied': 'Enlace copiado',
   'common.or': 'o',
   'common.pesetas': (p: P) => `${ptas(p.n)}`,
   'common.retry': 'Reintentar',

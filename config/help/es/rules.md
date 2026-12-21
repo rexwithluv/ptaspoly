@@ -51,4 +51,4 @@ Puedes proponer un intercambio **cuando quieras**, aunque no sea tu turno: peset
 Cada partida tiene un chat para hablar entre quienes jugáis. Escribe `#` y el nombre de una casilla (por ejemplo `#Teis`) para que aparezca como tarjetita. Los mensajes solo se ven dentro de la app: no mandan avisos.
 
 ## Tableros
-Al crear una sala eliges el tablero: **Tui y Vigo** o **Campus USC**. Los dos tienen los mismos precios y alquileres; cambian los lugares, las cartas y algunas casillas (en el Campus, Cruising es la **Revisión de exámenes** el Tesoro Público son las **Becas** y la Suerte es el **Botellón**, que puede salir bien o mal).
+Al crear una sala eliges el tablero: **Diócesis Tui-Vigo** o **Campus USC**. Los dos tienen los mismos precios y alquileres; cambian los lugares, las cartas y algunas casillas (en el Campus, Cruising es la **Revisión de exámenes** el Tesoro Público son las **Becas** y la Suerte es el **Botellón**, que puede salir bien o mal).

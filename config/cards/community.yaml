@@ -64,8 +64,8 @@ cards:
     effect: { type: collect, amount: 20 }
   - id: cm_monterreal
     text:
-      es: "Te invitan a una boda en Monterreal. Avanza hasta allí."
-      gl: "Invítante a unha voda en Monterreal. Avanza ata alí."
+      es: "Te invitan a la Festa da Arribada de Baiona. Avanza hasta la Carabela Pinta."
+      gl: "Invítante á Festa da Arribada de Baiona. Avanza ata a Carabela Pinta."
     effect: { type: move_to, target: s11 }
   - id: cm_back
     text:

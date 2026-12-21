@@ -13,6 +13,15 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.8.1] — 2026-12-21
+
+### Cambiado
+
+- **El tablero de Tui y Vigo pasa a llamarse «Diócesis Tui-Vigo»** («Diócese Tui-Vigo» en gallego), y cambian dos casillas:
+  - la **Catedral de Tui** entra en Tui vello, en lugar de la Rúa Ordóñez;
+  - la **Carabela Pinta** de Baiona, en lugar de Monterreal. La carta de Tesoro Público que te llevaba allí ahora te invita a la Festa da Arribada.
+  - Los precios y alquileres no cambian, y las partidas que ya existen siguen con el tablero con el que empezaron.
+
 ## [v2.8.0] — 2026-12-21
 
 ### Añadido

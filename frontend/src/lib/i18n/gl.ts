@@ -66,7 +66,7 @@ export const gl: Dict = {
   'about.title': (p: P) => `Que é ${p.app}?`,
   'about.intro': (p: P) => `Un xogo de mesa de mercar rúas e construír casiñas, para xogar ${gm(p, 'coas túas amigas', 'cos teus amigos', 'coa túa xente')} sen quedar a unha hora: ${gm(p, 'cada unha', 'cada un', 'cada quen')} xoga a súa quenda cando pode e a app avisa cando che toca.`,
   'about.step1': 'Crea unha partida',
-  'about.step1_text': 'e escolle o taboleiro: Tui e Vigo ou o Campus de Santiago.',
+  'about.step1_text': 'e escolle o taboleiro: a Diócese Tui-Vigo ou o Campus de Santiago.',
   'about.step2': 'Invita á túa xente',
   'about.step2_text': 'cunha ligazón. Cabedes de 2 a 6.',
   'about.step3': 'Xoga ao teu ritmo:',

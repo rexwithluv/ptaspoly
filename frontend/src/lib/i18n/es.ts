@@ -65,7 +65,7 @@ export const es = {
   'about.title': (p: P) => `¿Qué es ${p.app}?`,
   'about.intro': (p: P) => `Un juego de mesa de comprar calles y construir casiñas, para jugar con ${gm(p, 'tus amigas', 'tus amigos', 'tu gente')} sin quedar a una hora: ${gm(p, 'cada una', 'cada uno', 'cada quien')} juega su turno cuando puede y la app avisa cuando te toca.`,
   'about.step1': 'Crea una partida',
-  'about.step1_text': 'y elige el tablero: Tui y Vigo o el Campus de Santiago.',
+  'about.step1_text': 'y elige el tablero: la Diócesis Tui-Vigo o el Campus de Santiago.',
   'about.step2': 'Invita a tu gente',
   'about.step2_text': 'con un enlace. Cabéis de 2 a 6.',
   'about.step3': 'Juega a tu ritmo:',

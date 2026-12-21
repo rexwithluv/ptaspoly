@@ -4,7 +4,7 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { api } from '$lib/api';
-  import { formatDateTime, formatDuration, t } from '$lib/i18n/index.svelte';
+  import { formatDateTime, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
   import { turns, type GameRow } from '$lib/turns.svelte';
 
@@ -77,7 +77,7 @@
     return `conic-gradient(${pick[0]} 0 25%, ${pick[1]} 0 50%, ${pick[2]} 0 75%, ${pick[3]} 0)`;
   };
 
-  const timeLeft = (g: GameRow) => (g.turn_deadline ? formatDuration(new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() - now) : '');
+  const timeLeft = (g: GameRow) => (g.turn_deadline ? leftText(new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() - now) : '');
 
   onMount(() => {
     let onboarded = false;
@@ -154,7 +154,7 @@
                     <span class="info">
                       <strong class="name">{g.name}</strong>
                       <span class="muted small">
-                        {#if s.key === 'turn' && g.turn_deadline}{t('games.time_left', { time: timeLeft(g) })} · {/if}
+                        {#if s.key === 'turn' && g.turn_deadline}{timeLeft(g)} · {/if}
                         {#if s.key === 'active' && g.current_player}{t('games.waiting_for', { name: g.current_player })} · {/if}
                         {#if s.key === 'active' && g.turn_deadline}{t('games.deadline', { when: formatDateTime(g.turn_deadline) })} · {/if}
                         {#if g.winner}{t('games.winner', { name: g.winner })} · {/if}

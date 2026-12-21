@@ -5,7 +5,7 @@
   import { api } from '$lib/api';
   import Paper from '$lib/components/Paper.svelte';
   import { describeEvent } from '$lib/events';
-  import { formatDuration, loc, t } from '$lib/i18n/index.svelte';
+  import { loc, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
   import { narrate } from '$lib/narrator';
   import { session } from '$lib/session.svelte';
   import { turns, type GameRow } from '$lib/turns.svelte';
@@ -35,7 +35,7 @@
 
   const hasNews = (h: Home) => h.highlights.length > 0 || h.stats.games.played > 0 || mine.length > 0;
   const deadline = (g: GameRow) => (g.turn_deadline ? new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() : Infinity);
-  const timeLeft = (g: GameRow) => (g.turn_deadline ? formatDuration(deadline(g) - now) : '');
+  const timeLeft = (g: GameRow) => (g.turn_deadline ? leftText(deadline(g) - now) : '');
   /** games where it is your turn, the most urgent first */
   const mine = $derived(turns.games.filter((g) => g.my_turn).sort((a, b) => deadline(a) - deadline(b)));
 
@@ -95,7 +95,7 @@
           {#each mine.slice(0, 3) as g, i (g.id)}
             <li>
               <a class="game" class:first={i === 0} href="{base}/games/{g.id}">
-                <span><strong>{g.name}</strong>{#if g.turn_deadline}<br /><span class="small">{t('games.time_left', { time: timeLeft(g) })}</span>{/if}</span>
+                <span><strong>{g.name}</strong>{#if g.turn_deadline}<br /><span class="small">{timeLeft(g)}</span>{/if}</span>
                 <span class="go">{t('games.play')}</span>
               </a>
             </li>

@@ -39,6 +39,7 @@ export const es = {
   'common.loading': 'Cargando…',
   'common.copy': 'Copiar',
   'common.copied': '¡Copiado!',
+  'time.up': 'Se acabó el tiempo',
   'common.or': 'o',
   'common.pesetas': (p: P) => `${ptas(p.n)}`,
   'common.retry': 'Reintentar',

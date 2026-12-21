@@ -13,12 +13,14 @@
 
   let { bar }: { bar: GameBar } = $props();
   let now = $state(Date.now());
-  $effect(() => {
-    const id = setInterval(() => (now = Date.now()), 30_000);
-    return () => clearInterval(id);
-  });
   const end = $derived(bar.deadline ? new Date(bar.deadline + (bar.deadline.endsWith('Z') ? '' : 'Z')).getTime() : null);
   const remaining = $derived(end === null ? 0 : end - now);
+  // every 30 s, and every second in the last two minutes so the seconds count down (#164)
+  const fast = $derived(remaining > 0 && remaining < 120_000);
+  $effect(() => {
+    const id = setInterval(() => (now = Date.now()), fast ? 1000 : 30_000);
+    return () => clearInterval(id);
+  });
   const left = $derived(end === null || !bar.timeoutMs ? null : Math.max(0, Math.min(1, remaining / bar.timeoutMs)));
 
   // your turn has just started: light up once (never with «less motion»)

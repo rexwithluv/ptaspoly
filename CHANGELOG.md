@@ -13,6 +13,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.9.1] — 2026-12-21
+
+### Arreglado
+
+- **En el último minuto, la franja de turno cuenta los segundos** («42 s») en lugar de quedarse en «0 min». Cuando quedan menos de dos minutos se actualiza cada segundo.
+- **Cuando el plazo ya pasó** pone «Se acabó el tiempo» en vez de «Quedan 0 min», también en Inicio y en la lista de partidas. Allí, en el último minuto, pone «Quedan < 1 min».
+
 ## [v2.9.0] — 2026-12-21
 
 ### Cambiado

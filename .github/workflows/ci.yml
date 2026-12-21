@@ -5,8 +5,9 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-    # documentation alone does not need the whole pipeline
-    paths-ignore: ["docs/**", "README.md"]
+    # documentation alone does not need the whole pipeline, nor pinning a release
+    # (scripts/release.sh only changes kustomization.yaml to images already built and tested)
+    paths-ignore: ["docs/**", "README.md", "kustomization.yaml"]
 
 permissions:
   contents: read
@@ -39,7 +40,12 @@ jobs:
           REF: ${{ github.ref }}
         run: |
           tested=false
-          if [[ "$EVENT" == push && "$REF" == refs/heads/main ]]; then
+          if [[ "$EVENT" == push && "$REF" == refs/heads/main ]] && \
+             [[ "$(gh api "repos/$REPO/commits/$SHA" --jq '[.files[].filename] | join(",")')" == kustomization.yaml ]]; then
+            # pinning a release (scripts/release.sh): images already built from tested code
+            echo "only kustomization.yaml changed: pinning a release"
+            tested=true
+          elif [[ "$EVENT" == push && "$REF" == refs/heads/main ]]; then
             # right after a merge GitHub may not have linked the commit to its pull request yet
             head=""
             for _ in 1 2 3 4 5 6 7 8; do
@@ -53,7 +59,7 @@ jobs:
               theirs=$(gh api "repos/$REPO/commits/$head" --jq .commit.tree.sha)
               # every test job of the pull request's last commit passed
               ok=$(gh api "repos/$REPO/commits/$head/check-runs?per_page=100" --jq \
-                '[.check_runs[] | select(.name | test("^(backend|frontend|manifests|e2e \\(game\\)|e2e \\(screens\\))$")) | .conclusion] | (length == 5 and all(. == "success"))')
+                '[.check_runs[] | select(.name | test("^(backend|frontend|manifests|e2e \\((game|screens|layout-phones|layout-tablets|layout-desktops)\\))$")) | .conclusion] | (length == 8 and all(. == "success"))')
               echo "pull request head $head: tree $theirs, tests passed: $ok; main tree $mine"
               [[ "$mine" == "$theirs" && "$ok" == true ]] && tested=true
             fi
@@ -175,10 +181,10 @@ jobs:
         run: shellcheck scripts/*.sh
 
   e2e:
-    # the whole app in docker compose, played by real browsers, in two suites side by side:
-    # "game" (every screen checked with axe in the four themes, light and dark, plus the rule
-    # scenarios) and "screens" (a picture of every screen on a phone and a desktop, to review, and the
-    # responsive layout check at 11 widths)
+    # the whole app in docker compose, played by real browsers, in suites side by side so the slowest
+    # one sets the wait (about 6 minutes): "game" (every screen checked with axe in the themes, light
+    # and dark, plus the rule scenarios), "screens" (a picture of every screen on a phone and a desktop,
+    # to review) and the responsive layout check at 11 widths, about a minute each, in three groups
     needs: [already-tested]
     if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
@@ -186,7 +192,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [game, screens]
+        suite: [game, screens, layout-phones, layout-tablets, layout-desktops]
+        include:
+          - { suite: layout-phones, sizes: "phone-320,phone-375,phone-414,tablet-600" }
+          - { suite: layout-tablets, sizes: "tablet-768,half-720,half-960,laptop-1024" }
+          - { suite: layout-desktops, sizes: "desktop-1280,desktop-1440,desktop-1920" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -231,8 +241,10 @@ jobs:
           SHOTS_DIR: e2e/screenshots/screens
         run: node e2e/screens.mjs
       - name: Responsive layout (main screens from 320 to 1920 px, half-screen desktop included)
-        if: matrix.suite == 'screens'
+        if: startsWith(matrix.suite, 'layout-')
         shell: bash
+        env:
+          LAYOUT_SIZES: ${{ matrix.sizes }}
         run: |
           node e2e/layout.mjs 2>&1 | tee e2e.log
           { echo "### Responsive layout"; echo; grep -E '^(✓|·|  )' e2e.log | sed 's/^/- /' | head -80; } >> "$GITHUB_STEP_SUMMARY"

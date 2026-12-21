@@ -13,6 +13,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+### Para quien administra
+
+- **El CI espera menos:** las pruebas en navegador se reparten en cinco trabajos en paralelo en lugar de dos: la partida, las capturas y la prueba de anchos de pantalla partida en tres grupos (móviles, tabletas y escritorio). La espera de una PR baja de unos 15-19 minutos a unos 6.
+- **Fijar una versión ya no repite las pruebas:** la PR de `scripts/release.sh` solo cambia `kustomization.yaml` a imágenes ya probadas, así que ni la PR ni `main` las vuelven a pasar.
+
 ## [v2.6.0] — 2026-12-21
 
 ### Añadido

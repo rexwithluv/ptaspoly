@@ -12,7 +12,7 @@
 #   «revisión», tasas, Matrícula). The texts are the «key@voice» entries in frontend/src/lib/i18n.
 id: default
 version: 1
-name: { es: "Tui y Vigo", gl: "Tui e Vigo" }
+name: { es: "Diócesis Tui-Vigo", gl: "Diócese Tui-Vigo" }
 
 decks:
   chance: chance.yaml
@@ -32,7 +32,7 @@ squares:
   - { id: go, icon: go, short: { es: "Salida", gl: "Saída" }, type: go, name: { es: "Salida", gl: "Saída" } }
   - { id: s01, short: { es: "Monxas", gl: "Monxas" }, type: street, group: g1, price: 70,  rents: [5, 25, 70, 190, 250, 320],    name: { es: "Rúa das Monxas", gl: "Rúa das Monxas" } }
   - { id: cm1, icon: chest, short: { es: "Tesoro", gl: "Tesouro" }, type: community, name: { es: "Tesoro Público", gl: "Tesouro Público" } }
-  - { id: s02, short: { es: "Ordóñez", gl: "Ordóñez" }, type: street, group: g1, price: 80,  rents: [6, 30, 85, 230, 300, 385],    name: { es: "Rúa Ordóñez", gl: "Rúa Ordóñez" } }
+  - { id: s02, short: { es: "Catedral", gl: "Catedral" }, type: street, group: g1, price: 80,  rents: [6, 30, 85, 230, 300, 385],    name: { es: "Catedral de Tui", gl: "Catedral de Tui" } }
   - { id: tx1, icon: coins, short: { es: "IBI", gl: "IBI" }, type: tax, amount: 200, name: { es: "IBI do Concello", gl: "IBI do Concello" } }
   - { id: t01, icon: train, short: { es: "Tren", gl: "Tren" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Tren Tui–Vigo", gl: "Tren Tui–Vigo" } }
   - { id: s03, short: { es: "Corredoira", gl: "Corredoira" }, type: street, group: g2, price: 110, rents: [8, 40, 110, 305, 400, 510],   name: { es: "Paseo da Corredoira", gl: "Paseo da Corredoira" } }
@@ -48,7 +48,7 @@ squares:
   - { id: s09, short: { es: "Ladeira", gl: "Ladeira" }, type: street, group: g4, price: 190, rents: [13, 65, 180, 495, 650, 830],  name: { es: "Praia da Ladeira", gl: "Praia da Ladeira" } }
   - { id: cm2, icon: chest, short: { es: "Tesoro", gl: "Tesouro" }, type: community, name: { es: "Tesoro Público", gl: "Tesouro Público" } }
   - { id: s10, short: { es: "V. Misa", gl: "V. Misa" }, type: street, group: g4, price: 190, rents: [13, 65, 180, 495, 650, 830],  name: { es: "Rúa Ventura Misa", gl: "Rúa Ventura Misa" } }
-  - { id: s11, short: { es: "Monterreal", gl: "Monterreal" }, type: street, group: g4, price: 210, rents: [15, 75, 210, 570, 750, 960],  name: { es: "Monterreal", gl: "Monterreal" } }
+  - { id: s11, short: { es: "Pinta", gl: "Pinta" }, type: street, group: g4, price: 210, rents: [15, 75, 210, 570, 750, 960],  name: { es: "La Carabela Pinta", gl: "A Carabela Pinta" } }
   - { id: free, icon: cunca, short: { es: "Furancho", gl: "Furancho" }, type: free, name: { es: "Furancho libre", gl: "Furancho libre" } }
   - { id: s12, short: { es: "Bouzas", gl: "Bouzas" }, type: street, group: g5, price: 230, rents: [16, 80, 225, 610, 800, 1025], name: { es: "Bouzas", gl: "Bouzas" } }
   - { id: ch2, icon: star, short: { es: "Suerte", gl: "Sorte" }, type: chance, name: { es: "Suerte", gl: "Sorte" } }

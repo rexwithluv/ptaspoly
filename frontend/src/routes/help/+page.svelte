@@ -15,5 +15,6 @@
 <svelte:head><title>{t('nav.help')} · {APP_NAME}</title></svelte:head>
 <article class="container card" style="margin-top:16px; max-width: 760px">
   {#if markdown}<Markdown source={markdown} />{:else}<p class="muted">{t('common.loading')}</p>{/if}
+  <p><a href="{base}/boards">{t('boards.title')}</a>: {t('boards.help_link')}</p>
   <p><a href="{base}/news">{t('news.title')}</a>: {t('news.help_link')}</p>
 </article>

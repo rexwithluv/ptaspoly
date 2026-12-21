@@ -146,6 +146,7 @@ const SCREENS = [
   ['inicio', '/'],
   ['partidas', '/games'],
   ['nueva-partida', '/games/new'],
+  ['tableros', '/boards/default', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
   ['perfil', '/profile'],
   ['ajustes', '/settings'],
   // two-step verification (#129): the QR step, for someone who does not have it yet
@@ -258,7 +259,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas']);
+const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
 const problems = [];
 for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
   const pages = new Map();

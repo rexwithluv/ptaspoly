@@ -84,7 +84,7 @@
             <div class="info">
               <h2>{r.name}</h2>
               <p class="meta muted small">
-                {#if r.board_name}<span>{loc(r.board_name)}</span>{/if}
+                {#if r.board_name}<a href="{base}/boards/{r.board_id}">{loc(r.board_name)}</a>{/if}
                 <span>{turn(r.turn_timeout_minutes)}</span>
                 {#if r.locale}<span>{t(`lang.${r.locale}`)}</span>{/if}
               </p>

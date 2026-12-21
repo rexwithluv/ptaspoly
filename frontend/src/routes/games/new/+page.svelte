@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
+  import { page } from '$app/state';
   import { api, ApiError } from '$lib/api';
   import BoardPreview from '$lib/components/BoardPreview.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
@@ -29,7 +30,9 @@
 
   onMount(async () => {
     boards = await api<BoardOption[]>('/boards');
-    boardId = boards.find((b) => b.default)?.id ?? boards[0]?.id ?? 'default';
+    // «Crear partida con este tablero» from «Tableros» arrives with ?board=
+    const asked = page.url.searchParams.get('board');
+    boardId = boards.find((b) => b.id === asked)?.id ?? boards.find((b) => b.default)?.id ?? boards[0]?.id ?? 'default';
   });
   const streets = (b: BoardOption) => b.squares.filter((s) => s.group).map((s) => loc(s.name));
 
@@ -79,6 +82,10 @@
           </span>
         </label>
       {/each}
+      {#if boards.length}
+        {@const chosen = boards.find((b) => b.id === boardId)}
+        <a class="see small" href="{base}/boards/{boardId}">{chosen ? t('boards.see_named', { name: loc(chosen.name) }) : t('boards.see')}</a>
+      {/if}
     </fieldset>
     <label>{t('new.timeout')}<select bind:value={timeout}>{#each TIMEOUTS as m}<option value={m}>{label(m)}</option>{/each}</select></label>
     <label>{t('new.starting_cash')}<input type="number" min="500" max="10000" step="100" bind:value={cash} /></label>
@@ -121,5 +128,6 @@
   .board-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
   .board-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .info { display: grid; gap: 2px; min-width: 0; }
+  .see { justify-self: start; padding: 4px 0; }
   .sample { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

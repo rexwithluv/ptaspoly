@@ -6,6 +6,7 @@
   import { api, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Piece from '$lib/components/Piece.svelte';
+  import { askConfirm } from '$lib/confirm.svelte';
   import { errorMessage, t } from '$lib/i18n/index.svelte';
   import type { Game } from '$lib/types';
 
@@ -27,6 +28,15 @@
   const join = () => run(async () => onchange(await api(`/games/${game.id}/join`, { method: 'POST', body: {} })));
   const start = () => run(async () => onchange(await api(`/games/${game.id}/start`, { method: 'POST' })));
   const leave = () => run(async () => { await api(`/games/${game.id}/leave`, { method: 'POST' }); goto(`${base}/games`); });
+  /* the creator takes someone out of the room before it starts (#34): they cannot come back */
+  async function remove(p: Game['participants'][number]) {
+    if (!(await askConfirm({ title: t('lobby.remove_title', { name: p.name }), body: t('lobby.remove_body'),
+      confirm: t('lobby.remove'), danger: true }))) return;
+    await run(async () => {
+      await api(`/games/${game.id}/participants/${p.id}/remove`, { method: 'POST' });
+      onchange(await api(`/games/${game.id}`));
+    });
+  }
   const createInvite = () => run(async () => {
     invite = (await api('/invitations', { method: 'POST', body: { max_uses: 5, expires_days: 7, game_id: game.id } })).link;
   });
@@ -34,11 +44,13 @@
 
 <div class="narrow stack">
   <h1>{game.name}</h1>
-  <p class="muted">{t('lobby.title')} · {t('lobby.settings', { timeout: timeoutLabel, cash: game.settings.rules.starting_cash })}</p>
+  <p class="muted">{#if game.public}<span class="badge">{t('lobby.public')}</span> {/if}{t('lobby.title')} · {t('lobby.settings', { timeout: timeoutLabel, cash: game.settings.rules.starting_cash })}</p>
+  {#if game.public}<p class="small muted">{t('lobby.public_help')}</p>{/if}
   <ErrorBox message={error} />
   <ul class="card players">
     {#each game.participants as p (p.id)}
-      <li class="row"><Piece piece={p.piece} color={p.color} /> <strong>{p.name}</strong> {#if p.is_creator}<Icon name="crown" label={t('lobby.creator')} />{/if}</li>
+      <li class="row"><Piece piece={p.piece} color={p.color} /> <strong>{p.name}</strong> {#if p.is_creator}<Icon name="crown" label={t('lobby.creator')} />{/if}
+        {#if me?.is_creator && !p.is_me}<button class="small secondary remove" onclick={() => remove(p)} aria-label={t('lobby.remove_named', { name: p.name })}>{t('lobby.remove')}</button>{/if}</li>
     {/each}
   </ul>
   {#if !me}
@@ -63,4 +75,5 @@
 
 <style>
   .players { list-style: none; margin: 0; display: grid; gap: 8px; }
+  .remove { margin-left: auto; }
 </style>

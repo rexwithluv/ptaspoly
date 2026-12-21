@@ -22,6 +22,7 @@
   let auctions = $state(true);
   let offTurn = $state(true);
   let streetlights = $state(false);
+  let isPublic = $state(false);
   let error = $state<string | null>(null);
   let busy = $state(false);
   const TIMEOUTS = [60, 240, 720, 1440, 2880, 4320];
@@ -40,7 +41,7 @@
       const g = await api('/games', {
         method: 'POST',
         body: {
-          name, board_id: boardId,
+          name, board_id: boardId, public: isPublic,
           settings: {
             turn_timeout_minutes: timeout,
             rules: {
@@ -92,12 +93,24 @@
     <label class="check"><input type="checkbox" bind:checked={offTurn} /> {t('new.off_turn')}</label>
     <label class="check streetlights"><input type="checkbox" bind:checked={streetlights} aria-describedby="streetlights-help" />
       <span><Icon name="night" /> {t('new.streetlights')}<span class="small muted block" id="streetlights-help">{t('new.streetlights_help')}</span></span></label>
+    <fieldset class="who">
+      <legend>{t('new.who')}</legend>
+      <label class="opt" class:on={!isPublic}><input type="radio" name="who" value={false} bind:group={isPublic} />
+        <span><strong>{t('new.who_link')}</strong><span class="small muted block">{t('new.who_link_help')}</span></span></label>
+      <label class="opt" class:on={isPublic}><input type="radio" name="who" value={true} bind:group={isPublic} />
+        <span><strong>{t('new.who_anyone')}</strong><span class="small muted block">{t('new.who_anyone_help')}</span></span></label>
+    </fieldset>
     <button type="submit" disabled={busy}>{t('new.create')}</button>
   </form>
 </div>
 
 <style>
-  .streetlights .block { display: block; font-weight: 400; margin-top: 2px; }
+  .streetlights .block, .opt .block { display: block; font-weight: 400; margin-top: 2px; }
+  .who { border: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .who legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1.5px solid var(--control); border-radius: var(--radius-sm); font-weight: 400; cursor: pointer; }
+  .opt.on { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+  .opt input { margin-top: 3px; }
   .boards { border: none; padding: 0; margin: 0; display: grid; gap: 8px; }
   .boards legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
   .board-option {

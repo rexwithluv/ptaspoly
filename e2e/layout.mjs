@@ -87,6 +87,10 @@ await api(me.page, 'POST', `/test/games/${gid}/state`, {
 });
 await api(them.page, 'POST', `/games/${gid}/messages`, { text: 'Hola, ¿alguien me vende una calle? Pago bien, de verdad, palabra.' });
 await api(ana.page, 'POST', '/games', { name: 'Sala de espera', board_id: 'usc' });
+// open rooms for «Buscar partida» (#34): one with a long name and every optional rule, one plain
+await api(ana.page, 'POST', '/games', { name: 'Partida abierta para quien quiera jugar los fines de semana', board_id: 'usc', public: true,
+  settings: { rules: { streetlights: true, auction_mode: 'off', limited_buildings: true, max_rounds: 30 } } });
+await api(ana.page, 'POST', '/games', { name: 'Sala abierta', board_id: 'default', public: true });
 
 /** another started game between the two, and who plays first in it */
 async function another(name, settings = undefined) {
@@ -155,6 +159,7 @@ const SCREENS = [
   ['admin-usuarias', '/admin?tab=users', null, ana],
   ['admin-solicitudes', '/admin?tab=requests', null, ana],
   ['pedir-acceso', '/join', null, guest],
+  ['buscar-partida', '/games/public', null, bea],
   ['menu-cuenta', '/', async (page) => {
     await page.getByRole('button', { name: /menú de tu cuenta$/ }).click();
     await page.getByRole('link', { name: 'Ajustes' }).waitFor({ timeout: 3000 }).catch(() => {});
@@ -253,7 +258,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'menu-cuenta', 'farolas']);
+const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas']);
 const problems = [];
 for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
   const pages = new Map();

@@ -21,6 +21,7 @@ from ..models import (
     GameParticipant,
     Invitation,
     LegalAcceptance,
+    LobbyRemoval,
     Notification,
     NotificationPreference,
     PushSubscription,
@@ -184,7 +185,7 @@ def delete_account(db: Session, user: User, request: Request, dice: Dice) -> Non
         GameParticipant.__table__.update().where(GameParticipant.user_id == user.id).values(user_id=None)
     )
     for model in (UserSession, PushSubscription, NotificationPreference, EmailToken, Notification,
-                  LegalAcceptance):
+                  LegalAcceptance, LobbyRemoval):
         db.execute(delete(model).where(model.user_id == user.id))
     db.execute(SecurityEvent.__table__.delete().where(SecurityEvent.user_id == user.id))
     log_security_event(db, request, "account_deleted", None)

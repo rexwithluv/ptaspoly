@@ -107,7 +107,10 @@
 <div class="container page">
   <div class="head">
     <h1>{t('games.title')}</h1>
-    <a class="btn new" href="{base}/games/new" aria-label={t('games.new')}><span aria-hidden="true">＋</span><span class="label">{t('games.new')}</span></a>
+    <span class="row head-actions">
+      <a class="btn secondary find" href="{base}/games/public">{t('public.title')}</a>
+      <a class="btn new" href="{base}/games/new" aria-label={t('games.new')}><span aria-hidden="true">＋</span><span class="label">{t('games.new')}</span></a>
+    </span>
   </div>
 
   <aside class="tools">
@@ -133,7 +136,7 @@
     {#if games === null}
       <p class="muted">{t('common.loading')}</p>
     {:else if games.length === 0}
-      <div class="card center stack"><p>{t('games.empty')}</p></div>
+      <div class="card center stack"><p>{t('games.empty')}</p><p><a href="{base}/games/public">{t('games.empty_find')}</a></p></div>
     {:else if !sections.length}
       <p class="muted">{t('games.none_match')}</p>
     {:else}
@@ -203,6 +206,7 @@
   .invite { grid-area: invite; justify-self: start; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .head h1 { margin: 0; }
+  .head-actions { gap: 8px; justify-content: flex-end; }
   .tools { display: grid; gap: 10px; align-content: start; }
   .search input { margin: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -217,12 +217,26 @@ class Game(Base):
     winner_participant_id: Mapped[int | None] = mapped_column(BigId)
     # archived by the administration (#116): out of everyone's lists; it can be unarchived
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # public room (#34): listed in «Find a game» while it waits for people
+    public: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     participants: Mapped[list[GameParticipant]] = relationship(
         back_populates="game", order_by="GameParticipant.id", cascade="all, delete-orphan"
     )
     auctions: Mapped[list[AuctionRow]] = relationship(order_by="AuctionRow.id", viewonly=True)
     trade_offers: Mapped[list[TradeOfferRow]] = relationship(order_by="TradeOfferRow.id", viewonly=True)
+
+
+class LobbyRemoval(Base):
+    """Someone the creator removed from a room before it started (#34): they cannot come back."""
+
+    __tablename__ = "lobby_removals"
+    __table_args__ = (UniqueConstraint("game_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class GameParticipant(Base):

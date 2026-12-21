@@ -43,7 +43,7 @@ from ptaspoly_engine.building import unmortgage_cost
 
 from ..db import utcnow
 from ..i18n import t
-from ..models import PIECES, AuctionRow, Game, GameEvent, GameParticipant, User
+from ..models import PIECES, AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, User
 from ..notifications.dispatcher import enqueue
 from ..settings import get_settings
 from .colors import pick_distinct, too_close
@@ -126,7 +126,8 @@ def get_game(db: Session, public_id: str, lock: bool = False) -> Game:
 
 
 def create_game(
-    db: Session, user: User, name: str, board_id: str | None, settings: GameSettings, piece: str | None
+    db: Session, user: User, name: str, board_id: str | None, settings: GameSettings, piece: str | None,
+    public: bool = False,
 ) -> Game:
     cfg = get_settings()
     board_id = board_id or cfg.default_board
@@ -141,6 +142,7 @@ def create_game(
         board_id=board_id,
         board_snapshot=board.model_dump(mode="json"),
         settings=settings.model_dump(mode="json"),
+        public=public,
     )
     db.add(game)
     db.flush()
@@ -166,13 +168,47 @@ def join_game(db: Session, game: Game, user: User, piece: str | None) -> GamePar
         raise error("game_already_started", status.HTTP_409_CONFLICT)
     if participant_of(game, user):
         raise error("already_joined", status.HTTP_409_CONFLICT)
+    if db.scalar(select(LobbyRemoval.id).where(LobbyRemoval.game_id == game.id, LobbyRemoval.user_id == user.id)):
+        raise error("removed_from_room", status.HTTP_403_FORBIDDEN)
     max_players = GameSettings.model_validate(game.settings).max_players
     if len(game.participants) >= max_players:
         raise error("game_full", status.HTTP_409_CONFLICT)
+    if game.public and public_lobbies_joined(db, user) >= MAX_PUBLIC_LOBBIES:
+        raise error("too_many_public_rooms", status.HTTP_409_CONFLICT, max=MAX_PUBLIC_LOBBIES)
     participant = _add_participant(db, game, user, piece)
     game.version += 1
     game.activity = (game.activity or 0) + 1  # the lobby updates live for everyone waiting
     return participant
+
+
+MAX_PUBLIC_LOBBIES = 5  # public rooms (#34) someone else created that you wait in at the same time
+
+
+def public_lobbies_joined(db: Session, user: User) -> int:
+    return int(db.scalar(
+        select(func.count()).select_from(GameParticipant).join(Game, Game.id == GameParticipant.game_id).where(
+            GameParticipant.user_id == user.id, Game.status == "lobby", Game.public.is_(True),
+            (Game.created_by.is_(None)) | (Game.created_by != user.id),
+        )
+    ) or 0)
+
+
+def remove_from_lobby(db: Session, game: Game, user: User, participant_id: int) -> None:
+    """The creator takes someone out of the room before it starts (#34); they cannot join again."""
+    if game.status != "lobby":
+        raise error("game_already_started", status.HTTP_409_CONFLICT)
+    if game.created_by != user.id:
+        raise error("only_creator_can_remove", status.HTTP_403_FORBIDDEN)
+    target = next((p for p in game.participants if p.id == participant_id), None)
+    if target is None:
+        raise error("not_in_game", status.HTTP_404_NOT_FOUND)
+    if target.user_id == user.id:
+        raise error("cannot_remove_yourself")
+    game.participants.remove(target)
+    if target.user_id is not None:
+        db.add(LobbyRemoval(game_id=game.id, user_id=target.user_id))
+    game.version += 1
+    game.activity = (game.activity or 0) + 1
 
 
 def leave_lobby(db: Session, game: Game, user: User) -> None:
@@ -701,6 +737,7 @@ def serialize_game(
         "last_seen_seq": me.last_seen_seq if me else 0,
         "spectator": spectator,
         "archived_at": game.archived_at.isoformat() if game.archived_at else None,
+        "public": bool(game.public),
     }
     if db is not None:
         latest = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0

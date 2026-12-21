@@ -446,6 +446,34 @@ await dismiss(ana.page);
 assert(await ana.page.getByRole('button', { name: /^Matrícula/ }).count() === 1, 'USC board in play');
 log('game created on the USC board');
 
+// public rooms (#34): anyone can find the room in «Buscar partida» and join; the creator can take someone out
+{
+  const room = `Sala abierta ${String(stamp).slice(-5)}`;
+  await ana.page.goto(`${BASE}/games/new`);
+  await ana.page.getByLabel('Nombre de la partida').fill(room);
+  await ana.page.getByRole('radio', { name: /^Cualquiera/ }).check();
+  await ana.page.getByRole('button', { name: 'Crear partida' }).click();
+  await ana.page.waitForURL(/\/games\/(?!new$)[\w-]+$/);
+  await ana.page.getByText('Pública', { exact: true }).waitFor();
+  await bea.page.goto(`${BASE}/games`);
+  await bea.page.getByRole('link', { name: 'Buscar partida' }).first().click();
+  await bea.page.getByRole('heading', { name: 'Buscar partida' }).waitFor();
+  await bea.page.getByRole('heading', { name: room }).waitFor();
+  await axe(bea.page, 'find a game');
+  await bea.page.getByRole('button', { name: `Unirme a ${room}` }).click();
+  await bea.page.getByText('Esperando a que quien creó').waitFor();
+  await ana.page.getByText('Bea', { exact: true }).waitFor({ timeout: 8000 });
+  await axe(ana.page, 'lobby: public room');
+  await ana.page.getByRole('button', { name: 'Quitar a Bea de la sala' }).click();
+  await ana.page.getByRole('alertdialog').getByRole('button', { name: 'Quitar' }).click();
+  await ana.page.getByRole('button', { name: /^Quitar a / }).waitFor({ state: 'detached' });
+  await bea.page.goto(`${BASE}/games/public`);
+  await bea.page.getByRole('heading', { name: 'Buscar partida' }).waitFor();
+  await bea.page.waitForTimeout(500);
+  assert(await bea.page.getByRole('heading', { name: room }).count() === 0, 'a removed player no longer sees the room');
+  log('public room: found in «Buscar partida», joined, and the creator took her out for good');
+}
+
 await cris.page.goto(`${BASE}/help`);
 await cris.page.waitForTimeout(500);
 await axe(cris.page, 'help (gl)');

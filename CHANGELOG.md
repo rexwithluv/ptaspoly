@@ -13,9 +13,21 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.7.0] — 2026-12-21
+
+### Añadido
+
+- **Buscar partida:** una lista de salas abiertas que esperan gente, con su tablero, el plazo de cada turno, las plazas libres y las reglas opcionales. Eliges una y le das a «Unirme». Se llega desde «Tus partidas» y desde Inicio.
+  - Las salas salen ahí hasta que empiezan, o como mucho 14 días.
+  - Puedes esperar en 5 salas públicas a la vez como mucho.
+- **Quién puede unirse:** al crear una partida eliges «Solo con el enlace», como hasta ahora, o «Cualquiera», y entonces sale en «Buscar partida». La revancha conserva lo que elegiste.
+- **Quitar de la sala:** quien crea una sala puede quitar a alguien antes de empezar, y esa persona ya no puede volver a unirse a ella.
+
 ### Para quien administra
 
-- **El CI espera menos:** las pruebas en navegador se reparten en cinco trabajos en paralelo en lugar de dos: la partida, las capturas y la prueba de anchos de pantalla partida en tres grupos (móviles, tabletas y escritorio). La espera de una PR baja de unos 15-19 minutos a unos 6.
+- Hay una migración nueva (la columna `games.public` y la tabla `lobby_removals`), que se aplica sola al arrancar.
+- Unirse a salas tiene un límite diario por cuenta, además del de 5 salas públicas a la vez.
+- **El CI espera menos:** las pruebas en navegador se reparten en cinco trabajos en paralelo en lugar de dos: la partida, las capturas y la prueba de anchos de pantalla partida en tres grupos (móviles, tabletas y escritorio). La espera de una PR baja de unos 15-19 minutos a unos 7.
 - **Fijar una versión ya no repite las pruebas:** la PR de `scripts/release.sh` solo cambia `kustomization.yaml` a imágenes ya probadas, así que ni la PR ni `main` las vuelven a pasar.
 
 ## [v2.6.0] — 2026-12-21

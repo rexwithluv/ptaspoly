@@ -145,6 +145,8 @@ export type Game = {
   /** the administration looking at it (#116): read-only, no chat */
   spectator?: boolean;
   archived_at?: string | null;
+  /** listed in «Find a game» (#34) */
+  public?: boolean;
   latest_seq?: number;
   unread?: number;
   unread_messages?: number;

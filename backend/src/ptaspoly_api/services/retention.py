@@ -25,6 +25,7 @@ from ..models import (
     Invitation,
     InvitationUse,
     LegalAcceptance,
+    LobbyRemoval,
     Notification,
     NotificationPreference,
     PushSubscription,
@@ -66,6 +67,7 @@ def delete_games(db: Session, game_ids: list[int]) -> None:
     db.execute(delete(GameEvent).where(GameEvent.game_id.in_(game_ids)))
     db.execute(delete(Notification).where(Notification.game_id.in_(game_ids)))
     db.execute(update(Invitation).where(Invitation.game_id.in_(game_ids)).values(game_id=None))
+    db.execute(delete(LobbyRemoval).where(LobbyRemoval.game_id.in_(game_ids)))
     db.execute(delete(GameParticipant).where(GameParticipant.game_id.in_(game_ids)))
     db.execute(delete(Game).where(Game.id.in_(game_ids)))
 
@@ -92,7 +94,7 @@ def delete_users(db: Session, user_ids: list[int]) -> None:
     if not user_ids:
         return
     for model in (UserSession, PushSubscription, NotificationPreference, EmailToken, Notification,
-                  LegalAcceptance, SecurityEvent):
+                  LegalAcceptance, SecurityEvent, LobbyRemoval):
         db.execute(delete(model).where(model.user_id.in_(user_ids)))
     db.execute(update(InvitationUse).where(InvitationUse.user_id.in_(user_ids)).values(user_id=None))
     db.execute(update(Invitation).where(Invitation.created_by.in_(user_ids)).values(created_by=None))

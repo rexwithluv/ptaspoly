@@ -113,6 +113,7 @@
           {#each figures as f, i (i)}<p class="fact">{f}</p>{/each}
         {:else}
           <p>{t('home.start')}</p>
+          <p><a href="{base}/games/public">{t('home.find')}</a></p>
         {/if}
       </section>
 

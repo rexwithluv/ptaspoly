@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -7,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from ptaspoly_engine import Dice, list_boards, load_board, net_worth
 
-from ..db import get_db
+from ..db import get_db, utcnow
 from ..deps import get_dice
-from ..models import Game, GameEvent, GameParticipant, User
+from ..models import Game, GameEvent, GameParticipant, LobbyRemoval, User
 from ..notifications.dispatcher import enqueue
 from ..security import check_rate_limit, get_current_user
 from ..services import auctions as auction_svc
@@ -27,6 +29,7 @@ class CreateGameIn(BaseModel):
     board_id: str | None = Field(default=None, max_length=40)
     piece: str | None = None
     settings: svc.GameSettings = Field(default_factory=svc.GameSettings)
+    public: bool = False  # listed in «Find a game» (#34)
 
 
 class JoinIn(BaseModel):
@@ -121,6 +124,7 @@ def _game_row(db: Session, g: Game, user: User) -> dict:
                                if o.status == "pending" and me and o.to_participant_id == me.id),
         **_standing(g, me),
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
+        "public": bool(g.public),
         "winner": svc.display_name(
             next((p for p in g.participants if p.id == g.winner_participant_id), None), user.locale
         ) if g.winner_participant_id else None,
@@ -168,9 +172,73 @@ def my_finished_games(
 @router.post("/games", status_code=status.HTTP_201_CREATED)
 def create_game(body: CreateGameIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_rate_limit(db, f"game:create:{user.id}", 20, 86400)
-    game = svc.create_game(db, user, body.name, body.board_id, body.settings, body.piece)
+    game = svc.create_game(db, user, body.name, body.board_id, body.settings, body.piece, public=body.public)
     db.commit()
     return svc.serialize_game(game, user, include_board=True)
+
+
+# ------------------------------------------------------------------ public rooms (#34)
+
+PUBLIC_MAX_AGE = timedelta(days=14)  # a room nobody started in two weeks is not shown any more
+PUBLIC_PAGE = 20
+
+
+def _rule_marks(settings: dict) -> list[str]:
+    """The optional rules worth knowing before joining (the rest are the usual ones)."""
+    s = svc.GameSettings.model_validate(settings)
+    r = s.rules
+    marks = []
+    if r.auction_mode == "off":
+        marks.append("no_auctions")
+    if r.streetlights:
+        marks.append("streetlights")
+    if r.limited_buildings:
+        marks.append("limited_buildings")
+    if r.max_rounds:
+        marks.append("max_rounds")
+    return marks
+
+
+def _public_row(g: Game, user: User) -> dict:
+    s = svc.GameSettings.model_validate(g.settings)
+    creator = next((p for p in g.participants if p.user_id == g.created_by), None)
+    colors = svc.player_colors(g)
+    return {
+        "id": g.public_id,
+        "name": g.name,
+        "board_id": g.board_id,
+        "board_name": (g.board_snapshot or {}).get("name"),
+        "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
+        "turn_timeout_minutes": s.turn_timeout_minutes,
+        "max_players": s.max_players,
+        "max_rounds": s.rules.max_rounds,
+        "players": [{"name": svc.display_name(p, user.locale), "piece": p.piece, "color": colors.get(p.id) or "#8a8178"}
+                    for p in g.participants],
+        "creator": svc.display_name(creator, user.locale) if creator else None,
+        "locale": creator.user.locale if creator and creator.user else None,
+        "rules": _rule_marks(g.settings),
+        "created_at": g.created_at.isoformat(),
+    }
+
+
+@router.get("/games/public")
+def public_games(
+    offset: int = Query(default=0, ge=0, le=1000), user: User = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    """Rooms anyone can join: waiting, with a free seat, recent, not yours and not one you were
+    removed from. Newest first."""
+    mine = select(GameParticipant.game_id).where(GameParticipant.user_id == user.id)
+    removed = select(LobbyRemoval.game_id).where(LobbyRemoval.user_id == user.id)
+    rows = db.scalars(
+        select(Game).where(
+            Game.status == "lobby", Game.public.is_(True), Game.archived_at.is_(None),
+            Game.created_at >= utcnow() - PUBLIC_MAX_AGE, Game.id.not_in(mine), Game.id.not_in(removed),
+        ).order_by(Game.created_at.desc(), Game.id.desc()).limit(300)
+    ).all()
+    free = [g for g in rows if len(g.participants) < svc.GameSettings.model_validate(g.settings).max_players]
+    page = free[offset:offset + PUBLIC_PAGE]
+    return {"games": [_public_row(g, user) for g in page], "more": len(free) > offset + PUBLIC_PAGE,
+            "joined": svc.public_lobbies_joined(db, user), "max_joined": svc.MAX_PUBLIC_LOBBIES}
 
 
 @router.get("/games/{public_id}")
@@ -218,9 +286,21 @@ def events_page(db: Session, game: Game, after: int, before: int | None, limit: 
 @router.post("/games/{public_id}/join")
 def join_game(public_id: str, body: JoinIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     game = svc.get_game(db, public_id, lock=True)
+    if game.public and svc.participant_of(game, user) is None:
+        check_rate_limit(db, f"game:join-public:{user.id}", 20, 86400)
     svc.join_game(db, game, user, body.piece)
     db.commit()
     return svc.serialize_game(game, user, include_board=True)
+
+
+@router.post("/games/{public_id}/participants/{participant_id}/remove", status_code=status.HTTP_204_NO_CONTENT)
+def remove_participant(
+    public_id: str, participant_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    game = svc.get_game(db, public_id, lock=True)
+    svc.remove_from_lobby(db, game, user, participant_id)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/games/{public_id}/leave", status_code=status.HTTP_204_NO_CONTENT)
@@ -346,7 +426,7 @@ def rematch(public_id: str, user: User = Depends(get_current_user), db: Session 
     me = svc.participant_of(old, user)
     name = old.name if old.name.endswith("(revancha)") else f"{old.name[:48]} (revancha)"
     game = svc.create_game(db, user, name, old.board_id, svc.GameSettings.model_validate(old.settings),
-                           me.piece if me else None)
+                           me.piece if me else None, public=bool(old.public))
     for p in old.participants:
         if p.user and p.user_id != user.id:
             game.participants.append(GameParticipant(game_id=game.id, user_id=p.user_id, piece=p.piece))

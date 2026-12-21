@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { PIECES, PIECE_GLYPHS, pieceInk, parseDots, LIGHT, DARK } from './Piece.svelte';
+import { es } from '$lib/i18n/es';
+import { gl } from '$lib/i18n/gl';
+
+describe('fichas', () => {
+  it('son 14, con la nécora al final, y todas tienen nombre en es y gl', () => {
+    expect(PIECES).toHaveLength(14);
+    expect(PIECES.at(-1)).toBe('crab');
+    for (const p of PIECES) {
+      expect((es as Record<string, unknown>)[`piece.${p}`], p).toBeTruthy();
+      expect((gl as Record<string, unknown>)[`piece.${p}`], p).toBeTruthy();
+    }
+  });
+
+  it('cada dibujo tiene silueta y solo capas conocidas', () => {
+    const roles = new Set(['body', 'part', 'line', 'cut', 'thin', 'thick', 'hole', 'dot']);
+    for (const [k, g] of Object.entries(PIECE_GLYPHS)) {
+      expect(g.L.some(([r]) => r === 'body'), k).toBe(true);
+      for (const [r, d] of g.L) {
+        expect(roles.has(r), `${k}: ${r}`).toBe(true);
+        if (r === 'dot') for (const c of parseDots(d)) expect(c.every(Number.isFinite), `${k}: ${d}`).toBe(true);
+      }
+    }
+  });
+
+  it('el dibujo se pinta oscuro en los discos claros', () => {
+    for (const c of ['#0072b2', '#d55e00', '#009e73', '#3d3d3d']) expect(pieceInk(c), c).toBe(LIGHT);
+    for (const c of ['#f0e442', '#e69f00', '#56b4e9', '#cc79a7']) expect(pieceInk(c), c).toBe(DARK);
+  });
+});

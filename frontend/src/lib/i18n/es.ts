@@ -248,7 +248,7 @@ export const es = {
   'piece.bagpipe': 'Gaita',
   'piece.scallop': 'Vieira',
   'piece.umbrella': 'Paraguas',
-  'piece.granary': 'Hórreo',
+  'piece.granary': 'Canizo',
 
   // games list
   'games.title': 'Tus partidas',
@@ -717,10 +717,11 @@ export const es = {
   'piece.cow': 'Vaca',
   'piece.witch': 'Meiga',
   'piece.lighthouse': 'Faro',
-  'piece.barnacle': 'Percebe',
+  'piece.barnacle': 'Mejillón',
   'piece.queimada': 'Queimada',
   'piece.sardine': 'Sardina',
   'piece.censer': 'Botafumeiro',
+  'piece.crab': 'Nécora',
   'games.unread': (p: P) => (p.n === 1 ? '1 jugada nueva' : `${p.n} jugadas nuevas`),
   'games.auctions': (p: P) => (p.n === 1 ? '1 subasta' : `${p.n} subastas`),
   'games.trades': (p: P) => (p.n === 1 ? '1 oferta' : `${p.n} ofertas`),

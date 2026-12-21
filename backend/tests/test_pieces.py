@@ -13,4 +13,4 @@ def test_same_tokens_in_both_places():
     block = source[source.index("PIECE_GLYPHS"):source.index("export const PIECES")]
     drawn = re.findall(r"^\s{4}(\w+): \{", block, re.M)
     assert tuple(drawn) == PIECES
-    assert len(PIECES) == 13 and {"queimada", "sardine", "censer"} <= set(PIECES)
+    assert len(PIECES) == 14 and {"queimada", "sardine", "censer", "crab"} <= set(PIECES)

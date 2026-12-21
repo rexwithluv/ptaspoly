@@ -32,7 +32,7 @@ def _ask_and_confirm(client, db, **extra) -> int:
     (_, msg), = _send(db).sent
     token = parse_qs(urlsplit(msg.url).query)["token"][0]
     assert client.post(f"{API}/access-requests/confirm", json={"token": token}).status_code == 200
-    db.expire_all()
+    db.rollback()  # a fresh snapshot: MariaDB reads are repeatable within a transaction
     return db.scalar(select(AccessRequest.id).where(AccessRequest.email == (extra.get("email") or ASK["email"]).lower()))
 
 
@@ -45,7 +45,7 @@ def test_ask_sends_a_confirmation_in_the_chosen_language(client, db):
     (rcpt, msg), = email.sent
     assert rcpt.email == "uxia@example.com" and "/join/confirm?token=" in msg.url
     assert "Confirma o teu correo" in msg.subject  # Galician
-    db.expire_all()
+    db.rollback()  # a fresh snapshot: MariaDB reads are repeatable within a transaction
     assert db.scalar(select(AccessRequest.mail)) is None  # sent: nothing more to send
     assert _send(db).sent == []
 
@@ -83,7 +83,7 @@ def test_asking_again_before_confirming_sends_a_fresh_link(client, db):
     assert first.url != second.url
     old = parse_qs(urlsplit(first.url).query)["token"][0]
     assert client.post(f"{API}/access-requests/confirm", json={"token": old}).status_code == 400
-    db.expire_all()
+    db.rollback()  # a fresh snapshot: MariaDB reads are repeatable within a transaction
     assert db.scalar(select(AccessRequest.display_name)) == "Uxía P."
 
 
@@ -146,6 +146,7 @@ def test_approve_sends_a_one_use_invitation_and_they_can_register(client, regist
     r = admin.post(f"{API}/admin/access-requests/{rid}/approve")
     assert r.status_code == 200 and r.json()["status"] == "approved"
     assert admin.post(f"{API}/admin/access-requests/{rid}/approve").status_code == 409
+    db.rollback()
     inv = db.scalar(select(Invitation).where(Invitation.id == db.scalar(
         select(AccessRequest.invitation_id).where(AccessRequest.id == rid))))
     assert inv.max_uses == 1 and not inv.grants_admin
@@ -180,7 +181,7 @@ def test_decline_is_silent_and_can_be_undone(client, register, db):
 def test_mail_retries_then_gives_up(client, db):
     client.post(f"{API}/access-requests", json=ASK)
     _send(db, Delivery.RETRY)
-    db.expire_all()
+    db.rollback()  # a fresh snapshot: MariaDB reads are repeatable within a transaction
     req = db.scalar(select(AccessRequest))
     assert req.mail == "confirm" and req.mail_attempts == 1 and req.mail_next_at > utcnow()
     assert _send(db).sent == []  # not due yet
@@ -188,7 +189,7 @@ def test_mail_retries_then_gives_up(client, db):
         db.execute(update(AccessRequest).values(mail_next_at=utcnow()))
         db.commit()
         _send(db, Delivery.RETRY)
-    db.expire_all()
+    db.rollback()  # a fresh snapshot: MariaDB reads are repeatable within a transaction
     assert db.scalar(select(AccessRequest.mail)) is None
 
 

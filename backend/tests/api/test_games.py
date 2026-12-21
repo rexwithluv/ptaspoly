@@ -195,7 +195,7 @@ def test_notification_preferences(register):
 
 def test_legal_documents(client):
     r = client.get(f"{API}/legal/privacy", params={"locale": "gl"})
-    assert r.status_code == 200 and r.json()["version"] == 4  # 2: retention periods (#36); 3: full data list; 4: @nick and pronouns (#74)
+    assert r.status_code == 200 and r.json()["version"] == 5  # 2: retention periods (#36); 3: full data list; 4: @nick and pronouns (#74); 5: waiting list and 18+ (#27)
 
 
 def test_autopilot_plays_my_turns_without_leaving(register, db, dice):

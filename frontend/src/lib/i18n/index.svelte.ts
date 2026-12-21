@@ -77,12 +77,20 @@ export function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
-export function formatDuration(ms: number): string {
-  if (ms <= 0) return '0 min';
+/** How long is left: «2 d 3 h», «1 h 5 min», «12 min», and in the last minute «42 s» (#164). */
+export function formatDuration(ms: number, { seconds = true }: { seconds?: boolean } = {}): string {
+  if (ms <= 0) return t('time.up');
+  // lists refresh once a minute: there the last minute reads «< 1 min», never a stale «42 s»
+  if (ms < 60_000) return seconds ? `${Math.ceil(ms / 1000)} s` : '< 1 min';
   const min = Math.floor(ms / 60000);
   const h = Math.floor(min / 60);
   const d = Math.floor(h / 24);
   if (d >= 1) return `${d} d ${h % 24} h`;
   if (h >= 1) return `${h} h ${min % 60} min`;
   return `${min} min`;
+}
+
+/** «Quedan 12 min», or «Se acabó el tiempo» once the deadline has passed (#164). */
+export function timeLeft(ms: number): string {
+  return ms <= 0 ? t('time.up') : t('games.time_left', { time: formatDuration(ms, { seconds: false }) });
 }

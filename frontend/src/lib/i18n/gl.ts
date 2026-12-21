@@ -40,6 +40,7 @@ export const gl: Dict = {
   'common.loading': 'Cargando…',
   'common.copy': 'Copiar',
   'common.copied': '¡Copiado!',
+  'time.up': 'Acabou o tempo',
   'common.or': 'ou',
   'common.pesetas': (p: P) => `${ptas(p.n)}`,
   'common.retry': 'Tentar de novo',

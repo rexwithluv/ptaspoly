@@ -179,7 +179,7 @@
   @media (min-width: 900px) {
     .layout { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); align-items: start; }
     /* the board stays in view while you read the tables */
-    .board-col { position: sticky; top: 72px; }
+    .board-col { position: sticky; top: calc(var(--top-chrome, 72px) + 8px); }
   }
   .board-col { min-width: 0; }
   /* the tables follow the column's width, not the screen's: beside the board it can be narrow */

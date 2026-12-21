@@ -47,6 +47,8 @@
     <ul id="account-menu" class="menu card" hidden={!open}>
       <li><a href="{base}/profile" aria-current={here('/profile') ? 'page' : undefined}>{t('nav.profile')}</a></li>
       <li><a href="{base}/settings" aria-current={here('/settings') ? 'page' : undefined}>{t('nav.settings')}</a></li>
+      <!-- «Novedades» (#62) lives here, marked «nueva» while a version is unread -->
+      <li><a href="{base}/news" aria-current={here('/news') ? 'page' : undefined}>{t('news.title')}{#if me.news.length}<span class="new">{t('news.new')}</span>{/if}</a></li>
       {#if me.is_admin}
         <li><a href="{base}/admin" aria-current={here('/admin') ? 'page' : undefined}>{t('admin.title')}</a></li>
       {/if}
@@ -72,6 +74,7 @@
   }
   .menu a:hover, .menu .out:hover { background: var(--surface-2); }
   .menu a[aria-current='page'] { color: var(--primary); }
+  .new { margin-left: 8px; padding: 0 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 0.75rem; font-weight: 800; }
   .sep { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
   .token { display: inline-flex; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

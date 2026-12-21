@@ -247,7 +247,7 @@
   .play { flex: none; pointer-events: none; }
   @media (min-width: 900px) {
     .page { grid-template-columns: 240px minmax(0, 1fr); column-gap: 24px; grid-template-areas: 'head head' 'tools main' 'invite main'; grid-template-rows: auto auto 1fr; }
-    .tools { position: sticky; top: 72px; }
+    .tools { position: sticky; top: var(--top-chrome, 72px); }
     .filters { flex-direction: column; overflow: visible; }
     :global(:root[data-skin]) button.chip.chip { justify-content: space-between; border-radius: var(--radius); }
     .list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }

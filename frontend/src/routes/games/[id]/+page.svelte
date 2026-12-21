@@ -12,7 +12,6 @@
   import StreetlightsResult from '$lib/components/StreetlightsResult.svelte';
   import CardReveal from '$lib/components/CardReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
-  import Countdown from '$lib/components/Countdown.svelte';
   import Dice3D from '$lib/components/Dice3D.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import SquareActions from '$lib/components/SquareActions.svelte';
@@ -38,6 +37,7 @@
   import { toast } from '$lib/toast.svelte';
   import type { Board as BoardT, Game, GameEvent, GameState } from '$lib/types';
   import Lobby from './Lobby.svelte';
+  import { clearGameBar, flashGameBar, setGameBar } from '$lib/gamebar.svelte';
 
   const id = page.params.id ?? '';
   /** the administration looking at any game (#116): same screen, read-only, never the chat */
@@ -52,6 +52,24 @@
     setBoardVoice(board?.voice);
     return () => setBoardVoice(null);
   });
+  // the header tells which game this is and whose turn it is (proposal A, «La barra lo cuenta»)
+  $effect(() => {
+    if (!game || !board || !gs || game.status === 'lobby') {
+      clearGameBar();
+      return;
+    }
+    const who = game.my_turn ? me : current;
+    setGameBar({
+      name: game.name,
+      sub: t('game.bar_sub', { n: gs.round, board: loc(board.name) }),
+      active: game.status === 'active',
+      mine: game.my_turn,
+      who: who ? { name: who.name, piece: who.piece, color: who.color } : null,
+      deadline: game.turn_deadline,
+      timeoutMs: (game.settings.turn_timeout_minutes ?? 0) * 60_000
+    });
+  });
+  $effect(() => () => clearGameBar());
   let events = $state<GameEvent[]>([]);
   let notFound = $state(false);
   let busy = $state(false);
@@ -101,7 +119,6 @@
   let bankruptcy = $state<{ owed: number; had: number; to: string | null; transferred: number; hospital: boolean } | null>(null);
   /** «Noche de farolas»: a client paid your debt (StreetlightsResult) */
   let nightOut = $state<{ outcome: 'generous' | 'vip' | 'fair'; tip: number } | null>(null);
-  let banner = $state<string | null>(null);
   let stamped = $state<string | null>(null);
   let floats = $state<{ id: number; player: string; amount: number }[]>([]);
   let catchUp = $state<GameEvent[] | null>(null);
@@ -319,7 +336,8 @@
           flash = ev.data.square;
           play('stamp');
         } else if (ev.kind === 'turn_started' && ev.player === myId) {
-          showBanner(t('game.your_turn'));
+          flashGameBar();
+          play('chime');
         }
         // the history and the board centre only learn about an event once it has been shown
         events = mergeEvents(events, [ev]);
@@ -365,12 +383,6 @@
       if (item.amount > 0) play('coin');
       setTimeout(() => (floats = floats.filter((f) => f.id !== item.id)), 1500);
     }
-  }
-
-  function showBanner(text: string) {
-    banner = text;
-    play('chime');
-    setTimeout(() => (banner = null), 1800);
   }
 
   // ------------------------------------------------------------------ actions
@@ -539,10 +551,8 @@
 {:else if gs}
   <div class="layout container" class:has-bar={actionBar} data-animating={animating}>
     <section class="board-col">
-      <div class="spread head">
-        <h1>{game.name}</h1>
+      <div class="head">
         <div class="row">
-          <span class="badge">{t('game.round', { n: gs.round })}</span>
           <button class="plain tool" class:on={zoom} onclick={() => (zoom = !zoom)} title={t('game.zoom')} aria-pressed={zoom}><Icon name="zoom" /></button>
           <button class="plain tool" class:on={ui.view === '3d'} onclick={() => setUi({ view: ui.view === '3d' ? '2d' : '3d' })} title={t('appearance.view3d')} aria-pressed={ui.view === '3d'}><Icon name="cube" /></button>
           <a class="tool" href="{base}/help" title={t('nav.help')}><Icon name="book" /></a>
@@ -554,10 +564,6 @@
           <div class="logo"><svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>{APP_NAME}</div>
           {#if game?.status === 'finished'}
             <p class="big">{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</p>
-          {:else if game?.my_turn}
-            <span class="badge turn">{t('game.your_turn')}</span>
-          {:else if current}
-            <span class="row whose"><Piece piece={current.piece} color={current.color} size={20} />{t('game.turn_of', { name: current.name })}</span>
           {/if}
           {#if lastRoll && ui.view !== '3d'}
             <!-- flat board: the dice take the decks' place, so they never cover the texts around them -->
@@ -586,15 +592,7 @@
     </section>
 
     <section class="side" class:chat={tab === 'wall'}>
-      {#if game.status === 'active'}
-        <div class="card status" aria-live="polite">
-          <span class="row">
-            {#if current}<Piece piece={current.piece} color={current.color} size={24} />{/if}
-            <strong>{game.my_turn ? t('game.your_turn') : t('game.turn_of', { name: current?.name ?? '' })}</strong>
-          </span>
-          {#if game.turn_deadline}<span class="muted small row"><Icon name="clock" size="1em" /><Countdown deadline={game.turn_deadline} /></span>{/if}
-        </div>
-      {:else if game.status === 'finished'}
+      {#if game.status === 'finished'}
         <div class="card status">
           <strong>{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</strong>
           {#if !spectating}<button class="small" onclick={rematch}>{t('game.rematch')}</button>{/if}
@@ -845,7 +843,6 @@
       {/if}
     </div>
   {/if}
-  {#if banner}<div class="banner" role="status">{banner}</div>{/if}
   {#if stepWaiting}
     <div class="stepbar" role="group" aria-label={t('game.step_label')}>
       <!-- svelte-ignore a11y_autofocus -->
@@ -870,7 +867,7 @@
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   @media (min-width: 900px) {
     .layout { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); align-items: start; }
-    .side { position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow: auto; padding-bottom: 8px; }
+    .side { position: sticky; top: calc(var(--top-chrome, 72px) + 8px); max-height: calc(100dvh - var(--top-chrome, 72px) - 16px); overflow: auto; padding-bottom: 8px; }
     /* the chat fills what is left of the column, so the box to write is always in view and only the
        messages scroll (no scroll inside a scroll) */
     .side.chat { display: flex; flex-direction: column; }
@@ -882,7 +879,6 @@
   /* above the board: tilted in 3D, the board reaches up over this row and took the clicks of its
      buttons, so the 3D view could not be switched off (e2e/layout.mjs) */
   .head { margin-bottom: 8px; position: relative; z-index: 3; }
-  .head h1 { margin: 0; font-size: 1.3rem; }
   .tool { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 10px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
   .tool.on { color: var(--accent-ink); background: var(--accent); }
   .side { display: grid; gap: 12px; min-width: 0; align-content: start; }
@@ -912,7 +908,6 @@
   .logo .seal { width: 0.95em; height: 0.95em; flex: none; }
   .logo { font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 2.6em; color: var(--accent); line-height: 1; }
   :global(:root[data-skin='tradicional']) .logo { background: var(--surface); border: 2px solid var(--board-line); padding: 0.15em 0.5em 0.05em; transform: rotate(-4deg); box-shadow: 3px 3px 0 var(--board-line); color: var(--accent); }
-  .whose { justify-content: center; }
   .big { font-size: 1.2em; font-weight: 800; margin: 0; }
   .highlight { margin: 0; max-width: 100%; color: var(--muted); overflow-wrap: anywhere; }
   .decks { display: flex; gap: 10%; width: 64%; justify-content: center; }
@@ -988,12 +983,12 @@
     }
     .actionbar button { flex: 1; min-height: 48px; margin: 0; }
     .stepbar { bottom: calc(76px + env(safe-area-inset-bottom)); }
-    /* html already keeps 72px clear for the header (scroll-padding-top in app.css): no extra margin here */
+    /* html already keeps the header's height clear (scroll-padding-top in app.css): no extra margin here */
     /* the chat on a phone is exactly one screen between the header and the bars at the bottom: the
        box to write sits right above them and only the messages scroll */
     .layout { --bottom-chrome: calc(76px + env(safe-area-inset-bottom)); }
     .layout.has-bar { --bottom-chrome: calc(148px + env(safe-area-inset-bottom)); }
-    #tabpanel > :global(.wall) { height: max(280px, calc(100dvh - 72px - var(--bottom-chrome) - 8px)); --wall-list-max: none; }
+    #tabpanel > :global(.wall) { height: max(280px, calc(100dvh - var(--top-chrome, 72px) - var(--bottom-chrome) - 8px)); --wall-list-max: none; }
   }
   .count { background: var(--bad); color: var(--bad-ink); border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
   .players { list-style: none; margin: 0; display: grid; gap: 6px; }
@@ -1029,12 +1024,4 @@
   .history li.mine { font-weight: 800; }
   .history li.marked { list-style: none; margin-left: -18px; }
   .ev-icon { display: inline-block; width: 18px; color: var(--accent); }
-  /* announcements never cover or block the board */
-  .banner { pointer-events: none;
-    position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top)); z-index: 70; transform: translateX(-50%);
-    background: var(--accent); color: var(--accent-ink); padding: 10px 24px; border-radius: 999px; box-shadow: var(--shadow);
-    font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case);
-    animation: drop 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
-  }
-  @keyframes drop { from { transform: translate(-50%, -160%); } }
 </style>

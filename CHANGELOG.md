@@ -13,6 +13,17 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.9.0] — 2026-12-21
+
+### Cambiado
+
+- **La barra de arriba, dentro de una partida, es la de la partida:** una flecha para volver a «Partidas», el nombre de la partida y, debajo, la ronda y el tablero.
+- **Una franja de turno siempre a la vista**, justo debajo: tu ficha y «Te toca, Ana», o la de quien juega y «Turno de Bea», con el tiempo que queda. En el ordenador, además, una barra que se vacía. Sigue arriba aunque bajes al chat o al historial.
+  - Cuando empieza tu turno, la franja se ilumina una vez y suena el aviso de siempre.
+  - «Te toca» lo dice un solo sitio: se quitan la píldora que caía desde arriba, la etiqueta del centro del tablero y la tarjeta de turno de la columna derecha.
+  - El botón de «Te toca en otra partida» ya no rebota.
+- **Novedades** está ahora en el menú de tu cuenta, con «nueva» cuando hay una versión sin leer. El aviso de novedades ya no sale dentro de una partida.
+
 ## [v2.8.1] — 2026-12-21
 
 ### Cambiado

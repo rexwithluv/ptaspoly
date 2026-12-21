@@ -22,9 +22,9 @@ async function axe(page, where) {
   if (axeChecked.has(where)) return;
   axeChecked.add(where);
   // axe reads colours and positions as they are on screen: wait until animations, the turn
-  // banner and the money floats are gone (mid-fade they are transiently low-contrast)
+  // strip lighting up and the money floats are gone (mid-fade they are transiently low-contrast)
   await page.locator('.layout[data-animating="true"]').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
-  await page.waitForFunction(() => !document.querySelector('.banner, .float'), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('.strip.lit, .float'), null, { timeout: 5000 }).catch(() => {});
   // from the top of the page: a square scrolled under the sticky header is not covered for real
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(350);
@@ -182,6 +182,27 @@ for (const [p, device] of [[ana, 'iphone'], [bea, 'desktop'], [cris, 'pixel']]) 
   await axe(p.page, `game ${device}`);
 }
 
+// the header inside a game (proposal A): the game's name and round, and one strip that says whose turn it is
+{
+  const p = await whoseTurn();
+  const other = [ana, bea, cris].find((x) => x !== p);
+  for (const x of new Set([p, other, ana])) await open(x, gameUrl);
+  const header = (x) => x.page.locator('header');
+  await header(p).getByRole('heading', { level: 1 }).waitFor();
+  assert(/Ronda \d+ · /.test(await header(p).innerText()), 'the round and the board in the header');
+  await header(p).getByText(`Te toca, ${p.name}`).waitFor();
+  await header(other).getByText(`Turno de ${p.name}`).waitFor();
+  assert(await p.page.getByText('¡Te toca!', { exact: true }).count() === 0, '«Te toca» says it once, in the strip');
+  // on a phone the strip stays in view down in the chat
+  await ana.page.getByRole('tab', { name: 'Chat' }).click();
+  await ana.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const box = await ana.page.locator('header .strip').boundingBox();
+  assert(box && box.y >= 0 && box.y < 200, 'the turn strip stays at the top while reading the chat');
+  await header(ana).getByRole('link', { name: 'Partidas' }).click();
+  await ana.page.waitForURL(/\/games$/);
+  log('game header: name, round, «Te toca» once in the strip, still in view in the chat, and back to the list');
+}
+
 // ---------------------------------------------------------------- sealed auction
 if (auctionOpened) {
   for (const [p, action] of [[bea, 'bid'], [cris, 'bid'], [ana, 'pass']]) {
@@ -324,6 +345,7 @@ await bea.page.goto(`${BASE}/`);
 const menuButton = bea.page.getByRole('button', { name: /menú de tu cuenta$/ });
 await menuButton.click();
 await bea.page.getByRole('link', { name: 'Ajustes' }).waitFor();
+await bea.page.getByRole('link', { name: /^Novedades/ }).waitFor(); // «Novedades» lives in the account menu now
 await axe(bea.page, 'account menu open');
 await bea.page.keyboard.press('Escape');
 await bea.page.getByRole('link', { name: 'Ajustes' }).waitFor({ state: 'hidden' });

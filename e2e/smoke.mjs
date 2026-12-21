@@ -232,6 +232,18 @@ await ana.page.getByRole('tab', { name: 'Chat' }).click();
 await ana.page.getByLabel('Escribe en el chat').fill('¿Alguien me vende #Teis? <b>no es html</b>');
 await ana.page.getByRole('button', { name: 'Enviar' }).click();
 await ana.page.locator('.wall li').first().waitFor();
+// the chat on a phone is one screen: the box to write stays in view, above the bars at the bottom,
+// and only the messages scroll (it used to fall under the bars, with a scroll inside a scroll)
+{
+  await ana.page.waitForTimeout(600);
+  const fit = await ana.page.evaluate(() => {
+    const box = document.querySelector('#wall-text').getBoundingClientRect();
+    const bars = [...document.querySelectorAll('.tabs, .actionbar')].map((e) => e.getBoundingClientRect().top);
+    return { top: Math.round(box.top), bottom: Math.round(box.bottom), limit: Math.round(Math.min(innerHeight, ...bars)) };
+  });
+  assert(fit.top >= 0 && fit.bottom <= fit.limit + 1, `chat: the box to write is in view on a phone ${JSON.stringify(fit)}`);
+  log('chat on a phone: one screen, the box to write in view');
+}
 await open(bea, gameUrl);
 const wallTab = bea.page.getByRole('tab', { name: /Chat/ });
 assert((await wallTab.innerText()).includes('1'), 'unread message counter on the wall tab');

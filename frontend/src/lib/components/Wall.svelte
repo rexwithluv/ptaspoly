@@ -116,25 +116,33 @@
   {/if}
   {#if game.status !== 'abandoned'}
     <form onsubmit={send} class="compose">
-      <label for="wall-text">{t('wall.write')}</label>
-      <textarea id="wall-text" rows="2" maxlength={MAX} bind:value={text} onkeydown={keydown} aria-describedby="wall-help" placeholder={t('wall.placeholder')}></textarea>
-      <div class="spread">
-        <span id="wall-help" class="muted small">{t('wall.help', { n: MAX - text.length })}</span>
+      <!-- compact, so the messages keep the room: the label is for screen readers (the box has its placeholder) -->
+      <label for="wall-text" class="hidden-label">{t('wall.write')}</label>
+      <div class="row">
+        <textarea id="wall-text" rows="2" maxlength={MAX} bind:value={text} onkeydown={keydown} aria-describedby="wall-help" placeholder={t('wall.placeholder')}></textarea>
         <button type="submit" class="small" disabled={busy || !text.trim()}>{t('wall.send')}</button>
       </div>
+      <span id="wall-help" class="muted help">{t('wall.help', { n: MAX - text.length })}</span>
     </form>
   {/if}
 </div>
 
 <style>
-  .wall { display: grid; gap: 12px; }
-  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 52dvh; overflow: auto; }
+  /* a column: the messages take the room left and scroll on their own, the box to write stays in view.
+     The game screen gives the card a height (--wall-list-max: none) so it fits the screen (#chat scroll). */
+  .wall { display: flex; flex-direction: column; gap: 12px; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: 10px; flex: 1 1 auto; min-height: 0;
+    max-height: var(--wall-list-max, 52dvh); overflow: auto; overscroll-behavior: contain; }
+  .wall > p { flex: 1 1 auto; }
   li { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); }
   li.mine { border-left: 4px solid var(--accent); }
   .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .meta button { margin-left: auto; }
   .text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .compose { display: grid; gap: 6px; }
-  .compose label { font-weight: 700; }
-  textarea { resize: vertical; }
+  .compose { display: grid; gap: 4px; flex-shrink: 0; }
+  .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .row { display: flex; gap: 8px; align-items: flex-end; }
+  .row button { margin: 0; flex-shrink: 0; }
+  textarea { flex: 1; min-width: 0; resize: vertical; }
+  .help { font-size: 0.75rem; line-height: 1.3; }
 </style>

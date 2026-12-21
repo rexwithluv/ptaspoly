@@ -70,7 +70,13 @@
   function chooseTab(key: (typeof ALL_TABS)[number]) {
     tab = key;
     if (matchMedia('(max-width: 899px)').matches) {
-      requestAnimationFrame(() => document.getElementById('tabpanel')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }));
+      requestAnimationFrame(() => {
+        const panel = document.getElementById('tabpanel');
+        if (!panel) return;
+        // a short way glides; a long one (from the top of the board) jumps, instead of a long slide past it
+        const far = Math.abs(panel.getBoundingClientRect().top) > innerHeight;
+        panel.scrollIntoView({ behavior: reducedMotion() || far ? 'auto' : 'smooth', block: 'start' });
+      });
     }
   }
   let tab = $state<(typeof ALL_TABS)[number]>('players');
@@ -579,7 +585,7 @@
       </ul>
     </section>
 
-    <section class="side">
+    <section class="side" class:chat={tab === 'wall'}>
       {#if game.status === 'active'}
         <div class="card status" aria-live="polite">
           <span class="row">
@@ -865,6 +871,12 @@
   @media (min-width: 900px) {
     .layout { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); align-items: start; }
     .side { position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow: auto; padding-bottom: 8px; }
+    /* the chat fills what is left of the column, so the box to write is always in view and only the
+       messages scroll (no scroll inside a scroll) */
+    .side.chat { display: flex; flex-direction: column; }
+    .side.chat > :global(*) { flex-shrink: 0; }
+    .side.chat > #tabpanel { flex: 1 1 auto; flex-shrink: 1; min-height: 300px; display: flex; flex-direction: column; }
+    .side.chat > #tabpanel > :global(.wall) { flex: 1 1 auto; min-height: 0; --wall-list-max: none; }
   }
   .board-col { position: relative; min-width: 0; }
   /* above the board: tilted in 3D, the board reaches up over this row and took the clicks of its
@@ -976,7 +988,12 @@
     }
     .actionbar button { flex: 1; min-height: 48px; margin: 0; }
     .stepbar { bottom: calc(76px + env(safe-area-inset-bottom)); }
-    #tabpanel { scroll-margin-top: 72px; }
+    /* html already keeps 72px clear for the header (scroll-padding-top in app.css): no extra margin here */
+    /* the chat on a phone is exactly one screen between the header and the bars at the bottom: the
+       box to write sits right above them and only the messages scroll */
+    .layout { --bottom-chrome: calc(76px + env(safe-area-inset-bottom)); }
+    .layout.has-bar { --bottom-chrome: calc(148px + env(safe-area-inset-bottom)); }
+    #tabpanel > :global(.wall) { height: max(280px, calc(100dvh - 72px - var(--bottom-chrome) - 8px)); --wall-list-max: none; }
   }
   .count { background: var(--bad); color: var(--bad-ink); border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
   .players { list-style: none; margin: 0; display: grid; gap: 6px; }

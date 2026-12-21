@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.7.1] — 2026-12-21
+
+### Arreglado
+
+- **El chat de la partida cabe en la pantalla:** en el móvil ocupa justo una pantalla entre la cabecera y las barras de abajo, con el cuadro para escribir siempre a la vista; en el ordenador llena la columna de la derecha. Solo se desplazan los mensajes, sin un scroll dentro de otro, y al abrir una sección desde lejos la pantalla salta en lugar de hacer un recorrido largo.
+
 ## [v2.7.0] — 2026-12-21
 
 ### Añadido

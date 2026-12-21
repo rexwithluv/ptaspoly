@@ -53,7 +53,7 @@ jobs:
               theirs=$(gh api "repos/$REPO/commits/$head" --jq .commit.tree.sha)
               # every test job of the pull request's last commit passed
               ok=$(gh api "repos/$REPO/commits/$head/check-runs?per_page=100" --jq \
-                '[.check_runs[] | select(.name | test("^(backend|frontend|manifests|e2e \\(game\\)|e2e \\(screens\\))$")) | .conclusion] | (length == 5 and all(. == "success"))')
+                '[.check_runs[] | select(.name | test("^(backend|frontend|manifests|e2e \\(game\\)|e2e \\(screens\\)|e2e \\(layout\\))$")) | .conclusion] | (length == 6 and all(. == "success"))')
               echo "pull request head $head: tree $theirs, tests passed: $ok; main tree $mine"
               [[ "$mine" == "$theirs" && "$ok" == true ]] && tested=true
             fi
@@ -175,10 +175,10 @@ jobs:
         run: shellcheck scripts/*.sh
 
   e2e:
-    # the whole app in docker compose, played by real browsers, in two suites side by side:
-    # "game" (every screen checked with axe in the four themes, light and dark, plus the rule
-    # scenarios) and "screens" (a picture of every screen on a phone and a desktop, to review, and the
-    # responsive layout check at 11 widths)
+    # the whole app in docker compose, played by real browsers, in three suites side by side so the
+    # slowest one sets the wait: "game" (every screen checked with axe in the themes, light and dark,
+    # plus the rule scenarios), "screens" (a picture of every screen on a phone and a desktop, to
+    # review) and "layout" (the responsive layout check at 11 widths)
     needs: [already-tested]
     if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
@@ -186,7 +186,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [game, screens]
+        suite: [game, screens, layout]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -231,7 +231,7 @@ jobs:
           SHOTS_DIR: e2e/screenshots/screens
         run: node e2e/screens.mjs
       - name: Responsive layout (main screens from 320 to 1920 px, half-screen desktop included)
-        if: matrix.suite == 'screens'
+        if: matrix.suite == 'layout'
         shell: bash
         run: |
           node e2e/layout.mjs 2>&1 | tee e2e.log

@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+### Para quien administra
+
+- **El CI espera menos:** las pruebas en navegador se reparten en tres trabajos en paralelo (partida, capturas y anchos de pantalla) en lugar de dos, y la espera de una PR baja de unos 9,5 a unos 6 minutos.
+
 ## [v2.6.0] — 2026-12-21
 
 ### Añadido

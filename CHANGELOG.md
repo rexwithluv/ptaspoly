@@ -13,6 +13,21 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.8.0] — 2026-12-21
+
+### Añadido
+
+- **Tableros:** una pantalla para ver cada tablero antes de jugar.
+  - El tablero entero, vacío: toca una casilla y sale su escritura, con el precio, los alquileres, lo que cuesta cada casiña y la hipoteca.
+  - Un resumen (casillas, calles y grupos, transportes, servicios, impuestos y precios) y el botón «Crear partida con este tablero».
+  - Todas las calles por grupo, con sus seis alquileres, y las demás casillas: transportes, servicios e impuestos.
+  - Las cartas de cada mazo, plegadas por si prefieres la sorpresa, en orden alfabético y nunca en el orden del mazo.
+  - Se llega con «Ver el tablero» desde «Nueva partida» y la sala de espera, tocando el nombre del tablero en «Buscar partida» y desde la Ayuda. Hace falta cuenta.
+
+### Para quien administra
+
+- Nuevo `GET /api/boards/{id}`, con sesión: el tablero entero tal como lo usa una partida, con las cartas ordenadas por texto. Los tableros retirados o que no existen dan 404 `board_not_found`.
+
 ## [v2.7.1] — 2026-12-21
 
 ### Arreglado

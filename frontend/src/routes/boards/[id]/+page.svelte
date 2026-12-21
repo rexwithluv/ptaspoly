@@ -1,0 +1,224 @@
+<script lang="ts">
+  /*
+   * «Tableros»: a board before playing. The game's own board with nobody on it (tap a square for its
+   * title deed), what it has, the streets by group with every rent, the other squares and the cards,
+   * folded away for whoever prefers the surprise.
+   */
+  import { base } from '$app/paths';
+  import { page } from '$app/state';
+  import { APP_NAME } from '$lib/brand';
+  import { api, ApiError } from '$lib/api';
+  import { emptyState, mortgageOf, otherSquares, sortedCards, streetsByGroup, summary } from '$lib/boards';
+  import BoardView from '$lib/components/Board.svelte';
+  import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import SquareSheet from '$lib/components/SquareSheet.svelte';
+  import { errorMessage, i18n, loc, setBoardVoice, t } from '$lib/i18n/index.svelte';
+  import { groupThousands, ptas } from '$lib/money';
+  import type { Board, Square } from '$lib/types';
+
+  type BoardOption = { id: string; name: Record<string, string>; default: boolean };
+
+  let boards = $state<BoardOption[]>([]);
+  let board = $state<Board | null>(null);
+  let error = $state<string | null>(null);
+  let selected = $state<number | null>(null);
+  const id = $derived(page.params.id ?? '');
+
+  $effect(() => {
+    api<BoardOption[]>('/boards').then((b) => (boards = b)).catch(() => {});
+  });
+  $effect(() => {
+    const wanted = id;
+    board = null;
+    error = null;
+    selected = null;
+    api<Board>(`/boards/${encodeURIComponent(wanted)}`)
+      .then((b) => { if (wanted === id) board = b; })
+      .catch((err) => (error = errorMessage(err instanceof ApiError ? err.code : undefined)));
+  });
+  // the board's own words (#109): the USC says «revisión», not «Cruising»
+  $effect(() => {
+    setBoardVoice(board?.voice);
+    return () => setBoardVoice(null);
+  });
+
+  const empty = $derived(board ? emptyState(board) : null);
+  const facts = $derived(board ? summary(board) : null);
+  const groups = $derived(board ? streetsByGroup(board) : []);
+  const others = $derived(board ? otherSquares(board) : []);
+  const decks = $derived(board ? Object.values(board.decks) : []);
+  const indexOf = (sq: Square) => board!.squares.indexOf(sq);
+  const list = (ns: number[]) => ns.map(groupThousands).join(' · ');
+  const whatHappens = (sq: Square) =>
+    sq.type === 'transit' ? t('boards.transit_rents', { list: list(sq.rents ?? []) })
+    : sq.type === 'utility' ? t('boards.utility_rents', { list: (sq.multipliers ?? []).join(` ${t('boards.or')} `) })
+    : t('game.tax', { n: sq.amount });
+</script>
+
+<svelte:head><title>{board ? `${loc(board.name)} · ` : ''}{t('boards.title')} · {APP_NAME}</title></svelte:head>
+
+<div class="container">
+  <div class="head">
+    <h1>{t('boards.title')}</h1>
+    {#if boards.length > 1}
+      <nav class="tabs" aria-label={t('boards.title')}>
+        {#each boards as b (b.id)}
+          <a href="{base}/boards/{b.id}" aria-current={b.id === id ? 'page' : undefined}>{loc(b.name)}</a>
+        {/each}
+      </nav>
+    {/if}
+  </div>
+
+  <ErrorBox message={error} />
+  {#if error}<p><a href="{base}/boards">{t('boards.title')}</a></p>{/if}
+
+  {#if board && empty && facts}
+    <div class="layout">
+      <section class="board-col">
+        <BoardView {board} state={empty} participants={[]} positions={{}} onselect={(i) => (selected = i)}>
+          {#snippet center()}
+            <div class="logo"><svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>{APP_NAME}</div>
+            <p class="hint">{t('boards.hint')}</p>
+          {/snippet}
+        </BoardView>
+      </section>
+
+      <section class="side">
+        <div class="card stack">
+          <h2>{loc(board.name)}</h2>
+          <p class="facts">
+            <span>{t('boards.squares', { n: facts.squares })}</span>
+            <span>{t('boards.streets_in_groups', { n: facts.streets, groups: facts.groups })}</span>
+            <span>{t('boards.transits', { n: facts.transits })}</span>
+            <span>{t('boards.utilities', { n: facts.utilities })}</span>
+            <span>{t('boards.taxes', { n: facts.taxes })}</span>
+            <span>{t('boards.prices', { min: facts.priceMin, max: facts.priceMax })}</span>
+          </p>
+          <a class="btn" href="{base}/games/new?board={board.id}">{t('boards.create')}</a>
+        </div>
+
+        <div class="card">
+          <h2>{t('boards.streets')}</h2>
+          <p class="muted small">{t('boards.streets_help')}</p>
+          {#each groups as { group, streets } (group.id)}
+            {@const gi = board.groups.indexOf(group) + 1}
+            <h3 class="group"><span class="swatch" style="background: var(--g{gi}, {group.color})" aria-hidden="true"></span>{loc(group.name)}
+              <small>{t('deed.build', { n: group.build_cost })}</small></h3>
+            <table class="values streets">
+              <thead><tr><th scope="col">{t('boards.col_street')}</th><th scope="col" class="num">{t('boards.col_price')}</th>
+                <th scope="col" class="rents">{t('boards.col_rents')}</th><th scope="col" class="num">{t('boards.col_mortgage')}</th></tr></thead>
+              <tbody>
+                {#each streets as sq (sq.id)}
+                  <tr>
+                    <th scope="row"><button class="link" onclick={() => (selected = indexOf(sq))}>{loc(sq.name)}</button></th>
+                    <td class="num">{ptas(sq.price)}</td>
+                    <td class="rents"><span class="rent-label">{t('boards.rent_line', { list: list(sq.rents ?? []) })}</span><span class="rent-list">{list(sq.rents ?? [])}</span></td>
+                    <td class="num">{ptas(mortgageOf(sq))}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {/each}
+        </div>
+
+        {#if others.length}
+          <div class="card">
+            <h2>{t('boards.others')}</h2>
+            <table class="values">
+              <thead><tr><th scope="col">{t('boards.col_square')}</th><th scope="col" class="num">{t('boards.col_price')}</th><th scope="col">{t('boards.col_what')}</th></tr></thead>
+              <tbody>
+                {#each others as sq (sq.id)}
+                  <tr>
+                    <th scope="row">
+                      {#if sq.price}<button class="link" onclick={() => (selected = indexOf(sq))}>{loc(sq.name)}</button>{:else}{loc(sq.name)}{/if}
+                    </th>
+                    <td class="num">{sq.price ? ptas(sq.price) : ''}</td>
+                    <td>{whatHappens(sq)}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {/if}
+
+        {#if decks.length}
+          <div class="card cards">
+            <h2>{t('boards.cards')}</h2>
+            <p class="muted small">{t('boards.cards_help')}</p>
+            {#each decks as deck (deck.id)}
+              <details>
+                <summary>{t('boards.deck', { name: loc(deck.name), n: deck.cards.length })}</summary>
+                <ol>{#each sortedCards(deck.cards, loc, i18n.locale) as card (card.id)}<li>{loc(card.text)}</li>{/each}</ol>
+              </details>
+            {/each}
+          </div>
+        {/if}
+      </section>
+    </div>
+
+    {#if selected !== null}
+      <SquareSheet {board} state={empty} participants={[]} index={selected} preview onclose={() => (selected = null)} />
+    {/if}
+  {:else if !error}
+    <p class="muted">{t('common.loading')}</p>
+  {/if}
+</div>
+
+<style>
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .head h1 { margin: 0; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tabs a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 999px;
+    border: 2px solid var(--line); color: var(--text); text-decoration: none; font-weight: 700;
+  }
+  .tabs a[aria-current='page'] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .tabs a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  @media (min-width: 900px) {
+    .layout { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); align-items: start; }
+    /* the board stays in view while you read the tables */
+    .board-col { position: sticky; top: 72px; }
+  }
+  .board-col { min-width: 0; }
+  /* the tables follow the column's width, not the screen's: beside the board it can be narrow */
+  .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-content: start; container-type: inline-size; }
+  .side h2 { margin: 0 0 6px; font-size: 1.15rem; }
+
+  .logo { font-family: var(--f-display); font-weight: var(--display-weight); font-size: clamp(1.1rem, 4vw, 2rem); display: flex; align-items: center; gap: 8px; }
+  .seal { width: 1.3em; height: 1.3em; }
+  .hint { color: var(--muted); font-size: clamp(0.75rem, 2.4vw, 0.95rem); text-align: center; max-width: 16em; margin: 8px 0 0; }
+
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+  .facts span { white-space: nowrap; }
+
+  .group { display: flex; align-items: center; gap: 8px; margin: 16px 0 2px; font-size: 1rem; }
+  .group small { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 0.85rem; }
+  .swatch { width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--board-line); flex: none; }
+
+  .values { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  .values thead th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .values th[scope='row'] { text-align: left; font-weight: 400; }
+  .values td, .values th[scope='row'] { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .values .num { text-align: right; white-space: nowrap; font-family: var(--f-num); }
+  .values .link { padding: 2px 0; min-height: 24px; text-align: left; text-decoration: underline; text-underline-offset: 3px; font-weight: 400; }
+  .rents { font-family: var(--f-num); white-space: nowrap; font-size: 0.85rem; }
+  .rent-label { display: none; }
+  /* a narrow column (phones, or beside the board on a small screen): the six rents go on a line of their own */
+  @container (max-width: 459px) {
+    .streets thead th.rents { display: none; }
+    .streets tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; border-bottom: 1px solid var(--line); }
+    .streets thead tr { border-bottom: 1px solid var(--line); }
+    .streets thead th { border-bottom: none; }
+    .streets td, .streets th[scope='row'] { border-bottom: none; }
+    .streets td.rents { grid-column: 1 / -1; grid-row: 2; white-space: normal; color: var(--muted); padding-top: 0; }
+    .rent-label { display: inline; }
+    .rent-list { display: none; }
+  }
+
+  .cards details { border-top: 1px solid var(--line); padding: 4px 0; }
+  .cards summary { cursor: pointer; font-weight: 800; padding: 10px 0; }
+  .cards summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .cards ol { margin: 4px 0 10px; padding-left: 1.4em; display: grid; gap: 6px; }
+</style>

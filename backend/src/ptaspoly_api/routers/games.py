@@ -88,6 +88,20 @@ def boards(user: User = Depends(get_current_user)):
     return sorted(result, key=lambda b: (not b["default"], b["name"].get("es", b["id"])))
 
 
+@router.get("/boards/{board_id}")
+def board_detail(board_id: str, user: User = Depends(get_current_user)):
+    """One board in full for the «Boards» page: squares with their prices and rents, groups and cards.
+    The same shape as a game's board; the cards go in alphabetical order, never in a deck's order."""
+    cfg = get_settings()
+    if board_id in RETIRED_BOARDS or board_id not in list_boards(cfg.config_dir):
+        raise svc.error("board_not_found", status.HTTP_404_NOT_FOUND)
+    board = load_board(cfg.config_dir, board_id).model_dump(mode="json")
+    for deck in board["decks"].values():
+        deck["cards"].sort(key=lambda c: (c["text"].get("es", ""), c["id"]))
+    board["default"] = board_id == cfg.default_board
+    return board
+
+
 def _standing(game: Game, me) -> dict:
     """Your money and place (by net worth, among players still in) in a running game."""
     if not me or game.status != "active" or not game.state:

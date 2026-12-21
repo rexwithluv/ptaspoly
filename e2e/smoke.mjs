@@ -440,6 +440,31 @@ await cris.page.getByRole('tab', { name: 'Historial' }).click();
 assert((await cris.page.locator('.history').innerText()).includes('Quenda de'), 'history in Galician');
 log('language switched to Galician');
 
+// ---------------------------------------------------------------- «Tableros»: a board before playing
+{
+  await ana.page.goto(`${BASE}/games/new`);
+  await ana.page.getByRole('radio', { name: /Campus USC/ }).check();
+  await ana.page.getByRole('link', { name: /^Ver el tablero Campus USC/ }).click();
+  await ana.page.waitForURL(/\/boards\/usc$/);
+  await ana.page.getByRole('heading', { name: 'Calles' }).waitFor();
+  assert(await ana.page.getByRole('link', { name: 'Campus USC (Santiago)' }).getAttribute('aria-current') === 'page', 'the board shown is marked in the tabs');
+  await ana.page.getByRole('button', { name: /^Rúa do Franco/ }).first().click();
+  const sheet = ana.page.getByRole('dialog');
+  await sheet.getByText('Con piso universitario').waitFor();
+  assert(await sheet.getByRole('button', { name: /^(Comprar|Construir|Hipotecar)/ }).count() === 0, 'no actions on a board preview');
+  await axe(ana.page, 'boards: title deed');
+  await sheet.getByRole('button', { name: 'Cerrar' }).click();
+  await ana.page.getByText(/^Cartas de Botellón/).click();
+  await ana.page.getByText(/Mercado de Abastos/).first().waitFor();
+  await axe(ana.page, 'boards: cards open');
+  await ana.page.getByRole('link', { name: 'Crear partida con este tablero' }).click();
+  await ana.page.waitForURL(/\/games\/new\?board=usc$/);
+  await ana.page.getByLabel('Nombre de la partida').waitFor();
+  await ana.page.waitForTimeout(300);
+  assert(await ana.page.getByRole('radio', { name: /Campus USC/ }).isChecked(), '«Crear partida con este tablero» picks that board');
+  log('«Tableros»: the USC board with its deeds and cards, and back to create a game on it');
+}
+
 // ---------------------------------------------------------------- another board
 await ana.page.goto(`${BASE}/games/new`);
 await ana.page.getByLabel('Nombre de la partida').waitFor();

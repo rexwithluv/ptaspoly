@@ -7,7 +7,7 @@
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import { askConfirm } from '$lib/confirm.svelte';
-  import { errorMessage, t } from '$lib/i18n/index.svelte';
+  import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
   import type { Game } from '$lib/types';
 
   let { game, onchange }: { game: Game; onchange: (g: Game) => void } = $props();
@@ -46,6 +46,7 @@
   <h1>{game.name}</h1>
   <p class="muted">{#if game.public}<span class="badge">{t('lobby.public')}</span> {/if}{t('lobby.title')} · {t('lobby.settings', { timeout: timeoutLabel, cash: game.settings.rules.starting_cash })}</p>
   {#if game.public}<p class="small muted">{t('lobby.public_help')}</p>{/if}
+  {#if game.board}<p class="small"><a href="{base}/boards/{game.board_id}">{t('boards.see_named', { name: loc(game.board.name) })}</a></p>{/if}
   <ErrorBox message={error} />
   <ul class="card players">
     {#each game.participants as p (p.id)}

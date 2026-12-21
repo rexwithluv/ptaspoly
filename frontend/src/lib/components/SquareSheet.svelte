@@ -7,8 +7,10 @@
   import SquareHints from './SquareHints.svelte';
   import TitleDeed from './TitleDeed.svelte';
 
-  let { board, state, participants, index, me = null, actions = [], busy = false, onact, onclose }: {
+  let { board, state, participants, index, me = null, actions = [], busy = false, preview = false, onact, onclose }: {
     board: Board; state: GameState; participants: Participant[]; index: number;
+    /** the «Boards» page (no game): the deed and its price, without owner, hints or actions */
+    preview?: boolean;
     /** the reader's engine id: hints about a free square (would it complete a group?) */
     me?: string | null;
     actions?: string[]; busy?: boolean; onact?: (type: string, square: string) => void; onclose: () => void;
@@ -23,13 +25,13 @@
 
 <Sheet {onclose} label={loc(square.name)}>
   {#if square.price}
-    <TitleDeed {board} {square} level={prop?.level ?? -1} />
+    <TitleDeed {board} {square} level={preview ? -1 : (prop?.level ?? -1)} />
     <p class="small">
-      {t('game.price', { n: square.price })} · {owner ? t('game.owner', { name: owner.name }) : t('game.unowned')}
+      {t('game.price', { n: square.price })}{#if !preview} · {owner ? t('game.owner', { name: owner.name }) : t('game.unowned')}{/if}
       {#if prop?.mortgaged} · <strong>{t('game.mortgaged')}</strong>{/if}
       {#if inAuction} · <span class="badge warn"><Icon name="gavel" size="1em" /> {t('auction.title')}</span>{/if}
     </p>
-    {#if !prop?.owner}<SquareHints {board} {state} {me} squareId={square.id} {participants} rent={false} />{/if}
+    {#if !prop?.owner && !preview}<SquareHints {board} {state} {me} squareId={square.id} {participants} rent={false} />{/if}
     {#if actions.length && onact}
       <ActionButtons {board} {state} squareId={square.id} {actions} {busy} {onact} />
     {/if}

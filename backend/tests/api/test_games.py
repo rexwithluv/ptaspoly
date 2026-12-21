@@ -249,6 +249,28 @@ def test_boards_to_choose_from(register, dice):
     assert game["board"]["voice"] == "usc"
 
 
+def test_board_preview(register, client):
+    # «Tableros»: a board in full before playing, only with an account
+    assert client.get(f"{API}/boards/usc").status_code == 401
+    a = register("Ana")
+    board = a.get(f"{API}/boards/usc").json()
+    assert board["id"] == "usc" and board["default"] is False and len(board["squares"]) == 40
+    street = next(s for s in board["squares"] if s["type"] == "street")
+    assert street["price"] and len(street["rents"]) == 6 and street["group"]
+    assert {g["id"] for g in board["groups"]} >= {street["group"]}
+    # every card of each deck, in alphabetical order (never the order of a deck)
+    for deck in board["decks"].values():
+        texts = [c["text"]["es"] for c in deck["cards"]]
+        assert texts and texts == sorted(texts)
+    assert a.get(f"{API}/boards/default").json()["default"] is True
+    # retired boards and boards that do not exist are not shown
+    for missing in ("tui", "nope", ".hidden"):
+        r = a.get(f"{API}/boards/{missing}")
+        assert r.status_code == 404, missing
+        assert r.json()["detail"]["code"] == "board_not_found"
+    assert a.get(f"{API}/boards/..%2Fsecret").status_code == 404
+
+
 def test_games_list_says_your_money_place_and_board_colours(register, dice):
     gid, (a, b, c), game = setup_game(register)
     rows = {r["id"]: r for r in a.get(f"{API}/games").json()}

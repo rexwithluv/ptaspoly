@@ -29,7 +29,7 @@ async function newPlayer(name) {
   await page.getByLabel('Correo electrónico').fill(`${name.toLowerCase()}.sc.${stamp}@example.com`);
   await page.getByLabel('Contraseña').fill('una frase bastante larga');
   await page.getByRole('radio', { name: /En femenino/ }).check();
-  await page.getByRole('checkbox').check();
+  for (const box of await page.getByRole('checkbox').all()) await box.check(); // terms and 18+
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
   await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();

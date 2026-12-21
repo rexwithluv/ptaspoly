@@ -16,7 +16,7 @@
   let info = $state<{ invited_by: string | null; game_name: string | null } | null>(null);
   let invalid = $state(false);
   let form = $state({
-    email: '', password: '', display_name: '', piece: 'octopus', accept_legal: false,
+    email: '', password: '', display_name: '', piece: 'octopus', accept_legal: false, adult: false,
     address: 'n' as 'f' | 'm' | 'n', pronouns: '', username: ''
   });
   /* the page already speaks the way you pick (#74) */
@@ -92,10 +92,11 @@
           <option value="es">{t('lang.es')}</option><option value="gl">{t('lang.gl')}</option>
         </select>
       </label>
+      <label class="check"><input type="checkbox" required bind:checked={form.adult} /><span>{t('auth.adult')}</span></label>
       <label class="check"><input type="checkbox" required bind:checked={form.accept_legal} />
         <span>{t('auth.accept_legal')} (<a href="{base}/terms" target="_blank">{t('legal.terms')}</a>,
         <a href="{base}/privacy" target="_blank">{t('legal.privacy')}</a>)</span></label>
-      <button type="submit" disabled={busy || !form.accept_legal}>{t('auth.create_account')}</button>
+      <button type="submit" disabled={busy || !form.accept_legal || !form.adult}>{t('auth.create_account')}</button>
     </form>
   {:else}
     <p class="muted center">{t('common.loading')}</p>

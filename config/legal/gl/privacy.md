@@ -1,8 +1,8 @@
 # Política de privacidade
 
-_Última actualización: 30 de novembro de 2026._
+_Última actualización: 21 de decembro de 2026._
 
-**{app}** é un xogo de mesa por quendas para xogar coa túa xente: sen ánimo de lucro, sen publicidade e sen diñeiro real.
+**{app}** é un xogo de mesa por quendas para xogar coa túa xente: sen ánimo de lucro, sen publicidade e sen diñeiro real. É só para maiores de 18 anos.
 
 ## Quen trata os teus datos
 Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{contact}**.
@@ -11,6 +11,7 @@ Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{
 | Dato | Para que | Base legal |
 |---|---|---|
 | Correo electrónico | Iniciar sesión, recuperar o contrasinal e, se o activas, avisarte da túa quenda | Execución do servizo que pides (art. 6.1.b RXPD) |
+| Se pides acceso sen invitación: correo, nome, idioma e datas da solicitude | Que confirmes que o correo é teu e, se che damos paso, enviarche a ligazón para crear a conta | Medidas precontractuais por petición túa (art. 6.1.b RXPD) |
 | Contrasinal (só un *hash* argon2id, nunca o contrasinal en claro) | Protexer a túa conta | Execución do servizo |
 | Se activas a verificación en dous pasos: a clave da túa app de autenticación (cifrada) e os teus códigos de recuperación (só un *hash*) | Comprobar que es ti ao entrar | Execución do servizo |
 | Nome visible, ficha, cor e idioma | Amosarte nas partidas | Execución do servizo |
@@ -34,10 +35,13 @@ Só con quen fai falta para que o servizo funcione (encargados do tratamento):
 
 O resto de participantes dunha partida ven o teu nome visible, o teu @nick e os teus pronomes se os puxeches, a túa ficha, as túas xogadas e as túas mensaxes do chat nesa partida. Nunca ven o teu correo.
 
+Quen administra ve o nome e o correo das solicitudes de acceso para decidir se dá paso.
+
 ## Canto tempo os gardamos
 - Conta e partidas comezadas ou rematadas: mentres teñas a conta, porque son o teu historial e o do resto de participantes.
 - Salas que nunca comezaron: bórranse tras {lobby_days} días sen actividade (se ninguén entra nin escribe).
 - Contas que nunca verificaron o correo nin xogaron ningunha partida: bórranse aos {unverified_days} días.
+- Solicitudes de acceso: se non confirmas o correo, bórranse aos {access_unconfirmed_days} días; se agardan resposta, gárdanse ata tela; xa respondidas, bórranse aos {access_decided_days} días.
 - Sesións: ata que caducan ({session_days} días sen uso) ou as pechas.
 - Rexistro de seguridade: {security_days} días.
 - Avisos xa enviados: {notification_days} días.

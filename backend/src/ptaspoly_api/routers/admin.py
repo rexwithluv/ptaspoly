@@ -19,8 +19,18 @@ from ptaspoly_engine import Dice
 
 from ..db import get_db, utcnow
 from ..deps import get_dice
-from ..models import Game, GameEvent, GameParticipant, Invitation, Notification, SecurityEvent, User
+from ..models import (
+    AccessRequest,
+    Game,
+    GameEvent,
+    GameParticipant,
+    Invitation,
+    Notification,
+    SecurityEvent,
+    User,
+)
 from ..security import get_current_user, log_security_event, revoke_sessions
+from ..services import access
 from ..services import games as svc
 from ..services import two_factor as tf
 from ..services.games import error
@@ -65,6 +75,7 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
             "disabled": _count(db, select(func.count()).select_from(User).where(User.disabled_at.is_not(None))),
         },
         "games": {k: int(games.get(k, 0)) for k in ("lobby", "active", "finished", "abandoned")},
+        "access_requests": {"pending": access.pending_count(db)},
         # the worker plays expired turns and sends notifications: if these pile up, it is not running
         "worker": {
             "overdue_turns": _count(db, select(func.count()).select_from(Game).where(
@@ -152,6 +163,60 @@ def invitations(admin: User = Depends(require_admin), db: Session = Depends(get_
         User.id.in_([i.created_by for i in rows if i.created_by]))).all()) if rows else {}
     return [{**serialize_invitation(i, db), "created_by": names.get(i.created_by), "created_at": i.created_at.isoformat()}
             for i in rows]
+
+
+# ------------------------------------------------------------------ waiting list (#27)
+
+
+@router.get("/access-requests")
+def access_requests(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Confirmed requests waiting for an answer (oldest first) and the last decided ones."""
+    pending = db.scalars(select(AccessRequest).where(AccessRequest.status == "pending")
+                         .order_by(AccessRequest.confirmed_at, AccessRequest.id)).all()
+    decided = db.scalars(select(AccessRequest).where(AccessRequest.status.in_(("approved", "declined")))
+                         .order_by(AccessRequest.decided_at.desc(), AccessRequest.id.desc()).limit(30)).all()
+    ids = [r.invitation_id for r in decided if r.invitation_id]
+    invs = {i.id: i for i in db.scalars(select(Invitation).where(Invitation.id.in_(ids)))} if ids else {}
+    return {
+        "pending": [access.serialize(r) for r in pending],
+        "decided": [access.serialize(r, invs.get(r.invitation_id or 0)) for r in decided],
+    }
+
+
+def _access_request(db: Session, request_id: int) -> AccessRequest:
+    req = db.scalar(select(AccessRequest).where(AccessRequest.id == request_id).with_for_update())
+    if req is None or req.status == "unconfirmed":
+        raise error("not_found", status.HTTP_404_NOT_FOUND)
+    return req
+
+
+@router.post("/access-requests/{request_id}/approve")
+def approve_access(
+    request_id: int, request: Request, background: BackgroundTasks,
+    admin: User = Depends(require_admin), db: Session = Depends(get_db),
+):
+    """Let someone in: a one-use invitation for 14 days, sent to them by e-mail. A declined request
+    can still be let in later (a mistake is easy to undo); one already let in cannot twice."""
+    req = _access_request(db, request_id)
+    if req.status == "approved":
+        raise error("already_decided", status.HTTP_409_CONFLICT)
+    access.approve(db, req, admin)
+    log_security_event(db, request, "admin_approved_access", admin.id, detail=f"access:{req.id}")
+    db.commit()
+    background.add_task(dispatch_now)
+    return access.serialize(req)
+
+
+@router.post("/access-requests/{request_id}/decline")
+def decline_access(request_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Silent: the person is not told."""
+    req = _access_request(db, request_id)
+    if req.status != "pending":
+        raise error("already_decided", status.HTTP_409_CONFLICT)
+    access.decline(req, admin)
+    log_security_event(db, request, "admin_declined_access", admin.id, detail=f"access:{req.id}")
+    db.commit()
+    return access.serialize(req)
 
 
 # ------------------------------------------------------------------ games (#116)

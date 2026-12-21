@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     retention_security_days: int = 90  # security log (logins, password changes...)
     retention_lobby_days: int = 30  # rooms that never started, with no activity
     retention_unverified_days: int = 7  # e-mail never verified and never played (only with SMTP)
+    retention_access_unconfirmed_days: int = 7  # waiting list requests whose e-mail was never confirmed
+    retention_access_decided_days: int = 90  # waiting list requests already let in or declined
     cookie_secure: bool = True
     # extra origins allowed for state-changing requests (comma separated), besides public_url
     extra_allowed_origins: str = ""

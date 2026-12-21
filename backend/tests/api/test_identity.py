@@ -58,7 +58,7 @@ def _register(app, **extra):
 
     c = make_client(app)
     body = {"code": create_invite(), "email": f"{extra.get('display_name', 'x').lower()}@example.com",
-            "password": PASSWORD, "display_name": "Xoán", "locale": "es", "accept_legal": True, **extra}
+            "password": PASSWORD, "display_name": "Xoán", "locale": "es", "accept_legal": True, "adult": True, **extra}
     return c, c.post(f"{API}/auth/register", json=body)
 
 

@@ -41,6 +41,7 @@ class RegisterIn(BaseModel):
     locale: Literal["es", "gl"] = "es"
     piece: str | None = None
     accept_legal: bool
+    adult: bool = False  # 18 or older (#27): required since the platform is open to the public
     # how texts about and for you are worded (#74); optional pronouns and @nick (one is made up if empty)
     address: Literal["f", "m", "n"] = "n"
     pronouns: str | None = Field(default=None, max_length=20)
@@ -84,6 +85,8 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
     check_rate_limit(db, f"register:ip:{client_ip(request)}", 10, 3600)
     if not body.accept_legal:
         raise error("legal_not_accepted")
+    if not body.adult:
+        raise error("adult_required")
     inv = valid_invitation(db, body.code, lock=True)
     if inv is None:
         db.commit()

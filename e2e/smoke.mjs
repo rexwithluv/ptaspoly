@@ -69,7 +69,7 @@ async function newPlayer(name, device, address = 'f') {
   await page.getByLabel('Contraseña').fill('una frase bastante larga');
   await page.getByText('Fuerte. ¡Bien!').waitFor(); // strength hint while typing (#79)
   await page.getByRole('radio', { name: ADDRESS[address] }).check(); // how texts speak to you (#74)
-  await page.getByRole('checkbox').check();
+  for (const box of await page.getByRole('checkbox').all()) await box.check(); // terms and 18+
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
   await axe(page, 'welcome');
@@ -536,6 +536,62 @@ await axe(cris.page, 'news (gl)');
   assert(await ana.page.getByRole('button', { name: 'Pasar turno' }).count() === 1, 'the administration can pass the turn');
   await axe(ana.page, 'admin spectator');
   log('admin panel: two-step verification first (QR, recovery codes, sign in with a code), summary, disable/enable an account, invitations, every game as a spectator');
+
+  // waiting list (#27): ask without an invitation, confirm with the e-mail link, the administration
+  // lets you in and the second e-mail takes you to the registration
+  sql('DELETE FROM rate_limit_hits');
+  const MAIL = process.env.MAILPIT_URL ?? 'http://localhost:8025';
+  const who = `uxia.${stamp}@example.com`;
+  const mailLink = async (subject) => {
+    for (let i = 0; i < 60; i++) {
+      const q = encodeURIComponent(`to:"${who}" subject:"${subject}"`);
+      const found = await (await fetch(`${MAIL}/api/v1/search?query=${q}`)).json();
+      if (found.messages?.length) {
+        const msg = await (await fetch(`${MAIL}/api/v1/message/${found.messages[0].ID}`)).json();
+        return msg.Text.match(/https?:\/\/\S+/)[0];
+      }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    throw new Error(`no e-mail «${subject}» for ${who}`);
+  };
+  const newcomer = await browser.newContext({ ...devices['iPhone 13'], locale: 'es-ES' });
+  const np = await newcomer.newPage();
+  await np.goto(`${BASE}/login`);
+  await np.getByRole('link', { name: 'Pide acceso' }).click();
+  await np.waitForURL(/\/join$/);
+  await np.getByLabel('Cómo quieres que te llamemos').waitFor();
+  await axe(np, 'ask for access');
+  await np.getByLabel('Correo electrónico').fill(who);
+  await np.getByLabel('Cómo quieres que te llamemos').fill('Uxía');
+  assert(await np.getByRole('button', { name: 'Pedir acceso' }).isDisabled(), 'no request without the 18+ and privacy boxes');
+  for (const box of await np.getByRole('checkbox').all()) await box.check();
+  await np.getByRole('button', { name: 'Pedir acceso' }).click();
+  await np.getByRole('heading', { name: 'Mira tu correo' }).waitFor();
+  await axe(np, 'ask for access: sent');
+  await np.goto(await mailLink('Confirma tu correo'));
+  await np.getByText('tu solicitud ya está en la lista').waitFor();
+  await axe(np, 'ask for access: confirmed');
+  await ana.page.goto(`${BASE}/admin?tab=requests`);
+  const asking = ana.page.locator('li', { hasText: who });
+  await asking.waitFor();
+  await axe(ana.page, 'admin requests');
+  await asking.getByRole('button', { name: 'Dar paso' }).click();
+  await ana.page.getByRole('alertdialog').getByRole('button', { name: 'Dar paso' }).click();
+  await ana.page.getByRole('heading', { name: 'Decididas' }).waitFor();
+  await ana.page.locator('li', { hasText: who }).getByText('Con paso').waitFor();
+  await np.goto(await mailLink('Ya puedes entrar'));
+  await np.getByLabel('Nombre visible').fill('Uxía');
+  await np.getByLabel('Correo electrónico').fill(who);
+  await np.getByLabel('Contraseña').fill('una frase bastante larga');
+  await np.getByRole('checkbox', { name: /He leído y acepto/ }).check();
+  assert(await np.getByRole('button', { name: 'Crear cuenta' }).isDisabled(), 'no account without the 18+ box');
+  await np.getByRole('checkbox', { name: 'Tengo 18 años o más.' }).check();
+  await np.getByRole('button', { name: 'Crear cuenta' }).click();
+  await np.waitForURL(/\/welcome/);
+  await ana.page.reload();
+  await ana.page.locator('li', { hasText: who }).getByText('Ya tiene cuenta').waitFor();
+  await newcomer.close();
+  log('waiting list: ask for access (18+), confirm by e-mail, the administration lets her in, she registers with the link');
 }
 // the installed app (#56): manifest with icons, shortcuts and screenshots, and iPhone launch screens, all served
 {
@@ -561,7 +617,8 @@ await axe(cris.page, 'news (gl)');
   const visitor = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' })).newPage();
   await visitor.goto(`${BASE}/login`);
   await visitor.getByRole('heading', { name: /^¿Qué es / }).waitFor();
-  await visitor.getByText('Pídele un enlace a alguien que ya juegue.').waitFor(); // no account: no gender
+  await visitor.getByText(/para jugar con tu gente sin quedar/).waitFor(); // no account: no gender
+  await visitor.getByRole('link', { name: 'Pide acceso' }).waitFor(); // the waiting list (#27)
   await axe(visitor, 'login and about');
   // legal texts on a phone: every table column fits, nothing hidden to the right
   const phone = await (await browser.newContext({ ...devices['iPhone 13'], locale: 'es-ES' })).newPage();

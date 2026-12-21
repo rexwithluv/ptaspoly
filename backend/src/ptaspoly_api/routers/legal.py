@@ -24,6 +24,8 @@ def _render(path, s) -> str:
         "{notification_days}": str(s.retention_notification_days),
         "{lobby_days}": str(s.retention_lobby_days),
         "{unverified_days}": str(s.retention_unverified_days),
+        "{access_unconfirmed_days}": str(s.retention_access_unconfirmed_days),
+        "{access_decided_days}": str(s.retention_access_decided_days),
     }.items():
         text = text.replace(key, value)
     return text

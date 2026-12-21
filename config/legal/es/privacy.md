@@ -1,8 +1,8 @@
 # Política de privacidad
 
-_Última actualización: 30 de noviembre de 2026._
+_Última actualización: 21 de diciembre de 2026._
 
-**{app}** es un juego de mesa por turnos para jugar con tu gente: sin ánimo de lucro, sin publicidad y sin dinero real.
+**{app}** es un juego de mesa por turnos para jugar con tu gente: sin ánimo de lucro, sin publicidad y sin dinero real. Es solo para mayores de 18 años.
 
 ## Quién trata tus datos
 Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{contact}**.
@@ -11,6 +11,7 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Dato | Para qué | Base legal |
 |---|---|---|
 | Correo electrónico | Iniciar sesión, recuperar la contraseña y, si lo activas, avisarte de tu turno | Ejecución del servicio que pides (art. 6.1.b RGPD) |
+| Si pides acceso sin invitación: correo, nombre, idioma y fechas de la solicitud | Que confirmes que el correo es tuyo y, si te damos paso, enviarte el enlace para crear la cuenta | Medidas precontractuales a petición tuya (art. 6.1.b RGPD) |
 | Contraseña (solo un *hash* argon2id, nunca la contraseña en claro) | Proteger tu cuenta | Ejecución del servicio |
 | Si activas la verificación en dos pasos: la clave de tu app de autenticación (cifrada) y tus códigos de recuperación (solo un *hash*) | Comprobar que eres tú al entrar | Ejecución del servicio |
 | Nombre visible, ficha, color e idioma | Mostrarte en las partidas | Ejecución del servicio |
@@ -34,10 +35,13 @@ Solo con quien hace falta para que el servicio funcione (encargados del tratamie
 
 El resto de participantes de una partida ven tu nombre visible, tu @nick y tus pronombres si los pusiste, tu ficha, tus jugadas y tus mensajes del chat en esa partida. Nunca ven tu correo.
 
+Quien administra ve el nombre y el correo de las solicitudes de acceso para decidir si da paso.
+
 ## Cuánto tiempo los guardamos
 - Cuenta y partidas empezadas o terminadas: mientras tengas la cuenta, porque son tu historial y el del resto de participantes.
 - Salas que nunca empezaron: se borran tras {lobby_days} días sin actividad (si nadie entra ni escribe).
 - Cuentas que nunca verificaron el correo ni jugaron ninguna partida: se borran a los {unverified_days} días.
+- Solicitudes de acceso: si no confirmas el correo, se borran a los {access_unconfirmed_days} días; si esperan respuesta, se guardan hasta tenerla; ya respondidas, se borran a los {access_decided_days} días.
 - Sesiones: hasta que caducan ({session_days} días sin uso) o las cierras.
 - Registro de seguridad: {security_days} días.
 - Avisos ya enviados: {notification_days} días.

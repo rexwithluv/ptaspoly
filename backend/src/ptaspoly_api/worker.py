@@ -18,7 +18,7 @@ from ptaspoly_engine import SecureDice
 from .db import get_sessionmaker, utcnow
 from .logs import setup_logging
 from .notifications.dispatcher import Dispatcher
-from .services import retention
+from .services import access, retention
 from .services.auctions import resolve_due
 from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
@@ -73,6 +73,8 @@ class Worker:
             send_reminders(db)
         with self.sessions() as db:
             self.dispatcher.process_pending(db)
+        with self.sessions() as db:
+            access.send_mails(db, self.dispatcher.notifiers.get("email"), self.settings)
         if time.monotonic() - self.last_purge > PURGE_EVERY_SECONDS:
             with self.sessions() as db:
                 removed = retention.purge(db, self.settings)

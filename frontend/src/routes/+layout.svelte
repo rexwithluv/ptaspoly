@@ -17,6 +17,8 @@
   import IconSprite from '$lib/icons/IconSprite.svelte';
   import { adoptServerPrefs, applyTheme } from '$lib/theme.svelte';
   import { turns, watchTurns } from '$lib/turns.svelte';
+  import { gameBar } from '$lib/gamebar.svelte';
+  import TurnStrip from '$lib/components/TurnStrip.svelte';
 
   let { children } = $props();
   const PUBLIC = ['/login', '/join', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
@@ -56,6 +58,14 @@
   const waiting = $derived(turns.games.filter((g) => g.my_turn && g.id !== page.params.id));
   const onHome = $derived(page.url.pathname === base + '/' || page.url.pathname === base);
   const onList = $derived(page.url.pathname === base + '/games' || page.url.pathname === base + '/games/');
+  // inside a game the header is the game's (proposal A): back, name, round and the turn strip
+  const inGame = $derived(!!gameBar.name && !!session.me);
+
+  // what the sticky header takes, for whatever sticks or scrolls under it (--top-chrome)
+  let headerH = $state(0);
+  $effect(() => {
+    if (headerH) document.documentElement.style.setProperty('--top-chrome', `${headerH}px`);
+  });
 
   $effect(() => {
     if (session.loaded && !session.me && !isPublic) {
@@ -71,7 +81,8 @@
   }
 
   // "what's new" notice: a card above the page, never in the way of playing (issue #62)
-  const showNews = $derived(!!session.me?.news.length && !isPublic && !session.me.legal_pending.length);
+  // not inside a game, where it pushed the board down: there the account menu says «nueva»
+  const showNews = $derived(!!session.me?.news.length && !isPublic && !session.me.legal_pending.length && !inGame);
   async function dismissNews() {
     setMe(await api('/me/news-seen', { method: 'POST' }));
   }
@@ -83,31 +94,46 @@
 </script>
 
 <IconSprite />
-<header>
-  <a class="brand" href="{base}/">
-    <svg width="30" height="30" aria-hidden="true"><use href="#i-logo" /></svg>
-    <span>{APP_NAME}</span>
-  </a>
-  <nav>
-    {#if session.me}
-      {#if waiting.length && !onList && !onHome}
-        <a class="turns" href={waiting.length === 1 ? `${base}/games/${waiting[0].id}` : `${base}/games`}
-          title={waiting.length === 1 ? waiting[0].name : undefined}>
-          <Icon name="dice" />
-          <span class="label">{t('turns.label', { n: waiting.length })}</span>
-          <span class="count" aria-hidden="true">{waiting.length}</span>
-        </a>
-      {/if}
-      <a class="home" href="{base}/" aria-current={onHome ? 'page' : undefined}>{t('nav.home')}</a>
-      <a href="{base}/games" aria-current={onList ? 'page' : undefined}>{t('nav.games')}</a>
-      <!-- profile, settings, administration and sign out live in the account menu (#111) -->
-      <AccountMenu onlogout={logout} />
+<header bind:offsetHeight={headerH} class:in-game={inGame}>
+  <div class="top">
+    {#if inGame}
+      <div class="game-title">
+        <a class="back" href="{base}/games"><Icon name="back" /><span class="back-label">{t('game.back')}</span></a>
+        <div class="titles">
+          <h1>{gameBar.name}</h1>
+          {#if gameBar.sub}<p class="sub">{gameBar.sub}</p>{/if}
+        </div>
+      </div>
     {:else}
-      <select aria-label={t('lang.label')} value={i18n.locale} onchange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as 'es' | 'gl')}>
-        <option value="es">ES</option><option value="gl">GL</option>
-      </select>
+      <a class="brand" href="{base}/">
+        <svg width="30" height="30" aria-hidden="true"><use href="#i-logo" /></svg>
+        <span>{APP_NAME}</span>
+      </a>
     {/if}
-  </nav>
+    <nav>
+      {#if session.me}
+        {#if waiting.length && !onList && !onHome}
+          <a class="turns" href={waiting.length === 1 ? `${base}/games/${waiting[0].id}` : `${base}/games`}
+            title={waiting.length === 1 ? waiting[0].name : undefined}>
+            <Icon name="dice" />
+            <span class="label">{t('turns.label', { n: waiting.length })}</span>
+            <span class="count" aria-hidden="true">{waiting.length}</span>
+          </a>
+        {/if}
+        {#if !inGame}
+          <a class="home" href="{base}/" aria-current={onHome ? 'page' : undefined}>{t('nav.home')}</a>
+          <a href="{base}/games" aria-current={onList ? 'page' : undefined}>{t('nav.games')}</a>
+        {/if}
+        <!-- profile, settings, news, administration and sign out live in the account menu (#111) -->
+        <AccountMenu onlogout={logout} />
+      {:else}
+        <select aria-label={t('lang.label')} value={i18n.locale} onchange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as 'es' | 'gl')}>
+          <option value="es">ES</option><option value="gl">GL</option>
+        </select>
+      {/if}
+    </nav>
+  </div>
+  {#if inGame && gameBar.active}<TurnStrip bar={gameBar} />{/if}
 </header>
 
 <main>
@@ -162,21 +188,30 @@
 <style>
   header {
     position: sticky; top: 0; z-index: 10;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
     background: color-mix(in srgb, var(--bg) 92%, transparent);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
   }
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px;
+    padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  }
+  /* inside a game: back to the list, the game's name and its round, lined up with the page below */
+  header.in-game .top { padding-inline: max(16px, env(safe-area-inset-left), calc((100% - 1140px) / 2 + 16px)); }
+  .game-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; padding: 0 6px 0 0; color: var(--text); text-decoration: none; font-weight: 700; flex: none; }
+  .titles { min-width: 0; }
+  .titles h1 { margin: 0; font-size: 1.15rem; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub { margin: 0; font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .brand { display: flex; align-items: center; gap: 8px; font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 1.25rem; color: var(--text); text-decoration: none; }
   nav { display: flex; gap: 12px; align-items: center; }
   nav a { color: var(--text); text-decoration: none; font-weight: 700; }
   nav a[aria-current='page'] { color: var(--primary); }
   nav a.turns {
+    display: inline-flex; align-items: center; gap: 4px; min-height: 36px;
     background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 4px 10px;
-    font-size: 0.85rem; white-space: nowrap; animation: nudge 0.5s ease 2;
+    font-size: 0.85rem; white-space: nowrap;
   }
-  @keyframes nudge { 50% { transform: scale(1.08); } }
   nav a.turns .count { display: none; }
   /* on a phone: a die and "2"; the full sentence stays for screen readers */
   @media (max-width: 560px) {
@@ -184,10 +219,12 @@
     nav a.turns .count { display: inline; }
     nav a.home { display: none; } /* on phones the brand on the left is the way home */
     nav a.turns .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* the arrow alone; «Partidas» is still its name */
+    .back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
   /* very small phones (320–380 px): the coin alone is the brand, so the menu and the turns badge fit */
   @media (max-width: 380px) {
-    header { gap: 6px; padding-inline: max(12px, env(safe-area-inset-left)); }
+    .top { gap: 6px; padding-inline: max(12px, env(safe-area-inset-left)); }
     .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     nav { gap: 10px; }
   }

@@ -21,7 +21,7 @@ body { font-size: 1rem; }
 /* page layout: header, main (takes the spare height) and the footer always at the very bottom */
 body { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); display: flex; flex-direction: column; }
 /* the app header is sticky: whatever gets focus or is scrolled to stays below it (WCAG 2.4.11) */
-html { scroll-padding-top: 72px; }
+html { scroll-padding-top: var(--top-chrome, 72px); }
 
 a { color: var(--link); }
 h1, h2, h3 {

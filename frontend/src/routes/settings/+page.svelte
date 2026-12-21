@@ -5,6 +5,7 @@
    */
   import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME } from '$lib/brand';
+  import CopyLink from '$lib/components/CopyLink.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -204,7 +205,7 @@
     <h2>{t('profile.invitations')}</h2>
     <p class="muted small">{t('profile.invite_help')}</p>
     <button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>
-    {#if invite}<input readonly value={invite} onfocus={(e) => e.currentTarget.select()} />{/if}
+    {#if invite}<CopyLink value={invite} label={t('admin.link')} autocopy />{/if}
   </section>
 
   <section class="card stack" id="p-security">

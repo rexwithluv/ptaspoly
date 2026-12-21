@@ -128,6 +128,21 @@ for (const p of [bea, cris]) {
   await p.page.getByRole('button', { name: 'Unirme' }).click();
   await p.page.getByText('Esperando a que quien creó').waitFor();
 }
+// links copy with a button, and a new invitation copies itself (#154)
+{
+  const page = bea.page;
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
+  const clip = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.getByRole('button', { name: 'Copiar' }).first().click();
+  await page.getByRole('button', { name: '¡Copiado!' }).waitFor();
+  if ((await clip()) !== gameUrl) throw new Error(`room link not copied: ${await clip()}`);
+  await page.getByRole('button', { name: 'Crear invitación' }).click();
+  await page.getByText('Enlace copiado').waitFor();
+  if (!/\/invite\/\w+/.test(await clip())) throw new Error(`invitation not copied: ${await clip()}`);
+  if ((await page.getByLabel('Enlace de invitación').inputValue()) !== (await clip())) throw new Error('copied link differs from the box');
+  await axe(page, 'lobby: links');
+  log('room link and new invitation copied to the clipboard');
+}
 // Ana's lobby updates by itself (live stream): no reload
 await ana.page.getByText('Cris', { exact: true }).waitFor({ timeout: 8000 });
 log('lobby updated live when the others joined');

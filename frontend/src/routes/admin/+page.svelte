@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME } from '$lib/brand';
+  import CopyLink from '$lib/components/CopyLink.svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -296,7 +297,7 @@
           {#each invites as i (i.code)}
             <li>
               <div class="who">
-                <input readonly value={i.link} aria-label={t('admin.link')} onfocus={(e) => e.currentTarget.select()} />
+                <CopyLink value={i.link} label={t('admin.link')} hideLabel />
                 <span class="muted small">{t('admin.invite_meta', { uses: i.uses, max: i.max_uses, who: i.created_by ?? '—', when: formatDateTime(i.expires_at) })}</span>
               </div>
             </li>

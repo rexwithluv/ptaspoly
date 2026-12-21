@@ -110,7 +110,7 @@ def register(app):
         code = create_invite(admin=admin)
         r = c.post(f"{API}/auth/register", json={
             "code": code, "email": email or f"{name.lower()}@example.com", "password": PASSWORD,
-            "display_name": name, "locale": "es", "accept_legal": True,
+            "display_name": name, "locale": "es", "accept_legal": True, "adult": True,
         })
         assert r.status_code == 201, r.text
         return c

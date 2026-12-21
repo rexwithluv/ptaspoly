@@ -37,7 +37,9 @@ GAME_KINDS = (
     "trade_offer", "trade_result", "auction_opened", "auction_won", "game_invite",
 )
 ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
-ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS)
+# for the administration: «there are N requests waiting» (#27), at most once a day, push or e-mail
+ADMIN_KINDS = ("access_requests",)
+ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS, *ADMIN_KINDS)
 # e-mail is only a fallback when push is unavailable; frequent kinds default to off
 EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result"}
 DEFAULT_PREFS = {("push", k): True for k in GAME_KINDS} | {
@@ -154,6 +156,17 @@ class Dispatcher:
             subject = t(loc, f"{note.kind}.subject", app=app)
             return Message(
                 title=subject, body=text, url=link, subject=subject, email_text=text,
+                extra={"button": t(loc, "email.open_link", app=app)},
+            )
+        if note.kind in ADMIN_KINDS:
+            title = t(loc, f"{note.kind}.title")
+            body = t(loc, f"{note.kind}.body", n=p.get("n", 1))
+            url = f"{base}/admin?tab=requests"
+            email_text = "\n\n".join(
+                [t(loc, "email.greeting", name=user.display_name), body, url, t(loc, "email.signature", app=app)]
+            )
+            return Message(
+                title=title, body=body, url=url, tag=note.kind, subject=f"{title} · {app}", email_text=email_text,
                 extra={"button": t(loc, "email.open_link", app=app)},
             )
         sq = p.get("square_name") or {}

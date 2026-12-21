@@ -33,5 +33,13 @@
   "auction_won.title": "¡Gañaches a poxa!",
   "auction_won.body": "{square} é túa por {price} en «{game}».",
   "game_invite.title": "¿Revancha?",
-  "game_invite.body": "{from} invítate a «{game}». Entra para escoller ficha ou saír da sala."
+  "game_invite.body": "{from} invítate a «{game}». Entra para escoller ficha ou saír da sala.",
+  "access_confirm.subject": "Confirma o teu correo para {app}",
+  "access_confirm.body": "Pediches acceso a {app}. Para que a túa solicitude lle chegue a quen administra, confirma que este correo é teu con esta ligazón:\n\n{link}\n\nA ligazón dura 7 días. Se non fuches ti, non fagas nada: borraremos a solicitude.",
+  "access_confirm.button": "Confirmar o meu correo",
+  "access_approved.subject": "Xa podes entrar en {app}",
+  "access_approved.body": "Boas novas: xa tes sitio en {app}. Crea a túa conta con esta ligazón, que só serve unha vez e dura {days} días:\n\n{link}",
+  "access_approved.button": "Crear a miña conta",
+  "access_requests.title": "Solicitudes de acceso",
+  "access_requests.body": "Solicitudes de acceso agardando resposta no panel: {n}."
 }

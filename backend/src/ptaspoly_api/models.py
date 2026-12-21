@@ -94,6 +94,33 @@ class Invitation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class AccessRequest(Base):
+    """Waiting list (#27): someone without an invitation asks to come in; an admin lets them in.
+
+    unconfirmed (e-mail link not opened yet) → pending → approved | declined. An approved request
+    gets a one-use invitation, sent by e-mail. E-mails go out from the worker: ``mail`` says which
+    one is due and ``mail_link`` holds its link until it is sent (then both are cleared).
+    """
+
+    __tablename__ = "access_requests"
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    display_name: Mapped[str] = mapped_column(String(40))
+    locale: Mapped[str] = mapped_column(String(5), default="es")
+    status: Mapped[str] = mapped_column(String(12), default="unconfirmed", index=True)
+    token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    invitation_id: Mapped[int | None] = mapped_column(ForeignKey("invitations.id", ondelete="SET NULL"))
+    mail: Mapped[str | None] = mapped_column(String(12))  # confirm | approved
+    mail_link: Mapped[str | None] = mapped_column(String(400))
+    mail_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    mail_next_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
 class InvitationUse(Base):
     __tablename__ = "invitation_uses"
 

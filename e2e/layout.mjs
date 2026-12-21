@@ -40,7 +40,7 @@ async function register(name) {
   await page.getByLabel('Correo electrónico').fill(`${name.toLowerCase()}.layout.${stamp}@example.com`);
   await page.getByLabel('Contraseña').fill(PASSWORD);
   await page.getByRole('radio', { name: /En femenino/ }).check();
-  await page.getByRole('checkbox').check();
+  for (const box of await page.getByRole('checkbox').all()) await box.check(); // terms and 18+
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
   await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
@@ -71,6 +71,10 @@ sql(`UPDATE users SET is_admin = 1 WHERE email = 'ana.layout.${stamp}@example.co
   }
 }
 const bea = await register('Bea');
+// somebody without an account, for the public screens (#27)
+const guest = { name: 'guest', ctx: await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' }) };
+// two people waiting on the waiting list, with long names and addresses (#27)
+sql(`INSERT INTO access_requests (email, display_name, locale, status, created_at, confirmed_at, mail_attempts) VALUES ('maria.del.carmen.fernandez.${stamp}@un-dominio-bastante-largo.example.com', 'María del Carmen Fernández', 'es', 'pending', UTC_TIMESTAMP(), UTC_TIMESTAMP(), 0), ('xoan.${stamp}@example.com', 'Xoán', 'gl', 'pending', UTC_TIMESTAMP(), UTC_TIMESTAMP(), 0)`);
 const { id: gid } = await api(ana.page, 'POST', '/games', { name: 'Partida de los domingos con nombre largo', board_id: 'default' });
 await api(bea.page, 'POST', `/games/${gid}/join`, {});
 const game = await api(ana.page, 'POST', `/games/${gid}/start`);
@@ -149,6 +153,8 @@ const SCREENS = [
     await box.getByRole('img', { name: /Código QR/ }).waitFor({ timeout: 5000 }).catch(() => {});
   }, bea],
   ['admin-usuarias', '/admin?tab=users', null, ana],
+  ['admin-solicitudes', '/admin?tab=requests', null, ana],
+  ['pedir-acceso', '/join', null, guest],
   ['menu-cuenta', '/', async (page) => {
     await page.getByRole('button', { name: /menú de tu cuenta$/ }).click();
     await page.getByRole('link', { name: 'Ajustes' }).waitFor({ timeout: 3000 }).catch(() => {});
@@ -247,11 +253,11 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'menu-cuenta', 'farolas']);
+const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'menu-cuenta', 'farolas']);
 const problems = [];
 for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
   const pages = new Map();
-  for (const who of [ana, bea]) {
+  for (const who of [ana, bea, guest]) {
     const page = await who.ctx.newPage();
     await page.setViewportSize({ width, height });
     if (process.env.LAYOUT_DARK) await page.emulateMedia({ colorScheme: 'dark' });

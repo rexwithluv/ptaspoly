@@ -13,6 +13,32 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.6.0] — 2026-12-21
+
+### Añadido
+
+- **Pedir acceso:** quien no tiene invitación ya puede apuntarse a la lista de espera desde la pantalla de entrada («¿No tienes invitación? Pide acceso»).
+  - Deja su correo y su nombre, y confirma el correo con un enlace.
+  - Cuando la administración le da paso, recibe otro correo con su enlace para crear la cuenta.
+  - Las invitaciones de siempre siguen igual: con un enlace de alguien que ya juega se entra directamente.
+- **Mayoría de edad:** para crear una cuenta o pedir acceso hay que marcar «Tengo 18 años o más».
+
+### Cambiado
+
+- **Condiciones de uso y política de privacidad** al día: PtasPoly ya no es solo con invitación, es para mayores de 18 años, y se explica qué datos guarda la lista de espera y cuánto tiempo. Al entrar te pedirá aceptarlas de nuevo.
+
+### Para quien administra
+
+- **Pestaña «Solicitudes» en el panel:** las personas que confirmaron el correo, con «Dar paso» o «Descartar».
+  - Dar paso crea una invitación de un solo uso que dura 14 días y se la envía por correo.
+  - Descartar no le avisa. Si te equivocas, puedes darle paso más tarde desde «Decididas».
+  - El número de pendientes sale en la pestaña y en el Resumen. Además, te llega como mucho un aviso al día (push o correo) si hay solicitudes nuevas.
+- **La respuesta al pedir acceso es siempre la misma**, tenga o no cuenta ese correo, para que nadie pueda averiguar quién juega. Hay límites por IP y por correo y un campo trampa para bots.
+- **Limpieza automática:** las solicitudes sin confirmar se borran a los 7 días y las ya respondidas, a los 90 (`PTASPOLY_RETENTION_ACCESS_UNCONFIRMED_DAYS` y `PTASPOLY_RETENTION_ACCESS_DECIDED_DAYS`).
+- **La documentación interactiva de la API** (`/api/docs` y `/api/openapi.json`) ya solo existe en un stack local.
+- **Sin correo configurado**, las solicitudes no pueden confirmarse: la lista de espera necesita el SMTP, como la verificación de correo.
+- Hay una migración nueva (la tabla `access_requests`), que se aplica sola al arrancar.
+
 ## [v2.5.0] — 2026-12-15
 
 ### Añadido

@@ -8,6 +8,7 @@
   import { askConfirm } from '$lib/confirm.svelte';
   import { formatDateTime, t } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
+  import { toast } from '$lib/toast.svelte';
 
   /* Admin panel (issue #33): summary, games (#116), accounts and invitations. Only for is_admin accounts. */
   type Overview = {
@@ -16,7 +17,10 @@
     games: { lobby: number; active: number; finished: number; abandoned: number };
     worker: { overdue_turns: number; stuck_notifications: number; last_notification_sent_at: string | null };
     last_24h: { failed_notifications: number; failed_logins: number };
+    access_requests: { pending: number };
   };
+  type AccessRow = { id: number; email: string; display_name: string; locale: 'es' | 'gl'; status: 'pending' | 'approved' | 'declined';
+    created_at: string; confirmed_at: string | null; decided_at: string | null; registered: boolean; mail_pending: boolean };
   type UserRow = { id: number; display_name: string; email: string; is_admin: boolean; verified: boolean; disabled: boolean;
     created_at: string; last_seen_at: string | null; games: number; two_factor: boolean };
   type Invite = { code: string; link: string; uses: number; max_uses: number; expires_at: string; created_by: string | null; created_at: string };
@@ -29,7 +33,7 @@
   const FILTERS = ['active', 'stuck', 'lobby', 'finished', 'abandoned', 'archived'] as const;
   type Filter = (typeof FILTERS)[number];
 
-  const TABS = ['summary', 'games', 'users', 'invites'] as const;
+  const TABS = ['summary', 'requests', 'games', 'users', 'invites'] as const;
   type Tab = (typeof TABS)[number];
   // the tab and the games filter live in the address, so «back» from a game lands in the same place
   const fromUrl = (key: string, list: readonly string[], fallback: string) => {
@@ -47,6 +51,8 @@
   let q = $state('');
   let error = $state<string | null>(null);
   let newInvite = $state({ max_uses: 5, expires_days: 7 });
+  let requests = $state<{ pending: AccessRow[]; decided: AccessRow[] } | null>(null);
+  let deciding = $state<number | null>(null);
 
   async function load() {
     try {
@@ -61,6 +67,34 @@
   const canAdmin = $derived(!!session.me?.is_admin && !session.me.two_factor_required);
   $effect(() => { if (canAdmin) load(); });
   $effect(() => { if (canAdmin && tab === 'games') loadGames(filter); });
+  $effect(() => { if (canAdmin && tab === 'requests') loadRequests(); });
+
+  /* waiting list (#27): confirmed requests, oldest first */
+  async function loadRequests() {
+    try {
+      requests = await api('/admin/access-requests');
+      if (overview) overview.access_requests.pending = requests!.pending.length;
+    } catch {
+      error = t('err.generic');
+    }
+  }
+  async function decide(r: AccessRow, how: 'approve' | 'decline') {
+    const ok = await askConfirm(how === 'approve'
+      ? { title: t('admin.req.approve_title', { name: r.display_name }), body: t('admin.req.approve_body', { email: r.email }), confirm: t('admin.req.approve') }
+      : { title: t('admin.req.decline_title', { name: r.display_name }), body: t('admin.req.decline_body'), confirm: t('admin.req.decline'), danger: true });
+    if (!ok) return;
+    deciding = r.id;
+    try {
+      await api(`/admin/access-requests/${r.id}/${how}`, { method: 'POST' });
+      toast(how === 'approve' ? t('admin.req.approved_toast', { name: r.display_name }) : t('admin.req.declined_toast'));
+    } catch {
+      error = t('err.generic');
+    } finally {
+      deciding = null;
+    }
+    await loadRequests();
+  }
+  const langName = (l: string) => t(`lang.${l === 'gl' ? 'gl' : 'es'}`);
 
   function show(next: Tab, nextFilter: Filter = filter) {
     // never show the rows of the previous filter under the new one, not even for a moment
@@ -128,7 +162,7 @@
     {#if error}<p class="error">{error}</p>{/if}
     <div class="seg" role="tablist" aria-label={t('admin.title')}>
       {#each TABS as key (key)}
-        <button role="tab" aria-selected={tab === key} class:on={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}</button>
+        <button role="tab" aria-selected={tab === key} class:on={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending} <span class="count alert">{overview.access_requests.pending}</span>{/if}</button>
       {/each}
     </div>
 
@@ -136,6 +170,9 @@
       <section class="card stack" aria-label={t('admin.tab.summary')}>
         <p>{t('admin.s_users', overview.users)}</p>
         <p>{t('admin.s_games', overview.games)}</p>
+        {#if overview.access_requests.pending}
+          <p><button class="link" onclick={() => show('requests')}>{t('admin.s_requests', { n: overview.access_requests.pending })}</button></p>
+        {/if}
         <p class:warn={overview.worker.overdue_turns || overview.worker.stuck_notifications}>
           {#if overview.worker.overdue_turns || overview.worker.stuck_notifications}<Icon name="alert" />{/if}
           {overview.worker.overdue_turns || overview.worker.stuck_notifications ? t('admin.s_worker_bad', overview.worker) : t('admin.s_worker_ok')}
@@ -147,6 +184,49 @@
         <p>{t('admin.s_24h', overview.last_24h)}</p>
         <p class="muted small">{t('admin.s_version', { v: overview.version, m: overview.migration ?? '—' })}</p>
       </section>
+    {:else if tab === 'requests'}
+      <section class="card stack" aria-labelledby="req-title">
+        <h2 id="req-title" class="sub">{t('admin.req.title')}</h2>
+        <p class="muted small">{t('admin.req.help')}</p>
+        {#if !requests}
+          <p class="muted">{t('common.loading')}</p>
+        {:else if requests.pending.length === 0}
+          <p class="muted">{t('admin.req.none')}</p>
+        {:else}
+          <ul class="rows">
+            {#each requests.pending as r (r.id)}
+              <li>
+                <div class="who">
+                  <strong>{r.display_name}</strong>
+                  <span class="muted small">{r.email} · {langName(r.locale)} · {formatDateTime(r.confirmed_at ?? r.created_at)}</span>
+                </div>
+                <div class="row user-actions">
+                  <button class="small" disabled={deciding === r.id} onclick={() => decide(r, 'approve')}>{t('admin.req.approve')}</button>
+                  <button class="small secondary" disabled={deciding === r.id} onclick={() => decide(r, 'decline')}>{t('admin.req.decline')}</button>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+      {#if requests?.decided.length}
+        <section class="card stack" aria-labelledby="req-decided">
+          <h2 id="req-decided" class="sub">{t('admin.req.decided')}</h2>
+          <ul class="rows">
+            {#each requests.decided as r (r.id)}
+              <li>
+                <div class="who">
+                  <span><strong>{r.display_name}</strong> <span class="badge">{t(`admin.req.status_${r.status}`)}</span>{#if r.registered} <span class="badge">{t('admin.req.registered')}</span>{/if}</span>
+                  <span class="muted small">{r.email} · {formatDateTime(r.decided_at)}{r.mail_pending ? ` · ${t('admin.req.mail_pending')}` : ''}</span>
+                </div>
+                {#if r.status === 'declined'}
+                  <button class="small secondary" disabled={deciding === r.id} onclick={() => decide(r, 'approve')}>{t('admin.req.approve')}</button>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
     {:else if tab === 'games'}
       <section class="card stack" aria-label={t('admin.tab.games')}>
         <div class="seg filters" role="group" aria-label={t('admin.g.filters')}>
@@ -247,4 +327,5 @@
   .dots { display: inline-flex; gap: 2px; margin-right: 6px; vertical-align: middle; }
   .dots i { width: 8px; height: 8px; border-radius: 50%; display: block; }
   section p { margin: 0; }
+  h2.sub { margin: 0; font-size: 1.1rem; }
 </style>

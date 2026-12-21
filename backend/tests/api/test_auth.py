@@ -8,7 +8,7 @@ from .conftest import API, PASSWORD, create_invite, make_client
 def test_register_requires_valid_invitation(client):
     r = client.post(f"{API}/auth/register", json={
         "code": "NOPE1234", "email": "a@example.com", "password": PASSWORD,
-        "display_name": "A", "accept_legal": True})
+        "display_name": "A", "accept_legal": True, "adult": True})
     assert r.status_code == 400 and r.json()["detail"]["code"] == "invalid_invitation"
 
 
@@ -24,7 +24,7 @@ def test_weak_password_rejected(client):
     code = create_invite()
     for pwd, err in (("corta", "password_too_short"), ("1234567890", "password_too_common")):
         r = client.post(f"{API}/auth/register", json={
-            "code": code, "email": "a@example.com", "password": pwd, "display_name": "A", "accept_legal": True})
+            "code": code, "email": "a@example.com", "password": pwd, "display_name": "A", "accept_legal": True, "adult": True})
         assert r.json()["detail"]["code"] == err
 
 
@@ -32,7 +32,7 @@ def test_register_login_logout(app, client, db):
     code = create_invite()
     r = client.post(f"{API}/auth/register", json={
         "code": code, "email": "Lyn@Example.com", "password": PASSWORD, "display_name": "Lyn",
-        "locale": "gl", "accept_legal": True})
+        "locale": "gl", "accept_legal": True, "adult": True})
     assert r.status_code == 201
     cookie = r.headers["set-cookie"]
     assert "HttpOnly" in cookie and "SameSite=strict" in cookie and "Path=/api" in cookie
@@ -41,7 +41,7 @@ def test_register_login_logout(app, client, db):
     assert not me["email_verified"]
     # invitation used up
     r2 = make_client(app).post(f"{API}/auth/register", json={
-        "code": code, "email": "b@example.com", "password": PASSWORD, "display_name": "B", "accept_legal": True})
+        "code": code, "email": "b@example.com", "password": PASSWORD, "display_name": "B", "accept_legal": True, "adult": True})
     assert r2.json()["detail"]["code"] == "invalid_invitation"
     # verification e-mail queued
     assert db.scalar(select(Notification).where(Notification.kind == "verify_email"))
@@ -140,7 +140,7 @@ def test_invitation_flow(register, app):
     assert info["invited_by"] == "Ana"
     r = anon.post(f"{API}/auth/register", json={
         "code": inv["code"].lower(), "email": "b@example.com", "password": PASSWORD,
-        "display_name": "Bea", "accept_legal": True})
+        "display_name": "Bea", "accept_legal": True, "adult": True})
     assert r.status_code == 201
 
 
@@ -155,7 +155,7 @@ def test_emails_are_unique(register, app):
     c = make_client(app)
     r = c.post(f"{API}/auth/register", json={
         "code": create_invite(), "email": "ANA@example.com", "password": PASSWORD,
-        "display_name": "Ana2", "accept_legal": True})
+        "display_name": "Ana2", "accept_legal": True, "adult": True})
     assert r.status_code == 409
 
 

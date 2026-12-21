@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from ..db import utcnow
 from ..models import (
+    AccessRequest,
     AuctionBid,
     AuctionRow,
     EmailToken,
@@ -118,6 +119,15 @@ def purge(db: Session, settings: Settings | None = None) -> dict[str, int]:
     done["rate_limits"] = _rowcount(
         db.execute(delete(RateLimitHit).where(RateLimitHit.created_at < now - timedelta(days=1)))
     )
+    # waiting list (#27): never confirmed, or already answered
+    done["access_unconfirmed"] = _rowcount(db.execute(delete(AccessRequest).where(
+        AccessRequest.status == "unconfirmed",
+        AccessRequest.created_at < now - timedelta(days=s.retention_access_unconfirmed_days),
+    )))
+    done["access_decided"] = _rowcount(db.execute(delete(AccessRequest).where(
+        AccessRequest.status.in_(("approved", "declined")),
+        AccessRequest.decided_at < now - timedelta(days=s.retention_access_decided_days),
+    )))
     lobbies = abandoned_lobbies(db, s.retention_lobby_days)
     delete_games(db, lobbies)
     done["lobbies"] = len(lobbies)

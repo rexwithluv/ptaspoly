@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .logs import request_id, setup_logging
+from .routers import access as access_requests
 from .routers import admin, auth, games, health, invitations, legal, me, push, stream, users
 from .security import csrf_problem
 from .settings import get_settings
@@ -35,8 +36,9 @@ def create_app() -> FastAPI:
     prefix = settings.api_prefix
     app = FastAPI(
         title=f"{settings.app_name} API",
-        openapi_url=f"{prefix}/openapi.json",
-        docs_url=f"{prefix}/docs",
+        # the interactive API docs only on a local stack: in production they just list every route
+        openapi_url=f"{prefix}/openapi.json" if settings.test_mode_allowed else None,
+        docs_url=f"{prefix}/docs" if settings.test_mode_allowed else None,
         redoc_url=None,
     )
 
@@ -76,7 +78,7 @@ def create_app() -> FastAPI:
             response.headers.setdefault(key, value)
         return response
 
-    for module in (auth, me, users, invitations, push, games, stream, legal, health, admin):
+    for module in (auth, access_requests, me, users, invitations, push, games, stream, legal, health, admin):
         app.include_router(module.router, prefix=prefix)
     app.include_router(legal.help_router, prefix=prefix)
     if settings.test_mode:

@@ -94,7 +94,7 @@
     <label>{t('login.have_code')}<input autocomplete="off" autocapitalize="characters" maxlength="32" placeholder={t('login.code')} bind:value={code} /></label>
     <button class="secondary" type="submit" disabled={!code.trim()}>{t('login.use_code')}</button>
   </form>
-  <p class="center muted small">{t('auth.no_account')}</p>
+  <p class="center small">{t('auth.no_account')} <a href="{base}/join">{t('auth.ask_access')}</a></p>
 </div>
 
 <!-- for whoever arrives without an account: what this is, in a few lines -->

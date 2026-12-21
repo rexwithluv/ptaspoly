@@ -43,7 +43,7 @@ def test_scripted_dice_and_state_patch(test_mode):
         c = make_client(test_mode)
         r = c.post(f"{API}/auth/register", json={
             "code": create_invite(), "email": f"{name.lower()}@example.com", "password": PASSWORD,
-            "display_name": name, "locale": "es", "accept_legal": True,
+            "display_name": name, "locale": "es", "accept_legal": True, "adult": True,
         })
         assert r.status_code == 201, r.text
         clients.append(c)
@@ -76,7 +76,7 @@ def test_every_queued_roll_is_used_in_order(test_mode):
         c = make_client(test_mode)
         assert c.post(f"{API}/auth/register", json={
             "code": create_invite(), "email": f"{name.lower()}@example.com", "password": PASSWORD,
-            "display_name": name, "locale": "es", "accept_legal": True,
+            "display_name": name, "locale": "es", "accept_legal": True, "adult": True,
         }).status_code == 201
         clients.append(c)
     a, b = clients

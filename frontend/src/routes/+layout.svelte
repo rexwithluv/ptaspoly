@@ -19,7 +19,7 @@
   import { turns, watchTurns } from '$lib/turns.svelte';
 
   let { children } = $props();
-  const PUBLIC = ['/login', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
+  const PUBLIC = ['/login', '/join', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
   const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)));
   let loadError = $state(false);
 

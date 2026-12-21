@@ -5,8 +5,9 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-    # documentation alone does not need the whole pipeline
-    paths-ignore: ["docs/**", "README.md"]
+    # documentation alone does not need the whole pipeline, nor pinning a release
+    # (scripts/release.sh only changes kustomization.yaml to images already built and tested)
+    paths-ignore: ["docs/**", "README.md", "kustomization.yaml"]
 
 permissions:
   contents: read
@@ -39,7 +40,12 @@ jobs:
           REF: ${{ github.ref }}
         run: |
           tested=false
-          if [[ "$EVENT" == push && "$REF" == refs/heads/main ]]; then
+          if [[ "$EVENT" == push && "$REF" == refs/heads/main ]] && \
+             [[ "$(gh api "repos/$REPO/commits/$SHA" --jq '[.files[].filename] | join(",")')" == kustomization.yaml ]]; then
+            # pinning a release (scripts/release.sh): images already built from tested code
+            echo "only kustomization.yaml changed: pinning a release"
+            tested=true
+          elif [[ "$EVENT" == push && "$REF" == refs/heads/main ]]; then
             # right after a merge GitHub may not have linked the commit to its pull request yet
             head=""
             for _ in 1 2 3 4 5 6 7 8; do

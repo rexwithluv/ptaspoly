@@ -57,10 +57,20 @@ def lookup(
 
 
 @router.post("/requests", status_code=status.HTTP_201_CREATED)
-def send_request(body: WhoIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def send_request(body: WhoIn | None = None, user_id: int | None = Query(default=None),
+                 user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """By @nick or code, or by id for someone you played with (the suggestions, who may have no @nick)."""
     check_rate_limit(db, f"friends:request:{user.id}", REQUESTS_PER_DAY, 86400)
     db.commit()
-    target = svc.find_person(db, user, body.nick, body.code)
+    if user_id is not None:
+        target = db.get(User, user_id)
+        if (target is None or target.disabled_at is not None or not svc.played_together(db, user.id, user_id)
+                or svc.has_blocked(db, user_id, user.id)):
+            raise games_svc.error("person_not_found", status.HTTP_404_NOT_FOUND)
+    elif body is not None:
+        target = svc.find_person(db, user, body.nick, body.code)
+    else:
+        raise games_svc.error("nick_or_code_needed")
     f = svc.send_request(db, user, target)
     db.commit()
     return {"friendship_id": f.id, "relation": svc.relation(db, user, target)}

@@ -8,6 +8,8 @@
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import Piece from '$lib/components/Piece.svelte';
+  import type { FriendRow, Overview } from '$lib/friends.svelte';
 
   type BoardOption = {
     id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number;
@@ -24,11 +26,16 @@
   let offTurn = $state(true);
   let streetlights = $state(false);
   let isPublic = $state(false);
+  // friends seated straight away (#26): at most the free seats of a new room
+  const MAX_FRIENDS = 5;
+  let friends = $state<FriendRow[]>([]);
+  let picked = $state<number[]>([]);
   let error = $state<string | null>(null);
   let busy = $state(false);
   const TIMEOUTS = [60, 240, 720, 1440, 2880, 4320];
 
   onMount(async () => {
+    api<Overview>('/friends').then((o) => (friends = o.friends)).catch(() => {});
     boards = await api<BoardOption[]>('/boards');
     // «Crear partida con este tablero» from «Tableros» arrives with ?board=
     const asked = page.url.searchParams.get('board');
@@ -44,7 +51,7 @@
       const g = await api('/games', {
         method: 'POST',
         body: {
-          name, board_id: boardId, public: isPublic,
+          name, board_id: boardId, public: isPublic, friends: picked,
           settings: {
             turn_timeout_minutes: timeout,
             rules: {
@@ -107,6 +114,19 @@
       <label class="opt" class:on={isPublic}><input type="radio" name="who" value={true} bind:group={isPublic} />
         <span><strong>{t('new.who_anyone')}</strong><span class="small muted block">{t('new.who_anyone_help')}</span></span></label>
     </fieldset>
+    {#if friends.length}
+      <fieldset class="friends">
+        <legend>{t('friends.room_legend')} <span class="muted small">{t('friends.room_count', { n: picked.length, max: MAX_FRIENDS })}</span></legend>
+        {#each friends as f (f.id)}
+          <label class="friend">
+            <input type="checkbox" value={f.id} bind:group={picked} disabled={!picked.includes(f.id) && picked.length >= MAX_FRIENDS} />
+            <span aria-hidden="true" class="token"><Piece piece={f.piece} color={f.color} size={30} /></span>
+            <span class="names"><strong>{f.name}</strong>{#if f.username}<span class="small muted">@{f.username}{f.pronouns ? ` · ${f.pronouns}` : ''}</span>{/if}</span>
+          </label>
+        {/each}
+        <p class="small muted">{t('friends.room_help')}</p>
+      </fieldset>
+    {/if}
     <button type="submit" disabled={busy}>{t('new.create')}</button>
   </form>
 </div>
@@ -129,5 +149,11 @@
   .board-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .info { display: grid; gap: 2px; min-width: 0; }
   .see { justify-self: start; padding: 4px 0; }
+  .friends { border: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+  .friends legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
+  .friend { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; cursor: pointer; }
+  .friend .token { display: inline-flex; flex: none; }
+  .friend .names { display: grid; min-width: 0; }
+  .friend .names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sample { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

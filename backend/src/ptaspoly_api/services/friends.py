@@ -230,6 +230,15 @@ def suggestions(db: Session, me: User, limit: int = SUGGESTIONS) -> list[dict[st
     return out
 
 
+def requests_waiting(db: Session, me: User) -> int:
+    """Requests you received and have not answered (the number next to «Amigos»), not counting people you blocked."""
+    blocked = select(UserBlock.blocked_id).where(UserBlock.blocker_id == me.id)
+    return int(db.scalar(select(func.count(Friendship.id)).where(
+        _mine(me.id), Friendship.accepted_at.is_(None), Friendship.requested_by != me.id,
+        Friendship.requested_by.not_in(blocked),
+    )) or 0)
+
+
 def overview(db: Session, me: User) -> dict[str, Any]:
     """Everything the Friends screen shows."""
     friends, received, sent = [], [], []

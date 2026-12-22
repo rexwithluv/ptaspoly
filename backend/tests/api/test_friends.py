@@ -188,3 +188,29 @@ def test_new_notices_have_their_own_preferences(register):
     c = register("Ana")
     kinds = {p["kind"] for p in c.get(f"{API}/me/notifications").json()["preferences"]}
     assert {"friend_request", "friend_accepted", "friend_invite"} <= kinds
+
+
+def test_requests_waiting_are_counted_in_me(register):
+    a, b, c = register("Ana"), register("Bea"), register("Cris")
+    assert _me(b)["friend_requests"] == 0
+    a.post(f"{API}/friends/requests", json={"nick": _me(b)["username"]})
+    r = c.post(f"{API}/friends/requests", json={"nick": _me(b)["username"]})
+    assert _me(b)["friend_requests"] == 2 and _me(a)["friend_requests"] == 0  # sent ones do not count
+    b.post(f"{API}/friends/blocks", json={"nick": _me(c)["username"]})
+    assert _me(b)["friend_requests"] == 1  # nor people you blocked
+    fid = _friends(b)["received"][0]["friendship_id"]
+    b.post(f"{API}/friends/requests/{fid}/accept")
+    assert _me(b)["friend_requests"] == 0
+    assert r.status_code == 201
+
+
+def test_request_by_id_only_for_people_you_played_with(register):
+    a, b, c = register("Ana"), register("Bea"), register("Cris")
+    room = a.post(f"{API}/games", json={"name": "Sala"}).json()
+    assert b.post(f"{API}/games/{room['id']}/join", json={}).status_code == 200
+    bea = _friends(a)["suggestions"][0]
+    r = a.post(f"{API}/friends/requests", params={"user_id": bea["id"]})
+    assert r.status_code == 201 and r.json()["relation"] == "sent"
+    cris = _me(c)["id"]  # never played together: as if Cris did not exist
+    assert a.post(f"{API}/friends/requests", params={"user_id": cris}).status_code == 404
+    assert a.post(f"{API}/friends/requests").status_code == 400

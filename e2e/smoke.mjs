@@ -537,7 +537,10 @@ if (await chip.count()) {
 await bea.page.getByRole('tab', { name: 'Jugadoras' }).click();
 await bea.page.getByLabel('Jugar en automático').check();
 await bea.page.getByText('En automático').first().waitFor();
-assert(sql("SELECT autopilot FROM game_participants p JOIN users u ON u.id = p.user_id WHERE u.display_name = 'Bea' ORDER BY p.id DESC LIMIT 1").trim() === '1', 'autopilot stored');
+// the screen answers at once; the row may land a moment later
+const beaAutopilot = () => sql("SELECT autopilot FROM game_participants p JOIN users u ON u.id = p.user_id WHERE u.display_name = 'Bea' ORDER BY p.id DESC LIMIT 1").trim();
+for (let i = 0; i < 20 && beaAutopilot() !== '1'; i++) await bea.page.waitForTimeout(250);
+assert(beaAutopilot() === '1', 'autopilot stored');
 await bea.page.getByLabel('Jugar en automático').uncheck();
 log('autopilot switched on and off without leaving the game');
 
@@ -614,11 +617,11 @@ await ana.page.getByRole('radio', { name: /Campus USC/ }).check();
 await axe(ana.page, 'new game: board picker');
 // the pace fills the time per turn and the rounds; «Así queda» says what was chosen
 await ana.page.getByRole('radio', { name: /^Rápida/ }).check();
-await ana.page.getByRole('switch', { name: /Noche de farolas/ }).check();
+await ana.page.getByRole('checkbox', { name: /Noche de farolas/ }).check();
 const sumText = await ana.page.getByRole('region', { name: 'Así queda' }).innerText();
 assert(/1 h por turno, 20 rondas/.test(sumText) && /Noche de farolas/.test(sumText), `the summary follows the choices: ${sumText}`);
 await ana.page.getByRole('radio', { name: /^Normal/ }).check();
-await ana.page.getByRole('switch', { name: /Noche de farolas/ }).uncheck();
+await ana.page.getByRole('checkbox', { name: /Noche de farolas/ }).uncheck();
 log('new game: pace presets and house rules switches, with the summary');
 await ana.page.getByLabel('Nombre de la partida').fill('Na USC');
 await ana.page.getByRole('button', { name: 'Crear partida' }).click();

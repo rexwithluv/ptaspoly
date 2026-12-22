@@ -43,6 +43,7 @@ def test_request_by_nick_and_accept(register, db):
     assert b.post(f"{API}/friends/requests/{fid}/accept").status_code == 200
     assert [p["name"] for p in _friends(a)["friends"]] == ["Bea"]
     assert [p["name"] for p in _friends(b)["friends"]] == ["Ana"]
+    db.rollback()  # MariaDB keeps the snapshot of the first read (repeatable read): look again
     assert db.scalar(select(Notification).where(Notification.kind == "friend_accepted"))
     assert a.post(f"{API}/friends/requests", json={"nick": nick}).status_code == 409  # already friends
 

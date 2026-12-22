@@ -178,6 +178,8 @@ const SCREENS = [
   ['sala-invitar-amistades', `/games/${lobbyId}`, async (page) => {
     await page.getByRole('button', { name: 'Invitar amistades' }).click({ timeout: 5000 }).catch(() => {});
     await page.getByRole('dialog').waitFor({ timeout: 5000 }).catch(() => {});
+    // the sheet fades in: axe must not measure contrast halfway through
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
   }, ana],
   ['partidas', '/games'],
   ['nueva-partida', '/games/new'],

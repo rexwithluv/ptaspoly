@@ -30,8 +30,8 @@
   let data = $state<Overview | null>(null);
   let error = $state<string | null>(null);
   let phone = $state(typeof matchMedia === 'function' && matchMedia(PHONE_QUERY).matches);
-  const fromHash = (): Tab | null => {
-    const id = page.url.hash.slice(1);
+  const fromHash = (hash = page.url.hash): Tab | null => {
+    const id = hash.slice(1);
     return TABS.some(([tab]) => tab === id) ? (id as Tab) : null;
   };
   let current = $state<Tab>(fromHash() ?? 'amistades');
@@ -52,7 +52,8 @@
   onMount(() => {
     const mq = matchMedia(PHONE_QUERY);
     const onMedia = () => (phone = mq.matches);
-    const onHash = () => { const id = fromHash(); if (id) current = id; };
+    // `location`, not `page.url`: the router has not caught up yet when the event fires
+    const onHash = () => { const id = fromHash(location.hash); if (id) current = id; };
     mq.addEventListener('change', onMedia);
     addEventListener('hashchange', onHash);
     run(load);

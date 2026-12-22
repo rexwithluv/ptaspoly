@@ -803,6 +803,7 @@ await axe(cris.page, 'news (gl)');
   await ana.page.getByRole('button', { name: 'Invitar amistades' }).click();
   const sheet = ana.page.getByRole('dialog', { name: 'Invitar amistades' });
   await sheet.getByText('ya está en la sala').waitFor();
+  await ana.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   assert(await sheet.getByRole('checkbox', { name: /Bea/ }).isDisabled(), 'whoever is in the room cannot be invited again');
   await axe(ana.page, 'lobby: invite friends');
   await sheet.getByRole('button', { name: 'Cerrar' }).click();
@@ -812,14 +813,25 @@ await axe(cris.page, 'news (gl)');
   await bea.page.goto(`${BASE}/friends`);
   await bea.page.getByRole('button', { name: 'Añadir a Cris' }).click();
   await bea.page.getByText('Esperando respuesta').waitFor();
+  // the admin panel switched his account off and on, which ended his sessions: sign in again
+  await cris.page.goto(`${BASE}/login`);
+  if (!(await cris.page.evaluate(async () => (await fetch('/api/me', { credentials: 'include' })).ok))) {
+    await cris.page.getByLabel('Correo electrónico').fill(`cris.${stamp}@example.com`);
+    await cris.page.getByLabel(/Contraseña|Contrasinal/).fill('una frase bastante larga');
+    await cris.page.getByRole('button', { name: 'Entrar' }).click();
+    await cris.page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  }
   await cris.page.goto(`${BASE}/friends#solicitudes`);
   const crisCode = (await cris.page.locator('#code-card .code').innerText().catch(() => '')).replace(/\s/g, '');
+  await cris.page.getByRole('tab', { name: /^Solicitudes/, selected: true }).waitFor();
   await cris.page.getByRole('button', { name: /^(Más opciones|Máis opcións): Bea/ }).click(); // Cris reads the app in Galician by now
   await cris.page.getByRole('button', { name: 'Bloquear', exact: true }).click();
   await cris.page.getByRole('alertdialog').getByRole('button', { name: 'Bloquear', exact: true }).click();
   await cris.page.getByRole('tab', { name: /^(Amistades|Amizades)$/ }).click();
   await cris.page.getByRole('heading', { name: /Bloqueadas/ }).waitFor();
   await axe(cris.page, 'friends: blocked (phone)');
+  await cris.page.goto(`${BASE}/friends#anadir`); // only the #part changes, no reload: the tab follows it anyway
+  await cris.page.getByRole('tab', { name: /^(Añadir|Engadir)$/, selected: true }).waitFor();
   const code = crisCode || (await cris.page.evaluate(async () => (await (await fetch('/api/friends', { credentials: 'include' })).json()).code));
   await bea.page.goto(`${BASE}/friends`);
   await bea.page.getByLabel('@nick o código de amistad').fill(code);

@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Reglas de la casa con su casilla y su frase.** En Nueva partida y en la revancha, «Noche de farolas» y «Perdón divino» vuelven a ser una casilla a la izquierda con una frase debajo, también en el móvil. Debajo de la Noche de farolas, una casilla más, «Cuando quiera, no solo en la ruina», en lugar de los dos botones. Las amistades para invitar dejan de tener forma de píldora.
+- `layout.mjs` no cuenta lo que queda dentro de un desplegable cerrado (`<details>`), que Chrome sigue colocando aunque no se vea.
+- `smoke.mjs` espera a que el automático quede guardado antes de comprobarlo en la base de datos (fallaba a veces).
+
 ## [v2.30.0] — 2026-12-22
 
 - **Nueva partida y revancha, iguales.** Las dos tienen una línea bajo el título y el mismo bloque «Invitar». En la revancha salen primero quienes jugaron contigo, ya marcadas, y debajo el resto de tus amistades, por si queréis sumar a alguien.

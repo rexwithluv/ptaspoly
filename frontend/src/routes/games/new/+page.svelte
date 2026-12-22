@@ -181,26 +181,18 @@
       <div class="card rules">
         <fieldset>
         <legend><h2>{t('new.house_rules')}</h2></legend>
-        <div class="tiles">
-          <label class="tile" class:on={streetlights}><input type="checkbox" role="switch" bind:checked={streetlights} onchange={() => streetlights && play('night')} />
-            <span class="sw" aria-hidden="true"></span>
-            <span class="txt"><strong><span class="rule-ico night" class:on={streetlights}><Icon name="night" /></span> {t('new.streetlights')}</strong><span class="small muted">{t('new.streetlights_help')}</span></span></label>
-          <label class="tile" class:on={divinePardon}><input type="checkbox" role="switch" bind:checked={divinePardon} onchange={() => divinePardon && play('pray')} />
-            <span class="sw" aria-hidden="true"></span>
-            <span class="txt"><strong><span class="rule-ico pray" class:on={divinePardon}><Icon name="pray" /></span> {t('new.divine_pardon')}</strong><span class="small muted">{t('new.divine_pardon_help')}</span></span></label>
+        <div class="rule-list">
+          <div class="rule-wrap">
+            <label class="check rule"><input type="checkbox" bind:checked={streetlights} aria-describedby="streetlights-help" onchange={() => streetlights && play('night')} />
+              <span><strong><span class="rule-ico night" class:on={streetlights}><Icon name="night" /></span> {t('new.streetlights')}</strong><span class="small muted block" id="streetlights-help">{t('new.streetlights_help')}</span></span></label>
+            {#if streetlights}
+              <label class="check rule sub-rule"><input type="checkbox" bind:checked={lampsAnytime} aria-describedby="lamps-help" />
+                <span><strong>{t('new.streetlights_anytime_check')}</strong><span class="small muted block" id="lamps-help">{t('new.streetlights_anytime_help')}</span></span></label>
+            {/if}
+          </div>
+          <label class="check rule"><input type="checkbox" bind:checked={divinePardon} aria-describedby="pardon-help" onchange={() => divinePardon && play('pray')} />
+            <span><strong><span class="rule-ico pray" class:on={divinePardon}><Icon name="pray" /></span> {t('new.divine_pardon')}</strong><span class="small muted block" id="pardon-help">{t('new.divine_pardon_help')}</span></span></label>
         </div>
-        {#if streetlights}
-          <fieldset class="when">
-            <legend><Icon name="night" /> {t('new.streetlights_when')}</legend>
-            <div class="seg two">
-              <label class:on={!lampsAnytime}><input type="radio" name="lamps-when" value={false} bind:group={lampsAnytime} />
-                <strong>{t('new.streetlights_broke')}</strong></label>
-              <label class:on={lampsAnytime}><input type="radio" name="lamps-when" value={true} bind:group={lampsAnytime} />
-                <strong>{t('new.streetlights_anytime')}</strong></label>
-            </div>
-            <p class="small muted">{t(lampsAnytime ? 'new.streetlights_anytime_help' : 'new.streetlights_broke_help')}</p>
-          </fieldset>
-        {/if}
         </fieldset>
       </div>
 
@@ -309,23 +301,18 @@
   }
   .board-option.on { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
   .board-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .board-option input, .chip input, .tile input, .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .board-option input, .chip input, .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .picked { position: absolute; top: 6px; right: 8px; color: var(--focus); }
   .info { display: grid; gap: 2px; min-width: 0; }
   .sample { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .see { justify-self: start; padding: 4px 0; }
 
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; }
-  .tile {
-    position: relative; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px;
-    border: 1.5px solid var(--control); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; font-weight: 400;
-  }
-  .tile.on { border: 2px solid var(--board-line); background: var(--surface-2); }
-  .tile:has(input:focus-visible), .chip:has(input:focus-visible), .seg label:has(input:focus-visible), .opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .sw { width: 42px; height: 24px; border-radius: 12px; border: 2px solid var(--board-line); background: var(--surface); position: relative; margin-top: 2px; }
-  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--board-line); transition: left 0.15s; }
-  .tile.on .sw { background: var(--good); }
-  .tile.on .sw::after { left: 20px; background: var(--good-ink, #fff); }
+  .rule-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px 20px; }
+  .rule { gap: 10px; }
+  .rule input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; }
+  .rule-wrap { display: grid; gap: 10px; align-content: start; }
+  .sub-rule { margin-left: 32px; padding-left: 14px; border-left: 2px solid var(--board-line); }
+  .chip:has(input:focus-visible), .seg label:has(input:focus-visible), .opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
   .txt { display: grid; gap: 2px; min-width: 0; }
   .txt strong { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -337,7 +324,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip {
     position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 4px;
-    border: 1.5px solid var(--control); border-radius: 999px; background: var(--surface); cursor: pointer; font-weight: 400; max-width: 100%;
+    border: 1.5px solid var(--control); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; font-weight: 400; max-width: 100%;
   }
   .chip.on { border: 2px solid var(--board-line); background: var(--surface-2); }
   .chip.off { opacity: 0.6; cursor: not-allowed; }
@@ -351,10 +338,6 @@
   .seg label + label { border-left: 2px solid var(--board-line); }
   .seg label.on { background: var(--accent); color: var(--accent-ink); }
   .seg label .small { line-height: 1.2; }
-  .seg.two { grid-template-columns: 1fr 1fr; }
-  .when { margin-top: 12px; display: grid; gap: 6px; }
-  .when legend { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 6px; }
-  .when p { margin: 0; }
   details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; list-style: none; }
   details summary::-webkit-details-marker { display: none; }
   details summary::before { content: ''; border: 6px solid transparent; border-left: 8px solid currentColor; margin-right: -2px; transition: transform 0.15s; transform-origin: 4px 6px; }
@@ -367,9 +350,8 @@
   .sum .line { margin: 0 0 8px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   /* phones: the rules and who in two columns, titles only (the summary says the rest) */
   @media (max-width: 599px) {
-    .tiles, .who-row { grid-template-columns: 1fr 1fr; }
-    .tile { grid-template-columns: 1fr; justify-items: start; gap: 6px; }
-    .tile .txt .small, .opt .block { display: none; }
+    .who-row { grid-template-columns: 1fr 1fr; }
+    .opt .block { display: none; }
     .opt { align-items: center; min-height: 48px; }
   }
   .sum ul { margin: 6px 0 12px; padding-left: 20px; }

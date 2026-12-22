@@ -264,6 +264,9 @@ function inspect() {
     const r = el.getBoundingClientRect();
     if (r.width < 3 || r.height < 3) return false;
     if (modal && !modal.contains(el)) return false;
+    // what a closed <details> folds away is not on screen, even if the browser still gives it a box
+    const fold = el.closest('details');
+    if (fold && !fold.open && !el.closest('summary')) return false;
     for (let a = el; a; a = a.parentElement) {
       const cs = getComputedStyle(a);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;

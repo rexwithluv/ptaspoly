@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Botón «Reglas» en la partida.** Encima del tablero (en el móvil, el libro de arriba) abre las reglas de esa partida: cuánto tiempo hay por turno, con cuánto dinero se empieza, si hay subastas y qué reglas opcionales están puestas, como la Noche de farolas o el límite de rondas. Desde ahí se llega al manual completo.
+- **Adiós al tablero en 3D y a la lupa.** Casi nadie los usaba y estorbaban encima del tablero. Si tenías el 3D puesto, vuelves al tablero de siempre.
+- **Las hojas con iconos ponen el foco dentro al abrirse.** Con el teclado, Escape las cierra y Tab no se sale de ellas.
+
 ## [v2.16.5] — 2026-12-22
 
 - **Novedades: ves qué es nuevo.** Si han salido varias versiones desde tu última visita:

@@ -12,7 +12,8 @@
   import StreetlightsResult from '$lib/components/StreetlightsResult.svelte';
   import CardReveal from '$lib/components/CardReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
-  import Dice3D from '$lib/components/Dice3D.svelte';
+  import Dice from '$lib/components/Dice.svelte';
+  import RulesSheet from '$lib/components/RulesSheet.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import SquareActions from '$lib/components/SquareActions.svelte';
   import SquareHints from '$lib/components/SquareHints.svelte';
@@ -21,7 +22,6 @@
   import TradePanel from '$lib/components/TradePanel.svelte';
   import Wall from '$lib/components/Wall.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
-  import MoreMenu from '$lib/components/MoreMenu.svelte';
   import MineRow from '$lib/components/MineRow.svelte';
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
   import { historyTurns } from '$lib/history';
@@ -37,7 +37,7 @@
   import { clearGameNotifications } from '$lib/push';
   import { play, playOnce } from '$lib/sound';
   import { serialQueue } from '$lib/serial';
-  import { reducedMotion, setUi, ui } from '$lib/theme.svelte';
+  import { reducedMotion, ui } from '$lib/theme.svelte';
   import { toast } from '$lib/toast.svelte';
   import type { Board as BoardT, Game, GameEvent, GameState } from '$lib/types';
   import Lobby from './Lobby.svelte';
@@ -127,7 +127,7 @@
     tab = TABS[(next + TABS.length) % TABS.length];
     document.getElementById(`tab-${tab}`)?.focus();
   }
-  let zoom = $state(false);
+  let rulesOpen = $state(false);
   // animation state
   let positions = $state<Record<string, number>>({});
   let hopping = $state<string | null>(null);
@@ -592,19 +592,10 @@
 </script>
 
 {#snippet tools()}
-  <!-- narrow phones (≤380 px, H1): the three tools fold into one «…» menu next to the account -->
-  <span class="tool-more">
-    <MoreMenu label={t('game.more')} items={[
-      { kind: 'check', label: t('game.zoom_board'), icon: 'zoom', checked: zoom, onselect: () => (zoom = !zoom) },
-      { kind: 'check', label: t('appearance.view3d'), icon: 'cube', checked: ui.view === '3d', onselect: () => setUi({ view: ui.view === '3d' ? '2d' : '3d' }) },
-      { kind: 'link', label: t('game.help_short'), icon: 'book', href: `${base}/help` }
-    ]} />
-  </span>
-  <span class="tool-icons">
-  <button class="plain tool" class:on={zoom} onclick={() => (zoom = !zoom)} title={t('game.zoom')} aria-label={t('game.zoom')} aria-pressed={zoom}><Icon name="zoom" /></button>
-  <button class="plain tool" class:on={ui.view === '3d'} onclick={() => setUi({ view: ui.view === '3d' ? '2d' : '3d' })} title={t('appearance.view3d')} aria-label={t('appearance.view3d')} aria-pressed={ui.view === '3d'}><Icon name="cube" /></button>
-  <a class="tool" href="{base}/help" title={t('nav.help')} aria-label={t('nav.help')}><Icon name="book" /></a>
-  </span>
+  <!-- «Reglas»: what is special about this game, and the way to the manual. On a phone it is an icon in the header -->
+  <button class="plain tool rules-btn" onclick={() => (rulesOpen = true)} aria-haspopup="dialog" title={t('game.rules')}>
+    <Icon name="book" /><span class="tool-label">{t('game.rules')}</span>
+  </button>
 {/snippet}
 
 {#snippet stripItem(p: NonNullable<typeof game>['participants'][number])}
@@ -689,15 +680,15 @@
         <div class="row">{@render tools()}</div>
       </div>
       <Board {board} state={gs} participants={game.participants} {positions} activeId={gs.players[gs.current]?.id ?? null}
-        {hopping} {flash} {zoom} onselect={(i) => (selected = i)}>
+        {hopping} {flash} onselect={(i) => (selected = i)}>
         {#snippet center()}
           <div class="logo"><svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>{APP_NAME}</div>
           {#if game?.status === 'finished'}
             <p class="big">{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</p>
           {/if}
-          {#if lastRoll && ui.view !== '3d'}
-            <!-- flat board: the dice take the decks' place, so they never cover the texts around them -->
-            <div class="dice-inline"><Dice3D roll={lastRoll} {rolling} /></div>
+          {#if lastRoll}
+            <!-- the dice take the decks' place, so they never cover the texts around them -->
+            <div class="dice-inline"><Dice roll={lastRoll} {rolling} /></div>
           {:else}
             <div class="decks" aria-hidden="true">
               <span class="deck a"><Icon name={deckIcon(board?.squares ?? [], 'chance')} size="2.2em" /></span>
@@ -707,7 +698,6 @@
           {#if highlight && board}<p class="highlight"><RichText text={highlight} {board} /></p>{/if}
         {/snippet}
       </Board>
-      {#if ui.view === '3d'}<div class="dice-layer" class:shown={lastRoll}><Dice3D roll={lastRoll} {rolling} /></div>{/if}
       <!-- under the board: what is yours (#151) and, on a phone, everyone else's money; a tap opens the detail -->
       {#if mine}
         <button type="button" class="strip has-mine" aria-haspopup={phone ? 'dialog' : undefined}
@@ -961,6 +951,9 @@
       <button class="secondary" onclick={skipAnimation}>{t('game.step_skip')}</button>
     </div>
   {/if}
+  {#if rulesOpen && game}
+    <RulesSheet rules={gs.rules} turnMinutes={game.settings.turn_timeout_minutes} onclose={() => (rulesOpen = false)} />
+  {/if}
   {#if playersOpen && phone}
     <Sheet label={t('game.players')} onclose={() => (playersOpen = false)}>
       <div class="sheet-head"><h2>{t('game.players')}</h2><button class="secondary small" onclick={() => (playersOpen = false)}>{t('common.close')}</button></div>
@@ -993,18 +986,9 @@
     .side.chat > #tabpanel > :global(.wall) { flex: 1 1 auto; min-height: 0; --wall-list-max: none; }
   }
   .board-col { position: relative; min-width: 0; }
-  /* above the board: tilted in 3D, the board reaches up over this row and took the clicks of its
-     buttons, so the 3D view could not be switched off (e2e/layout.mjs) */
-  .head { margin-bottom: 8px; position: relative; z-index: 3; }
+  .head { margin-bottom: 8px; }
   .tool { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 10px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
-  .tool.on { color: var(--accent-ink); background: var(--accent); }
-  .tool-icons { display: contents; }
-  .tool-more { display: none; }
-  /* H1: below 380 px the header has no room for three icons; one «…» menu holds them */
-  @media (max-width: 380px) {
-    .tool-icons { display: none; }
-    .tool-more { display: inline-flex; }
-  }
+  .tool.rules-btn { width: auto; padding: 0 12px; gap: 6px; display: inline-flex; align-items: center; color: var(--text); font-weight: 600; }
   .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-content: start; }
   .status { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .debt { border-left: 4px solid var(--bad); }
@@ -1058,9 +1042,6 @@
   .stepbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
     display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-choice); box-shadow: var(--shadow); }
   .auto-end { gap: 8px; }
-  .dice-layer { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity 0.3s; }
-  .dice-layer.shown { opacity: 1; }
-  :global(:root[data-view='3d']) .dice-layer { top: 46%; }
   .tabs { display: flex; gap: 4px; background: var(--surface-2); border-radius: var(--radius-choice); padding: 4px; overflow-x: auto; scrollbar-width: none; }
   :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='rua']) .tabs { border-radius: 8px; }
   .tabs button { flex: 1; background: none; color: var(--muted); min-height: 36px; padding: 6px 4px; font-size: 0.85rem; box-shadow: none; border: 0; border-radius: inherit; text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
@@ -1107,7 +1088,9 @@
        any other tab: only its panel, which starts right under the header */
     .head { display: none; }
     /* the tools, now in the header: small, so the game's name keeps its room */
-    :global(:root[data-skin]) .tool.tool { width: 34px; height: 34px; min-height: 0; min-width: 0; padding: 0; box-shadow: none; }
+    :global(:root[data-skin]) .tool.tool { width: 34px; height: 34px; min-height: 0; min-width: 0; padding: 0; box-shadow: none; justify-content: center; }
+    /* only the book: the name stays for screen readers */
+    .tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .on-panel .board-col { display: none; }
     .on-panel .side > :global(:not(.tabs):not(#tabpanel)) { display: none; }
     .on-board #tabpanel { display: none; }

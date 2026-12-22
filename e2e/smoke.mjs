@@ -317,7 +317,7 @@ for (let i = 0; i < 25 && after === before; i++) {
 assert(after !== before, 'worker auto-played the expired turn');
 log('expired turn auto-played by the worker');
 
-// ---------------------------------------------------------------- themes, 3D and language
+// ---------------------------------------------------------------- themes and language
 const themes = [['Casiña', 'casina'], ['Duro', 'duro'], ['Burbuja', 'burbuja'], ['Rúa', 'rua'], ['Tradicional', 'tradicional']];
 /** waits until the account has these preferences (they are saved in the background) */
 async function savedPrefs(page, want) {
@@ -439,35 +439,24 @@ await axe(ana.page, 'players sheet (phone)');
 await ana.page.keyboard.press('Escape');
 await playersSheet.waitFor({ state: 'detached' });
 log('@nick, pronouns and form of address saved and shown to the others');
-// a narrow phone (H1): zoom, 3D and help fold into one «Más» menu in the header
+// «Reglas»: on a narrow phone a book in the header opens what is special about this game
 await ana.page.setViewportSize({ width: 360, height: 740 });
 await ana.page.waitForTimeout(200);
-const more = ana.page.getByRole('button', { name: 'Más', exact: true });
-assert(await more.isVisible(), 'a «Más» button at 360 px');
-assert(!(await ana.page.locator('header').getByRole('button', { name: 'Lupa' }).isVisible()), 'the separate tools are folded away at 360 px');
-await more.click();
-const moreMenu = ana.page.getByRole('menu', { name: 'Más' });
-await moreMenu.waitFor();
-assert(await more.getAttribute('aria-expanded') === 'true', 'the button says the menu is open');
-const items = await moreMenu.locator('[role^="menuitem"]').allInnerTexts();
-assert(items.map((x) => x.trim()).join('|') === 'Acercar el tablero|Tablero en 3D|Ayuda', `menu items: ${items.join('|')}`);
-assert(await ana.page.evaluate(() => document.activeElement?.getAttribute('role') === 'menuitemcheckbox'), 'focus moves into the menu');
-await axe(ana.page, 'header «Más» menu (360 px)');
-const view3d = moreMenu.getByRole('menuitemcheckbox', { name: 'Tablero en 3D' });
-const was3d = await view3d.getAttribute('aria-checked');
-await view3d.click();
-await moreMenu.waitFor({ state: 'detached' });
-await more.click();
-assert(await moreMenu.getByRole('menuitemcheckbox', { name: 'Tablero en 3D' }).getAttribute('aria-checked') !== was3d, '3D toggles from the menu');
-await moreMenu.getByRole('menuitemcheckbox', { name: 'Tablero en 3D' }).click(); // back as it was
-await more.click();
-await ana.page.keyboard.press('End');
-assert(await ana.page.evaluate(() => document.activeElement?.textContent?.trim()) === 'Ayuda', 'End goes to the last item');
-await ana.page.keyboard.press('Escape');
-await moreMenu.waitFor({ state: 'detached' });
-assert(await ana.page.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'Más', 'Escape gives focus back to «Más»');
+{
+  const rulesBtn = ana.page.locator('header').getByRole('button', { name: 'Reglas', exact: true });
+  assert(await rulesBtn.isVisible(), 'a «Reglas» button in the header at 360 px');
+  await rulesBtn.click();
+  const sheet = ana.page.getByRole('dialog', { name: 'Reglas de esta partida' });
+  await sheet.waitFor();
+  assert(await sheet.getByText(/por turno$/).count() === 1, 'the time per turn is there');
+  assert(await sheet.getByRole('link', { name: 'Manual completo' }).isVisible(), 'and the way to the manual');
+  await axe(ana.page, '«Reglas» sheet (360 px)');
+  await ana.page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'detached' });
+  assert(await ana.page.evaluate(() => document.activeElement?.textContent?.trim()) === 'Reglas', 'Escape gives focus back to «Reglas»');
+}
 await ana.page.setViewportSize({ width: 390, height: 664 }); // back to the iPhone 13
-log('narrow phone: zoom, 3D and help in one «Más» menu, by keyboard too');
+log('«Reglas»: the rules of this game in a sheet, from the header on a phone');
 // very large text on a phone: the game still fits the width and passes axe (#79)
 await ana.page.goto(`${BASE}/settings#p-appearance`);
 await ana.page.getByLabel('Tamaño de letra').selectOption('xlarge');
@@ -517,11 +506,8 @@ log('autopilot switched on and off without leaving the game');
 
 await bea.page.goto(`${BASE}/settings#p-appearance`);
 await bea.page.getByRole('radio', { name: /Duro/ }).click();
-await bea.page.getByLabel('Tablero en 3D').check();
 await open(bea, gameUrl);
-assert((await bea.page.evaluate(() => document.documentElement.dataset.view)) === '3d', '3D view on');
-await bea.page.screenshot({ path: `${SHOTS}/theme-duro-3d-desktop.png` });
-log('3D board view');
+await bea.page.screenshot({ path: `${SHOTS}/theme-duro-desktop.png` });
 
 await cris.page.goto(`${BASE}/settings`);
 await cris.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();

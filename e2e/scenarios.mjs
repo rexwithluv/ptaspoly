@@ -3,10 +3,12 @@
 // Scripted dice (POST /test/dice) and game set-up (POST /test/games/<id>/state) reach rare
 // situations at once: Cruising, building and selling, a debt the bank settles, step-by-step
 // animations with "end the turn by itself", and a bankruptcy that ends the game followed
-// by a rematch. Everything is still played through the real interface.
+// by a rematch. Also moderation: a report, the administration's queue and a hidden message.
+// Everything is still played through the real interface.
 import { execSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
+import { totp } from './totp.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
 const API = `${new URL(BASE).pathname.replace(/\/$/, '')}/api`;
@@ -650,6 +652,127 @@ const lift = await watcher.page.evaluate(() => {
 assert(lift.bar !== null && lift.toasts !== null && lift.toasts <= lift.bar + 1, `notices sit above the action bar (${JSON.stringify(lift)})`);
 await watcher.page.setViewportSize({ width: 1280, height: 900 });
 log('on a phone, notices appear above the action bar, not over it');
+
+// ================================================================ moderation (#130)
+// Ana reports a message of Bea's in the chat and Bea herself from Amigos; the administration
+// sees both in its queue, hides the message (which resolves its report) and resolves the other.
+const axeOk = async (page, include, what) => {
+  // a sheet that is still sliding or fading in reads as low contrast: wait for it to settle
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(150);
+  const r = await new AxeBuilder({ page }).include(include).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert(r.violations.length === 0, `${what} passes axe: ${JSON.stringify(r.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))}`);
+};
+const Mod = await startGame([ana, bea]);
+const ugly = `Eres un paquete y juegas fatal ${stamp}`;
+await api(bea, 'POST', `/games/${Mod.gid}/messages`, { text: ugly });
+await api(ana, 'POST', `/games/${Mod.gid}/messages`, { text: 'Suerte a todas' });
+await open(ana, Mod.gid);
+await ana.page.getByRole('tab', { name: /Chat/ }).first().click();
+const uglyRow = ana.page.locator('.wall li', { hasText: ugly });
+await uglyRow.waitFor();
+const ownRow = ana.page.locator('.wall li', { hasText: 'Suerte a todas' });
+await ownRow.waitFor();
+assert(await ownRow.getByRole('button', { name: /^Denunciar/ }).count() === 0, 'your own messages cannot be reported');
+// quiet until you look for it: it shows on hover or focus
+await uglyRow.hover();
+await uglyRow.getByRole('button', { name: 'Denunciar el mensaje de Bea' }).click();
+const reportSheet = ana.page.getByRole('dialog', { name: 'Denunciar el mensaje de Bea' });
+await reportSheet.waitFor();
+assert(await reportSheet.getByRole('radio', { name: /^Spam/ }).evaluate((el) => el === document.activeElement), 'the report sheet starts on the first reason');
+assert((await reportSheet.innerText()).includes(ugly), 'the sheet shows the message being reported');
+assert(await reportSheet.getByRole('button', { name: 'Enviar denuncia' }).isDisabled(), 'nothing to send before a reason is chosen');
+await axeOk(ana.page, '[role="dialog"]', 'the report sheet');
+await reportSheet.getByRole('radio', { name: /^Insultos/ }).check();
+await reportSheet.getByLabel('Detalles (si quieres)').fill(`Desde el principio de la partida ${stamp}`);
+await reportSheet.getByRole('button', { name: 'Enviar denuncia' }).click();
+await ana.page.getByText('Denuncia enviada. Gracias').first().waitFor();
+await reportSheet.waitFor({ state: 'detached' });
+log('a message in the chat is reported from a quiet «Denunciar» (never on your own)');
+
+// a person, from the «…» menu in Amigos (Bea is among the people Ana played with)
+await ana.page.goto(`${BASE}/friends`);
+await ana.page.getByRole('button', { name: 'Más opciones: Bea' }).first().click();
+await ana.page.locator('.menu:not([hidden])').getByRole('button', { name: 'Denunciar' }).click();
+const personSheet = ana.page.getByRole('dialog', { name: 'Denunciar a Bea' });
+await personSheet.waitFor();
+assert(await personSheet.getByRole('checkbox', { name: /^Bloquear también a Bea/ }).count() === 1, 'it offers to block her too');
+await personSheet.getByRole('radio', { name: /^Acoso/ }).check();
+await personSheet.getByLabel('Detalles (si quieres)').fill(`Me escribe en todas las partidas ${stamp}`);
+await personSheet.getByRole('button', { name: 'Enviar denuncia' }).click();
+await personSheet.waitFor({ state: 'detached' });
+log('a person is reported from Amigos, with «block them too» on offer');
+
+// the administration (with two-step verification, as it must)
+const dora = await newPlayer('Dora');
+sql(`UPDATE users SET is_admin = 1 WHERE email = 'dora.sc.${stamp}@example.com'`);
+if ((await api(dora, 'GET', '/me/2fa')).available) {
+  const { secret } = await api(dora, 'POST', '/me/2fa/setup', { password: 'una frase bastante larga' });
+  await api(dora, 'POST', '/me/2fa/enable', { code: totp(secret) });
+}
+await dora.page.goto(`${BASE}/admin?tab=reports`);
+const reportsTab = dora.page.getByRole('tab', { name: /^Denuncias/ });
+await reportsTab.waitFor();
+const msgCard = dora.page.locator('li.report', { hasText: ugly });
+const personCard = dora.page.locator('li.report', { hasText: `Me escribe en todas las partidas ${stamp}` });
+await msgCard.waitFor();
+await personCard.waitFor();
+assert(/Denuncias\s*\d+/i.test(await reportsTab.innerText()), 'the tab says how many reports are open');
+const msgText = await msgCard.innerText();
+assert(msgText.includes('Insultos') && msgText.includes('Mensaje del chat') && msgText.includes(`Desde el principio de la partida ${stamp}`), `the card has the reason, the kind and the details (${msgText})`);
+assert(msgText.includes('Ana') && msgText.includes('Bea'), 'and who reported whom');
+assert(await msgCard.locator('blockquote', { hasText: ugly }).count() === 1, 'the message as a quote');
+await axeOk(dora.page, 'main', 'the reports queue');
+// hide the message: confirmed, and its report is resolved with it
+await msgCard.getByRole('button', { name: 'Ocultar mensaje' }).click();
+await dora.page.getByRole('alertdialog').getByRole('button', { name: 'Ocultar mensaje' }).click();
+await msgCard.waitFor({ state: 'detached' });
+// resolve the other one, saying what was done
+await personCard.getByLabel('Qué se hizo').selectOption('warned');
+await personCard.getByRole('button', { name: 'Resolver' }).click();
+await dora.page.getByRole('alertdialog').getByRole('button', { name: 'Resolver' }).click();
+await personCard.waitFor({ state: 'detached' });
+await dora.page.getByRole('button', { name: /^Resueltas/ }).click();
+await msgCard.waitFor();
+await personCard.waitFor();
+assert((await msgCard.innerText()).includes('Mensaje oculto'), 'the message shows as hidden, and why the report was closed');
+assert(await msgCard.getByRole('button', { name: 'Mostrar mensaje' }).count() === 1, 'and it can be shown again');
+assert((await personCard.innerText()).includes('Aviso a la persona'), 'the other one says what was done');
+log('the administration sees both reports, hides the message and resolves the other');
+
+// in the chat, the message is gone for everyone (Bea included), with a note that says why
+await open(bea, Mod.gid);
+await bea.page.getByRole('tab', { name: /Chat/ }).first().click();
+await bea.page.locator('.wall').getByText('Mensaje oculto por la administración').waitFor();
+assert(await bea.page.locator('.wall').getByText(ugly).count() === 0, 'its text is not shown any more');
+const wall = await api(ana, 'GET', `/games/${Mod.gid}/messages`);
+assert(wall.some((m) => m.hidden && m.text === null), 'the API marks it hidden, without its text');
+log('a hidden message reads «Mensaje oculto por la administración» in the chat');
+
+// ---------------------------------------------------------------- «Novedades»: what's new since your last visit, apart from what you'd read (#221)
+{
+  const np = watcher.page;
+  const { versions } = await np.evaluate(() => fetch('/api/help/changelog').then((r) => r.json()));
+  assert(versions.length >= 3, 'the changelog has a few versions');
+  const fresh = versions.slice(0, 2).map((v) => v.version);
+  let seenPosted = false;
+  await np.route(/\/api\/me$/, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const r = await route.fetch(); const j = await r.json(); j.news = fresh; await route.fulfill({ response: r, json: j });
+  });
+  await np.route(/news-seen/, (route) => { seenPosted = true; return route.continue(); });
+  await np.goto(`${BASE}/news`);
+  await np.getByText('Desde tu última visita hay 2 versiones nuevas.').waitFor({ timeout: 8000 });
+  assert(await np.locator('article.fresh').count() === 2, 'the two new versions are marked');
+  assert(await np.locator('article.fresh .badge', { hasText: 'Nueva' }).count() === 2, 'each says «Nueva» in words');
+  const older = np.locator('details.older');
+  assert(!(await older.evaluate((d) => d.open)), 'what you had read is folded');
+  await older.locator('summary').click();
+  assert(await older.locator('article').count() === versions.length - 2, 'and opens with the rest');
+  assert(await until(() => seenPosted, 5000), 'the page still counts as read');
+  await np.unroute(/\/api\/me$/); await np.unroute(/news-seen/);
+  log('«Novedades» marks what is new since the last visit and folds what was already read');
+}
 
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

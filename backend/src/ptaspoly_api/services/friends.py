@@ -2,7 +2,8 @@
 
 People find each other by @nick or by a friend code they share, never by e-mail. A block is
 silent: the blocked person is not told, their requests simply never arrive and they cannot
-invite you to games.
+invite you to games. Since #130 you do not see their wall messages either, and you do not meet
+in public rooms (neither is listed for the other, nor can join the other's).
 """
 
 from __future__ import annotations
@@ -45,6 +46,12 @@ def blocked_either_way(db: Session, a: int, b: int) -> bool:
 
 def has_blocked(db: Session, blocker: int, blocked: int) -> bool:
     return bool(db.scalar(select(UserBlock.id).where(UserBlock.blocker_id == blocker, UserBlock.blocked_id == blocked)))
+
+
+def blocked_either_way_ids(db: Session, user_id: int) -> set[int]:
+    """Everyone the user blocked or who blocked them: they do not meet in public rooms (#130)."""
+    out = set(db.scalars(select(UserBlock.blocked_id).where(UserBlock.blocker_id == user_id)))
+    return out | set(db.scalars(select(UserBlock.blocker_id).where(UserBlock.blocked_id == user_id)))
 
 
 def _mine(user_id: int):

@@ -14,13 +14,45 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ## [Sin publicar]
 
 - **Nueva regla opcional: Perdón divino.** Quien crea la partida puede activarla. Una vez por partida, ante una deuda que no podrías pagar ni vendiéndolo todo, te confiesas (tres situaciones: ¿qué harías?) y rezas. Mientras rezas, la partida sigue sin ti unos minutos. Si Dios te escucha, la banca paga tu deuda; si no, se cobra cuando vuelva tu turno. Cada buena obra ayuda, y en el historial queda lo que hiciste en cada situación. Es compatible con la Noche de farolas.
+- **La Noche de farolas se enciende.** Al marcarla al crear una partida, el icono parpadea como una farola que se enciende y suena un clic con una campanita. Si en Ajustes tienes «Reducir animaciones» o el sonido apagado, no se mueve ni suena.
+- **La descripción de la Noche de farolas, más corta:** ahora solo insinúa. Los detalles siguen en «Cómo se juega».
 
 ### Para quien administra
 - **Migración nueva** (`e9f1a3b5c7d0`): columna `prayer_until` en `games`. Se aplica sola al desplegar.
 - El worker contesta las oraciones vencidas en cada vuelta. El rezo dura `prayer_minutes` (10 por defecto) en los ajustes de la partida.
 
-- **La Noche de farolas se enciende.** Al marcarla al crear una partida, el icono parpadea como una farola que se enciende y suena un clic con una campanita. Si en Ajustes tienes «Reducir animaciones» o el sonido apagado, no se mueve ni suena.
-- **La descripción de la Noche de farolas, más corta:** ahora solo insinúa. Los detalles siguen en «Cómo se juega».
+## [v2.17.1] — 2026-12-22
+
+- **«Lo tuyo» enseña también el transporte y los servicios.** Antes solo salían las calles de color; ahora, detrás, van el tren, el bus o el barco y la luz y el agua que tengas, con su icono y cuántos de cuántos.
+- **En el móvil, tocar dos veces rápido ya no amplía la página.** Los botones responden al momento. Ampliar con dos dedos sigue funcionando.
+
+## [v2.17.0] — 2026-12-22
+
+- **Ya puedes denunciar un mensaje o a una persona.** En el chat de una partida, pasa por encima de un mensaje de otra persona (o enfócalo con el teclado; en el móvil está siempre a la vista) y pulsa «Denunciar». En «Amigos», «Denunciar» está en el menú «…» de cada persona, junto a «Bloquear», también en la gente con la que ya jugaste. Eliges el motivo (spam, insultos, acoso, contenido sexual u otro), puedes añadir unas palabras y, si quieres, bloquearla a la vez. A la persona denunciada no se le avisa ni se le dice quién fue; la administración lo revisa.
+- **Bloquear a alguien ahora también esconde sus mensajes.** En el mural de las partidas que compartís ya no ves lo que escribe esa persona (las demás sí lo siguen viendo), y no cuenta para los mensajes sin leer.
+- **Las personas que se bloquearon no coinciden en partidas públicas.** En «Buscar partida» no te aparecen las salas donde está alguien a quien bloqueaste o que te bloqueó, y no puedes entrar en ellas. Las salas privadas, a las que se entra con enlace, siguen igual.
+- Un mensaje que la administración retira del chat se ve como «Mensaje oculto por la administración» para todo el mundo.
+
+### Para quien administra
+- **Migración nueva** (`d8e0f2a4b6c9`): tabla `reports` y columnas `hidden_at` y `hidden_by` en `game_messages`. Se aplica sola al desplegar, como siempre.
+- **Denuncias (#130):**
+  - En el panel, pestaña **«Denuncias»** (`/admin?tab=reports`), con el número de abiertas como en «Solicitudes». Filtros Abiertas / Resueltas / Descartadas / Todas con su cuenta. Cada denuncia es una ficha con el motivo, quién denuncia, a quién, la fecha, los detalles y el mensaje citado tal como era al denunciarlo. Desde ahí: «Ocultar mensaje» (o «Mostrar mensaje»), «Resolver» diciendo qué se hizo (nada, aviso a la persona u otra cosa) y «Descartar», con confirmación. El aviso diario lleva directamente a esa pestaña.
+  - `POST /api/reports`: cualquier cuenta puede denunciar un mensaje del mural que puede leer o a una persona con la que coincidió (amistad, solicitud o partida). Motivo de una lista cerrada (`spam`, `insultos`, `acoso`, `contenido_sexual`, `otro`) y un texto opcional de hasta 300 caracteres. Máximo 20 al día. A la persona denunciada no se le avisa.
+  - Quien administra recibe un aviso al día como mucho («Denuncias sin revisar en el panel»), como con las solicitudes de acceso. El resumen del panel cuenta las abiertas.
+  - `GET /api/admin/reports?status=open|resolved|dismissed|all`, `POST /api/admin/reports/{id}/resolve` (con la acción tomada) y `POST /api/admin/reports/{id}/dismiss`.
+  - `POST /api/admin/messages/{id}/hide` y `/unhide`: ocultar un mensaje del mural para todo el mundo (el texto se conserva para el registro). Ocultar un mensaje o desactivar una cuenta resuelve sus denuncias abiertas.
+  - Todo queda en `security_events`; desactivar y reactivar cuentas apuntan ahora también quién lo hizo.
+- Las denuncias ya revisadas se borran a los 365 días (`PTASPOLY_RETENTION_REPORT_DAYS`). Falta reflejarlo en la política de privacidad, junto con las normas de convivencia.
+
+## [v2.16.5] — 2026-12-22
+
+- **Novedades: ves qué es nuevo.** Si han salido varias versiones desde tu última visita:
+  - arriba dice cuántas hay, y cada una lleva la etiqueta «Nueva»;
+  - las que ya habías visto quedan debajo, plegadas, y se abren al tocarlas.
+- Las versiones se llaman «Versión 2.16.5», sin la «v» repetida.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
 
 ## [v2.16.4] — 2026-12-22
 

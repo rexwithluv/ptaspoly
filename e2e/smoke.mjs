@@ -634,7 +634,7 @@ await cris.page.goto(`${BASE}/help`);
 await cris.page.waitForTimeout(500);
 await axe(cris.page, 'help (gl)');
 await cris.page.goto(`${BASE}/news`);
-await cris.page.getByRole('heading', { name: /^Versión v/ }).first().waitFor();
+await cris.page.getByRole('heading', { name: /Versión \d/ }).first().waitFor();
 await axe(cris.page, 'news (gl)');
 // admin panel: summary in sentences, account search and disabling, invitations
 {

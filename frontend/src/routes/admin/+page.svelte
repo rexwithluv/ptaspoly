@@ -454,7 +454,7 @@
                 {#each users as u (u.id)}
                   <tr data-user-row>
                     <th scope="row"><strong>{u.display_name}</strong>{#if u.is_admin} <span class="badge">{t('admin.admin')}</span>{/if}{#if u.two_factor} <span class="badge">{t('admin.tfa_badge')}</span>{/if}</th>
-                    <td class="mail">{u.email}{#if !u.verified}<br /><span class="muted small">{t('admin.unverified')}</span>{/if}</td>
+                    <td class="mail">{u.email.split('@')[0]}<wbr />@{u.email.split('@').slice(1).join('@')}{#if !u.verified}<br /><span class="muted small">{t('admin.unverified')}</span>{/if}</td>
                     <td class="num">{u.games}</td>
                     <td>{u.last_seen_at ? formatDateTime(u.last_seen_at) : t('admin.never')}</td>
                     <td>{#if u.disabled}<span class="badge">{t('admin.disabled')}</span>{:else}{t('admin.active')}{/if}</td>
@@ -513,7 +513,9 @@
   .users th, .users td { text-align: left; vertical-align: middle; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   .users thead th { background: var(--surface-2); font-size: 0.88rem; }
   .users tbody th { font-weight: 400; }
-  .users .mail { overflow-wrap: anywhere; max-width: 28ch; }
+  /* a long address breaks after its name, at the @, and only splits further if it still does not fit */
+  .users .mail { overflow-wrap: break-word; min-width: 22ch; }
+  .users tbody th { max-width: 18ch; overflow-wrap: break-word; }
   .users .num { text-align: right; font-variant-numeric: tabular-nums; }
   .users .user-actions { margin: 0; flex-wrap: nowrap; }
   .tfa-needed h2 { margin: 0; display: flex; align-items: center; gap: 8px; }

@@ -13,7 +13,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-- **Nueva regla opcional: Perdón divino.** Quien crea la partida puede activarla. Una vez por partida, ante una deuda que no podrías pagar ni vendiéndolo todo, te confiesas (tres situaciones: ¿qué harías?) y rezas. Mientras rezas, la partida sigue sin ti unos minutos. Si Dios te escucha, la banca paga tu deuda; si no, se cobra cuando vuelva tu turno. Cada buena obra ayuda, y en el historial queda lo que hiciste en cada situación. Es compatible con la Noche de farolas.
+- **Nueva regla opcional: Perdón divino.** Quien crea la partida puede activarla. Una vez por partida, ante una deuda que no podrías pagar ni vendiéndolo todo, te confiesas (tres situaciones: ¿qué harías?) y rezas. Mientras rezas, la partida sigue sin ti unos minutos. Si Dios te escucha, aparece justo el dinero que debes (un billete en el suelo, unas pesetas olvidadas en la chaqueta de invierno...) y pagas; si no, se cobra cuando vuelva tu turno. Cada buena obra ayuda, y en el historial queda lo que hiciste en cada situación. Es compatible con la Noche de farolas.
 - **La Noche de farolas se enciende.** Al marcarla al crear una partida, el icono parpadea como una farola que se enciende y suena un clic con una campanita. Si en Ajustes tienes «Reducir animaciones» o el sonido apagado, no se mueve ni suena.
 - **La descripción de la Noche de farolas, más corta:** ahora solo insinúa. Los detalles siguen en «Cómo se juega».
 

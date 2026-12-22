@@ -5,7 +5,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { play } from '$lib/sound';
 
-  let { heard, amount, to, onclose }: { heard: boolean; amount: number; to: string | null; onclose: () => void } = $props();
+  let { heard, amount, find, to, onclose }: { heard: boolean; amount: number; find: string; to: string | null; onclose: () => void } = $props();
   const key = $derived(heard ? 'heard' : 'silent');
   let ok: HTMLButtonElement;
   onMount(() => {
@@ -18,7 +18,7 @@
   <div class="card dialog stack result">
     <Icon name="pray" size="5em" />
     <h2 id="pray-result-title">{t(`pray.${key}.title`)}</h2>
-    <p>{t(`pray.${key}.body`, { amount, to })}</p>
+    <p>{t(`pray.${key}.body`, { amount, to, find })}</p>
     <button bind:this={ok} onclick={onclose}>{t(`pray.${key}.ok`)}</button>
   </div>
 </div>

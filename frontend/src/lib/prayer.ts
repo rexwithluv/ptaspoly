@@ -29,3 +29,11 @@ export function timeLeft(until: string | null | undefined, now: number): string 
   const pad = (n: number) => String(n).padStart(2, '0');
   return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
+
+/** where the money turns up when God listens: the same story for everybody, every time it is told */
+const FINDS = ['note', 'coat', 'sofa', 'gran', 'scratch', 'book', 'piggy', 'wash'] as const;
+export function found(player: string, amount: number, you: boolean): string {
+  let h = amount;
+  for (const ch of player) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return t(`pray.find.${FINDS[h % FINDS.length]}${you ? '' : '.they'}`);
+}

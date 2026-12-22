@@ -55,7 +55,7 @@ class Rules(BaseModel):
     # three streetlights instead (two clients pay it, one gives you a beating)
     streetlights: bool = False
     # «Perdón divino»: once per game, a debt that would bankrupt you lets you confess and pray;
-    # while you pray the others keep playing, and if God listens the bank pays the debt
+    # while you pray the others keep playing, and if God listens the money turns up (the bank pays it)
     divine_pardon: bool = False
 
 

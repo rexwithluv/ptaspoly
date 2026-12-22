@@ -13,6 +13,7 @@
   import PrayerCard from '$lib/components/PrayerCard.svelte';
   import PrayingCard from '$lib/components/PrayingCard.svelte';
   import PrayerResult from '$lib/components/PrayerResult.svelte';
+  import { found } from '$lib/prayer';
   import CardReveal from '$lib/components/CardReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
   import Dice3D from '$lib/components/Dice3D.svelte';
@@ -143,7 +144,7 @@
   /** «Noche de farolas»: a client paid your debt (StreetlightsResult) */
   let nightOut = $state<{ outcome: 'generous' | 'vip' | 'fair'; tip: number } | null>(null);
   /** «Perdón divino»: what God answered (PrayerResult) */
-  let prayed = $state<{ heard: boolean; amount: number; to: string | null } | null>(null);
+  let prayed = $state<{ heard: boolean; amount: number; find: string; to: string | null } | null>(null);
   let stamped = $state<string | null>(null);
   let floats = $state<{ id: number; player: string; amount: number }[]>([]);
   let catchUp = $state<GameEvent[] | null>(null);
@@ -393,7 +394,7 @@
             to: ev.data.creditor ? game?.participants.find((p) => p.engine_id === ev.data.creditor)?.name ?? null : null };
         }
         if ((ev.kind === 'prayer_answered' || ev.kind === 'prayer_unanswered') && ev.player === myId) {
-          prayed = { heard: ev.kind === 'prayer_answered', amount: ev.data.amount ?? 0,
+          prayed = { heard: ev.kind === 'prayer_answered', amount: ev.data.amount ?? 0, find: found(ev.player ?? '', ev.data.amount ?? 0, true),
             to: ev.data.to ? game?.participants.find((p) => p.engine_id === ev.data.to)?.name ?? null : null };
         }
         if (ev.kind === 'streetlights_picked' && ev.player === myId && ev.data.outcome !== 'beaten') {

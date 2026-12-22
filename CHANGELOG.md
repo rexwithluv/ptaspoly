@@ -13,6 +13,18 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.15.0] — 2026-12-22
+
+### Novedades
+
+- **Lo tuyo, siempre a la vista.** Bajo el tablero hay ahora una fila con lo tuyo: tu dinero en grande, tus cartas para salir de Cruising y un chip por cada grupo de color en el que tienes calles.
+  - Cada chip tiene un cuadradito por calle: lleno si es tuya, hueco si no y rayado si está hipotecada. Al lado va la cuenta, por ejemplo «2/3».
+  - Un grupo completo lleva el borde más grueso y una marca, así que no depende solo del color.
+  - En el móvil, debajo sigue el dinero de las demás personas. Al tocar la fila se abre el detalle de las jugadoras; en el ordenador, la pestaña Jugadoras.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
 ## [v2.14.5] — 2026-12-22
 
 ### Cambios

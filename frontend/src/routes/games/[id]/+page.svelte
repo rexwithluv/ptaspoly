@@ -825,7 +825,10 @@
       {/if}
 
       {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
-        <div class="card autopilot">
+        <div class="card autopilot" class:auto-on={me.autopilot}>
+          {#if me.autopilot_reason === 'timeout'}
+            <p class="why"><Icon name="clock" size="1.1em" /> {t('game.autopilot_timeout')}</p>
+          {/if}
           <label class="check">
             <input type="checkbox" checked={me.autopilot} disabled={busy} onchange={(e) => setAutopilot(e.currentTarget.checked)} aria-describedby="autopilot-help" />
             {t('game.autopilot')}
@@ -1059,6 +1062,8 @@
   }
   .autopilot { padding: 10px 14px; display: grid; gap: 2px; }
   .autopilot p { margin: 0; }
+  .autopilot.auto-on { border-left: 6px solid var(--accent); }
+  .autopilot .why { display: flex; gap: 6px; align-items: flex-start; font-weight: 700; margin-bottom: 4px; }
   .strip { display: none; }
   /* «Lo mío» (#151): under the board at every width; the others' money only on a phone (on a
      computer it is in the players' tab, next to the board). Themes style buttons with a strong selector */

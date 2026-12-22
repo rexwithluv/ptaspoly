@@ -13,6 +13,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Si se te pasa el turno, se pone «Jugar en automático».** Así la partida no espera un día entero cada vez que alguien no está: la banca juega tus turnos al momento hasta que lo quites. En la partida se explica por qué está puesto. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes.
+- **En la lista de partidas se ve dónde estás en automático**, con la etiqueta «En automático».
+
+### Para quien administra
+- Ajuste nuevo de partida `autopilot_after_timeout`: activo en las partidas nuevas y apagado en las guardadas antes, que no cambian. Con él, un turno vencido pone al jugador en automático en vez de contar para la pausa.
+- `GET /api/games` añade `autopilot`, y cada participante, `autopilot_reason` (`asked` o `timeout`).
+
 ## [v2.18.0] — 2026-12-22
 
 - **Botón «Reglas» en la partida.** Encima del tablero (en el móvil, el libro de arriba) abre las reglas de esa partida: cuánto tiempo hay por turno, con cuánto dinero se empieza, si hay subastas y qué reglas opcionales están puestas, como la Noche de farolas o el límite de rondas. Desde ahí se llega al manual completo.

@@ -725,5 +725,28 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   log('«Novedades» marks what is new since the last visit and folds what was already read');
 }
 
+// ---------------------------------------------------------------- a turn that runs out: «Jugar en automático» goes on by itself
+{
+  const T = await startGame([ana, bea], 'default');
+  const late = T.first;
+  sql(`UPDATE games SET turn_deadline = UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE public_id = '${T.gid}'`);
+  const mine = (g) => g.participants.find((x) => x.engine_id === T.eid[late.name]);
+  const after = await until(async () => { const g = await api(late, 'GET', `/games/${T.gid}`); return mine(g).autopilot ? g : null; }, 60000);
+  assert(after && mine(after).autopilot_reason === 'timeout', 'the turn ran out and the bank now plays for them');
+  // the games list says so at a glance
+  await late.page.goto(`${BASE}/games`);
+  const card = late.page.locator('a.card.game', { hasText: 'Escenario default' }).filter({ has: late.page.locator('.badge.auto') });
+  await card.first().waitFor({ timeout: 8000 });
+  // and the game says why, with the switch to take it back
+  await open(late, T.gid);
+  await late.page.getByText('Se te pasó el turno, así que la banca juega por ti.').waitFor({ timeout: 8000 });
+  const box = late.page.getByRole('checkbox', { name: 'Jugar en automático' });
+  assert(await box.isChecked(), 'the switch shows it is on');
+  await box.uncheck();
+  const off = await until(async () => { const g = await api(late, 'GET', `/games/${T.gid}`); return !mine(g).autopilot ? g : null; }, 8000);
+  assert(off, 'taken back by hand');
+  log(`${late.name}'s turn ran out: on «automático» by itself, shown in the list and in the game, and back by hand`);
+}
+
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

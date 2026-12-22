@@ -145,6 +145,8 @@ input[type='range'] { padding: 0; accent-color: var(--control-accent); }
 .badge.turn { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .badge.warn { background: var(--warn); color: var(--warn-ink); border-color: transparent; }
 .badge.info { background: var(--accent-2); color: var(--accent-2-ink); border-color: transparent; }
+/* «En automático»: an outlined tag with its icon, so it does not depend on colour */
+.badge.auto { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--text); background: var(--surface); }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 

@@ -10,6 +10,8 @@ export type GameRow = {
   id: string; name: string; status: string; my_turn: boolean; turn_deadline: string | null; turn_number: number;
   current_player: string | null; players: string[]; winner: string | null;
   unread: number; unread_messages: number; open_auctions: number; incoming_trades: number;
+  /** the bank plays your turns in this game («Jugar en automático»), by hand or after a turn ran out */
+  autopilot?: boolean;
   /** running games only: your cash and place by net worth among the players still in */
   my_cash: number | null; my_rank: number | null; players_in: number | null;
   /** the board's group colours, for the little board drawn on each card */

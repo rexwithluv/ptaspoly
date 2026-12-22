@@ -8,7 +8,6 @@
   import { api } from '$lib/api';
   import { formatDateTime, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
-  import Icon from '$lib/icons/Icon.svelte';
   import { turns, type GameRow } from '$lib/turns.svelte';
 
   /*

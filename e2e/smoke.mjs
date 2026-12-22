@@ -791,7 +791,7 @@ await axe(cris.page, 'news (gl)');
   const beaMenu = bea.page.getByRole('button', { name: /1 sin responder, menú de tu cuenta$/ });
   await beaMenu.waitFor({ timeout: 70000 }); // the watcher refreshes /me now and then
   await beaMenu.click();
-  await bea.page.getByRole('link', { name: /^Amigas/ }).click();
+  await bea.page.locator('#account-menu').getByRole('link', { name: /^Amigas/ }).click();
   await bea.page.getByRole('button', { name: 'Aceptar a Ana' }).click();
   await bea.page.getByRole('heading', { name: /Tus amistades/ }).waitFor();
   await bea.page.locator('.people').getByText('Ana', { exact: true }).first().waitFor();

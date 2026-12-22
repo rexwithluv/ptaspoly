@@ -231,12 +231,15 @@
   .turn .left { display: inline-flex; align-items: center; gap: 4px; }
   .turn .urgent .left { color: var(--bad); font-weight: 700; }
   .turn .play { flex: none; pointer-events: none; }
+  @media (max-width: 360px) { .turn .game.first { flex-wrap: wrap; } .turn .game.first .play { margin-left: auto; } }
   .thumb { flex: none; position: relative; width: 40px; height: 40px; border: 2px solid var(--board-line); }
   .thumb.big { width: 60px; height: 60px; }
   .thumb > span { position: absolute; inset: 7px; background: var(--center-bg, var(--surface-2)); border: 1.5px solid var(--board-line); display: grid; place-items: center; }
   .thumb.big > span { inset: 10px; }
 
-  .pair { display: grid; gap: 20px; }
+  /* minmax(0, 1fr): on a narrow phone nothing pushes the column past the screen */
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .pair > * { min-width: 0; }
   @media (min-width: 900px) { .home { max-width: 1000px; } .pair { grid-template-columns: 1.2fr 1fr; align-items: start; } }
 
   /* the last day, as a line with a mark for each thing */
@@ -246,15 +249,15 @@
     background: var(--surface); border: 2px solid var(--board-line); color: var(--accent); }
   .timeline a { color: var(--text); text-decoration: none; line-height: 1.4; }
   .timeline a:hover { text-decoration: underline; }
-  .paper-link { justify-self: start; }
+  .paper-link { justify-self: start; max-width: 100%; white-space: normal; text-align: left; }
 
-  .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 10px; }
   .tile { position: relative; display: grid; gap: 2px; padding: 12px; align-content: start; }
   .tile :global(.icon) { position: absolute; top: 10px; right: 10px; color: var(--accent); }
   .tile b { font-family: var(--f-display); font-size: 1.5rem; line-height: 1.1; padding-right: 1.6em; overflow-wrap: anywhere; }
 
-  .shortcuts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  @media (min-width: 700px) { .shortcuts { grid-template-columns: repeat(4, 1fr); } }
+  .shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (min-width: 700px) { .shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .shortcuts a { display: grid; justify-items: center; gap: 6px; padding: 14px 8px; text-align: center; color: var(--text); text-decoration: none;
     font-family: var(--f-label, var(--f-heading)); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; font-size: 0.85rem; }
   .shortcuts a :global(.icon) { color: var(--accent); }

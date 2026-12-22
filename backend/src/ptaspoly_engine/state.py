@@ -54,6 +54,9 @@ class Rules(BaseModel):
     # «Noche de farolas»: once per game, a debt that would bankrupt you sends you to pick one of
     # three streetlights instead (two clients pay it, one gives you a beating)
     streetlights: bool = False
+    # with it, you may also go out to the streetlights once, on your turn, without being broke: the fair
+    # client pays the salary, a beating leaves you at 0 (and, rarely, robbed: everything mortgaged)
+    streetlights_anytime: bool = False
     # «Perdón divino»: once per game, a debt that would bankrupt you lets you confess and pray;
     # while you pray the others keep playing, and if God listens the money turns up (the bank pays it)
     divine_pardon: bool = False
@@ -131,6 +134,8 @@ class GameState(BaseModel):
     debt: DebtState | None = None
     # players who already had their «Noche de farolas» (once per player and game)
     streetlights_used: list[str] = Field(default_factory=list)
+    # a night out by choice (no debt): the phase to go back to once the streetlight is picked
+    streetlights_return: Phase | None = None
     # «Perdón divino»: who already prayed (once per player and game) and the prayer under way
     prayers_used: list[str] = Field(default_factory=list)
     prayer: PrayerState | None = None

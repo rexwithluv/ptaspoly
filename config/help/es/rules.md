@@ -91,6 +91,11 @@ Si quien crea la partida la activa, **una vez por partida** una deuda que no pod
 - En la otra te espera una **paliza**: acabas en el hospital y en bancarrota.
 - Qué hay detrás de cada farola se decide al elegir. Si no eliges a tiempo, se elige una al azar.
 
+**Cuando quiera.** Al crear la partida se puede elegir que a las farolas se vaya también **por gusto**: una vez por partida, en tu turno, aunque no debas nada (el botón «Ir a las farolas»). Es la misma noche, así que si la gastas así ya no te queda para la ruina.
+- El **cliente generoso** te deja su propina; el **cliente justo**, lo mismo que cobras por dar la vuelta (200 ptas en el tablero clásico).
+- La **paliza** no te arruina: te quitan lo que llevas y te quedas a **0 ptas**, pero sigues jugando con tus calles.
+- Muy de vez en cuando, tan raro como el cliente VIP, la paliza viene con **robo**: además, las casas vuelven al banco y **todas tus calles quedan hipotecadas**.
+
 ## Perdón divino (regla opcional)
 Si quien crea la partida la activa, **una vez por partida**, ante una deuda que no podrías pagar ni vendiéndolo todo, puedes confesarte y rezar antes de rendirte.
 - **La confesión:** tres situaciones al azar y, en cada una, qué harías. Una de las dos respuestas es una buena obra; cada buena obra hace más fácil que Dios te escuche.

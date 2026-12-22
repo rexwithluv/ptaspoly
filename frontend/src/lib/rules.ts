@@ -16,7 +16,7 @@ export function ruleLines(rules: GameState['rules'], turnMinutes: number): RuleL
   lines.push(rules.auction_mode === 'off' ? { icon: 'gavel', key: 'rules.no_auctions' } : { icon: 'gavel', key: 'rules.auctions' });
   if (rules.limited_buildings) lines.push({ icon: 'house', key: 'rules.limited', params: { houses: rules.house_supply ?? 32, hotels: rules.hotel_supply ?? 12 } });
   if (rules.off_turn_management !== false) lines.push({ icon: 'swap', key: 'rules.off_turn' });
-  if (rules.streetlights) lines.push({ icon: 'night', key: 'rules.streetlights' });
+  if (rules.streetlights) lines.push({ icon: 'night', key: rules.streetlights_anytime ? 'rules.streetlights_anytime' : 'rules.streetlights' });
   if (rules.divine_pardon) lines.push({ icon: 'pray', key: 'rules.divine_pardon' });
   if (rules.two_sided_trades) lines.push({ icon: 'swap', key: 'rules.two_sided' });
   if (rules.max_rounds) lines.push({ icon: 'trophy', key: 'rules.max_rounds', params: { n: rules.max_rounds } });

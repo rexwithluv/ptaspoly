@@ -6,29 +6,50 @@ let ctx: AudioContext | null = null;
 
 const AC = () => window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
 
-/** wake the audio up after the phone put it to sleep (it only comes back with a tap or a key) */
-function wake() {
-  if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
+/**
+ * iPhone and iPad only let audio start from a tap, and after the app has been in the background
+ * the old context may say «running» and still be silent. So: the context is dropped when the page
+ * hides, and a new one is made, and unlocked with a moment of silence, on the next tap or key.
+ */
+function unlock() {
+  try {
+    if (!ctx || ctx.state === 'closed' || (ctx.state as string) === 'interrupted') ctx = new (AC())();
+    const c = ctx;
+    // a one-sample silent sound, started inside the tap, is what really opens the audio on iOS
+    const src = c.createBufferSource();
+    src.buffer = c.createBuffer(1, 1, 22050);
+    src.connect(c.destination);
+    src.start(0);
+    if (c.state !== 'running') void c.resume().catch(() => {});
+  } catch {
+    /* no audio here: the game is silent */
+  }
+}
+
+function drop() {
+  const old = ctx;
+  ctx = null;
+  if (old && old.state !== 'closed') void old.close().catch(() => {});
 }
 
 if (typeof window !== 'undefined') {
-  // phones suspend (or, on iPhone, «interrupt») the audio when the app goes to the background
-  // and never give it back on their own: the sound was lost until the page was reloaded
-  for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, wake, { capture: true, passive: true });
+  for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, unlock, { capture: true, passive: true });
+  // leaving the app (or the tab) drops the context: coming back starts with a fresh one
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !ctx) return;
-    // a context left broken by the system is replaced; the next sound makes a new one
-    if (ctx.state === 'closed' || (ctx.state as string) === 'interrupted') ctx = null;
-    else wake();
+    if (document.visibilityState === 'hidden') drop();
+  });
+  // back from the browser's page cache (back/forward, or the app restored by iOS)
+  window.addEventListener('pageshow', (e) => {
+    if ((e as PageTransitionEvent).persisted) drop();
   });
 }
 
 /** the audio context, ready to sound now; null while the system still has it asleep */
 function audio(): AudioContext | null {
-  // a new context starts a moment after it is made: what it plays now comes out right away
-  if (!ctx || ctx.state === 'closed') return (ctx = new (AC())());
+  // made outside a tap it may start asleep (always on iOS): it is woken by the next tap
+  if (!ctx || ctx.state === 'closed') ctx = new (AC())();
   if (ctx.state !== 'running') {
-    wake();
+    void ctx.resume().catch(() => {});
     // sounds scheduled on a sleeping context come out all at once when it wakes: skip this one
     return null;
   }

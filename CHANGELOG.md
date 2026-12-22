@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.34.0] — 2026-12-22
+
+- **«Buscar partida» aprovecha el ordenador:** las salas salen en varias columnas y se pueden filtrar por tablero y por las que aún tienen plazas.
+
 ## [v2.33.0] — 2026-12-22
 
 - **Ajustes y Perfil aprovechan la pantalla del ordenador.** Ajustes lleva el índice fijo a la izquierda, que marca dónde estás, y las tarjetas en dos columnas. Perfil pone a un lado lo que editas y al otro cómo te ven y tus números. En el móvil siguen igual.

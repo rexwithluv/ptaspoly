@@ -650,6 +650,22 @@ log('game created on the USC board');
   await bea.page.getByRole('heading', { name: 'Buscar partida' }).waitFor();
   await bea.page.getByRole('heading', { name: room }).waitFor();
   await axe(bea.page, 'find a game');
+  // filters (PC layout): another board hides the room, «Todas» brings it back
+  const filters = bea.page.getByRole('group', { name: 'Filtrar salas' });
+  await filters.getByRole('button', { name: 'Con plazas' }).click();
+  assert(await filters.getByRole('button', { name: 'Con plazas' }).getAttribute('aria-pressed') === 'true', 'the «with seats» filter is on');
+  await bea.page.getByRole('heading', { name: room }).waitFor();
+  const card = bea.page.getByRole('listitem').filter({ has: bea.page.getByRole('heading', { name: room }) });
+  const itsBoard = (await card.getByRole('link').first().innerText()).trim();
+  const names = (await filters.getByRole('button').allInnerTexts()).map((s) => s.trim());
+  const other = names.find((n) => !['Todas', 'Con plazas', itsBoard].includes(n));
+  if (other) {
+    await filters.getByRole('button', { name: other, exact: true }).click();
+    await bea.page.getByRole('heading', { name: room }).waitFor({ state: 'detached' });
+    await filters.getByRole('button', { name: 'Todas' }).click();
+    await bea.page.getByRole('heading', { name: room }).waitFor();
+  }
+  await filters.getByRole('button', { name: 'Con plazas' }).click();
   await bea.page.getByRole('button', { name: `Unirme a ${room}` }).click();
   await bea.page.getByText('Esperando a que quien creó').waitFor();
   await ana.page.getByText('Bea', { exact: true }).waitFor({ timeout: 8000 });

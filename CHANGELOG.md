@@ -13,6 +13,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.16.5] — 2026-12-22
+
+- **Novedades: ves qué es nuevo.** Si han salido varias versiones desde tu última visita:
+  - arriba dice cuántas hay, y cada una lleva la etiqueta «Nueva»;
+  - las que ya habías visto quedan debajo, plegadas, y se abren al tocarlas.
+- Las versiones se llaman «Versión 2.16.5», sin la «v» repetida.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
 ## [v2.16.4] — 2026-12-22
 
 - **Adiós a las píldoras.** Cada cosa tiene ahora la forma de lo que es:

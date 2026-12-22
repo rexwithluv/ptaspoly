@@ -20,6 +20,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Límite de memoria del worker: de 192 Mi a 256 Mi**, para tener holgura cuando recupera muchos turnos vencidos de golpe.
 - Solo cambia `deploy/k8s/worker.yaml`; basta con `kubectl apply -k .`.
 
+## [v2.19.1] — 2026-12-22
+
+- **El sonido vuelve también en iPhone y iPad.** Al salir de la app y volver, iOS dejaba el audio mudo aunque pareciera encendido. Ahora se prepara de nuevo con el primer toque al volver.
+
 ## [v2.19.0] — 2026-12-22
 
 - **Nueva regla opcional: Perdón divino.** Quien crea la partida puede activarla. Una vez por partida, ante una deuda que no podrías pagar ni vendiéndolo todo, te confiesas (tres situaciones: ¿qué harías?) y rezas. Mientras rezas, la partida sigue sin ti unos minutos. Si Dios te escucha, aparece justo el dinero que debes (un billete en el suelo, unas pesetas olvidadas en la chaqueta de invierno...) y pagas; si no, se cobra cuando vuelva tu turno. Cada buena obra ayuda, y en el historial queda lo que hiciste en cada situación. Es compatible con la Noche de farolas.

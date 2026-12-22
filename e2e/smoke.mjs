@@ -364,7 +364,11 @@ await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
 await axe(bea.page, 'home: O Xornal');
 await bea.page.getByRole('button', { name: 'Ir a mi resumen' }).click();
 await bea.page.getByRole('heading', { name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
-assert(await bea.page.getByText(/^Has jugado \d+ partida/).count() === 1, 'her numbers on the summary');
+await bea.page.locator('.tile').nth(1).waitFor({ timeout: 10000 }).catch(() => {});  // they come with the summary, a moment later
+assert(await bea.page.locator('.tile').count() >= 2, 'her numbers on the summary, as tiles');
+// the scene of the moment: the date, and a line for the time of day (#home C)
+assert(await bea.page.locator('header.scene .line').innerText() !== '', 'a line for the moment');
+assert(await bea.page.getByRole('navigation', { name: 'Atajos' }).getByRole('link').count() === 4, 'four shortcuts');
 await axe(bea.page, 'home: summary');
 await bea.page.reload();
 await bea.page.getByRole('heading', { name: /, Bea$/ }).waitFor();
@@ -788,7 +792,7 @@ await axe(cris.page, 'news (gl)');
   const beaMenu = bea.page.getByRole('button', { name: /1 sin responder, menú de tu cuenta$/ });
   await beaMenu.waitFor({ timeout: 70000 }); // the watcher refreshes /me now and then
   await beaMenu.click();
-  await bea.page.getByRole('link', { name: /^Amigas/ }).click();
+  await bea.page.locator('#account-menu').getByRole('link', { name: /^Amigas/ }).click();
   await bea.page.getByRole('button', { name: 'Aceptar a Ana' }).click();
   await bea.page.getByRole('heading', { name: /Tus amistades/ }).waitFor();
   await bea.page.locator('.people').getByText('Ana', { exact: true }).first().waitFor();

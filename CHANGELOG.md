@@ -13,7 +13,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.21.1] — 2026-12-22
+
 - **Las notas de la v2.19.2 ya se ven en «Novedades».** Salían vacías porque solo hablaban del servidor.
+
+## [v2.21.0] — 2026-12-22
+
+- **Inicio nuevo, con algo del momento.** Arriba, una escena según la hora (de noche se encienden las farolas) con la fecha y una frase que cambia con el momento del día y con las fechas señaladas, como Navidad, San Xoán o el verano. Debajo, tus turnos con la miniatura de cada tablero, y la más urgente avisa con «Corre prisa» si quedan menos de tres horas. «Lo último» se lee como una línea de tiempo con un icono por cosa, tus números van en fichas y hay atajos para crear o buscar partida, tus amistades y «Cómo se juega». En el ordenador, lo último y tus números van uno al lado del otro.
 
 ## [v2.20.0] — 2026-12-22
 

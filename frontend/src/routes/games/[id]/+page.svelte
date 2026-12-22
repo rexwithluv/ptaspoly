@@ -607,7 +607,7 @@
 {:else if game.status === 'lobby'}
   <Lobby {game} onchange={(g) => { board = g.board ?? board; game = g; if (g.status !== 'lobby') loadAll(); }} />
 {:else if gs}
-  <div class="layout container" class:has-bar={actionBar} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating}>
+  <div class="layout container" class:has-bar={actionBar} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating} inert={playersOpen && phone}>
     <section class="board-col" id="board-col">
       <div class="head">
         <div class="row">{@render tools()}</div>
@@ -860,7 +860,7 @@
 
   {#if actionBar}
     <!-- phones: the main move always at hand, right above the sections bar (proposal A, #24) -->
-    <div class="actionbar" role="group" aria-label={t('game.your_turn')}>
+    <div class="actionbar" role="group" aria-label={t('game.your_turn')} inert={playersOpen && phone}>
       {#if allowed.has('buy') && pendingSquare && !stamped}
         <button disabled={busy || animating || (myPlayer?.cash ?? 0) < (pendingSquare.price ?? 0)} onclick={() => act('buy')}>{t('game.buy_short', { price: pendingSquare.price })}</button>
         <button class="secondary" disabled={busy || animating} onclick={() => act('decline')}>{gs.rules.auction_mode === 'off' ? t('game.decline') : t('game.auction_it')}</button>
@@ -872,7 +872,7 @@
     </div>
   {/if}
   {#if stepWaiting}
-    <div class="stepbar" role="group" aria-label={t('game.step_label')}>
+    <div class="stepbar" role="group" aria-label={t('game.step_label')} inert={playersOpen && phone}>
       <!-- svelte-ignore a11y_autofocus -->
       <button autofocus onclick={nextStep}>{t('game.step_next')} ▸</button>
       <button class="secondary" onclick={skipAnimation}>{t('game.step_skip')}</button>

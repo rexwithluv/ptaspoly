@@ -21,6 +21,8 @@ export type UiPrefs = {
   contrast: boolean;
   /** the chat: the newest message at the bottom (as always) or on top, with the box to write above */
   chat_order: 'old_first' | 'new_first';
+  /** the box to write in the chat: a tray stuck to its foot, or a card like a Suerte card */
+  chat_box: 'bar' | 'card';
 };
 
 export const SKINS: Skin[] = ['tradicional', 'casina', 'duro', 'burbuja', 'rua'];
@@ -30,7 +32,7 @@ export function knownSkin(name: unknown): Skin {
   if ((SKINS as string[]).includes(name)) return name as Skin;
   return 'tradicional';
 }
-const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, chat_order: 'old_first' };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, chat_order: 'old_first', chat_box: 'bar' };
 const KEY = 'ptaspoly.ui';
 
 function load(): UiPrefs {

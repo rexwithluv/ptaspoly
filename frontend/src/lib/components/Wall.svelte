@@ -86,6 +86,17 @@
       (e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
     }
   }
+  /** the box to write, from Ajustes; it grows with the text, up to a few lines */
+  const box = $derived(ui.chat_box ?? 'bar');
+  let field: HTMLTextAreaElement | undefined = $state();
+  function grow() {
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${field.scrollHeight}px`;
+  }
+  $effect(() => {
+    if (text === '') queueMicrotask(grow);
+  });
   /** newest on top (Ajustes): the list is shown upside down and the box to write goes above it */
   const newFirst = $derived(ui.chat_order === 'new_first');
   const shown = $derived(newFirst ? [...messages].reverse() : messages);
@@ -114,12 +125,19 @@
 
 {#snippet composer()}
   {#if game.status !== 'abandoned'}
-    <form onsubmit={send} class="compose">
-      <!-- compact, so the messages keep the room: the label is for screen readers (the box has its placeholder) -->
+    {@const mine = game.participants.find((p) => p.is_me)}
+    <!-- two boxes to choose in Ajustes: a tray stuck to the foot of the chat, or a card with its header -->
+    <form onsubmit={send} class="compose" class:bar={box === 'bar'} class:cardbox={box === 'card'}>
+      {#if box === 'card'}<span class="head" aria-hidden="true"><Icon name="chat" size="1em" /> {t('wall.card_head')}</span>{/if}
       <label for="wall-text" class="hidden-label">{t('wall.write')}</label>
       <div class="row">
-        <textarea id="wall-text" rows="2" maxlength={MAX} bind:value={text} onkeydown={keydown} aria-describedby="wall-help" placeholder={t('wall.placeholder')}></textarea>
-        <button type="submit" class="small" disabled={busy || !text.trim()}>{t('wall.send')}</button>
+        {#if box === 'bar' && mine}<span class="me" aria-hidden="true"><Piece piece={mine.piece} color={mine.color} size={26} /></span>{/if}
+        <span class="field">
+          <textarea id="wall-text" bind:this={field} rows={box === 'bar' ? 1 : 2} maxlength={MAX} bind:value={text} onkeydown={keydown} oninput={grow}
+            aria-describedby="wall-help" placeholder={t('wall.placeholder')}></textarea>
+          {#if box === 'bar' && MAX - text.length < 100}<span class="left" aria-hidden="true">{MAX - text.length}</span>{/if}
+        </span>
+        <button type="submit" class="send" disabled={busy || !text.trim()}><span class="send-label">{t('wall.send')}</span> <Icon name="send" /></button>
       </div>
       <span id="wall-help" class="muted help">{t('wall.help', { n: MAX - text.length })}</span>
     </form>
@@ -185,10 +203,37 @@
   @media (hover: none) { .report { opacity: 1; } }
   .hidden-msg em { font-style: italic; }
   .text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .compose { display: grid; gap: 4px; flex-shrink: 0; }
+  .compose { position: relative; display: grid; gap: 6px; flex-shrink: 0; }
   .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .row { display: flex; gap: 8px; align-items: flex-end; }
-  .row button { margin: 0; flex-shrink: 0; }
-  textarea { flex: 1; min-width: 0; resize: vertical; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .field { flex: 1; min-width: 0; display: flex; align-items: flex-end; }
+  textarea { flex: 1; min-width: 0; resize: none; border: 0; background: transparent; padding: 6px 4px; max-height: 8.5em; box-shadow: none; }
+  /* the whole box shows the focus, so the field inside does not repeat it */
+  textarea:focus-visible { outline: none; }
+  .send { margin: 0; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; }
+  .left { font-size: 0.8rem; color: var(--muted); padding: 8px 4px; }
+  /* Barra: a tray stuck to the foot of the chat */
+  .bar { margin: 0 -16px -16px; padding: 10px 12px 12px; background: var(--surface-2); border-top: 2px solid var(--board-line, var(--line));
+    border-radius: 0 0 var(--radius) var(--radius); }
+  .new-first .bar { margin: -16px -16px 0; border-top: 0; border-bottom: 2px solid var(--board-line, var(--line)); border-radius: var(--radius) var(--radius) 0 0; }
+  .bar .field { background: var(--surface); border: 2px solid var(--board-line, var(--line)); border-radius: 10px; padding: 2px 4px 2px 8px; }
+  .bar .field:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .me { display: inline-flex; flex: none; }
+  /* Carta: like a Suerte card, with its header and the button inside */
+  .cardbox { background: var(--surface); border: 2px solid var(--board-line, var(--line)); border-radius: 10px; box-shadow: 3px 3px 0 var(--board-line, var(--line)); gap: 0; }
+  .cardbox:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .cardbox .head { display: flex; align-items: center; gap: 8px; background: var(--accent); color: var(--accent-ink); padding: 6px 12px; border-radius: 7px 7px 0 0;
+    font-family: var(--f-label, var(--f-heading)); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; }
+  .cardbox .row { align-items: flex-end; padding: 8px 10px 10px 12px; }
+  .cardbox textarea { min-height: 52px; }
+  .cardbox .help { padding: 0 12px 8px; }
+  /* on a phone: the card puts its button under the text, the bar keeps only the round button with its icon */
+  @media (max-width: 480px) {
+    .cardbox .row { flex-wrap: wrap; }
+    .cardbox .field { flex-basis: 100%; }
+    .cardbox .send { margin-left: auto; }
+    .compose.bar .send { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; justify-content: center; }
+    .bar .send-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
   .help { font-size: 0.75rem; line-height: 1.3; }
 </style>

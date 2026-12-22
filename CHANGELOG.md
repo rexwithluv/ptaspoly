@@ -13,6 +13,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.12.2] — 2026-12-22
+- **En los móviles más estrechos, la lupa, el tablero en 3D y la ayuda van juntos en el botón «Más» de la cabecera.** Así el nombre de la partida no se corta; se abre también con el teclado y marca lo que tienes activado.
+
 ## [v2.13.0] — 2026-12-22
 
 ### Nuevo

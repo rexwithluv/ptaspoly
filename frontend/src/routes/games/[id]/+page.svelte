@@ -21,6 +21,7 @@
   import TradePanel from '$lib/components/TradePanel.svelte';
   import Wall from '$lib/components/Wall.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
+  import MoreMenu from '$lib/components/MoreMenu.svelte';
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
   import { historyTurns } from '$lib/history';
   import { narrate } from '$lib/narrator';
@@ -584,9 +585,19 @@
 </script>
 
 {#snippet tools()}
+  <!-- narrow phones (≤380 px, H1): the three tools fold into one «…» menu next to the account -->
+  <span class="tool-more">
+    <MoreMenu label={t('game.more')} items={[
+      { kind: 'check', label: t('game.zoom_board'), icon: 'zoom', checked: zoom, onselect: () => (zoom = !zoom) },
+      { kind: 'check', label: t('appearance.view3d'), icon: 'cube', checked: ui.view === '3d', onselect: () => setUi({ view: ui.view === '3d' ? '2d' : '3d' }) },
+      { kind: 'link', label: t('game.help_short'), icon: 'book', href: `${base}/help` }
+    ]} />
+  </span>
+  <span class="tool-icons">
   <button class="plain tool" class:on={zoom} onclick={() => (zoom = !zoom)} title={t('game.zoom')} aria-label={t('game.zoom')} aria-pressed={zoom}><Icon name="zoom" /></button>
   <button class="plain tool" class:on={ui.view === '3d'} onclick={() => setUi({ view: ui.view === '3d' ? '2d' : '3d' })} title={t('appearance.view3d')} aria-label={t('appearance.view3d')} aria-pressed={ui.view === '3d'}><Icon name="cube" /></button>
   <a class="tool" href="{base}/help" title={t('nav.help')} aria-label={t('nav.help')}><Icon name="book" /></a>
+  </span>
 {/snippet}
 
 {#snippet playersList()}
@@ -964,6 +975,13 @@
   .head { margin-bottom: 8px; position: relative; z-index: 3; }
   .tool { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 10px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
   .tool.on { color: var(--accent-ink); background: var(--accent); }
+  .tool-icons { display: contents; }
+  .tool-more { display: none; }
+  /* H1: below 380 px the header has no room for three icons; one «…» menu holds them */
+  @media (max-width: 380px) {
+    .tool-icons { display: none; }
+    .tool-more { display: inline-flex; }
+  }
   .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-content: start; }
   .status { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .debt { border-left: 4px solid var(--bad); }

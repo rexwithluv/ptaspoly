@@ -431,6 +431,35 @@ await axe(ana.page, 'players sheet (phone)');
 await ana.page.keyboard.press('Escape');
 await playersSheet.waitFor({ state: 'detached' });
 log('@nick, pronouns and form of address saved and shown to the others');
+// a narrow phone (H1): zoom, 3D and help fold into one «Más» menu in the header
+await ana.page.setViewportSize({ width: 360, height: 740 });
+await ana.page.waitForTimeout(200);
+const more = ana.page.getByRole('button', { name: 'Más', exact: true });
+assert(await more.isVisible(), 'a «Más» button at 360 px');
+assert(!(await ana.page.locator('header').getByRole('button', { name: 'Lupa' }).isVisible()), 'the separate tools are folded away at 360 px');
+await more.click();
+const moreMenu = ana.page.getByRole('menu', { name: 'Más' });
+await moreMenu.waitFor();
+assert(await more.getAttribute('aria-expanded') === 'true', 'the button says the menu is open');
+const items = await moreMenu.locator('[role^="menuitem"]').allInnerTexts();
+assert(items.map((x) => x.trim()).join('|') === 'Acercar el tablero|Tablero en 3D|Ayuda', `menu items: ${items.join('|')}`);
+assert(await ana.page.evaluate(() => document.activeElement?.getAttribute('role') === 'menuitemcheckbox'), 'focus moves into the menu');
+await axe(ana.page, 'header «Más» menu (360 px)');
+const view3d = moreMenu.getByRole('menuitemcheckbox', { name: 'Tablero en 3D' });
+const was3d = await view3d.getAttribute('aria-checked');
+await view3d.click();
+await moreMenu.waitFor({ state: 'detached' });
+await more.click();
+assert(await moreMenu.getByRole('menuitemcheckbox', { name: 'Tablero en 3D' }).getAttribute('aria-checked') !== was3d, '3D toggles from the menu');
+await moreMenu.getByRole('menuitemcheckbox', { name: 'Tablero en 3D' }).click(); // back as it was
+await more.click();
+await ana.page.keyboard.press('End');
+assert(await ana.page.evaluate(() => document.activeElement?.textContent?.trim()) === 'Ayuda', 'End goes to the last item');
+await ana.page.keyboard.press('Escape');
+await moreMenu.waitFor({ state: 'detached' });
+assert(await ana.page.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'Más', 'Escape gives focus back to «Más»');
+await ana.page.setViewportSize({ width: 390, height: 664 }); // back to the iPhone 13
+log('narrow phone: zoom, 3D and help in one «Más» menu, by keyboard too');
 // very large text on a phone: the game still fits the width and passes axe (#79)
 await ana.page.goto(`${BASE}/settings#p-appearance`);
 await ana.page.getByLabel('Tamaño de letra').selectOption('xlarge');

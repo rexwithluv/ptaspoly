@@ -181,6 +181,12 @@ const SCREENS = [
     else await page.getByRole('tab', { name: /Jugadoras/ }).click();
     await page.waitForTimeout(300);
   }],
+  ['partida-mas', `/games/${gid}`, async (page) => {
+    // narrow phones (H1): the header tools in one «Más» menu; elsewhere the screen as it is
+    const more = page.getByRole('button', { name: 'Más', exact: true });
+    if (await more.isVisible()) await more.click();
+    await page.waitForTimeout(300);
+  }],
   ['partida-propiedades', `/games/${gid}`, tabTo('Propiedades')],
   ['partida-tratos', `/games/${gid}`, tabTo('Tratos')],
   ['partida-chat', `/games/${gid}`, tabTo('Chat')],
@@ -284,7 +290,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-jugadoras', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+const AXE_SCREENS = new Set(['partida-jugadoras', 'partida-mas', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
 /** screens that change something saved on the account (the 3D board): one size at a time, at the end */
 const SHARED = new Set(['partida-3d']);
 

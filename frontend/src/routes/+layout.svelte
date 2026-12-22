@@ -198,8 +198,9 @@
 <style>
   header {
     position: sticky; top: 0; z-index: 10;
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-    backdrop-filter: blur(8px);
+    /* opaque, no backdrop blur: iOS 26 extends a solid sticky header's colour under the status bar;
+       a see-through one gets the system's own edge blur, which smudged the game's name (Home Screen app) */
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
   .top {

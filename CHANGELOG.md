@@ -13,6 +13,15 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.14.5] — 2026-12-22
+
+### Cambios
+
+- **iPhone con la app en la pantalla de inicio: el nombre de la partida ya no sale borroso.** La barra de arriba es ahora opaca. iOS 26 desenfocaba la franja que queda justo bajo la barra de estado cuando la barra de la app era semitransparente.
+
+### Para quien administra
+- Solo cambia el estilo de la cabecera. Nada que hacer al desplegar.
+
 ## [v2.14.4] — 2026-12-22
 
 ### Cambios

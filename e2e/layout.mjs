@@ -139,9 +139,14 @@ const tabTo = (label) => async (page) => {
 };
 /** switch the board to 3D or back, and fail if the button cannot be used */
 const setView = (want) => async (page) => {
-  const button = page.getByRole('button', { name: 'Tablero en 3D' });
   if ((await page.evaluate(() => document.documentElement.dataset.view)) === want) return;
-  await button.click({ timeout: 5000 });
+  // below 380 px the header tools live in the «Más» menu
+  const button = page.getByRole('button', { name: 'Tablero en 3D' });
+  if (await button.isVisible().catch(() => false)) await button.click({ timeout: 5000 });
+  else {
+    await page.getByRole('button', { name: 'Más', exact: true }).first().click({ timeout: 5000 });
+    await page.getByRole('menuitemcheckbox', { name: /Tablero en 3D/ }).click({ timeout: 5000 });
+  }
   await page.waitForFunction((v) => document.documentElement.dataset.view === v, want, { timeout: 5000 });
   await page.waitForTimeout(900); // the board turns
 };
@@ -179,6 +184,12 @@ const SCREENS = [
     const strip = page.locator('button.strip');
     if (await strip.isVisible()) await strip.click();
     else await page.getByRole('tab', { name: /Jugadoras/ }).click();
+    await page.waitForTimeout(300);
+  }],
+  ['partida-mas', `/games/${gid}`, async (page) => {
+    // narrow phones (H1): the header tools in one «Más» menu; elsewhere the screen as it is
+    const more = page.getByRole('button', { name: 'Más', exact: true });
+    if (await more.isVisible()) await more.click();
     await page.waitForTimeout(300);
   }],
   ['partida-propiedades', `/games/${gid}`, tabTo('Propiedades')],
@@ -284,7 +295,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-jugadoras', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+const AXE_SCREENS = new Set(['partida-jugadoras', 'partida-mas', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
 /** screens that change something saved on the account (the 3D board): one size at a time, at the end */
 const SHARED = new Set(['partida-3d']);
 

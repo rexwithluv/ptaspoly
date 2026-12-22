@@ -13,6 +13,21 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.12.0] — 2026-12-22
+
+### Nuevo
+
+- **La partida en el móvil, por pantallas:** la barra de abajo tiene ahora la pestaña **Tablero**, y cada pestaña ocupa la pantalla entera. Ya no hace falta bajar hasta el final para leer el chat o el historial ni subir después para volver al tablero: se cambia de un toque.
+- **Jugadoras, desde el dinero:** en el móvil, al tocar el dinero de cada cual bajo el tablero se abre el detalle de todas (propiedades, cárcel, tarjetas, piloto automático) y la opción de abandonar.
+- **Zoom, 3D y ayuda suben a la cabecera** en el móvil, para dejar más sitio al tablero.
+- **Aviso en la pestaña Tablero:** si estás en otra pestaña y te toca o hay una subasta, la pestaña Tablero lleva un punto.
+
+En el ordenador y en la tableta apaisada todo sigue igual.
+
+### Arreglado
+
+- **Historial en pantallas estrechas:** una línea larga ya no ensancha la columna ni obliga a desplazarse de lado.
+
 ## [v2.11.0] — 2026-12-22
 
 ### Nuevo

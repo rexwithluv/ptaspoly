@@ -496,6 +496,8 @@ export const es = {
   'game.zoom': 'Lupa',
   'game.view3d': '3D',
   'game.tab_props': 'Propiedades',
+  'game.tab_board': 'Tablero',
+  'game.board_waiting': 'Algo te espera en el tablero',
   'game.tab_trades': 'Tratos',
   'game.off_turn_hint': 'Puedes construir, hipotecar y negociar aunque no sea tu turno.',
   'game.net_worth': (p: P) => `Patrimonio: ${ptas(p.n)}`,

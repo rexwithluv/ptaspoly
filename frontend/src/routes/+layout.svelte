@@ -124,6 +124,7 @@
           <a class="home" href="{base}/" aria-current={onHome ? 'page' : undefined}>{t('nav.home')}</a>
           <a href="{base}/games" aria-current={onList ? 'page' : undefined}>{t('nav.games')}</a>
         {/if}
+        {#if inGame && gameBar.tools}<span class="game-tools">{@render gameBar.tools()}</span>{/if}
         <!-- profile, settings, news, administration and sign out live in the account menu (#111) -->
         <AccountMenu onlogout={logout} />
       {:else}
@@ -240,4 +241,7 @@
   .version { margin-top: 4px; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
   .modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.4); display: grid; place-items: center; z-index: 50; padding: 16px; }
   .modal { max-width: 420px; width: 100%; }
+  /* the game's tools live above the board on a desktop; on a phone they move up here (#151 study, A) */
+  .game-tools { display: none; }
+  @media (max-width: 899px) { .game-tools { display: inline-flex; gap: 4px; align-items: center; } }
 </style>

@@ -489,6 +489,8 @@ export const gl: Dict = {
   'game.zoom': 'Lupa',
   'game.view3d': '3D',
   'game.tab_props': 'Propiedades',
+  'game.tab_board': 'Taboleiro',
+  'game.board_waiting': 'Algo agárdate no taboleiro',
   'game.tab_trades': 'Tratos',
   'game.off_turn_hint': 'Podes construír, hipotecar e negociar aínda que non sexa a túa quenda.',
   'game.net_worth': (p: P) => `Patrimonio: ${ptas(p.n)}`,

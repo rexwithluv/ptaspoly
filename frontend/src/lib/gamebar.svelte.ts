@@ -3,6 +3,8 @@
  * layout draws it, so the header says which game you are in and whose turn it is, always in view.
  */
 
+import type { Snippet } from 'svelte';
+
 export type GameBarWho = { name: string; piece: string; color: string };
 
 export type GameBar = {
@@ -21,16 +23,18 @@ export type GameBar = {
   timeoutMs: number;
   /** goes up by one when your turn starts: the strip lights up once */
   flash: number;
+  /** phones: the game's tools (zoom, 3D, help) drawn in the header, out of the board's way */
+  tools: Snippet | null;
 };
 
-export const gameBar = $state<GameBar>({ name: null, sub: '', active: false, mine: false, who: null, deadline: null, timeoutMs: 0, flash: 0 });
+export const gameBar = $state<GameBar>({ name: null, sub: '', active: false, mine: false, who: null, deadline: null, timeoutMs: 0, flash: 0, tools: null });
 
-export function setGameBar(bar: Omit<GameBar, 'flash'>) {
+export function setGameBar(bar: Omit<GameBar, 'flash' | 'tools'> & { tools?: Snippet | null }) {
   Object.assign(gameBar, bar);
 }
 
 export function clearGameBar() {
-  Object.assign(gameBar, { name: null, sub: '', active: false, mine: false, who: null, deadline: null, timeoutMs: 0 });
+  Object.assign(gameBar, { name: null, sub: '', active: false, mine: false, who: null, deadline: null, timeoutMs: 0, tools: null });
 }
 
 /** Your turn has just started: light the strip up once. */

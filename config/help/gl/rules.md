@@ -44,7 +44,7 @@ Podes propoñer un intercambio **cando queiras**, aínda que non sexa a túa que
 - **Modo vacacións**: en Axustes. As túas quendas xógase soas axiña e non che chegan avisos.
 - **Horas de silencio**: os avisos agardan a que rematen.
 - Podes construír, hipotecar e negociar tamén cando non é a túa quenda.
-- **Xogar en automático** (lapela coa lista de participantes): as túas quendas desa partida xóganse soas aos dous minutos, sen sacarte dela. Quítao cando queiras.
+- **Xogar en automático** (xunto ao taboleiro; no móbil, na lapela Taboleiro): as túas quendas desa partida xóganse soas aos dous minutos, sen sacarte dela. Quítao cando queiras.
 - En Axustes podes escoller a **velocidade das animacións** (tamén **paso a paso**) e **rematar a quenda soa** cando non queda nada que decidir.
 
 ## Chat

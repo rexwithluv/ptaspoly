@@ -20,6 +20,7 @@
   import TitleDeed from '$lib/components/TitleDeed.svelte';
   import TradePanel from '$lib/components/TradePanel.svelte';
   import Wall from '$lib/components/Wall.svelte';
+  import Sheet from '$lib/components/Sheet.svelte';
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
   import { historyTurns } from '$lib/history';
   import { narrate } from '$lib/narrator';
@@ -66,7 +67,8 @@
       mine: game.my_turn,
       who: who ? { name: who.name, piece: who.piece, color: who.color } : null,
       deadline: game.turn_deadline,
-      timeoutMs: (game.settings.turn_timeout_minutes ?? 0) * 60_000
+      timeoutMs: (game.settings.turn_timeout_minutes ?? 0) * 60_000,
+      tools
     });
   });
   $effect(() => () => clearGameBar());
@@ -74,30 +76,45 @@
   let notFound = $state(false);
   let busy = $state(false);
   let selected = $state<number | null>(null);
-  const ALL_TABS = ['players', 'props', 'trades', 'wall', 'history'] as const;
-  // a spectator has no trades and never sees the chat
-  const TABS: readonly (typeof ALL_TABS)[number][] = spectating ? ALL_TABS.filter((k) => k !== 'trades' && k !== 'wall') : ALL_TABS;
-  const TAB_LABEL = { players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', wall: 'wall.title', history: 'game.history' } as const;
+  const ALL_TABS = ['board', 'players', 'props', 'trades', 'wall', 'history'] as const;
+  type TabKey = (typeof ALL_TABS)[number];
+  /*
+   * A desktop shows the board and a column of sections side by side. A phone (proposal A of the
+   * mobile study, #151) has one screen per tab: «Tablero» is a tab of its own and «Jugadoras» is
+   * the money under the board, which opens the detail. A spectator has no trades and never sees the chat.
+   */
+  const hidden = (k: TabKey) => spectating && (k === 'trades' || k === 'wall');
+  const DESK_TABS = ALL_TABS.filter((k) => k !== 'board' && !hidden(k));
+  const PHONE_TABS = ALL_TABS.filter((k) => k !== 'players' && !hidden(k));
+  const PHONE_QUERY = '(max-width: 899px)';
+  let phone = $state(typeof matchMedia === 'function' && matchMedia(PHONE_QUERY).matches);
+  onMount(() => {
+    const mq = matchMedia(PHONE_QUERY);
+    const update = () => (phone = mq.matches);
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  });
+  const TABS = $derived(phone ? PHONE_TABS : DESK_TABS);
+  const TAB_LABEL = { board: 'game.tab_board', players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', wall: 'wall.title', history: 'game.history' } as const;
   /** the big moments get an icon in the history (#105: icons, not emoji) */
   const EVENT_ICON: Record<string, string> = {
     bankrupt: 'broke', resigned: 'broke', streetlights_offered: 'night', streetlights_picked: 'night', game_finished: 'trophy', auction_opened: 'gavel', auction_won: 'gavel',
     auction_no_sale: 'gavel', trade_executed: 'swap', turn_timed_out: 'clock'
   };
-  const TAB_ICON = { players: 'people', props: 'house', trades: 'swap', wall: 'chat', history: 'list' } as const;
-  /** on a phone the sections are a bar at the bottom: choosing one brings its panel into view */
-  function chooseTab(key: (typeof ALL_TABS)[number]) {
+  const TAB_ICON = { board: 'board', players: 'people', props: 'house', trades: 'swap', wall: 'chat', history: 'list' } as const;
+  /** on a phone every tab is a screen of its own, seen from its top */
+  function chooseTab(key: TabKey) {
     tab = key;
-    if (matchMedia('(max-width: 899px)').matches) {
-      requestAnimationFrame(() => {
-        const panel = document.getElementById('tabpanel');
-        if (!panel) return;
-        // a short way glides; a long one (from the top of the board) jumps, instead of a long slide past it
-        const far = Math.abs(panel.getBoundingClientRect().top) > innerHeight;
-        panel.scrollIntoView({ behavior: reducedMotion() || far ? 'auto' : 'smooth', block: 'start' });
-      });
-    }
+    if (phone) scrollTo({ top: 0, behavior: 'auto' });
   }
-  let tab = $state<(typeof ALL_TABS)[number]>('players');
+  let tab = $state<TabKey>('players');
+  // each layout opens on its own first tab, and keeps the choice when it makes sense in both
+  $effect(() => {
+    if (phone && tab === 'players') tab = 'board';
+    else if (!phone && tab === 'board') tab = 'players';
+  });
+  /** phones: the players' detail, opened from the money under the board */
+  let playersOpen = $state(false);
   /** arrow keys move between tabs (WAI-ARIA tabs pattern) */
   function tabKeys(e: KeyboardEvent) {
     const i = TABS.indexOf(tab);
@@ -133,6 +150,8 @@
   const winner = $derived(game?.participants.find((p) => p.id === game?.winner_participant_id) ?? null);
   const allowed = $derived(new Set(game?.allowed_actions ?? []));
   const lastSeq = $derived(events.length ? events[events.length - 1].seq : 0);
+  /** phones, on another tab: something waits for you on the board (your move, a debt, an auction) */
+  const boardWaiting = $derived(!!game && game.status === 'active' && !spectating && (game.my_turn || game.auctions.length > 0));
   /** phones: the main move goes in a bar fixed above the sections bar */
   const actionBar = $derived(
     !!game && game.status === 'active' && game.my_turn && gs?.phase !== 'raising_funds' &&
@@ -515,6 +534,45 @@
   });
 </script>
 
+{#snippet tools()}
+  <button class="plain tool" class:on={zoom} onclick={() => (zoom = !zoom)} title={t('game.zoom')} aria-label={t('game.zoom')} aria-pressed={zoom}><Icon name="zoom" /></button>
+  <button class="plain tool" class:on={ui.view === '3d'} onclick={() => setUi({ view: ui.view === '3d' ? '2d' : '3d' })} title={t('appearance.view3d')} aria-label={t('appearance.view3d')} aria-pressed={ui.view === '3d'}><Icon name="cube" /></button>
+  <a class="tool" href="{base}/help" title={t('nav.help')} aria-label={t('nav.help')}><Icon name="book" /></a>
+{/snippet}
+
+{#snippet playersList()}
+  {#if game && gs}
+    <ul class="card players">
+      {#each game.participants as p (p.id)}
+        {@const pl = gs.players.find((x) => x.id === p.engine_id)}
+        {@const owned = ownedBy(p.engine_id)}
+        <li class:current={p.id === game.current_participant_id} class:out={pl?.bankrupt}>
+          <Piece piece={p.piece} color={p.color} size={30} />
+          <div class="who">
+            <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}{#if p.pronouns}<span class="muted small"> · {p.pronouns}</span>{/if}{#if p.username}<span class="muted small"> · @{p.username}</span>{/if}</span>
+            <span class="tags">
+              {#if p.status === 'dormant'}<span class="badge"><Icon name="moon" /> {t('game.dormant', { g: p.address })}</span>{/if}
+              {#if p.autopilot}<span class="badge">{t('game.autopilot_badge')}</span>{/if}
+              {#if pl?.bankrupt}<span class="badge">{p.status === 'left' ? t('game.left') : t('game.bankrupt')}</span>{/if}
+              {#if pl?.in_jail}<span class="badge">{t('game.in_jail')}</span>{/if}
+              {#if pl?.jail_cards.length}<span class="badge" title={t('game.cards_held', { n: pl.jail_cards.length })}><Icon name="ticket" /> {pl.jail_cards.length}</span>{/if}
+            </span>
+            <span class="dots">{#each owned as sq (sq.id)}<i style="--c:{groupColor(sq.group)}" class:mort={gs.properties[sq.id]?.mortgaged} title={loc(sq.name)}></i>{/each}</span>
+          </div>
+          <span class="cash num">{ptas(cashOf(p.engine_id))}
+            {#each floats.filter((f) => f.player === p.engine_id) as f (f.id)}
+              <span class="float" class:neg={f.amount < 0}>{f.amount > 0 ? '+' : '−'}{Math.abs(f.amount)}</span>
+            {/each}
+          </span>
+        </li>
+      {/each}
+    </ul>
+    {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
+      <button class="link small" onclick={resign}>{t('game.resign')}</button>
+    {/if}
+  {/if}
+{/snippet}
+
 <svelte:head><title>{game ? `${game.my_turn ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
 
 {#if spectating && game}
@@ -549,14 +607,10 @@
 {:else if game.status === 'lobby'}
   <Lobby {game} onchange={(g) => { board = g.board ?? board; game = g; if (g.status !== 'lobby') loadAll(); }} />
 {:else if gs}
-  <div class="layout container" class:has-bar={actionBar} data-animating={animating}>
-    <section class="board-col">
+  <div class="layout container" class:has-bar={actionBar} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating}>
+    <section class="board-col" id="board-col">
       <div class="head">
-        <div class="row">
-          <button class="plain tool" class:on={zoom} onclick={() => (zoom = !zoom)} title={t('game.zoom')} aria-pressed={zoom}><Icon name="zoom" /></button>
-          <button class="plain tool" class:on={ui.view === '3d'} onclick={() => setUi({ view: ui.view === '3d' ? '2d' : '3d' })} title={t('appearance.view3d')} aria-pressed={ui.view === '3d'}><Icon name="cube" /></button>
-          <a class="tool" href="{base}/help" title={t('nav.help')}><Icon name="book" /></a>
-        </div>
+        <div class="row">{@render tools()}</div>
       </div>
       <Board {board} state={gs} participants={game.participants} {positions} activeId={gs.players[gs.current]?.id ?? null}
         {hopping} {flash} {zoom} onselect={(i) => (selected = i)}>
@@ -579,16 +633,17 @@
       </Board>
       {#if ui.view === '3d'}<div class="dice-layer" class:shown={lastRoll}><Dice3D roll={lastRoll} {rolling} /></div>{/if}
       <!-- on a phone: everyone's money at a glance, under the board -->
-      <ul class="strip" aria-label={t('game.players')}>
+      <!-- on a phone: everyone's money at a glance, under the board; a tap opens the detail -->
+      <button type="button" class="strip" aria-haspopup="dialog" onclick={() => (playersOpen = true)}>
         {#each game.participants as p (p.id)}
           {@const pl = gs.players.find((x) => x.id === p.engine_id)}
-          <li class:current={p.id === game.current_participant_id} class:out={pl?.bankrupt}>
+          <span class="strip-item" class:current={p.id === game.current_participant_id} class:out={pl?.bankrupt}>
             <Piece piece={p.piece} color={p.color} size={22} />
             <span class="strip-name" class:me={p.is_me}>{p.name}</span>
             <span class="num strip-cash">{ptas(cashOf(p.engine_id))}</span>
-          </li>
+          </span>
         {/each}
-      </ul>
+      </button>
     </section>
 
     <section class="side" class:chat={tab === 'wall'}>
@@ -712,43 +767,16 @@
 
       <div class="tabs" role="tablist" aria-label={t('game.sections')} tabindex="-1" onkeydown={tabKeys}>
         {#each TABS as key (key)}
-          <button class="tab" role="tab" id="tab-{key}" aria-controls="tabpanel" class:active={tab === key} aria-selected={tab === key}
+          <button class="tab" role="tab" id="tab-{key}" aria-controls={key === 'board' ? 'board-col' : 'tabpanel'} class:active={tab === key} aria-selected={tab === key}
             tabindex={tab === key ? 0 : -1} onclick={() => chooseTab(key)}>
-            <Icon name={TAB_ICON[key]} /><span class="tab-label">{t(TAB_LABEL[key])}</span>{#if key === 'trades' && game.trades_pending.incoming}<span class="count">{game.trades_pending.incoming}</span>{/if}{#if key === 'wall' && game.unread_messages}<span class="count" aria-label={t('games.messages', { n: game.unread_messages })}>{game.unread_messages}</span>{/if}
+            <Icon name={TAB_ICON[key]} /><span class="tab-label">{t(TAB_LABEL[key])}</span>{#if key === 'board' && boardWaiting && tab !== 'board'}<span class="count dot" aria-label={t('game.board_waiting')}></span>{/if}{#if key === 'trades' && game.trades_pending.incoming}<span class="count">{game.trades_pending.incoming}</span>{/if}{#if key === 'wall' && game.unread_messages}<span class="count" aria-label={t('games.messages', { n: game.unread_messages })}>{game.unread_messages}</span>{/if}
           </button>
         {/each}
       </div>
 
       <div role="tabpanel" id="tabpanel" aria-labelledby="tab-{tab}">
       {#if tab === 'players'}
-        <ul class="card players">
-          {#each game.participants as p (p.id)}
-            {@const pl = gs.players.find((x) => x.id === p.engine_id)}
-            {@const owned = ownedBy(p.engine_id)}
-            <li class:current={p.id === game.current_participant_id} class:out={pl?.bankrupt}>
-              <Piece piece={p.piece} color={p.color} size={30} />
-              <div class="who">
-                <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}{#if p.pronouns}<span class="muted small"> · {p.pronouns}</span>{/if}{#if p.username}<span class="muted small"> · @{p.username}</span>{/if}</span>
-                <span class="tags">
-                  {#if p.status === 'dormant'}<span class="badge"><Icon name="moon" /> {t('game.dormant', { g: p.address })}</span>{/if}
-                  {#if p.autopilot}<span class="badge">{t('game.autopilot_badge')}</span>{/if}
-                  {#if pl?.bankrupt}<span class="badge">{p.status === 'left' ? t('game.left') : t('game.bankrupt')}</span>{/if}
-                  {#if pl?.in_jail}<span class="badge">{t('game.in_jail')}</span>{/if}
-                  {#if pl?.jail_cards.length}<span class="badge" title={t('game.cards_held', { n: pl.jail_cards.length })}><Icon name="ticket" /> {pl.jail_cards.length}</span>{/if}
-                </span>
-                <span class="dots">{#each owned as sq (sq.id)}<i style="--c:{groupColor(sq.group)}" class:mort={gs.properties[sq.id]?.mortgaged} title={loc(sq.name)}></i>{/each}</span>
-              </div>
-              <span class="cash num">{ptas(cashOf(p.engine_id))}
-                {#each floats.filter((f) => f.player === p.engine_id) as f (f.id)}
-                  <span class="float" class:neg={f.amount < 0}>{f.amount > 0 ? '+' : '−'}{Math.abs(f.amount)}</span>
-                {/each}
-              </span>
-            </li>
-          {/each}
-        </ul>
-        {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
-          <button class="link small" onclick={resign}>{t('game.resign')}</button>
-        {/if}
+        {@render playersList()}
       {:else if tab === 'props'}
         <div class="card stack">
           <div class="seg" role="radiogroup" aria-label={t('props.filter')}>
@@ -850,6 +878,12 @@
       <button class="secondary" onclick={skipAnimation}>{t('game.step_skip')}</button>
     </div>
   {/if}
+  {#if playersOpen && phone}
+    <Sheet label={t('game.players')} onclose={() => (playersOpen = false)}>
+      <div class="sheet-head"><h2>{t('game.players')}</h2><button class="secondary small" onclick={() => (playersOpen = false)}>{t('common.close')}</button></div>
+      {@render playersList()}
+    </Sheet>
+  {/if}
   {#if selected !== null}
     <SquareSheet {board} state={gs} participants={game.participants} index={selected} me={myId} {busy}
       actions={game.square_actions[board.squares[selected].id] ?? []} onact={(a, s) => act(a, s)} onclose={() => (selected = null)} />
@@ -881,7 +915,7 @@
   .head { margin-bottom: 8px; position: relative; z-index: 3; }
   .tool { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 10px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
   .tool.on { color: var(--accent-ink); background: var(--accent); }
-  .side { display: grid; gap: 12px; min-width: 0; align-content: start; }
+  .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-content: start; }
   .status { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .debt { border-left: 4px solid var(--bad); }
   .debt h2, .debt p { margin: 0; }
@@ -951,15 +985,31 @@
   .autopilot { padding: 10px 14px; display: grid; gap: 2px; }
   .autopilot p { margin: 0; }
   .strip { display: none; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .sheet-head h2 { margin: 0; }
+  .count.dot { display: inline-block; width: 10px; height: 10px; padding: 0; vertical-align: top; }
   .actionbar { display: none; }
   /* phones: proposal A (issue #24): sections in a bar at the bottom, the main buttons right above it */
   @media (max-width: 899px) {
     .layout { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-    .strip { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; }
-    .strip li { flex: 1 0 auto; display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--surface);
+    /* a button that looks like the row of money it is (themes style buttons with a strong selector) */
+    :global(:root[data-skin]) .board-col button.strip.strip {
+      display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin: 10px 0 0; padding: 0; min-height: 0;
+      background: none; border: 0; box-shadow: none; color: var(--text); font: inherit; text-transform: none; letter-spacing: 0; text-align: left; cursor: pointer;
+    }
+    .strip-item { flex: 1 0 auto; display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--surface);
       border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); font-size: 0.85rem; }
-    .strip li.current { box-shadow: inset 0 0 0 2px var(--accent); }
-    .strip li.out { opacity: 0.5; }
+    .strip-item.current { box-shadow: inset 0 0 0 2px var(--accent); }
+    .strip-item.out { opacity: 0.5; }
+    /* proposal A (#151): one screen per tab. «Tablero»: the board, the money and what you have to do;
+       any other tab: only its panel, which starts right under the header */
+    .head { display: none; }
+    /* the tools, now in the header: small, so the game's name keeps its room */
+    :global(:root[data-skin]) .tool.tool { width: 34px; height: 34px; min-height: 0; min-width: 0; padding: 0; box-shadow: none; }
+    .on-panel .board-col { display: none; }
+    .on-panel .side > :global(:not(.tabs):not(#tabpanel)) { display: none; }
+    .on-board #tabpanel { display: none; }
+    #tabpanel > .history { max-height: max(280px, calc(100dvh - var(--top-chrome, 72px) - var(--bottom-chrome) - 16px)); }
     .strip-name { font-weight: 700; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .strip-cash { font-weight: 800; margin-left: auto; }
     .strip-name.me { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
@@ -1015,7 +1065,7 @@
   .mort-tag { display: inline-flex; align-items: center; gap: 3px; font-family: var(--f-label, var(--f-heading)); font-size: 0.72rem; font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.04em; border: 1.5px solid var(--text); border-radius: 4px; padding: 0 6px; background: var(--surface); color: var(--text); }
   .props-summary { margin: 0; }
-  .history { max-height: 62dvh; overflow: auto; display: grid; gap: 10px; font-size: 0.92rem; }
+  .history { max-height: 62dvh; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: 0.92rem; overflow-wrap: anywhere; }
   .history h3 { margin: 0; font-size: 0.9rem; color: var(--accent); }
   .turn-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; padding-bottom: 2px; }
   .balance { font-weight: 800; color: var(--muted); white-space: nowrap; }

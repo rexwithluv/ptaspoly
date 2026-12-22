@@ -120,7 +120,11 @@ async function openGame(p, gid, { keepOverlays = false } = {}) {
 
 async function tab(p, label) {
   for (const page of Object.values(p.pages)) {
-    await page.getByRole('tab', { name: new RegExp(label) }).click().catch(() => {});
+    await page.keyboard.press('Escape').catch(() => {}); // a sheet left open from the last one
+    const t = page.getByRole('tab', { name: new RegExp(label) });
+    // on a phone «Jugadoras» is the money under the board, which opens the detail (#151)
+    if (label === 'Jugadoras' && !(await t.count())) await page.locator('button.strip').click().catch(() => {});
+    else await t.click().catch(() => {});
   }
 }
 

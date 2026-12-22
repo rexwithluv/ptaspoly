@@ -169,6 +169,13 @@ const SCREENS = [
   ['novedades', '/news'],
   ['privacidad', '/privacy'],
   ['partida', `/games/${gid}`, setView('2d')],
+  ['partida-jugadoras', `/games/${gid}`, async (page) => {
+    // a phone opens the detail from the money under the board; a desktop has the tab (#151)
+    const strip = page.locator('button.strip');
+    if (await strip.isVisible()) await strip.click();
+    else await page.getByRole('tab', { name: /Jugadoras/ }).click();
+    await page.waitForTimeout(300);
+  }],
   ['partida-propiedades', `/games/${gid}`, tabTo('Propiedades')],
   ['partida-tratos', `/games/${gid}`, tabTo('Tratos')],
   ['partida-chat', `/games/${gid}`, tabTo('Chat')],
@@ -259,7 +266,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+const AXE_SCREENS = new Set(['partida-jugadoras', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
 const problems = [];
 for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
   const pages = new Map();

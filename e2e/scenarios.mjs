@@ -388,6 +388,14 @@ log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital
 // ================================================================ game F: updates shown once and in order
 // The live stream and coming back to the tab can ask for the same change at the same time: it
 // must be animated once (one roll of the dice heard, the piece walking its steps once).
+// an earlier scenario left one of them playing step by step and ending turns by itself: back to normal
+for (const p of [ana, bea]) {
+  await p.page.goto(`${BASE}/settings#p-play`);
+  await p.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
+  await p.page.getByLabel('Velocidad de las animaciones').selectOption('normal');
+  await p.page.getByLabel(/Terminar el turno solo/).uncheck();
+  await until(async () => { const u = (await api(p, 'GET', '/me')).ui_prefs; return u.speed === 'normal' && !u.auto_end; }, 5000);
+}
 const F = await startGame([ana, bea]);
 const mover = F.first, watcher = F.second;
 // count the sounds the page really makes: dice are 7 bursts of noise, each step of a piece one tone
@@ -466,6 +474,14 @@ const chimeCount = async () => (await sounds(watcher.page)).chime + (await sound
 await until(async () => (await chimeCount()) >= 1, 8000);
 await watcher.page.waitForTimeout(1500); // a second one would have come by now
 const chimes = await chimeCount();
+const where = async (pg) => pg.evaluate(() => ({
+  anim: document.querySelector('.layout')?.dataset.animating,
+  roll: [...document.querySelectorAll('button')].filter((b) => /Tirar los dados/.test(b.innerText)).map((b) => !b.disabled),
+  dialogs: [...document.querySelectorAll('[role=dialog]')].map((d) => (d.getAttribute('aria-label') || d.innerText).slice(0, 40)),
+  last: (document.querySelector('.history')?.innerText ?? '').split('\n').slice(0, 4).join(' | '),
+  vis: document.visibilityState, focus: document.hasFocus()
+}));
+if (chimes !== 1) console.log('  two tabs:', JSON.stringify({ current: (await api(mover, 'GET', `/games/${F.gid}`)).state.current, watcher: await where(watcher.page), twin: await where(twin) }));
 assert(chimes === 1, `your turn sounds once with the game open in two tabs (${JSON.stringify([await sounds(watcher.page), await sounds(twin)])})`);
 assert((await sounds(watcher.page)).chime === 1, 'and it is the tab in front that says it');
 await twin.close();

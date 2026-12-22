@@ -176,6 +176,8 @@
 <UpdateNotice />
 <ConfirmHost />
 
+<!-- the footer belongs to the home page and the other pages, not to a game: there every screen fits -->
+{#if !inGame}
 <footer class="muted small">
   <a href="{base}/help">{t('nav.help')}</a> ·
   <a href="{base}/privacy">{t('legal.privacy')}</a> ·
@@ -186,6 +188,7 @@
   <div class="made">{t('footer.made_1')} <a href="https://github.com/rexwithluv" rel="noopener">@rexwithluv</a> {t('footer.made_2')}</div>
   <div class="version"><a href="{base}/news" title={t('news.title')}>{APP_NAME} {APP_VERSION}</a></div>
 </footer>
+{/if}
 
 <style>
   header {

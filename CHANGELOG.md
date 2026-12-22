@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.13.2] — 2026-12-22
+
+### Mejorado
+
+- **La partida en el móvil ya no se mueve entera:** cada pestaña (Propiedades, Tratos, Chat, Historial) ocupa justo la pantalla, y lo largo se desplaza dentro de su propio recuadro. El pie de página (Ayuda, Privacidad...) sale en el Inicio y en las demás páginas, no dentro de una partida.
+
 ## [v2.13.1] — 2026-12-22
 - **En los móviles más estrechos, la lupa, el tablero en 3D y la ayuda van juntos en el botón «Más» de la cabecera.** Así el nombre de la partida no se corta; se abre también con el teclado y marca lo que tienes activado.
 

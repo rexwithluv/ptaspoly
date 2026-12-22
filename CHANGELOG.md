@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+### Para quien administra
+
+- CI más rápido: tras fusionar, `main` ya no repite las pruebas si entre medias solo se fijó una versión (`kustomization.yaml`), y las pruebas de la API van en paralelo contra MariaDB, una base de datos por proceso.
+
 ## [v2.22.1] — 2026-12-22
 
 - **Si estás en automático en una partida, esa partida ya no te avisa.** Ni «te toca», ni el aviso de abajo con su sonido, ni subastas, ni tratos: la banca juega por ti. Solo te avisa cuando termina. En el Inicio y en la lista de partidas tampoco cuenta como que te toca. En cuanto quitas el automático, todo vuelve a llegarte.

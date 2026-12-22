@@ -13,6 +13,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.19.2] — 2026-12-22
+
+### Para quien administra
+- **El worker ya no se reinicia por falta de memoria.** La sonda de vida (`livenessProbe`) ejecutaba `python -m ptaspoly_api.cli check-worker` dentro del mismo contenedor, y eso cargaba todo el backend (unos 160 MiB más). Sumada al worker, superaba el límite de 192 Mi y Kubernetes lo mataba (`OOMKilled`) cada dos minutos: los turnos vencidos, las subastas y los avisos se quedaban parados a ratos. Ahora la sonda mira la antigüedad del latido con Python sin importar la aplicación (unos 9 MiB), con el mismo margen de 180 s.
+- **Límite de memoria del worker: de 192 Mi a 256 Mi**, para tener holgura cuando recupera muchos turnos vencidos de golpe.
+- Solo cambia `deploy/k8s/worker.yaml`; basta con `kubectl apply -k .`.
+
 ## [v2.19.1] — 2026-12-22
 
 - **El sonido vuelve también en iPhone y iPad.** Al salir de la app y volver, iOS dejaba el audio mudo aunque pareciera encendido. Ahora se prepara de nuevo con el primer toque al volver.

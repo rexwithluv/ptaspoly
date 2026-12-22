@@ -141,16 +141,16 @@
   .swatch input[type='radio'] { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
   .swatch:has(input:checked) { box-shadow: 0 0 0 2px var(--text), 0 0 0 5px var(--primary); }
   .swatch:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 4px; }
-  .swatch.other { width: auto; border-radius: 999px; padding: 0 5px 0 14px; display: flex; align-items: center; gap: 8px; background: var(--surface); font-weight: 700; font-size: 0.9rem; }
+  .swatch.other { width: auto; border-radius: 14px; padding: 0 5px 0 14px; display: flex; align-items: center; gap: 8px; background: var(--surface); font-weight: 700; font-size: 0.9rem; }
   /* the native colour input, drawn as one more round swatch that fits inside the pill */
   .swatch.other input {
     appearance: none; -webkit-appearance: none; box-sizing: border-box;
     flex: none; width: 30px; height: 30px; min-width: 0; min-height: 0; margin: 0; padding: 0;
-    border: 2px solid var(--text); border-radius: 50%; background: none; overflow: hidden; cursor: pointer;
+    border: 2px solid var(--text); border-radius: 8px; background: none; overflow: hidden; cursor: pointer;
   }
   .swatch.other input::-webkit-color-swatch-wrapper { padding: 0; }
-  .swatch.other input::-webkit-color-swatch { border: 0; border-radius: 50%; }
-  .swatch.other input::-moz-color-swatch { border: 0; border-radius: 50%; }
+  .swatch.other input::-webkit-color-swatch { border: 0; border-radius: 6px; }
+  .swatch.other input::-moz-color-swatch { border: 0; border-radius: 6px; }
   .swatch.other.chosen { box-shadow: 0 0 0 2px var(--text), 0 0 0 5px var(--primary); }
   .swatch.other:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 4px; }
   label > .small.muted { font-weight: 400; display: block; margin-top: 4px; }

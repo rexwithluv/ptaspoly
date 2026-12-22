@@ -8,9 +8,13 @@ from __future__ import annotations
 
 from itertools import combinations
 
-# Okabe–Ito (made to be told apart with any colour vision), with graphite instead of pure black.
-# Same list in frontend/src/lib/colors.ts.
-PLAYER_PALETTE = ("#0072b2", "#d55e00", "#009e73", "#e69f00", "#cc79a7", "#56b4e9", "#f0e442", "#3d3d3d")
+# Okabe–Ito (made to be told apart with any colour vision), with graphite instead of pure black,
+# then six more that keep the same distance from all of them (v2.11.0): red, navy, purple, sand,
+# dark green and mint. Games hand out the first ones first. Same list in frontend/src/lib/colors.ts.
+PLAYER_PALETTE = (
+    "#0072b2", "#d55e00", "#009e73", "#e69f00", "#cc79a7", "#56b4e9", "#f0e442", "#3d3d3d",
+    "#c8102e", "#1f3a6e", "#8a2be2", "#c9b27c", "#2f6b2a", "#b8f0d8",
+)
 # below this ΔE two pieces are too easy to mix up (every pair in the palette is above it)
 MIN_DISTANCE = 15.0
 

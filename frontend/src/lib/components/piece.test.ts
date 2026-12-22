@@ -25,7 +25,7 @@ describe('fichas', () => {
   });
 
   it('el dibujo se pinta oscuro en los discos claros', () => {
-    for (const c of ['#0072b2', '#d55e00', '#009e73', '#3d3d3d']) expect(pieceInk(c), c).toBe(LIGHT);
-    for (const c of ['#f0e442', '#e69f00', '#56b4e9', '#cc79a7']) expect(pieceInk(c), c).toBe(DARK);
+    for (const c of ['#0072b2', '#d55e00', '#009e73', '#3d3d3d', '#c8102e', '#1f3a6e', '#8a2be2', '#2f6b2a']) expect(pieceInk(c), c).toBe(LIGHT);
+    for (const c of ['#f0e442', '#e69f00', '#56b4e9', '#cc79a7', '#c9b27c', '#b8f0d8']) expect(pieceInk(c), c).toBe(DARK);
   });
 });

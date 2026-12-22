@@ -39,8 +39,9 @@ GAME_KINDS = (
 )
 FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
 ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
-# for the administration: «there are N requests waiting» (#27), at most once a day, push or e-mail
-ADMIN_KINDS = ("access_requests",)
+# for the administration: «there are N requests waiting» (#27) and «N reports waiting» (#130),
+# at most once a day each, push or e-mail; the value is the tab of the panel they open
+ADMIN_KINDS = {"access_requests": "requests", "reports": "reports"}
 ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS, *ADMIN_KINDS)
 # e-mail is only a fallback when push is unavailable; frequent kinds default to off
 EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result"}
@@ -163,7 +164,7 @@ class Dispatcher:
         if note.kind in ADMIN_KINDS:
             title = t(loc, f"{note.kind}.title")
             body = t(loc, f"{note.kind}.body", n=p.get("n", 1))
-            url = f"{base}/admin?tab=requests"
+            url = f"{base}/admin?tab={ADMIN_KINDS[note.kind]}"
             email_text = "\n\n".join(
                 [t(loc, "email.greeting", name=user.display_name), body, url, t(loc, "email.signature", app=app)]
             )

@@ -2,6 +2,9 @@
 
 Messages are only shown in the app (an unread counter, no push or e-mail). Text is stored and
 returned as plain text; the client never renders it as HTML. Deleting a message erases its text.
+
+Moderation (#130): a message the administration hid shows as removed to everyone, and the messages
+of someone you blocked are left out of your wall (only yours: the others still see them).
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import utcnow
-from ..models import Game, GameMessage, GameParticipant, User
+from ..models import Game, GameMessage, GameParticipant, User, UserBlock
 from ..security import check_rate_limit
 from .games import bump_activity, error, participant_of
 
@@ -41,11 +44,13 @@ def _member(game: Game, user: User) -> GameParticipant:
 
 
 def serialize(m: GameMessage, me: GameParticipant | None) -> dict[str, Any]:
+    gone = m.deleted_at is not None or m.hidden_at is not None
     return {
         "id": m.id,
         "author": m.participant_id,
-        "text": None if m.deleted_at else m.text,
-        "deleted": m.deleted_at is not None,
+        "text": None if gone else m.text,
+        "deleted": gone,
+        "hidden": m.hidden_at is not None,  # removed by the administration
         "mine": me is not None and m.participant_id == me.id,
         "created_at": m.created_at.isoformat(),
     }
@@ -56,6 +61,9 @@ def list_messages(
 ) -> list[dict[str, Any]]:
     me = participant_of(game, user)
     stmt = select(GameMessage).where(GameMessage.game_id == game.id, GameMessage.id > after)
+    muted = blocked_seats(db, game, user)
+    if muted:
+        stmt = stmt.where(GameMessage.participant_id.not_in(muted))
     if before is not None:
         stmt = stmt.where(GameMessage.id < before)
     if after and before is None:
@@ -101,12 +109,25 @@ def mark_read(db: Session, game: Game, user: User, message_id: int) -> None:
     me.last_read_message_id = max(me.last_read_message_id or 0, min(message_id, latest))
 
 
+def blocked_seats(db: Session, game: Game, user: User) -> list[int]:
+    """The seats in this game of people the user blocked: their messages are not shown to them."""
+    others = {p.user_id: p.id for p in game.participants if p.user_id is not None and p.user_id != user.id}
+    if not others:
+        return []
+    blocked = db.scalars(select(UserBlock.blocked_id).where(
+        UserBlock.blocker_id == user.id, UserBlock.blocked_id.in_(list(others))))
+    return [others[uid] for uid in blocked]
+
+
 def unread_messages(db: Session, game: Game, me: GameParticipant) -> int:
-    return db.scalar(
-        select(func.count()).select_from(GameMessage).where(
-            GameMessage.game_id == game.id,
-            GameMessage.id > (me.last_read_message_id or 0),
-            GameMessage.participant_id != me.id,
-            GameMessage.deleted_at.is_(None),
-        )
-    ) or 0
+    stmt = select(func.count()).select_from(GameMessage).where(
+        GameMessage.game_id == game.id,
+        GameMessage.id > (me.last_read_message_id or 0),
+        GameMessage.participant_id != me.id,
+        GameMessage.deleted_at.is_(None),
+        GameMessage.hidden_at.is_(None),
+    )
+    muted = blocked_seats(db, game, me.user) if me.user else []
+    if muted:
+        stmt = stmt.where(GameMessage.participant_id.not_in(muted))
+    return db.scalar(stmt) or 0

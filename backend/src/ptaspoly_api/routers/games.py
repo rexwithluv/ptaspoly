@@ -241,16 +241,18 @@ def _public_row(g: Game, user: User) -> dict:
 def public_games(
     offset: int = Query(default=0, ge=0, le=1000), user: User = Depends(get_current_user), db: Session = Depends(get_db),
 ):
-    """Rooms anyone can join: waiting, with a free seat, recent, not yours and not one you were
-    removed from. Newest first."""
+    """Rooms anyone can join: waiting, with a free seat, recent, not yours, not one you were
+    removed from and with nobody you blocked or who blocked you (#130). Newest first."""
     mine = select(GameParticipant.game_id).where(GameParticipant.user_id == user.id)
     removed = select(LobbyRemoval.game_id).where(LobbyRemoval.user_id == user.id)
-    rows = db.scalars(
-        select(Game).where(
-            Game.status == "lobby", Game.public.is_(True), Game.archived_at.is_(None),
-            Game.created_at >= utcnow() - PUBLIC_MAX_AGE, Game.id.not_in(mine), Game.id.not_in(removed),
-        ).order_by(Game.created_at.desc(), Game.id.desc()).limit(300)
-    ).all()
+    stmt = select(Game).where(
+        Game.status == "lobby", Game.public.is_(True), Game.archived_at.is_(None),
+        Game.created_at >= utcnow() - PUBLIC_MAX_AGE, Game.id.not_in(mine), Game.id.not_in(removed),
+    )
+    blocks = friends_svc.blocked_either_way_ids(db, user.id)
+    if blocks:
+        stmt = stmt.where(Game.id.not_in(select(GameParticipant.game_id).where(GameParticipant.user_id.in_(blocks))))
+    rows = db.scalars(stmt.order_by(Game.created_at.desc(), Game.id.desc()).limit(300)).all()
     free = [g for g in rows if len(g.participants) < svc.GameSettings.model_validate(g.settings).max_players]
     page = free[offset:offset + PUBLIC_PAGE]
     return {"games": [_public_row(g, user) for g in page], "more": len(free) > offset + PUBLIC_PAGE,
@@ -304,6 +306,10 @@ def join_game(public_id: str, body: JoinIn, user: User = Depends(get_current_use
     game = svc.get_game(db, public_id, lock=True)
     if game.public and svc.participant_of(game, user) is None:
         check_rate_limit(db, f"game:join-public:{user.id}", 20, 86400)
+        # people who blocked each other do not meet in public rooms (#130); the reason is not said
+        if game.status == "lobby" and friends_svc.blocked_either_way_ids(db, user.id) & {
+                p.user_id for p in game.participants}:
+            raise svc.error("room_unavailable", status.HTTP_409_CONFLICT)
     svc.join_game(db, game, user, body.piece)
     db.commit()
     return svc.serialize_game(game, user, include_board=True)

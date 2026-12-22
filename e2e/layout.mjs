@@ -411,6 +411,8 @@ async function check([size, width, height], screens) {
       if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); }
     }
     if (prepare) await prepare(page);
+    // a sheet still sliding in is measured where it will not stay, and reads as low contrast to axe
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
     const found = await page.evaluate(inspect);
     // the screens new in this suite (auction, debt) also get the accessibility check, on a phone and a desktop
     if (AXE_SCREENS.has(screen) && (size === 'phone-375' || size === 'desktop-1280')) {

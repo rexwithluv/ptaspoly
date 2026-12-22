@@ -35,4 +35,8 @@ def test_pick_distinct_avoids_taken_colours():
 
 def test_frontend_offers_the_same_palette():
     ts = (ROOT / "frontend/src/lib/colors.ts").read_text()
-    assert tuple(re.findall(r"'(#[0-9a-f]{6})'", ts)) == PLAYER_PALETTE
+    palette = ts[ts.index("export const PLAYER_PALETTE"):ts.index("] as const", ts.index("export const PLAYER_PALETTE"))]
+    assert tuple(re.findall(r"'(#[0-9a-f]{6})'", palette)) == PLAYER_PALETTE
+    # the picker shows the same colours, in another order (PALETTE_SHOWN)
+    shown = ts[ts.index("export const PALETTE_SHOWN"):]
+    assert sorted(re.findall(r"'(#[0-9a-f]{6})'", shown)) == sorted(PLAYER_PALETTE)

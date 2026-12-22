@@ -406,6 +406,8 @@ const soundStub = () => {
   };
   // the test decides whether the tab is on screen, and can move the clock forward
   window.__vis = 'visible';
+  window.__focus = true; // the tab in front
+  document.hasFocus = () => window.__focus;
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis });
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__vis === 'hidden' });
   const now = Date.now.bind(Date);
@@ -449,6 +451,7 @@ await twin.getByRole('tab', { name: 'Historial' }).waitFor();
 await dismiss(twin);
 await resetSounds(watcher.page);
 await resetSounds(twin);
+await twin.evaluate(() => { window.__focus = false; }); // open, but behind the other one
 let fstate = await api(mover, 'GET', `/games/${F.gid}`);
 const bought = fstate.state.pending_buy;
 assert(bought, 'the roll left a street to buy');
@@ -462,6 +465,7 @@ await until(async () => (await chimeCount()) >= 1, 6000).catch(() => {});
 await watcher.page.waitForTimeout(1500); // a second one would have come by now
 const chimes = await chimeCount();
 assert(chimes === 1, `your turn sounds once with the game open in two tabs (${chimes})`);
+assert((await sounds(watcher.page)).chime === 1, 'and it is the tab in front that says it');
 await twin.close();
 log('with the game open in two tabs, «your turn» sounded once');
 

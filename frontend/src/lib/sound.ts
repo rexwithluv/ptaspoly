@@ -55,15 +55,20 @@ export function play(kind: Kind) {
 
 /**
  * Play a sound once for something that may be noticed by several open tabs at the same time
- * (the same game open twice): the first tab claims `key` and the others stay quiet.
+ * (the same game open twice). The tab in front (with the focus) says it at once and leaves a mark;
+ * a tab without the focus waits a moment and stays quiet if another one already said it.
  */
 export function playOnce(kind: Kind, key: string) {
   const mark = `ptaspoly.sound.${key}`;
-  /** the mark is for tabs that notice it later; it may take a moment to reach the other tabs */
-  const claim = (): boolean => {
+  const said = (): boolean => {
     try {
-      const last = Number(localStorage.getItem(mark) ?? 0);
-      if (Date.now() - last < 60_000) return false;
+      return Date.now() - Number(localStorage.getItem(mark) ?? 0) < 60_000;
+    } catch {
+      return false;
+    }
+  };
+  const say = () => {
+    try {
       localStorage.setItem(mark, String(Date.now()));
       // old marks are not needed after a minute
       for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -73,20 +78,9 @@ export function playOnce(kind: Kind, key: string) {
     } catch {
       /* storage unavailable: play it anyway */
     }
-    return true;
+    play(kind);
   };
-  // tabs that notice it at the same moment: a lock shared by the tabs decides, and is kept a little
-  // while so the mark has reached the others when it is free again
-  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-  if (!locks) {
-    if (claim()) play(kind);
-    return;
-  }
-  locks
-    .request(mark, { ifAvailable: true }, async (lock) => {
-      if (!lock || !claim()) return;
-      play(kind);
-      await new Promise((r) => setTimeout(r, 3000));
-    })
-    .catch(() => {});
+  if (said()) return;
+  if (document.hasFocus()) say();
+  else setTimeout(() => { if (!said()) say(); }, 500 + Math.random() * 500);
 }

@@ -139,9 +139,14 @@ const tabTo = (label) => async (page) => {
 };
 /** switch the board to 3D or back, and fail if the button cannot be used */
 const setView = (want) => async (page) => {
-  const button = page.getByRole('button', { name: 'Tablero en 3D' });
   if ((await page.evaluate(() => document.documentElement.dataset.view)) === want) return;
-  await button.click({ timeout: 5000 });
+  // below 380 px the header tools live in the «Más» menu
+  const button = page.getByRole('button', { name: 'Tablero en 3D' });
+  if (await button.isVisible().catch(() => false)) await button.click({ timeout: 5000 });
+  else {
+    await page.getByRole('button', { name: 'Más', exact: true }).first().click({ timeout: 5000 });
+    await page.getByRole('menuitemcheckbox', { name: /Tablero en 3D/ }).click({ timeout: 5000 });
+  }
   await page.waitForFunction((v) => document.documentElement.dataset.view === v, want, { timeout: 5000 });
   await page.waitForTimeout(900); // the board turns
 };

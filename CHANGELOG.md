@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Cada tablero, con su dibujo.** Las miniaturas ya no son todas iguales: Diócesis Tui-Vigo lleva una iglesia en el centro, y el Campus USC, un birrete. Se ve en la lista de partidas y al elegir tablero, donde el centro de la miniatura pasa a ser de papel, como en el tablero de verdad.
+
+### Para quien administra
+- Los tableros (`config/boards/*.yaml`) aceptan `emblem`, un icono de la app para el centro de las miniaturas. Es opcional. Las partidas guardadas antes toman el del tablero actual: es solo un dibujo y no cambia ninguna regla.
+- La API añade `emblem` en `GET /api/boards` y `board_emblem` en la lista de partidas.
+
 ## [v2.16.4] — 2026-12-22
 
 - **Adiós a las píldoras.** Cada cosa tiene ahora la forma de lo que es:

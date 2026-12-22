@@ -405,9 +405,14 @@ await bea.page.getByText('Guardado').first().waitFor();
 await axe(bea.page, 'profile with identity');
 await bea.page.getByText(/^Has jugado \d+ partida/).waitFor(); // her own numbers, in sentences
 await open(ana, gameUrl);
-await ana.page.getByRole('tab', { name: 'Jugadoras' }).click();
-await ana.page.getByText(`@${beaNick}`).waitFor();
-assert(await ana.page.getByText('· ella').count() > 0, 'pronouns shown next to the name');
+// on a phone «Jugadoras» is not a tab (#151): the money under the board opens the detail
+await ana.page.locator('button.strip').click();
+const playersSheet = ana.page.getByRole('dialog', { name: 'Jugadoras' });
+await playersSheet.getByText(`@${beaNick}`).waitFor();
+assert(await playersSheet.getByText('· ella').count() > 0, 'pronouns shown next to the name');
+await axe(ana.page, 'players sheet (phone)');
+await ana.page.keyboard.press('Escape');
+await playersSheet.waitFor({ state: 'detached' });
 log('@nick, pronouns and form of address saved and shown to the others');
 // very large text on a phone: the game still fits the width and passes axe (#79)
 await ana.page.goto(`${BASE}/settings`);

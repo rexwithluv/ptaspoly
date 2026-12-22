@@ -14,6 +14,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ## [Sin publicar]
 
 - **La Noche de farolas se enciende.** Al marcarla al crear una partida, el icono parpadea como una farola que se enciende y suena un clic con una campanita. Si en Ajustes tienes «Reducir animaciones» o el sonido apagado, no se mueve ni suena.
+- **La descripción de la Noche de farolas, más corta:** ahora solo insinúa. Los detalles siguen en «Cómo se juega».
 
 ## [v2.16.4] — 2026-12-22
 

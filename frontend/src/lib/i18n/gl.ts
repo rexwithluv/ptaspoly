@@ -559,7 +559,7 @@ export const gl: Dict = {
   'lamps.fair.body': 'Págache xusto o que debías. Segues na partida, cos petos baleiros.',
   'bankrupt.hospital': 'Escolliches a farola equivocada: malleira e ao hospital. Esta vez a Noite de farolas non te salvou.',
   'new.streetlights': 'Noite de farolas',
-  'new.streetlights_help': 'Unha vez por partida, antes de arruinarte, saes á rúa e escolles farola. Dúas de cada tres sálvante, e ás veces con propina; a outra é unha malleira.',
+  'new.streetlights_help': 'Se non chegas a fin de mes, sempre che quedará unha esquina.',
   'new.who': 'Quen pode unirse',
   'new.who_link': 'Só coa ligazón',
   'new.who_link_help': 'Compártela ti con quen queiras.',

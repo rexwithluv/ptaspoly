@@ -566,7 +566,7 @@ export const es = {
   'lamps.fair.body': 'Te paga justo lo que debías. Sigues en la partida, con los bolsillos vacíos.',
   'bankrupt.hospital': 'Elegiste la farola equivocada: paliza y al hospital. Esta vez la Noche de farolas no te salvó.',
   'new.streetlights': 'Noche de farolas',
-  'new.streetlights_help': 'Una vez por partida, antes de arruinarte, sales a la calle y eliges farola. Dos de cada tres te salvan, y a veces con propina; la otra es una paliza.',
+  'new.streetlights_help': 'Si no llegas a fin de mes, siempre te quedará una esquina.',
   'new.who': 'Quién puede unirse',
   'new.who_link': 'Solo con el enlace',
   'new.who_link_help': 'Lo compartes tú con quien quieras.',

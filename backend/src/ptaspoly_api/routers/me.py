@@ -145,6 +145,7 @@ class UiPrefs(BaseModel):
     narrator_voice: bool = False  # read the narration aloud
     text: Literal["normal", "large", "xlarge"] = "normal"  # text size (#79)
     contrast: bool = False  # high contrast (#79)
+    chat_order: Literal["old_first", "new_first"] = "old_first"  # the chat: newest at the bottom (as always) or on top
 
     @field_validator("theme", mode="before")
     @classmethod

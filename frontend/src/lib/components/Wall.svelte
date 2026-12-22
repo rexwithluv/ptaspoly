@@ -5,6 +5,7 @@
   import { CHIP } from '$lib/squares';
   import { toast } from '$lib/toast.svelte';
   import type { Board, Game, WallMessage } from '$lib/types';
+  import { ui } from '$lib/theme.svelte';
   import Icon from './Icon.svelte';
   import Piece from './Piece.svelte';
   import ReportSheet from './ReportSheet.svelte';
@@ -41,9 +42,10 @@
   async function load() {
     try {
       const fresh = await api<WallMessage[]>(`/games/${game.id}/messages?limit=200`);
-      const atBottom = list ? list.scrollHeight - list.scrollTop - list.clientHeight < 40 : true;
+      // follow the new messages only when you were already looking at the newest ones
+      const atNewest = !list || (newFirst ? list.scrollTop < 40 : list.scrollHeight - list.scrollTop - list.clientHeight < 40);
       messages = fresh;
-      if (atBottom) queueMicrotask(() => list?.scrollTo({ top: list.scrollHeight }));
+      if (atNewest) toNewest();
     } catch {
       /* the next activity change retries */
     }
@@ -60,7 +62,7 @@
       const m = await api<WallMessage>(`/games/${game.id}/messages`, { method: 'POST', body: { text } });
       messages = [...messages, m];
       text = '';
-      queueMicrotask(() => list?.scrollTo({ top: list.scrollHeight }));
+      toNewest();
     } catch (err) {
       toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
     } finally {
@@ -76,8 +78,24 @@
   /** reporting someone else's message (#130); the administration (a spectator) never gets here */
   let reporting = $state<WallMessage | null>(null);
   const canReport = (m: WallMessage) => !m.mine && !m.deleted && !game.spectator;
+  /**
+   * With a keyboard and a mouse (a computer): Intro sends and Mayús+Intro starts a new line, as in
+   * any chat. On a touch screen Intro is a new line and the button sends. Ctrl+Intro sends everywhere.
+   */
+  const keys = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   function keydown(e: KeyboardEvent) {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) (e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
+    if (e.key !== 'Enter' || e.isComposing) return;
+    if (e.ctrlKey || e.metaKey || (keys && !e.shiftKey)) {
+      e.preventDefault();
+      (e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
+    }
+  }
+  /** newest on top (Ajustes): the list is shown upside down and the box to write goes above it */
+  const newFirst = $derived(ui.chat_order === 'new_first');
+  const shown = $derived(newFirst ? [...messages].reverse() : messages);
+  /** where the newest message is: the bottom of the list, or its top */
+  function toNewest() {
+    queueMicrotask(() => list?.scrollTo({ top: newFirst ? 0 : list.scrollHeight }));
   }
 
   /** "#Teis" → chip when it matches a square's short or full name (accents and case ignored) */
@@ -98,12 +116,27 @@
   }
 </script>
 
-<div class="card wall">
+{#snippet composer()}
+  {#if game.status !== 'abandoned'}
+    <form onsubmit={send} class="compose">
+      <!-- compact, so the messages keep the room: the label is for screen readers (the box has its placeholder) -->
+      <label for="wall-text" class="hidden-label">{t('wall.write')}</label>
+      <div class="row">
+        <textarea id="wall-text" rows="2" maxlength={MAX} bind:value={text} onkeydown={keydown} aria-describedby="wall-help" placeholder={t('wall.placeholder')}></textarea>
+        <button type="submit" class="small" disabled={busy || !text.trim()}>{t('wall.send')}</button>
+      </div>
+      <span id="wall-help" class="muted help">{t('wall.help', { n: MAX - text.length, keys })}</span>
+    </form>
+  {/if}
+{/snippet}
+
+<div class="card wall" class:new-first={newFirst}>
+  {#if newFirst}{@render composer()}{/if}
   {#if messages.length === 0}
     <p class="muted">{t('wall.empty')}</p>
   {:else}
     <ol bind:this={list} aria-label={t('wall.title')}>
-      {#each messages as m (m.id)}
+      {#each shown as m (m.id)}
         {@const who = author(m.author)}
         <li class:mine={m.mine}>
           <span class="meta small">
@@ -127,17 +160,7 @@
       {/each}
     </ol>
   {/if}
-  {#if game.status !== 'abandoned'}
-    <form onsubmit={send} class="compose">
-      <!-- compact, so the messages keep the room: the label is for screen readers (the box has its placeholder) -->
-      <label for="wall-text" class="hidden-label">{t('wall.write')}</label>
-      <div class="row">
-        <textarea id="wall-text" rows="2" maxlength={MAX} bind:value={text} onkeydown={keydown} aria-describedby="wall-help" placeholder={t('wall.placeholder')}></textarea>
-        <button type="submit" class="small" disabled={busy || !text.trim()}>{t('wall.send')}</button>
-      </div>
-      <span id="wall-help" class="muted help">{t('wall.help', { n: MAX - text.length })}</span>
-    </form>
-  {/if}
+  {#if !newFirst}{@render composer()}{/if}
 </div>
 
 {#if reporting}

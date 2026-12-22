@@ -29,18 +29,18 @@ cards:
     effect: { type: collect, amount: 120 }
   - id: cm_dentist
     text:
-      es: "El dentista te mira raro. Paga 60 ptas."
-      gl: "O dentista mírate raro. Paga 60 ptas."
+      es: "El dentista te encuentra una muela picada de tanto pan de millo. Paga 60 ptas."
+      gl: "O dentista atópache unha moa picada de tanto pan de millo. Paga 60 ptas."
     effect: { type: pay, amount: 60 }
   - id: cm_umbrella
     text:
-      es: "Tercer paraguas roto este mes. Paga 30 ptas."
-      gl: "Terceiro paraugas roto este mes. Paga 30 ptas."
+      es: "El nordés te rompe el tercer paraguas del mes. Paga 30 ptas."
+      gl: "O nordés rómpeche o terceiro paraugas do mes. Paga 30 ptas."
     effect: { type: pay, amount: 30 }
   - id: cm_gym
     text:
-      es: "Te apuntaste al gimnasio en enero. Es noviembre. Paga 45 ptas."
-      gl: "Apuntácheste ao ximnasio en xaneiro. É novembro. Paga 45 ptas."
+      es: "Te apuntaste a clases de gaita en enero. Es noviembre. Paga 45 ptas."
+      gl: "Apuntácheste a clases de gaita en xaneiro. É novembro. Paga 45 ptas."
     effect: { type: pay, amount: 45 }
   - id: cm_cruising
     text:
@@ -59,8 +59,8 @@ cards:
     effect: { type: repairs, per_house: 40, per_hotel: 115 }
   - id: cm_tax_return
     text:
-      es: "La declaración sale a devolver. Cobra 20 ptas y no preguntes."
-      gl: "A declaración sae a devolver. Cobra 20 ptas e non preguntes."
+      es: "Vendes en la feria las cebollas que sobraron de la huerta. Cobra 20 ptas."
+      gl: "Vendes na feira as cebolas que sobraron da horta. Cobra 20 ptas."
     effect: { type: collect, amount: 20 }
   - id: cm_monterreal
     text:
@@ -69,6 +69,6 @@ cards:
     effect: { type: move_to, target: s11 }
   - id: cm_back
     text:
-      es: "Vuelves a por las llaves. Retrocede 2 casillas."
-      gl: "Volves polas chaves. Retrocede 2 casas."
+      es: "Tu madre te grita desde la ventana: ¡que te dejas el táper! Retrocede 2 casillas."
+      gl: "A túa nai bérrache dende a fiestra: ¡que te esqueces do táper! Retrocede 2 casas."
     effect: { type: move_by, steps: -2 }

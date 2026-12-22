@@ -29,13 +29,13 @@ cards:
     effect: { type: move_to_nearest, square_type: transit, rent_multiplier: 2 }
   - id: ch_utility
     text:
-      es: "Se te olvidó apagar la estufa. Ve al servicio más cercano; si ya es de alguien, paga 10 veces los dados."
-      gl: "Esquecícheste de apagar a estufa. Vai ao servizo máis próximo; se xa é de alguén, paga 10 veces os dados."
+      es: "El agua de la traída vuelve a salir marrón. Ve al servicio más cercano; si ya es de alguien, paga 10 veces los dados."
+      gl: "A auga da traída volve saír marrón. Vai ao servizo máis próximo; se xa é de alguén, paga 10 veces os dados."
     effect: { type: move_to_nearest, square_type: utility, dice_multiplier: 10 }
   - id: ch_back3
     text:
-      es: "Te dejaste el paraguas. Retrocede 3 casillas."
-      gl: "Deixaches o paraugas. Retrocede 3 casas."
+      es: "Te dejaste el paraguas en el bar y cae orballo. Retrocede 3 casillas."
+      gl: "Deixaches o paraugas no bar e cae orballo. Retrocede 3 casas."
     effect: { type: move_by, steps: -3 }
   - id: ch_cruising
     text:
@@ -49,8 +49,8 @@ cards:
     effect: { type: get_out_card }
   - id: ch_lottery
     text:
-      es: "Te toca la pedrea de Navidad. Cobra 50 ptas."
-      gl: "Tócache a pedra do Nadal. Cobra 50 ptas."
+      es: "Te toca la rifa de la comisión de fiestas. Cobra 50 ptas."
+      gl: "Tócache a rifa da comisión de festas. Cobra 50 ptas."
     effect: { type: collect, amount: 50 }
   - id: ch_octopus
     text:
@@ -59,8 +59,8 @@ cards:
     effect: { type: collect, amount: 150 }
   - id: ch_ora
     text:
-      es: "Aparcaste «cinco minutos» en doble fila. Paga 15 ptas."
-      gl: "Aparcaches «cinco minutos» en dobre fila. Paga 15 ptas."
+      es: "Aparcaste en doble fila en Urzáiz, «solo cinco minutos». Paga 15 ptas."
+      gl: "Aparcaches en dobre fila en Urzáiz, «só cinco minutos». Paga 15 ptas."
     effect: { type: pay, amount: 15 }
   - id: ch_repairs
     text:
@@ -69,11 +69,11 @@ cards:
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:
-      es: "Te toca pagar la ronda de vermú. Paga 50 ptas a cada participante."
-      gl: "Tócache pagar a rolda de vermú. Paga 50 ptas a cada participante."
+      es: "Te toca pagar la ronda de cuncas en el furancho. Paga 50 ptas a cada participante."
+      gl: "Tócache pagar a rolda de cuncas no furancho. Paga 50 ptas a cada participante."
     effect: { type: pay_each, amount: 50 }
   - id: ch_ladeira
     text:
-      es: "Día de playa improvisado. Avanza hasta Praia da Ladeira."
-      gl: "Día de praia improvisado. Avanza ata Praia da Ladeira."
+      es: "Sale el sol después de tres semanas de lluvia. Avanza hasta Praia da Ladeira."
+      gl: "Sae o sol despois de tres semanas de choiva. Avanza ata Praia da Ladeira."
     effect: { type: move_to, target: s09 }

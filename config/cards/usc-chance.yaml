@@ -44,8 +44,8 @@ cards:
     effect: { type: get_out_card }
   - id: ch_lottery
     text:
-      es: "Encuentras un billete de 50 entre las bolsas del súper. Cobra 50 ptas."
-      gl: "Atopas un billete de 50 entre as bolsas do súper. Cobra 50 ptas."
+      es: "Encuentras un billete de 50 en el chubasquero del curso pasado. Cobra 50 ptas."
+      gl: "Atopas un billete de 50 no chuvasqueiro do curso pasado. Cobra 50 ptas."
     effect: { type: collect, amount: 50 }
   - id: ch_octopus
     text:
@@ -64,8 +64,8 @@ cards:
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:
-      es: "Te toca ir al súper a por la ronda de todo el grupo. Paga 50 ptas a cada participante."
-      gl: "Tócache ir ao súper pola rolda de todo o grupo. Paga 50 ptas a cada participante."
+      es: "Te toca pagar las tazas de ribeiro en el Franco antes del botellón. Paga 50 ptas a cada participante."
+      gl: "Tócache pagar as cuncas de ribeiro no Franco antes do botellón. Paga 50 ptas a cada participante."
     effect: { type: pay_each, amount: 50 }
   - id: ch_ladeira
     text:

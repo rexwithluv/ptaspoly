@@ -118,7 +118,7 @@
     {#if games && games.length}
       <div class="filters" role="group" aria-label={t('games.filters')}>
         {#each FILTERS as f (f)}
-          <button class="chip" class:on={filter === f} class:hot={f === 'turn' && counts.turn > 0} aria-pressed={filter === f}
+          <button class="chip" class:on={filter === f} class:ticked={filter === f} class:hot={f === 'turn' && counts.turn > 0} aria-pressed={filter === f}
             onclick={() => choose(f)}>
             {t(`games.filter.${f}`)} <span class="n">{counts[f]}{(f === 'finished' || f === 'all') && mayHaveMore ? '+' : ''}</span>
           </button>
@@ -209,7 +209,7 @@
   /* pills in every theme (the themes style buttons with a stronger selector, hence :global) */
   :global(:root[data-skin]) button.chip.chip {
     min-height: 40px; padding: 6px 14px; white-space: nowrap; background: var(--surface); color: var(--text);
-    border: 1.5px solid var(--text); box-shadow: none; font-size: 0.85rem; border-radius: 999px;
+    border: 1.5px solid var(--text); box-shadow: none; font-size: 0.85rem; border-radius: var(--radius-choice);
   }
   :global(:root[data-skin]) button.chip.chip.hot { color: var(--accent); border-color: var(--accent); }
   :global(:root[data-skin]) button.chip.chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }

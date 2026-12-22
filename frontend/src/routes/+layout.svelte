@@ -164,7 +164,7 @@
 
 {#if session.me && session.me.legal_pending.length && !isPublic}
   <div class="modal-backdrop">
-    <div class="card modal stack" role="dialog" aria-modal="true">
+    <div class="card dialog modal stack" role="dialog" aria-modal="true">
       <h2>{t('legal.update_title')}</h2>
       <p>{t('legal.update_text')}</p>
       <ul>
@@ -220,7 +220,7 @@
   nav a[aria-current='page'] { color: var(--primary); }
   nav a.turns {
     display: inline-flex; align-items: center; gap: 4px; min-height: 36px;
-    background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 4px 10px;
+    background: var(--accent); color: var(--accent-ink); border-radius: var(--radius-choice); padding: 4px 10px;
     font-size: 0.85rem; white-space: nowrap;
   }
   nav a.turns .count { display: none; }
@@ -249,7 +249,7 @@
   .news .grow { flex: 1; min-width: 12em; }
   .version a { text-decoration: none; }
   .version { margin-top: 4px; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
-  .modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.4); display: grid; place-items: center; z-index: 50; padding: 16px; }
+  .modal-backdrop { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; z-index: 50; padding: 16px; }
   .modal { max-width: 420px; width: 100%; }
   /* the game's tools live above the board on a desktop; on a phone they move up here (#151 study, A) */
   .game-tools { display: none; }

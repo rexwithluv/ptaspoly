@@ -164,7 +164,8 @@
   );
   // notices (toasts) appear above the bars fixed at the bottom, never over their buttons
   $effect(() => {
-    const lift = !phone ? 0 : actionBar ? 140 : 68;
+    // on the chat tab the box for writing sits above the bars too
+    const lift = !phone ? 0 : (actionBar ? 140 : 68) + (tab === 'wall' ? 96 : 0);
     document.documentElement.style.setProperty('--toast-lift', `${lift}px`);
     return () => document.documentElement.style.removeProperty('--toast-lift');
   });
@@ -863,7 +864,7 @@
         <div class="card stack">
           <div class="seg" role="radiogroup" aria-label={t('props.filter')}>
             {#each PROP_FILTERS as f (f)}
-              <button type="button" role="radio" aria-checked={propFilter === f} class:on={propFilter === f} onclick={() => (propFilter = f)}>
+              <button type="button" role="radio" aria-checked={propFilter === f} class:on={propFilter === f} class:ticked={propFilter === f} onclick={() => (propFilter = f)}>
                 {t(`props.${f}`)} <span class="muted">({propLists[f].length})</span>
               </button>
             {/each}
@@ -1023,7 +1024,7 @@
   .sum dd { text-align: right; font-weight: 700; }
   .sum .total { border-top: 1.5px solid var(--text); padding-top: 3px; font-weight: 800; }
   .consequences { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
-  .progress { height: 10px; border: 1.5px solid var(--text); border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+  .progress { height: 10px; border: 1.5px solid var(--text); border-radius: 3px; overflow: hidden; background: var(--surface-2); }
   .progress i { display: block; height: 100%; background: var(--good); transition: width 0.3s; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .two .big { font-size: 1rem; }
@@ -1043,20 +1044,24 @@
   :global(:root[data-skin='rua']) .deck :global(svg) { color: var(--text); --icon: var(--text); }
   :global(:root[data-skin='tradicional']) .deck { border: 2px solid var(--board-line); box-shadow: 3px 3px 0 var(--board-line); }
   .seg { display: flex; flex-wrap: wrap; gap: 4px; }
-  .seg button { min-height: 44px; padding: 6px 12px; border-radius: 999px; background: transparent; color: var(--text); border: 1px solid var(--line); }
-  .seg button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  /* a choice, not a button: the same look as the filters on the games list, in every theme */
+  :global(:root[data-skin]) .seg button {
+    min-height: 40px; padding: 6px 12px; border-radius: var(--radius-choice); background: var(--surface); color: var(--text);
+    border: 1.5px solid var(--text); box-shadow: none; font-size: 0.85rem;
+  }
+  :global(:root[data-skin]) .seg button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
   .seg button.on .muted { color: inherit; }
   .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .admin-bar { display: grid; gap: 8px; margin-top: 12px; border-left: 4px solid var(--accent-2); }
   .admin-bar p { margin: 0; }
   .wrap { flex-wrap: wrap; }
   .stepbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
-    display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
+    display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-choice); box-shadow: var(--shadow); }
   .auto-end { gap: 8px; }
   .dice-layer { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity 0.3s; }
   .dice-layer.shown { opacity: 1; }
   :global(:root[data-view='3d']) .dice-layer { top: 46%; }
-  .tabs { display: flex; gap: 4px; background: var(--surface-2); border-radius: 999px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+  .tabs { display: flex; gap: 4px; background: var(--surface-2); border-radius: var(--radius-choice); padding: 4px; overflow-x: auto; scrollbar-width: none; }
   :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='rua']) .tabs { border-radius: 8px; }
   .tabs button { flex: 1; background: none; color: var(--muted); min-height: 36px; padding: 6px 4px; font-size: 0.85rem; box-shadow: none; border: 0; border-radius: inherit; text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
   .tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }

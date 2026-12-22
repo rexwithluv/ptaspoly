@@ -15,7 +15,7 @@
 </script>
 
 <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="lamps-result-title">
-  <div class="card stack result">
+  <div class="card dialog stack result">
     <Icon name={ICON[outcome]} size="6em" />
     <h2 id="lamps-result-title">{t(`lamps.${outcome}.title`)}</h2>
     <p>{t(`lamps.${outcome}.body`, { tip })}</p>
@@ -24,7 +24,7 @@
 </div>
 
 <style>
-  .overlay { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.45); display: grid; place-items: center; padding: 16px; }
+  .overlay { position: fixed; inset: 0; z-index: 60; background: var(--scrim); display: grid; place-items: center; padding: 16px; }
   .result { max-width: 380px; width: 100%; justify-items: center; text-align: center; border-left: 6px solid var(--icon-2); }
   .result h2, .result p { margin: 0; }
 </style>

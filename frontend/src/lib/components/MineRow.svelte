@@ -58,7 +58,7 @@
   .cards { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; font-family: var(--f-num); font-weight: 800; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .chip {
-    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 5px; border: 1px solid var(--line); border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 5px; border: 1px solid var(--line); border-radius: var(--radius-tag);
     background: var(--surface-2, var(--surface)); font-family: var(--f-num); font-weight: 800; font-size: 0.8rem; line-height: 1.25;
   }
   .chip.full { border: 2px solid var(--text); padding: 1px 6px 1px 4px; }

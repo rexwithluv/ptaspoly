@@ -199,6 +199,49 @@ assert(/Tui 2\/3 1 hipotecada/.test(await mineText()), `two of three, one mortga
 await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s04: { owner: pid }, s05: { owner: pid } } });
 log(`${P.name} sees what is theirs under the board`);
 
+// ---------------------------------------------------------------- a trade with the new form (#183): table on a computer, steps on a phone
+await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s01: { owner: pid }, s02: { owner: qid } } });
+await open(P, A.gid);
+await P.page.getByRole('tab', { name: /Tratos/ }).click();
+const pbox = P.page.locator('.trades');
+await pbox.getByRole('button', { name: /Proponer intercambio/ }).click();
+await pbox.getByRole('button', { name: /Catedral de Tui/ }).click();
+await pbox.getByRole('button', { name: 'Añadir 10' }).first().click();
+await pbox.getByText('Completas Tui vello.').first().waitFor();
+await pbox.getByRole('button', { name: new RegExp(`Enviar oferta a ${Q.name}`) }).click();
+await P.page.getByText('Oferta enviada').waitFor();
+// the other player, on a phone: a counter-offer opens on the last step, already filled in and with the hint for them
+await Q.page.setViewportSize({ width: 375, height: 800 });
+await open(Q, A.gid);
+await Q.page.getByRole('tab', { name: /Tratos/ }).click();
+const qbox = Q.page.locator('.trades');
+await qbox.getByText(`${P.name} completa Tui vello.`).first().waitFor();
+await qbox.getByRole('button', { name: 'Contraoferta' }).click();
+assert(await qbox.locator('.steps [aria-current=step]').innerText().then((x) => /Enviar/.test(x)), 'a counter-offer opens on the last step');
+await qbox.getByRole('button', { name: 'Atrás' }).click();
+await qbox.getByRole('button', { name: 'Añadir 10' }).first().click(); // ask 10 ptas more: 20 in all
+await qbox.getByRole('button', { name: 'Siguiente' }).click();
+assert((await qbox.locator('.sum').innerText()).includes('20 ptas'), 'the counter-offer asks for 20 ptas');
+await qbox.getByRole('button', { name: /Enviar oferta/ }).click();
+await Q.page.getByText('Oferta enviada').waitFor();
+await Q.page.setViewportSize({ width: 1280, height: 900 });
+await open(P, A.gid);
+await P.page.getByRole('tab', { name: /Tratos/ }).click();
+await pbox.getByRole('button', { name: 'Aceptar' }).click();
+await P.page.getByRole('alertdialog').getByRole('button', { name: 'Aceptar' }).click();
+assert(await until(async () => (await stateOf(P, A.gid)).properties.s02.owner === pid, 8000), 'the trade went through');
+log(`${P.name} and ${Q.name} traded with the new form, with a counter-offer from a phone`);
+
+// tapping a street names who has each one of its colour, and says when someone has the whole group
+await open(P, A.gid);
+await P.page.getByRole('tab', { name: 'Historial' }).click();
+await P.page.locator('button.chip', { hasText: 'Catedral de Tui' }).first().click();
+const sheet = P.page.getByRole('dialog');
+await sheet.getByRole('heading', { name: 'Tui vello' }).waitFor();
+await sheet.getByText('Tienes el grupo completo.').waitFor();
+await sheet.getByRole('button', { name: 'Cerrar' }).last().click();
+log(`${P.name} sees who has each street of the colour, and that the group is whole`);
+
 // ---------------------------------------------------------------- a debt the bank settles
 await api(P, 'POST', `/test/games/${A.gid}/state`, {
   players: { [pid]: { cash: 600 } },
@@ -285,15 +328,18 @@ await api(X, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 0 -> 3: a street, no
 await play('roll');
 await play('decline');
 await play('end_turn');
-// a toast that opens the game, and the header says it is your turn somewhere else
-const note = Y.page.locator(`.toast[href$="/games/${C.gid}"]`);
+// a notice that opens the game, and the header says it is your turn somewhere else
+const card = Y.page.locator('.toasts .lead');
+const note = card.locator(`a[href$="/games/${C.gid}"]`);
 await note.waitFor({ timeout: 15000 });
-assert((await note.innerText()).includes('¡Te toca en «Escenario default»!'), 'the toast names the game');
+assert((await note.innerText()).includes('Escenario default'), 'the notice names the game');
 await Y.page.locator('header a.turns').getByText(/Te toca en/).waitFor();
 await Y.page.screenshot({ path: `${SHOTS}/scenario-turn-elsewhere.png` });
+assert(await card.getByRole('button', { name: 'Cerrar aviso' }).isVisible(), 'the notice can be closed with its X');
 await note.click();
 await Y.page.waitForURL((url) => url.pathname.endsWith(C.gid));
-log(`${Y.name} heard it was their turn in another game and went there from the toast`);
+assert(await until(async () => (await card.count()) === 0, 3000), 'opening the game takes the notice away');
+log(`${Y.name} heard it was their turn in another game and went there from the notice, which then went away`);
 
 // ================================================================ game D: the USC board talks its own way (#109)
 const D = await startGame([ana, bea], 'usc');
@@ -321,7 +367,7 @@ assert(await U.page.getByText('Estás en revisión').isVisible(), 'in-review hin
 await U.page.screenshot({ path: `${SHOTS}/scenario-usc-review.png` });
 await U.page.getByRole('button', { name: /^Pagar 50 ptas de tasas/ }).click();
 await dismiss(U.page);
-assert(!playerIn(await stateOf(U, D.gid), uid).in_jail, 'paid the fees');
+assert(await until(async () => !playerIn(await stateOf(U, D.gid), uid).in_jail, 8000), 'paid the fees');
 // reopen: the history is then complete, whatever animation speed this player chose earlier
 await open(U, D.gid);
 await U.page.getByRole('tab', { name: 'Historial' }).click();

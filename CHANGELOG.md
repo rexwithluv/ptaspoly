@@ -31,6 +31,61 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
   - Todo queda en `security_events`; desactivar y reactivar cuentas apuntan ahora también quién lo hizo.
 - Las denuncias ya revisadas se borran a los 365 días (`PTASPOLY_RETENTION_REPORT_DAYS`). Falta reflejarlo en la política de privacidad, junto con las normas de convivencia.
 
+## [v2.16.4] — 2026-12-22
+
+- **Adiós a las píldoras.** Cada cosa tiene ahora la forma de lo que es:
+  - **Filtros y opciones** (la lista de partidas, Mías / Libres / De otras, el tablero, las secciones de Ajustes): esquinas suaves, sin sombra, y una marca en la elegida, así no depende solo del color.
+  - **Etiquetas que solo informan** («1 jugada nueva», «1 mensaje», las de los tratos): sellos planos y pequeños.
+  - **Botones** que hacen algo: como hasta ahora, con la forma de cada tema.
+  - Las barras de tiempo tampoco son redondas.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
+## [v2.16.3] — 2026-12-22
+
+- **Diálogos más claros en modo oscuro**: la carta de la Noche de farolas, la bancarrota, la ficha de una calle, las confirmaciones...
+  - lo de detrás se oscurece más y no se queda a medias, borroso;
+  - la tarjeta es algo más clara y lleva un borde que se ve, así ya no se confunde con el fondo.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
+## [v2.16.2] — 2026-12-22
+
+- **Aviso nuevo de «Te toca en otra partida»** (y de las solicitudes de amistad): una tarjeta abajo con el color del tema, el nombre de la partida y un botón «Ir».
+  - Se cierra con su X o deslizándola hacia un lado.
+  - Desaparece sola al entrar en esa partida, así ya no tapa las novedades al llegar.
+  - Una barrita enseña cuánto le queda antes de irse.
+- **En el chat del móvil**, los avisos suben por encima del cuadro de escribir.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
+## [v2.16.1] — 2026-12-22
+
+- **Las calles llevan su color** en el chat, el historial y los tratos: una franja a la izquierda del nombre.
+- **Al tocar una calle**, su ficha enseña de quién es cada calle de ese color y si alguien tiene el grupo completo.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
+## [v2.16.0] — 2026-12-22
+
+### Novedades
+
+- **Tratos renovados.** Para proponer un intercambio:
+  - eliges a la otra persona por su ficha;
+  - las calles salen como tarjetas agrupadas por color, igual que en el tablero, y se marcan al tocarlas;
+  - el dinero se pone con los botones − y +.
+- **Resumen antes de enviar.** Ves lo que das y lo que recibes, y si el trato te completa un grupo, se lo completa a la otra persona o te deja sin uno que tenías completo.
+- **En el móvil, por pasos:** con quién, qué das, qué pides y enviar. Así cada paso cabe en la pantalla. En el ordenador se ve todo a la vez.
+- **Ofertas más claras.** Cada una es una tarjeta con lo que recibes y lo que das, las mismas pistas de grupo y su estado con icono y texto. Las anteriores también enseñan cómo terminaron.
+- **Contraoferta:** se abre ya rellena, lista para revisar y enviar.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
 ## [v2.15.1] — 2026-12-22
 
 ### Cambios

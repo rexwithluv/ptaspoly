@@ -63,7 +63,7 @@
     {#if boards.length > 1}
       <nav class="tabs" aria-label={t('boards.title')}>
         {#each boards as b (b.id)}
-          <a href="{base}/boards/{b.id}" aria-current={b.id === id ? 'page' : undefined}>{loc(b.name)}</a>
+          <a href="{base}/boards/{b.id}" class:ticked={b.id === id} aria-current={b.id === id ? 'page' : undefined}>{loc(b.name)}</a>
         {/each}
       </nav>
     {/if}
@@ -169,7 +169,7 @@
   .head h1 { margin: 0; }
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
   .tabs a {
-    display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 999px;
+    display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: var(--radius-choice);
     border: 2px solid var(--line); color: var(--text); text-decoration: none; font-weight: 700;
   }
   .tabs a[aria-current='page'] { background: var(--text); color: var(--bg); border-color: var(--text); }

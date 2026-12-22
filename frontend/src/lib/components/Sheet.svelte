@@ -37,12 +37,12 @@
 
 <div class="backdrop" onclick={onclose} role="presentation"></div>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div bind:this={el} class="sheet card" class:wide {role} aria-modal="true" aria-label={label} tabindex="-1" onkeydown={key}>
+<div bind:this={el} class="sheet card dialog" class:wide {role} aria-modal="true" aria-label={label} tabindex="-1" onkeydown={key}>
   {@render children()}
 </div>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.45); z-index: 40; animation: fade 0.2s; }
+  .backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 40; animation: fade 0.2s; }
   .sheet {
     position: fixed; z-index: 41; left: 50%; bottom: 0; transform: translateX(-50%); width: min(520px, 100%);
     border-radius: 22px 22px 0 0; max-height: 88dvh; overflow: auto; display: grid; gap: 12px;

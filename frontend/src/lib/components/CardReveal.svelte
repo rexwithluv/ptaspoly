@@ -28,7 +28,7 @@
 </div>
 
 <style>
-  .overlay { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.4); display: grid; place-items: center; padding: 16px; }
+  .overlay { position: fixed; inset: 0; z-index: 60; background: var(--scrim); display: grid; place-items: center; padding: 16px; }
   .flip { width: min(280px, 80vw); aspect-ratio: 0.7; perspective: 1000px; }
   .in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.3, 0.9, 0.3, 1); }
   .flip.on .in { transform: rotateY(180deg); }

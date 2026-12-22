@@ -232,6 +232,24 @@ const SCREENS = [
   }],
   ['partida-propiedades', `/games/${gid}`, tabTo('Propiedades')],
   ['partida-tratos', `/games/${gid}`, tabTo('Tratos')],
+  ['partida-proponer', `/games/${gid}`, async (page) => {
+    // #183: the trade form (steps on a phone, the whole table on a computer)
+    await tabTo('Tratos')(page);
+    await page.getByRole('button', { name: /Proponer intercambio/ }).click().catch(() => {});
+    await page.waitForTimeout(300);
+  }],
+  ['partida-proponer-enviar', `/games/${gid}`, async (page) => {
+    // phones: the last step, the summary; computers: the same table
+    await tabTo('Tratos')(page);
+    await page.getByRole('button', { name: /Proponer intercambio/ }).click().catch(() => {});
+    await page.getByRole('button', { name: 'Añadir 10' }).first().click().catch(() => {});
+    for (let i = 0; i < 3; i++) {
+      const next = page.locator('.trades').getByRole('button', { name: 'Siguiente' });
+      if (!(await next.isVisible())) break;
+      await next.click();
+    }
+    await page.waitForTimeout(300);
+  }],
   ['partida-chat', `/games/${gid}`, tabTo('Chat')],
   ['partida-denunciar', `/games/${gid}`, async (page) => {
     await tabTo('Chat')(page);
@@ -362,7 +380,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-mas', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'admin-denuncias', 'partida-denunciar', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-mas', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'admin-denuncias', 'partida-denunciar', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
 /** screens that change something saved on the account (the 3D board): one size at a time, at the end */
 const SHARED = new Set(['partida-3d']);
 

@@ -106,7 +106,6 @@ Si quien crea la partida la activa, **una vez por partida**, ante una deuda que 
 - En el historial queda lo que hiciste en cada situación.
 
 ## Otras reglas que puede elegir quien crea la partida
-- **Sin subastas**: si nadie compra una calle, se queda libre.
 - **Límite de rondas**: al llegar al límite, gana quien tenga más patrimonio.
 - **Edificios limitados**: el banco solo tiene 32 casiñas y 12 iglesias (o pisos universitarios) para toda la partida.
 

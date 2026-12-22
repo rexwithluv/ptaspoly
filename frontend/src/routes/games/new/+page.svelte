@@ -24,8 +24,6 @@
   let timeout = $state(1440);
   let maxRounds = $state<number | null>(null);
   let cash = $state(1500);
-  let auctions = $state(true);
-  let offTurn = $state(true);
   let streetlights = $state(false);
   // with the streetlights on: only when broke (as always) or, once, whenever you like
   let lampsAnytime = $state(false);
@@ -61,8 +59,6 @@
       timeout = s.turn_timeout_minutes ?? 1440;
       cash = (r.starting_cash as number) ?? 1500;
       maxRounds = (r.max_rounds as number | null) ?? null;
-      auctions = r.auction_mode !== 'off';
-      offTurn = r.off_turn_management !== false;
       streetlights = !!r.streetlights;
       lampsAnytime = !!r.streetlights_anytime;
       divinePardon = !!r.divine_pardon;
@@ -88,8 +84,9 @@
     busy = true;
     error = null;
     const rules = {
-      starting_cash: cash, max_rounds: maxRounds || null, auction_mode: auctions ? 'sealed' : 'off',
-      off_turn_management: offTurn, manual_debts: offTurn, streetlights, streetlights_anytime: streetlights && lampsAnytime,
+      starting_cash: cash, max_rounds: maxRounds || null,
+      // auctions and playing off turn are part of every game, not a house rule
+      auction_mode: 'sealed', off_turn_management: true, manual_debts: true, streetlights, streetlights_anytime: streetlights && lampsAnytime,
       divine_pardon: divinePardon
     };
     try {
@@ -129,9 +126,9 @@
 
   const chosenBoard = $derived(boards.find((b) => b.id === boardId));
   const ruleNames = $derived([
-    auctions && t('new.auctions_short'), offTurn && t('new.off_turn_short'),
-    streetlights && (lampsAnytime ? t('new.streetlights_anytime_short') : t('new.streetlights')), divinePardon && t('new.divine_pardon')
-  ].filter(Boolean) as string[]);
+    streetlights ? (lampsAnytime ? t('new.streetlights_anytime_short') : t('new.streetlights')) : '',
+    divinePardon ? t('new.divine_pardon') : ''
+  ].filter(Boolean));
   const invited = $derived(old ? others.filter((p) => comers.includes(p.id)).map((p) => p.name)
     : friends.filter((f) => picked.includes(f.id)).map((f) => f.name));
   /** «Así queda»: what was chosen, in a few lines */
@@ -177,12 +174,6 @@
         <fieldset>
         <legend><h2>{t('new.house_rules')}</h2></legend>
         <div class="tiles">
-          <label class="tile" class:on={auctions}><input type="checkbox" role="switch" bind:checked={auctions} />
-            <span class="sw" aria-hidden="true"></span>
-            <span class="txt"><strong>{t('new.auctions_short')}</strong><span class="small muted">{t('new.auctions_help')}</span></span></label>
-          <label class="tile" class:on={offTurn}><input type="checkbox" role="switch" bind:checked={offTurn} />
-            <span class="sw" aria-hidden="true"></span>
-            <span class="txt"><strong>{t('new.off_turn_short')}</strong><span class="small muted">{t('new.off_turn_help')}</span></span></label>
           <label class="tile" class:on={streetlights}><input type="checkbox" role="switch" bind:checked={streetlights} onchange={() => streetlights && play('night')} />
             <span class="sw" aria-hidden="true"></span>
             <span class="txt"><strong><span class="rule-ico night" class:on={streetlights}><Icon name="night" /></span> {t('new.streetlights')}</strong><span class="small muted">{t('new.streetlights_help')}</span></span></label>

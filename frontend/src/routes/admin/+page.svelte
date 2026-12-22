@@ -5,13 +5,13 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import { api } from '$lib/api';
+  import { api, ApiError } from '$lib/api';
   import { askConfirm } from '$lib/confirm.svelte';
-  import { formatDateTime, t } from '$lib/i18n/index.svelte';
+  import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
   import { toast } from '$lib/toast.svelte';
 
-  /* Admin panel (issue #33): summary, games (#116), accounts and invitations. Only for is_admin accounts. */
+  /* Admin panel (issue #33): summary, games (#116), reports (#130), accounts and invitations. Only for is_admin accounts. */
   type Overview = {
     version: string; migration: string | null;
     users: { total: number; verified: number; active_7d: number; new_7d: number; disabled: number };
@@ -19,6 +19,7 @@
     worker: { overdue_turns: number; stuck_notifications: number; last_notification_sent_at: string | null };
     last_24h: { failed_notifications: number; failed_logins: number };
     access_requests: { pending: number };
+    reports?: { open: number };
   };
   type AccessRow = { id: number; email: string; display_name: string; locale: 'es' | 'gl'; status: 'pending' | 'approved' | 'declined';
     created_at: string; confirmed_at: string | null; decided_at: string | null; registered: boolean; mail_pending: boolean };
@@ -34,7 +35,22 @@
   const FILTERS = ['active', 'stuck', 'lobby', 'finished', 'abandoned', 'archived'] as const;
   type Filter = (typeof FILTERS)[number];
 
-  const TABS = ['summary', 'requests', 'games', 'users', 'invites'] as const;
+  /* reports (#130): what someone reported (a chat message or a person) and what was done about it */
+  type ReportPerson = { id: number; name: string; username: string | null; disabled: boolean; is_admin: boolean } | null;
+  type ReportRow = {
+    id: number; kind: 'wall_message' | 'user'; target_id: number; reason: string; details: string | null;
+    status: ReportStatus; created_at: string; reporter: ReportPerson; reported: ReportPerson; other_reports_about_them: number;
+    message: { id: number; text: string | null; game_id: string | null; game_name: string | null; author: string | null;
+      exists: boolean; deleted: boolean; hidden: boolean } | null;
+    resolved_by: string | null; resolved_at: string | null; action: string | null;
+  };
+  const REPORT_FILTERS = ['open', 'resolved', 'dismissed', 'all'] as const;
+  type ReportFilter = (typeof REPORT_FILTERS)[number];
+  type ReportStatus = Exclude<ReportFilter, 'all'>;
+  /** what can be said was done when resolving by hand (hiding and disabling resolve on their own) */
+  const RESOLVE_ACTIONS = ['none', 'warned', 'other'] as const;
+
+  const TABS = ['summary', 'requests', 'reports', 'games', 'users', 'invites'] as const;
   type Tab = (typeof TABS)[number];
   // the tab and the games filter live in the address, so «back» from a game lands in the same place
   const fromUrl = (key: string, list: readonly string[], fallback: string) => {
@@ -54,6 +70,15 @@
   let newInvite = $state({ max_uses: 5, expires_days: 7 });
   let requests = $state<{ pending: AccessRow[]; decided: AccessRow[] } | null>(null);
   let deciding = $state<number | null>(null);
+  let reportFilter = $state<ReportFilter>(fromUrl('status', REPORT_FILTERS, 'open') as ReportFilter);
+  let reports = $state<ReportRow[]>([]);
+  let reportCounts = $state<Record<ReportStatus, number> | null>(null);
+  let moreReports = $state(false);
+  let actionFor = $state<Record<number, string>>({});
+  let working = $state<number | null>(null);
+  const reportCount = (f: ReportFilter) => reportCounts
+    ? (f === 'all' ? reportCounts.open + reportCounts.resolved + reportCounts.dismissed : reportCounts[f]) : 0;
+  const openReports = $derived(reportCounts?.open ?? overview?.reports?.open ?? 0);
 
   async function load() {
     try {
@@ -69,6 +94,51 @@
   $effect(() => { if (canAdmin) load(); });
   $effect(() => { if (canAdmin && tab === 'games') loadGames(filter); });
   $effect(() => { if (canAdmin && tab === 'requests') loadRequests(); });
+  $effect(() => { if (canAdmin && tab === 'reports') loadReports(reportFilter); });
+
+  async function loadReports(which: ReportFilter, append = false) {
+    try {
+      const r = await api<{ counts: Record<ReportStatus, number>; reports: ReportRow[]; more: boolean }>(
+        `/admin/reports?status=${which}&offset=${append ? reports.length : 0}`);
+      if (which !== reportFilter) return;  // another filter was chosen meanwhile
+      reportCounts = r.counts;
+      if (overview) overview.reports = { open: r.counts.open };
+      reports = append ? [...reports, ...r.reports] : r.reports;
+      moreReports = r.more;
+    } catch {
+      error = t('err.generic');
+    }
+  }
+  const personName = (p: ReportPerson) => p ? `${p.name}${p.username ? ` (@${p.username})` : ''}` : t('admin.rep.gone_account');
+  /** one moderation step, then the list again (hiding a message resolves its reports, so it may leave this filter) */
+  async function moderate(r: ReportRow, path: string, body: unknown, done: string) {
+    working = r.id;
+    try {
+      await api(path, { method: 'POST', body });
+      toast(done, 'good');
+    } catch (err) {
+      error = errorMessage(err instanceof ApiError ? err.code : undefined);
+    } finally {
+      working = null;
+    }
+    await loadReports(reportFilter);
+  }
+  async function toggleHidden(r: ReportRow) {
+    const m = r.message!;
+    if (m.hidden) return moderate(r, `/admin/messages/${m.id}/unhide`, undefined, t('admin.rep.unhidden_toast'));
+    if (!(await askConfirm({ title: t('admin.rep.hide_title'), body: t('admin.rep.hide_body'), confirm: t('admin.rep.hide'), danger: true }))) return;
+    await moderate(r, `/admin/messages/${m.id}/hide`, undefined, t('admin.rep.hidden_toast'));
+  }
+  async function resolve(r: ReportRow) {
+    const action = actionFor[r.id] ?? 'none';
+    if (!(await askConfirm({ title: t('admin.rep.resolve_title'), body: t('admin.rep.resolve_body', { action: t(`admin.rep.action.${action}`) }),
+      confirm: t('admin.rep.resolve') }))) return;
+    await moderate(r, `/admin/reports/${r.id}/resolve`, { action }, t('admin.rep.resolved_toast'));
+  }
+  async function dismiss(r: ReportRow) {
+    if (!(await askConfirm({ title: t('admin.rep.dismiss_title'), body: t('admin.rep.dismiss_body'), confirm: t('admin.rep.dismiss') }))) return;
+    await moderate(r, `/admin/reports/${r.id}/dismiss`, undefined, t('admin.rep.dismissed_toast'));
+  }
 
   /* waiting list (#27): confirmed requests, oldest first */
   async function loadRequests() {
@@ -97,12 +167,15 @@
   }
   const langName = (l: string) => t(`lang.${l === 'gl' ? 'gl' : 'es'}`);
 
-  function show(next: Tab, nextFilter: Filter = filter) {
+  function show(next: Tab, nextFilter: Filter = filter, nextStatus: ReportFilter = reportFilter) {
     // never show the rows of the previous filter under the new one, not even for a moment
     if (nextFilter !== filter) { gameRows = []; more = false; }
+    if (nextStatus !== reportFilter) { reports = []; moreReports = false; }
     tab = next;
     filter = nextFilter;
-    const params = new URLSearchParams({ tab: next, ...(next === 'games' ? { filter: nextFilter } : {}) });
+    reportFilter = nextStatus;
+    const params = new URLSearchParams({ tab: next, ...(next === 'games' ? { filter: nextFilter } : {}),
+      ...(next === 'reports' ? { status: nextStatus } : {}) });
     goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
   }
   async function loadGames(which: Filter, append = false) {
@@ -163,7 +236,7 @@
     {#if error}<p class="error">{error}</p>{/if}
     <div class="seg" role="tablist" aria-label={t('admin.title')}>
       {#each TABS as key (key)}
-        <button role="tab" aria-selected={tab === key} class:on={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending} <span class="count alert">{overview.access_requests.pending}</span>{/if}</button>
+        <button role="tab" aria-selected={tab === key} class:on={tab === key} class:ticked={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending} <span class="count alert">{overview.access_requests.pending}</span>{/if}{#if key === 'reports' && openReports} <span class="count alert">{openReports}</span>{/if}</button>
       {/each}
     </div>
 
@@ -173,6 +246,9 @@
         <p>{t('admin.s_games', overview.games)}</p>
         {#if overview.access_requests.pending}
           <p><button class="link" onclick={() => show('requests')}>{t('admin.s_requests', { n: overview.access_requests.pending })}</button></p>
+        {/if}
+        {#if overview.reports?.open}
+          <p><button class="link" onclick={() => show('reports', filter, 'open')}>{t('admin.s_reports', { n: overview.reports.open })}</button></p>
         {/if}
         <p class:warn={overview.worker.overdue_turns || overview.worker.stuck_notifications}>
           {#if overview.worker.overdue_turns || overview.worker.stuck_notifications}<Icon name="alert" />{/if}
@@ -228,6 +304,83 @@
           </ul>
         </section>
       {/if}
+    {:else if tab === 'reports'}
+      <section class="card stack" aria-labelledby="rep-title">
+        <h2 id="rep-title" class="sub">{t('admin.tab.reports')}</h2>
+        <p class="muted small">{t('admin.rep.help')}</p>
+        <div class="seg filters rep-filters" role="group" aria-label={t('admin.rep.filters')}>
+          {#each REPORT_FILTERS as f (f)}
+            <button aria-pressed={reportFilter === f} class:on={reportFilter === f} class:ticked={reportFilter === f} onclick={() => show('reports', filter, f)}>
+              {t(`admin.rep.filter.${f}`)}{#if reportCounts} <span class="count" class:alert={f === 'open' && reportCounts.open > 0}>{reportCount(f)}</span>{/if}
+            </button>
+          {/each}
+        </div>
+        {#if reportCounts && reports.length === 0 && reportCount(reportFilter) === 0}
+          <p class="muted">{t(reportFilter === 'open' ? 'admin.rep.empty_open' : 'admin.rep.empty')}</p>
+        {/if}
+        <ul class="reports">
+          {#each reports as r (r.id)}
+            <li class="report">
+              <div class="rep-head">
+                <h3 id="rep-{r.id}">{t(`report.reason.${r.reason}`)}</h3>
+                <span class="badge">{t(`admin.rep.kind.${r.kind}`)}</span>
+                {#if r.status !== 'open' || reportFilter === 'all'}<span class="badge" class:done={r.status !== 'open'}>{t(`admin.rep.status.${r.status}`)}</span>{/if}
+                <time class="muted small" datetime={r.created_at}>{formatDateTime(r.created_at)}</time>
+              </div>
+              {#if r.message}
+                <figure class="msg">
+                  <blockquote>{r.message.text ?? t('admin.rep.no_text')}</blockquote>
+                  <figcaption class="small muted">
+                    {#if r.message.game_name}{t('admin.rep.in_game', { game: r.message.game_name, author: r.message.author ?? '—' })}{/if}
+                    {#if r.message.hidden} <span class="badge bad">{t('admin.rep.msg_hidden')}</span>{/if}
+                    {#if r.message.deleted} <span class="badge">{t('admin.rep.msg_deleted')}</span>{/if}
+                    {#if !r.message.exists} <span class="badge">{t('admin.rep.msg_gone')}</span>{/if}
+                  </figcaption>
+                </figure>
+              {/if}
+              <dl class="facts">
+                <dt>{t('admin.rep.reporter')}</dt>
+                <dd>{personName(r.reporter)}</dd>
+                <dt>{t('admin.rep.reported')}</dt>
+                <dd>
+                  {personName(r.reported)}{#if r.reported?.disabled} <span class="badge">{t('admin.disabled')}</span>{/if}
+                  {#if r.other_reports_about_them}<span class="muted small block">{t('admin.rep.others', { n: r.other_reports_about_them })}</span>{/if}
+                </dd>
+                {#if r.details}
+                  <dt>{t('admin.rep.details')}</dt>
+                  <dd class="details">{r.details}</dd>
+                {/if}
+                {#if r.status !== 'open'}
+                  <dt>{t('admin.rep.outcome')}</dt>
+                  <dd>
+                    {r.action ? t(`admin.rep.action.${r.action}`) : t('admin.rep.status.dismissed')}
+                    <span class="muted small block">{r.resolved_by ? t('admin.rep.closed_by', { who: r.resolved_by, when: formatDateTime(r.resolved_at) }) : formatDateTime(r.resolved_at)}</span>
+                  </dd>
+                {/if}
+              </dl>
+              <div class="rep-actions">
+                {#if r.message?.game_id}
+                  <a class="btn small secondary" href="{base}/games/{r.message.game_id}?admin" aria-label={t('admin.g.watch_label', { name: r.message.game_name ?? '' })}>{t('admin.g.watch')}</a>
+                {/if}
+                {#if r.message && r.message.exists && (r.message.hidden || !r.message.deleted)}
+                  <button class="small secondary" disabled={working === r.id} onclick={() => toggleHidden(r)}>{r.message.hidden ? t('admin.rep.unhide') : t('admin.rep.hide')}</button>
+                {/if}
+                {#if r.status === 'open'}
+                  <span class="resolve">
+                    <label for="rep-action-{r.id}" class="small">{t('admin.rep.action_label')}</label>
+                    <select id="rep-action-{r.id}" value={actionFor[r.id] ?? 'none'} onchange={(e) => (actionFor[r.id] = e.currentTarget.value)}>
+                      {#each RESOLVE_ACTIONS as a (a)}<option value={a}>{t(`admin.rep.action.${a}`)}</option>{/each}
+                    </select>
+                    <button class="small" disabled={working === r.id} onclick={() => resolve(r)}>{t('admin.rep.resolve')}</button>
+                  </span>
+                  <button class="small secondary" disabled={working === r.id} onclick={() => dismiss(r)}>{t('admin.rep.dismiss')}</button>
+                {/if}
+              </div>
+            </li>
+          {/each}
+        </ul>
+        {#if moreReports}<button class="secondary" onclick={() => loadReports(reportFilter, true)}>{t('admin.rep.more')}</button>{/if}
+      </section>
     {:else if tab === 'games'}
       <section class="card stack" aria-label={t('admin.tab.games')}>
         <div class="seg filters" role="group" aria-label={t('admin.g.filters')}>
@@ -328,5 +481,30 @@
   .dots { display: inline-flex; gap: 2px; margin-right: 6px; vertical-align: middle; }
   .dots i { width: 8px; height: 8px; border-radius: 50%; display: block; }
   section p { margin: 0; }
+  /* reports (#130): one card each, the reported message as a quote */
+  .reports { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .report { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); min-width: 0; }
+  .rep-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .rep-head h3 { margin: 0; font-size: 1rem; }
+  .rep-head time { margin-left: auto; }
+  .badge.done { border-style: dashed; }
+  .rep-filters button { border-radius: var(--radius-choice, 12px); }
+  .msg { margin: 0; display: grid; gap: 4px; }
+  .msg blockquote {
+    margin: 0; padding: 8px 12px; border-left: 4px solid var(--text); background: var(--surface); border-radius: var(--radius-sm);
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .facts { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; }
+  .facts dt { font-weight: 700; font-size: 0.85rem; }
+  .facts dd { margin: 0; overflow-wrap: anywhere; }
+  .facts .details { white-space: pre-wrap; }
+  .block { display: block; }
+  .rep-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .resolve { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .resolve select { width: auto; min-height: 34px; padding: 4px 8px; }
+  @media (max-width: 480px) {
+    .facts { grid-template-columns: minmax(0, 1fr); }
+    .facts dd { margin-bottom: 4px; }
+  }
   h2.sub { margin: 0; font-size: 1.1rem; }
 </style>

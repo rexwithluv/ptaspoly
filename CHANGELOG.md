@@ -15,13 +15,15 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Cambios
 
+- **Ya puedes denunciar un mensaje o a una persona.** En el chat de una partida, pasa por encima de un mensaje de otra persona (o enfócalo con el teclado; en el móvil está siempre a la vista) y pulsa «Denunciar». En «Amigos», «Denunciar» está en el menú «…» de cada persona, junto a «Bloquear», también en la gente con la que ya jugaste. Eliges el motivo (spam, insultos, acoso, contenido sexual u otro), puedes añadir unas palabras y, si quieres, bloquearla a la vez. A la persona denunciada no se le avisa ni se le dice quién fue; la administración lo revisa.
 - **Bloquear a alguien ahora también esconde sus mensajes.** En el mural de las partidas que compartís ya no ves lo que escribe esa persona (las demás sí lo siguen viendo), y no cuenta para los mensajes sin leer.
 - **Las personas que se bloquearon no coinciden en partidas públicas.** En «Buscar partida» no te aparecen las salas donde está alguien a quien bloqueaste o que te bloqueó, y no puedes entrar en ellas. Las salas privadas, a las que se entra con enlace, siguen igual.
-- Un mensaje que la administración retira del mural se ve como borrado para todo el mundo.
+- Un mensaje que la administración retira del chat se ve como «Mensaje oculto por la administración» para todo el mundo.
 
 ### Para quien administra
 - **Migración nueva** (`d8e0f2a4b6c9`): tabla `reports` y columnas `hidden_at` y `hidden_by` en `game_messages`. Se aplica sola al desplegar, como siempre.
-- **Denuncias (#130), solo en la API por ahora** (las pantallas llegarán después):
+- **Denuncias (#130):**
+  - En el panel, pestaña **«Denuncias»** (`/admin?tab=reports`), con el número de abiertas como en «Solicitudes». Filtros Abiertas / Resueltas / Descartadas / Todas con su cuenta. Cada denuncia es una ficha con el motivo, quién denuncia, a quién, la fecha, los detalles y el mensaje citado tal como era al denunciarlo. Desde ahí: «Ocultar mensaje» (o «Mostrar mensaje»), «Resolver» diciendo qué se hizo (nada, aviso a la persona u otra cosa) y «Descartar», con confirmación. El aviso diario lleva directamente a esa pestaña.
   - `POST /api/reports`: cualquier cuenta puede denunciar un mensaje del mural que puede leer o a una persona con la que coincidió (amistad, solicitud o partida). Motivo de una lista cerrada (`spam`, `insultos`, `acoso`, `contenido_sexual`, `otro`) y un texto opcional de hasta 300 caracteres. Máximo 20 al día. A la persona denunciada no se le avisa.
   - Quien administra recibe un aviso al día como mucho («Denuncias sin revisar en el panel»), como con las solicitudes de acceso. El resumen del panel cuenta las abiertas.
   - `GET /api/admin/reports?status=open|resolved|dismissed|all`, `POST /api/admin/reports/{id}/resolve` (con la acción tomada) y `POST /api/admin/reports/{id}/dismiss`.

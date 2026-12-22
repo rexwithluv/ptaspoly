@@ -39,6 +39,7 @@ from .state import (
     GameState,
     Phase,
     PlayerState,
+    PrayerState,
     PropertyState,
     Rules,
 )
@@ -111,6 +112,10 @@ def apply_action(board: Board, state: GameState, action: Action, dice: Dice) -> 
         _execute_trade(ctx, action)
     elif action.type == ActionType.RESOLVE_AUCTION:
         _resolve_auction(ctx, action)
+    elif action.type == ActionType.RESOLVE_PRAYER:
+        if action.player != SYSTEM_PLAYER:
+            raise InvalidAction("not_allowed")
+        _resolve_prayer(ctx)
     elif action.type == ActionType.END_GAME:
         if action.player != SYSTEM_PLAYER:
             raise InvalidAction("not_allowed")
@@ -149,6 +154,8 @@ def allowed_actions(board: Board, state: GameState, player_id: str) -> list[str]
     result: list[str] = []
     if phase == Phase.STREETLIGHTS:
         return [ActionType.PICK_STREETLIGHT.value]
+    if phase == Phase.PRAYER:
+        return [ActionType.PRAY.value, ActionType.DECLINE_PRAYER.value]
     if phase == Phase.RAISING_FUNDS:
         assert state.debt is not None
         if player.cash >= state.debt.amount:
@@ -359,6 +366,8 @@ def _timeout(ctx: _Ctx, action: Action) -> None:
         elif s.phase == Phase.STREETLIGHTS:
             choice = int(ctx.dice.shuffle(["0", "1", "2"])[0])
             _pick_streetlight(ctx, Action(type=ActionType.PICK_STREETLIGHT, player=player.id, choice=choice))
+        elif s.phase == Phase.PRAYER:
+            _decline_prayer(ctx, Action(type=ActionType.DECLINE_PRAYER, player=player.id))
         _settle(ctx)
     raise AssertionError("timeout did not finish the turn")  # pragma: no cover
 
@@ -378,6 +387,8 @@ _HANDLERS: dict[ActionType, Callable[[_Ctx, Action], None]] = {
     ActionType.PAY_DEBT: lambda ctx, action: _pay_debt(ctx, action),
     ActionType.AUTO_LIQUIDATE: lambda ctx, action: _auto_liquidate(ctx, action),
     ActionType.PICK_STREETLIGHT: lambda ctx, action: _pick_streetlight(ctx, action),
+    ActionType.PRAY: lambda ctx, action: _pray(ctx, action),
+    ActionType.DECLINE_PRAYER: lambda ctx, action: _decline_prayer(ctx, action),
 }
 
 
@@ -452,6 +463,11 @@ def _after_move(ctx: _Ctx) -> None:
     s = ctx.state
     player = s.current_player
     if player.bankrupt or s.finished or s.debt is not None:
+        return
+    if s.prayer is not None and s.prayer.player == player.id and s.prayer.status == "unanswered":
+        # the debt of an unanswered prayer was charged before rolling: now the turn starts
+        s.prayer = None
+        s.phase = Phase.IN_JAIL if player.in_jail else Phase.AWAITING_ROLL
         return
     if player.in_jail:
         s.extra_roll = False
@@ -646,6 +662,8 @@ def _declare_bankrupt(
     s = ctx.state
     if s.current_player.id == player.id:
         s.debt = None
+    if s.prayer is not None and s.prayer.player == player.id:
+        s.prayer = None
     remaining = player.cash
     player.cash = 0
     player.bankrupt = True
@@ -730,9 +748,10 @@ def _advance_turn(ctx: _Ctx) -> None:
     s = ctx.state
     n = len(s.players)
     idx = s.current
+    praying = s.prayer.player if s.prayer is not None and s.prayer.status == "praying" else None
     for _ in range(n):
         idx = (idx + 1) % n
-        if not s.players[idx].bankrupt:
+        if not s.players[idx].bankrupt and s.players[idx].id != praying:
             break
     s.doubles_count = 0
     s.extra_roll = False
@@ -751,6 +770,8 @@ def _advance_turn(ctx: _Ctx) -> None:
     player = s.current_player
     s.phase = Phase.IN_JAIL if player.in_jail else Phase.AWAITING_ROLL
     ctx.emit("turn_started", player.id, turn=s.turn_number, round=s.round)
+    if s.prayer is not None and s.prayer.player == player.id and s.prayer.status == "unanswered":
+        _charge_unanswered(ctx, player, s.prayer)
 
 
 # --------------------------------------------------------------------------
@@ -779,6 +800,7 @@ def _charge(
     creditor: str | None,
     reason: str,
     square: str | None = None,
+    pray: bool = True,
 ) -> bool:
     """Charge the active player. If they are short but could raise the money, let them choose
     what to sell (phase RAISING_FUNDS) instead of liquidating automatically."""
@@ -794,6 +816,25 @@ def _charge(
         s.debt = DebtState(amount=amount, creditor=creditor, reason=reason, square=square)
         s.phase = Phase.RAISING_FUNDS
         ctx.emit("debt_pending", player.id, amount=amount, to=creditor, reason=reason, square=square)
+        return False
+    if (
+        pray
+        and s.rules.divine_pardon
+        and player.id not in s.prayers_used
+        and s.prayer is None
+        and amount > player.cash
+        and player.id == s.current_player.id
+        and not s.finished
+        and s.debt is None
+        and max_raisable(ctx.board, s, player.id) < amount
+    ):
+        # «Perdón divino»: before going bankrupt, once per game, you may confess and pray
+        s.debt = DebtState(amount=amount, creditor=creditor, reason=reason, square=square)
+        questions = ctx.dice.shuffle(list(PRAYER_QUESTIONS))[:PRAYER_QUESTION_COUNT]
+        s.prayer = PrayerState(player=player.id, debt=s.debt.model_copy(), questions=questions)
+        s.phase = Phase.PRAYER
+        ctx.emit("prayer_offered", player.id, amount=amount, to=creditor, reason=reason, square=square,
+                 questions=questions)
         return False
     if (
         s.rules.streetlights
@@ -867,6 +908,87 @@ def _pick_streetlight(ctx: _Ctx, action: Action) -> None:
     s.debt = None
     _pay(ctx, player, debt.amount, debt.creditor, debt.reason, square=debt.square)
     _after_move(ctx)
+
+
+# «Perdón divino»: the situations of the confession (texts live in the clients, in every language)
+PRAYER_QUESTIONS = ("purse", "wallet", "bus_seat", "exam", "change", "kitten", "lost_child", "neighbour",
+                    "tip", "car_scratch", "blood", "lottery")
+PRAYER_QUESTION_COUNT = 3
+# how likely God is to listen, out of 10, by how many good deeds you chose
+PRAYER_CHANCE = (1, 3, 5, 7)
+
+
+def _pray(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, Phase.PRAYER)
+    prayer = s.prayer
+    assert prayer is not None
+    answers = action.answers or []
+    if len(answers) != len(prayer.questions):
+        raise InvalidAction("confess_everything")
+    player = s.current_player
+    s.prayers_used.append(player.id)
+    prayer.answers = list(answers)
+    prayer.status = "praying"
+    s.debt = None
+    ctx.emit("prayer_started", player.id, amount=prayer.debt.amount, to=prayer.debt.creditor,
+             reason=prayer.debt.reason, questions=prayer.questions, answers=prayer.answers)
+    _advance_turn(ctx)
+
+
+def _decline_prayer(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    _require_phase(s, Phase.PRAYER)
+    prayer = s.prayer
+    assert prayer is not None
+    player = s.current_player
+    debt = prayer.debt
+    s.prayer = None
+    s.debt = None
+    ctx.emit("prayer_declined", player.id, amount=debt.amount, to=debt.creditor)
+    _charge(ctx, player, debt.amount, debt.creditor, debt.reason, square=debt.square, pray=False)
+    _after_move(ctx)
+
+
+def _alive(s: GameState, player_id: str | None) -> str | None:
+    """A creditor who went bankrupt meanwhile is paid by nobody: the money goes to the bank."""
+    if player_id is None:
+        return None
+    try:
+        return None if s.player(player_id).bankrupt else player_id
+    except KeyError:
+        return None
+
+
+def _resolve_prayer(ctx: _Ctx) -> None:
+    s = ctx.state
+    prayer = s.prayer
+    if prayer is None or prayer.status != "praying":
+        raise InvalidAction("no_prayer")
+    good = sum(1 for a in prayer.answers if a == "good")
+    chance = PRAYER_CHANCE[min(good, len(PRAYER_CHANCE) - 1)]
+    heard = ctx.dice.shuffle(["yes"] * chance + ["no"] * (10 - chance))[0] == "yes"
+    creditor = _alive(s, prayer.debt.creditor)
+    if heard:
+        if creditor:
+            s.player(creditor).cash += prayer.debt.amount
+        s.prayer = None
+        ctx.emit("prayer_answered", prayer.player, amount=prayer.debt.amount, to=creditor)
+    else:
+        prayer.status = "unanswered"
+        prayer.until = None
+        ctx.emit("prayer_unanswered", prayer.player, amount=prayer.debt.amount, to=creditor)
+
+
+def _charge_unanswered(ctx: _Ctx, player: PlayerState, prayer: PrayerState) -> None:
+    """God did not answer: back in turn, the debt is charged again before rolling. Things may
+    have changed meanwhile (rents earned), and the streetlights may still be there."""
+    s = ctx.state
+    debt = prayer.debt
+    _charge(ctx, player, debt.amount, _alive(s, debt.creditor), debt.reason, square=debt.square, pray=False)
+    _after_move(ctx)
+    if player.bankrupt and not s.finished and s.current_player.id == player.id:
+        _advance_turn(ctx)
 
 
 # --------------------------------------------------------------------------

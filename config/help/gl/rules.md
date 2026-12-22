@@ -91,6 +91,15 @@ Se quen crea a partida a activa, **unha vez por partida** unha débeda que non p
 - Na outra agárdate unha **malleira**: acabas no hospital e en bancarrota.
 - Que hai detrás de cada farola decídese ao escoller. Se non escolles a tempo, escóllese unha ao chou.
 
+## Perdón divino (regra opcional)
+Se quen crea a partida a activa, **unha vez por partida**, ante unha débeda que non poderías pagar nin vendéndoo todo, podes confesarte e rezar antes de renderte.
+- **A confesión:** tres situacións ao chou e, en cada unha, que farías. Unha das dúas respostas é unha boa obra; cada boa obra fai máis doado que Deus te escoite.
+- **O rezo:** dura uns minutos. Mentres, a partida segue: as túas quendas sáltanse e a débeda agarda.
+- **Se Deus te escoita,** aparece xusto o diñeiro que debes (un billete no chan, unhas pesetas esquecidas na chaqueta de inverno...), pagas e segues xogando.
+- **Se non,** cando volva a túa quenda a débeda cóbrase coma sempre (e, se a partida ten Noite de farolas e aínda non a usaches, aínda che queda a rúa).
+- Podes non rezar; se non contestas a tempo, enténdese que non rezas.
+- No historial queda o que fixeches en cada situación.
+
 ## Outras regras que pode escoller quen crea a partida
 - **Sen poxas**: se ninguén merca unha rúa, queda libre.
 - **Límite de roldas**: ao chegar ao límite, gaña quen teña máis patrimonio.

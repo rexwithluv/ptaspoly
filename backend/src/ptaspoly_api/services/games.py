@@ -61,6 +61,8 @@ class GameSettings(BaseModel):
     auction_hours: int = Field(default=12, ge=1, le=7 * 24)
     trade_offer_hours: int = Field(default=48, ge=1, le=14 * 24)
     debt_minutes: int = Field(default=120, ge=5, le=24 * 60)
+    # «Perdón divino»: how long a prayer takes before God answers
+    prayer_minutes: int = Field(default=10, ge=1, le=24 * 60)
 
 
 AWAY_TURN_MINUTES = 10  # vacation mode: turns are auto-played this soon
@@ -281,6 +283,7 @@ def submit_action(
     expected_version: int,
     dice: Dice,
     choice: int | None = None,
+    answers: list[str] | None = None,
 ) -> tuple[Game, list[GameEvent]]:
     game = get_game(db, public_id, lock=True)
     if game.status != "active":
@@ -294,14 +297,15 @@ def submit_action(
         type_ = ActionType(action_type)
     except ValueError:
         raise error("unknown_action") from None
-    if type_ in (ActionType.TIMEOUT, ActionType.END_GAME):
+    if type_ in (ActionType.TIMEOUT, ActionType.END_GAME, ActionType.RESOLVE_PRAYER):
         raise error("unknown_action")
 
     state = game_state(game)
     previous_turn = state.turn_number
     try:
         result = apply_action(
-            game_board(game), state, Action(type=type_, player=participant.engine_id, square=square, choice=choice), dice
+            game_board(game), state,
+            Action(type=type_, player=participant.engine_id, square=square, choice=choice, answers=answers), dice,
         )
     except InvalidAction as exc:
         raise error(exc.code, status.HTTP_422_UNPROCESSABLE_CONTENT, **exc.details) from None
@@ -450,6 +454,13 @@ def _persist(
 ) -> list[GameEvent]:
     now = utcnow()
     settings = GameSettings.model_validate(game.settings)
+    if state.prayer is not None and state.prayer.status == "praying":
+        # «Perdón divino»: the engine has no clock; the server says when God answers
+        if game.prayer_until is None:
+            game.prayer_until = now + timedelta(minutes=settings.prayer_minutes)
+        state.prayer.until = game.prayer_until.isoformat() + "Z"
+    else:
+        game.prayer_until = None
     game.state = state.model_dump(mode="json")
     game.version += 1
     game.activity = (game.activity or 0) + 1
@@ -531,7 +542,8 @@ def _persist(
                 db, current.user_id, "your_turn", _note_payload(game),
                 f"your_turn:{game.id}:{state.turn_number}", game.id,
             )
-    if any(ev.kind in ("debt_pending", "streetlights_offered") for ev in engine_events) and game.turn_deadline:
+    if any(ev.kind in ("debt_pending", "streetlights_offered", "prayer_offered") for ev in engine_events) \
+            and game.turn_deadline:
         # a short deadline to choose what to sell (or a streetlight); afterwards the server does it
         game.turn_deadline = min(game.turn_deadline, now + timedelta(minutes=settings.debt_minutes))
         game.reminder_at = None

@@ -13,6 +13,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.19.0] — 2026-12-22
+
+- **Nueva regla opcional: Perdón divino.** Quien crea la partida puede activarla. Una vez por partida, ante una deuda que no podrías pagar ni vendiéndolo todo, te confiesas (tres situaciones: ¿qué harías?) y rezas. Mientras rezas, la partida sigue sin ti unos minutos. Si Dios te escucha, aparece justo el dinero que debes (un billete en el suelo, unas pesetas olvidadas en la chaqueta de invierno...) y pagas; si no, se cobra cuando vuelva tu turno. Cada buena obra ayuda, y en el historial queda lo que hiciste en cada situación. Es compatible con la Noche de farolas.
+- **La Noche de farolas se enciende.** Al marcarla al crear una partida, el icono parpadea como una farola que se enciende y suena un clic con una campanita. Si en Ajustes tienes «Reducir animaciones» o el sonido apagado, no se mueve ni suena.
+- **La descripción de la Noche de farolas, más corta:** ahora solo insinúa. Los detalles siguen en «Cómo se juega».
+
+### Para quien administra
+- **Migración nueva** (`e9f1a3b5c7d0`): columna `prayer_until` en `games`. Se aplica sola al desplegar.
+- El worker contesta las oraciones vencidas en cada vuelta. El rezo dura `prayer_minutes` (10 por defecto) en los ajustes de la partida.
+
 ## [v2.18.1] — 2026-12-22
 
 - **Cada tablero, con su dibujo.** Las miniaturas ya no son todas iguales: Diócesis Tui-Vigo lleva una iglesia en el centro, y el Campus USC, un birrete. Se ve en la lista de partidas y al elegir tablero, donde el centro de la miniatura pasa a ser de papel, como en el tablero de verdad.

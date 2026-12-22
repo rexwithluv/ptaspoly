@@ -129,6 +129,33 @@ def streetlights(board, keep: dict[str, list]) -> None:
                 bucket.append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
 
 
+class _SilentHeaven(FixedDice):
+    def shuffle(self, items):
+        return sorted(items) if "yes" in items else list(items)
+
+
+def divine_pardon(board, keep: dict[str, list]) -> None:
+    """«Perdón divino» needs the same kind of ruin as the streetlights: force it, with a prayer
+    God hears, one he does not, and one that is declined."""
+    for heard, declined in ((True, False), (False, False), (True, True)):
+        dice = FixedDice([(1, 3)]) if heard else _SilentHeaven([(1, 3)])
+        state = new_game(board, ["p0", "p1", "p2"], Rules(divine_pardon=True), dice).state
+        state.players[0].cash = 10  # and the 200 ptas tax at square 4
+        offered = apply_action(board, state, Action(type=ActionType.ROLL, player="p0"), dice)
+        events = list(offered.events)
+        if declined:
+            events += apply_action(board, offered.state, Action(type=ActionType.DECLINE_PRAYER, player="p0"), dice).events
+        else:
+            prayed = apply_action(board, offered.state, Action(type=ActionType.PRAY, player="p0",
+                                                                answers=["good", "bad", "good"]), dice)
+            done = apply_action(board, prayed.state, Action(type=ActionType.RESOLVE_PRAYER, player=SYSTEM_PLAYER), dice)
+            events += [*prayed.events, *done.events]
+        for ev in events:
+            bucket = keep.setdefault(variant(ev), [])
+            if len(bucket) < PER_VARIANT:
+                bucket.append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
+
+
 def main() -> None:
     keep: dict[str, list] = {}
     for board_id in list_boards(CONFIG):
@@ -136,6 +163,7 @@ def main() -> None:
         for seed in range(120):
             play(board, seed, keep)
     streetlights(load_board(CONFIG, "default"), keep)
+    divine_pardon(load_board(CONFIG, "default"), keep)
     events = [e for v in sorted(keep) for e in keep[v]]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(events, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

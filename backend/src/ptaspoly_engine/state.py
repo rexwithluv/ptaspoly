@@ -15,6 +15,7 @@ class Phase(StrEnum):
     MANAGE = "manage"
     RAISING_FUNDS = "raising_funds"  # the active player owes money and chooses what to sell
     STREETLIGHTS = "streetlights"  # optional rule: about to go bankrupt, the player picks a streetlight
+    PRAYER = "prayer"  # optional rule: about to go bankrupt, the player may confess and pray
     FINISHED = "finished"
 
 
@@ -53,6 +54,9 @@ class Rules(BaseModel):
     # «Noche de farolas»: once per game, a debt that would bankrupt you sends you to pick one of
     # three streetlights instead (two clients pay it, one gives you a beating)
     streetlights: bool = False
+    # «Perdón divino»: once per game, a debt that would bankrupt you lets you confess and pray;
+    # while you pray the others keep playing, and if God listens the money turns up (the bank pays it)
+    divine_pardon: bool = False
 
 
 class PlayerState(BaseModel):
@@ -85,6 +89,19 @@ class DebtState(BaseModel):
     square: str | None = None
 
 
+class PrayerState(BaseModel):
+    """«Perdón divino»: someone who could not pay is confessing, praying or waiting to pay."""
+
+    player: str
+    debt: DebtState
+    questions: list[str]  # the three situations of the confession (ids, texts live in the clients)
+    answers: list[Literal["good", "bad"]] = Field(default_factory=list)
+    # offered: confessing (their turn) · praying: skipped until God answers · unanswered: the
+    # debt is charged again at the start of their next turn
+    status: Literal["offered", "praying", "unanswered"] = "offered"
+    until: str | None = None  # when God answers (ISO time, set by the server, not by the engine)
+
+
 class DeckState(BaseModel):
     order: list[str]
     position: int = 0
@@ -111,6 +128,9 @@ class GameState(BaseModel):
     debt: DebtState | None = None
     # players who already had their «Noche de farolas» (once per player and game)
     streetlights_used: list[str] = Field(default_factory=list)
+    # «Perdón divino»: who already prayed (once per player and game) and the prayer under way
+    prayers_used: list[str] = Field(default_factory=list)
+    prayer: PrayerState | None = None
 
     # ---- helpers ----
 

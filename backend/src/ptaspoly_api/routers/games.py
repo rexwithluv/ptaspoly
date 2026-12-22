@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response, status
 from pydantic import BaseModel, Field
@@ -42,6 +43,7 @@ class ActionIn(BaseModel):
     type: str = Field(max_length=30)
     square: str | None = Field(default=None, max_length=40)
     choice: int | None = Field(default=None, ge=0, le=2)  # «Noche de farolas»: which streetlight
+    answers: list[Literal["good", "bad"]] | None = Field(default=None, max_length=3)  # «Perdón divino»
     version: int
 
 
@@ -207,6 +209,8 @@ def _rule_marks(settings: dict) -> list[str]:
         marks.append("no_auctions")
     if r.streetlights:
         marks.append("streetlights")
+    if r.divine_pardon:
+        marks.append("divine_pardon")
     if r.limited_buildings:
         marks.append("limited_buildings")
     if r.max_rounds:
@@ -358,7 +362,9 @@ def submit_action(
     dice: Dice = Depends(get_dice),
 ):
     check_rate_limit(db, f"action:{user.id}", 120, 60)
-    game, events = svc.submit_action(db, public_id, user, body.type, body.square, body.version, dice, body.choice)
+    game, events = svc.submit_action(
+        db, public_id, user, body.type, body.square, body.version, dice, body.choice, list(body.answers or []) or None
+    )
     db.commit()
     background.add_task(dispatch_now)
     return {"game": svc.serialize_game(game, user, db=db), "events": [svc.serialize_event(e) for e in events]}

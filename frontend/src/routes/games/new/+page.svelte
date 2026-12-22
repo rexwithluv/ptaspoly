@@ -8,6 +8,7 @@
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { play } from '$lib/sound';
   import Piece from '$lib/components/Piece.svelte';
   import type { FriendRow, Overview } from '$lib/friends.svelte';
 
@@ -25,6 +26,7 @@
   let auctions = $state(true);
   let offTurn = $state(true);
   let streetlights = $state(false);
+  let divinePardon = $state(false);
   let isPublic = $state(false);
   // friends seated straight away (#26): at most the free seats of a new room
   const MAX_FRIENDS = 5;
@@ -56,7 +58,7 @@
             turn_timeout_minutes: timeout,
             rules: {
               starting_cash: cash, max_rounds: maxRounds || null, auction_mode: auctions ? 'sealed' : 'off',
-              off_turn_management: offTurn, manual_debts: offTurn, streetlights
+              off_turn_management: offTurn, manual_debts: offTurn, streetlights, divine_pardon: divinePardon
             }
           }
         }
@@ -105,8 +107,12 @@
     </label>
     <label class="check"><input type="checkbox" bind:checked={auctions} /> {t('new.auctions')}</label>
     <label class="check"><input type="checkbox" bind:checked={offTurn} /> {t('new.off_turn')}</label>
-    <label class="check streetlights"><input type="checkbox" bind:checked={streetlights} aria-describedby="streetlights-help" />
-      <span><Icon name="night" /> {t('new.streetlights')}<span class="small muted block" id="streetlights-help">{t('new.streetlights_help')}</span></span></label>
+    <label class="check streetlights"><input type="checkbox" bind:checked={streetlights} aria-describedby="streetlights-help"
+        onchange={() => streetlights && play('night')} />
+      <span><span class="rule-ico night" class:on={streetlights}><Icon name="night" /></span> {t('new.streetlights')}<span class="small muted block" id="streetlights-help">{t('new.streetlights_help')}</span></span></label>
+    <label class="check streetlights"><input type="checkbox" bind:checked={divinePardon} aria-describedby="pardon-help"
+        onchange={() => divinePardon && play('pray')} />
+      <span><span class="rule-ico pray" class:on={divinePardon}><Icon name="pray" /></span> {t('new.divine_pardon')}<span class="small muted block" id="pardon-help">{t('new.divine_pardon_help')}</span></span></label>
     <fieldset class="who">
       <legend>{t('new.who')}</legend>
       <label class="opt" class:on={!isPublic}><input type="radio" name="who" value={false} bind:group={isPublic} />

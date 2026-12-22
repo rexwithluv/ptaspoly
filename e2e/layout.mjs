@@ -84,17 +84,9 @@ const me = game.participants.find((x) => x.id === game.current_participant_id).n
 const them = me === ana ? bea : ana;
 await api(me.page, 'POST', `/test/games/${gid}/state`, {
   properties: { s01: { owner: eid[me.name], level: 2 }, s02: { owner: eid[me.name], level: 1 }, s06: { owner: eid[them.name] }, s11: { owner: eid[them.name], mortgaged: true },
-    s13: { owner: eid[me.name], mortgaged: true }, s14: { owner: eid[me.name] },
-    // transport and utilities show in «Lo tuyo» too
-    t02: { owner: eid[me.name] }, u01: { owner: eid[me.name] }, u02: { owner: eid[me.name], mortgaged: true } }
+    s13: { owner: eid[me.name], mortgaged: true }, s14: { owner: eid[me.name] } }
 });
 await api(them.page, 'POST', `/games/${gid}/messages`, { text: 'Hola, ¿alguien me vende una calle? Pago bien, de verdad, palabra.' });
-// a report about that message, for the administration's queue (#130), with long details
-{
-  const [said] = await api(me.page, 'GET', `/games/${gid}/messages`);
-  await api(me.page, 'POST', '/reports', { kind: 'wall_message', id: said.id, reason: 'spam',
-    details: 'Lleva toda la partida mandando lo mismo una y otra vez, con enlaces que no sé adónde llevan.' });
-}
 const { id: lobbyId } = await api(ana.page, 'POST', '/games', { name: 'Sala de espera', board_id: 'usc' });
 // friends (#26): Ana and Bea are friends; someone with a long name asked Ana and is waiting; Ana asked someone else
 {
@@ -190,10 +182,6 @@ const SCREENS = [
   }, bea],
   ['admin-usuarias', '/admin?tab=users', null, ana],
   ['admin-solicitudes', '/admin?tab=requests', null, ana],
-  // reports (#130): the administration's queue, and the sheet to report a message in the chat
-  ['admin-denuncias', '/admin?tab=reports', async (page) => {
-    await page.locator('li.report').first().waitFor({ timeout: 5000 }).catch(() => {});
-  }, ana],
   ['pedir-acceso', '/join', null, guest],
   ['buscar-partida', '/games/public', null, bea],
   ['menu-cuenta', '/', async (page) => {
@@ -237,11 +225,6 @@ const SCREENS = [
     await page.waitForTimeout(300);
   }],
   ['partida-chat', `/games/${gid}`, tabTo('Chat')],
-  ['partida-denunciar', `/games/${gid}`, async (page) => {
-    await tabTo('Chat')(page);
-    await page.getByRole('button', { name: /^Denunciar el mensaje/ }).first().click({ timeout: 3000 }).catch(() => {});
-    await page.getByRole('dialog', { name: /^Denunciar/ }).waitFor({ timeout: 3000 }).catch(() => {});
-  }],
   ['partida-historial', `/games/${gid}`, tabTo('Historial')],
   ['partida-otra', `/games/${gid}`, null, them],
   ['subasta', `/games/${auctionGame.id}`, async (page) => {
@@ -320,18 +303,7 @@ function inspect() {
   }
   // overlapping controls (the board's squares and pieces sit on each other on purpose)
   const pinned = memo((el) => { for (let a = el; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return true; } return false; });
-  // scrolled out of sight inside a scrolling panel (its box is still there, but clipped away)
-  const scrolledAway = (el) => {
-    const r = el.getBoundingClientRect();
-    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
-      const cs = getComputedStyle(a);
-      if (cs.overflowY !== 'auto' && cs.overflowY !== 'scroll' && cs.overflowY !== 'hidden') continue;
-      const ar = a.getBoundingClientRect();
-      if (r.bottom <= ar.top + 1 || r.top >= ar.bottom - 1) return true;
-    }
-    return false;
-  };
-  const free = els.filter((el) => !onBoard(el) && !scrolledAway(el));
+  const free = els.filter((el) => !onBoard(el));
   const rect = new Map(free.map((el) => [el, el.getBoundingClientRect()]));
   for (let i = 0; i < free.length; i++) {
     for (let j = i + 1; j < free.length; j++) {

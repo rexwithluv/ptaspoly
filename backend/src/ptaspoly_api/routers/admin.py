@@ -347,6 +347,7 @@ def _admin_row(g: Game, last_at: datetime | None, admin: User, now: datetime) ->
         "archived_at": g.archived_at.isoformat() if g.archived_at else None,
         "winner": svc.display_name(winner, admin.locale) if winner else None,
         "stuck": stuck,
+        "autopilot_after_timeout": bool((g.settings or {}).get("autopilot_after_timeout")),
     }
 
 
@@ -452,6 +453,27 @@ def end(
     svc.end_game(db, g, dice)
     background.add_task(dispatch_now)  # «the game is over» for everyone
     return _done(db, request, admin, "admin_ended_game", g)
+
+
+@router.post("/games/autopilot-after-timeout")
+def autopilot_after_timeout_everywhere(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Every running game started before v2.20.0 gets «a turn that runs out puts you on autopilot»
+    (new games have it already). Each one says so in its history."""
+    rows = db.scalars(select(Game).where(Game.status == "active", Game.archived_at.is_(None)).with_for_update()).all()
+    changed = sum(1 for g in rows if svc.enable_autopilot_after_timeout(db, g))
+    log_security_event(db, request, "admin_autopilot_rule", admin.id, detail=f"games:{changed}")
+    db.commit()
+    return {"changed": changed}
+
+
+@router.post("/games/{public_id}/autopilot-after-timeout")
+def autopilot_after_timeout(public_id: str, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """The same, for one running game."""
+    g = _admin_game(db, public_id, lock=True)
+    if g.status != "active":
+        raise error("game_not_active", status.HTTP_409_CONFLICT)
+    svc.enable_autopilot_after_timeout(db, g)
+    return _done(db, request, admin, "admin_autopilot_rule", g)
 
 
 @router.post("/games/{public_id}/archive")

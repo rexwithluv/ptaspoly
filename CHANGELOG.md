@@ -13,6 +13,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.16.1] — 2026-12-22
+
+- **Las calles llevan su color** en el chat, el historial y los tratos: una franja a la izquierda del nombre.
+- **Al tocar una calle**, su ficha enseña de quién es cada calle de ese color y si alguien tiene el grupo completo.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
 ## [v2.16.0] — 2026-12-22
 
 ### Novedades

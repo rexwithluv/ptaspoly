@@ -8,6 +8,7 @@
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { play } from '$lib/sound';
   import Piece from '$lib/components/Piece.svelte';
   import type { FriendRow, Overview } from '$lib/friends.svelte';
 
@@ -105,8 +106,9 @@
     </label>
     <label class="check"><input type="checkbox" bind:checked={auctions} /> {t('new.auctions')}</label>
     <label class="check"><input type="checkbox" bind:checked={offTurn} /> {t('new.off_turn')}</label>
-    <label class="check streetlights"><input type="checkbox" bind:checked={streetlights} aria-describedby="streetlights-help" />
-      <span><Icon name="night" /> {t('new.streetlights')}<span class="small muted block" id="streetlights-help">{t('new.streetlights_help')}</span></span></label>
+    <label class="check streetlights"><input type="checkbox" bind:checked={streetlights} aria-describedby="streetlights-help"
+        onchange={() => streetlights && play('night')} />
+      <span><span class="rule-ico night" class:on={streetlights}><Icon name="night" /></span> {t('new.streetlights')}<span class="small muted block" id="streetlights-help">{t('new.streetlights_help')}</span></span></label>
     <fieldset class="who">
       <legend>{t('new.who')}</legend>
       <label class="opt" class:on={!isPublic}><input type="radio" name="who" value={false} bind:group={isPublic} />

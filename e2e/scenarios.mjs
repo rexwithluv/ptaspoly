@@ -452,6 +452,8 @@ await dismiss(twin);
 await resetSounds(watcher.page);
 await resetSounds(twin);
 await twin.evaluate(() => { window.__focus = false; }); // open, but behind the other one
+// headless Chromium slows down a tab that is not in front: the watcher's tab goes back to the front
+await watcher.page.bringToFront();
 let fstate = await api(mover, 'GET', `/games/${F.gid}`);
 const bought = fstate.state.pending_buy;
 assert(bought, 'the roll left a street to buy');
@@ -461,10 +463,10 @@ await api(mover, 'POST', `/games/${F.gid}/actions`, { type: 'end_turn', version:
 await until(async () => (await watcher.page.getByRole('button', { name: 'Tirar los dados' }).isEnabled().catch(() => false)) &&
   (await twin.getByRole('button', { name: 'Tirar los dados' }).isEnabled().catch(() => false)), 15000);
 const chimeCount = async () => (await sounds(watcher.page)).chime + (await sounds(twin)).chime;
-await until(async () => (await chimeCount()) >= 1, 6000).catch(() => {});
+await until(async () => (await chimeCount()) >= 1, 8000);
 await watcher.page.waitForTimeout(1500); // a second one would have come by now
 const chimes = await chimeCount();
-assert(chimes === 1, `your turn sounds once with the game open in two tabs (${chimes})`);
+assert(chimes === 1, `your turn sounds once with the game open in two tabs (${JSON.stringify([await sounds(watcher.page), await sounds(twin)])})`);
 assert((await sounds(watcher.page)).chime === 1, 'and it is the tab in front that says it');
 await twin.close();
 log('with the game open in two tabs, «your turn» sounded once');

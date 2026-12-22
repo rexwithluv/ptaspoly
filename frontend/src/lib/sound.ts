@@ -1,5 +1,6 @@
 // Tiny synthesised sound effects (WebAudio): no audio files to download.
 import { ui } from './theme.svelte';
+import { localStore, onceAcrossTabs } from './once';
 
 let ctx: AudioContext | null = null;
 
@@ -53,34 +54,7 @@ export function play(kind: Kind) {
   }
 }
 
-/**
- * Play a sound once for something that may be noticed by several open tabs at the same time
- * (the same game open twice). The tab in front (with the focus) says it at once and leaves a mark;
- * a tab without the focus waits a moment and stays quiet if another one already said it.
- */
+/** play a sound once for something several open tabs may notice at the same moment (see once.ts) */
 export function playOnce(kind: Kind, key: string) {
-  const mark = `ptaspoly.sound.${key}`;
-  const said = (): boolean => {
-    try {
-      return Date.now() - Number(localStorage.getItem(mark) ?? 0) < 60_000;
-    } catch {
-      return false;
-    }
-  };
-  const say = () => {
-    try {
-      localStorage.setItem(mark, String(Date.now()));
-      // old marks are not needed after a minute
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const k = localStorage.key(i);
-        if (k?.startsWith('ptaspoly.sound.') && Date.now() - Number(localStorage.getItem(k) ?? 0) > 60_000) localStorage.removeItem(k);
-      }
-    } catch {
-      /* storage unavailable: play it anyway */
-    }
-    play(kind);
-  };
-  if (said()) return;
-  if (document.hasFocus()) say();
-  else setTimeout(() => { if (!said()) say(); }, 500 + Math.random() * 500);
+  onceAcrossTabs(key, () => play(kind), { focused: document.hasFocus(), store: localStore() });
 }

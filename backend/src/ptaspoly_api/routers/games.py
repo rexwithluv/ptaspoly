@@ -62,18 +62,12 @@ def _visible_game(db: Session, public_id: str, user: User) -> Game:
     return game
 
 
-# boards no longer offered for new games; their files stay so games in progress and rematches still work
-RETIRED_BOARDS = {"tui"}
-
-
 @router.get("/boards")
 def boards(user: User = Depends(get_current_user)):
     """Boards to choose from when creating a game, with enough data for a small preview."""
     cfg = get_settings()
     result = []
     for board_id in list_boards(cfg.config_dir):
-        if board_id in RETIRED_BOARDS:
-            continue
         board = load_board(cfg.config_dir, board_id)
         prices = [s.price for s in board.squares if s.price]
         result.append({
@@ -95,7 +89,7 @@ def board_detail(board_id: str, user: User = Depends(get_current_user)):
     """One board in full for the «Boards» page: squares with their prices and rents, groups and cards.
     The same shape as a game's board; the cards go in alphabetical order, never in a deck's order."""
     cfg = get_settings()
-    if board_id in RETIRED_BOARDS or board_id not in list_boards(cfg.config_dir):
+    if board_id not in list_boards(cfg.config_dir):
         raise svc.error("board_not_found", status.HTTP_404_NOT_FOUND)
     board = load_board(cfg.config_dir, board_id).model_dump(mode="json")
     for deck in board["decks"].values():
@@ -444,7 +438,9 @@ def rematch(public_id: str, user: User = Depends(get_current_user), db: Session 
     check_rate_limit(db, f"game:create:{user.id}", 20, 86400)
     me = svc.participant_of(old, user)
     name = old.name if old.name.endswith("(revancha)") else f"{old.name[:48]} (revancha)"
-    game = svc.create_game(db, user, name, old.board_id, svc.GameSettings.model_validate(old.settings),
+    # a board that is gone (Tui, retired in v1.10.0) gives way to the default one
+    board_id = old.board_id if old.board_id in list_boards(get_settings().config_dir) else None
+    game = svc.create_game(db, user, name, board_id, svc.GameSettings.model_validate(old.settings),
                            me.piece if me else None, public=bool(old.public))
     for p in old.participants:
         if p.user and p.user_id != user.id:

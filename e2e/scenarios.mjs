@@ -2,8 +2,8 @@
 //   PTASPOLY_TEST_MODE=true docker compose up -d && node e2e/scenarios.mjs
 // Scripted dice (POST /test/dice) and game set-up (POST /test/games/<id>/state) reach rare
 // situations at once: Cruising, building and selling, a debt the bank settles, step-by-step
-// animations with "end the turn by itself", and a bankruptcy that ends the game (on the Tui
-// board) followed by a rematch. Everything is still played through the real interface.
+// animations with "end the turn by itself", and a bankruptcy that ends the game followed
+// by a rematch. Everything is still played through the real interface.
 import { execSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
@@ -222,8 +222,8 @@ assert(Object.values(state.properties).some((x) => x.owner === pid && x.mortgage
 assert(playerIn(state, pid).cash === preview.left, `the bank did what it said (${playerIn(state, pid).cash} = ${preview.left})`);
 log(`${P.name} owed 705 pesetas and the bank settled it by mortgaging`);
 
-// ================================================================ game B: Tui board, bankruptcy and rematch
-const B = await startGame([ana, bea], 'tui');
+// ================================================================ game B: bankruptcy and rematch
+const B = await startGame([ana, bea], 'default');
 const P2 = B.first, Q2 = B.second;
 await api(P2, 'POST', `/test/games/${B.gid}/state`, {
   players: { [B.eid[P2.name]]: { cash: 0 } },
@@ -231,7 +231,7 @@ await api(P2, 'POST', `/test/games/${B.gid}/state`, {
 });
 await api(P2, 'POST', '/test/dice', { rolls: [[1, 2]] });
 await open(P2, B.gid);
-assert(await P2.page.getByRole('button', { name: /^Catedral/ }).count() === 1, 'Tui board in play');
+assert(await P2.page.getByRole('button', { name: /^Catedral/ }).count() === 1, 'the Diócesis board in play');
 // nothing to sell or mortgage: the debt cannot be paid, so bankruptcy is immediate, and explained
 await P2.page.getByRole('button', { name: 'Tirar los dados' }).click();
 const notice = P2.page.getByRole('dialog', { name: 'Bancarrota' });
@@ -251,7 +251,7 @@ await notice.getByRole('button', { name: 'Vale' }).click();
 await dismiss(P2.page);
 await P2.page.getByText(`¡Ganó ${Q2.name}!`).first().waitFor({ timeout: 15000 });
 await P2.page.screenshot({ path: `${SHOTS}/scenario-finished.png` });
-log(`${P2.name} went bankrupt on the Tui board and ${Q2.name} won`);
+log(`${P2.name} went bankrupt and ${Q2.name} won`);
 await P2.page.getByRole('button', { name: '¡Revancha!' }).click();
 await P2.page.waitForURL((url) => !url.pathname.endsWith(B.gid), { timeout: 10000 });
 await P2.page.getByRole('button', { name: /Empezar partida|Unirme/ }).first().waitFor();

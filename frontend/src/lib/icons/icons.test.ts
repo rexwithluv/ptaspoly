@@ -24,19 +24,18 @@ describe('icons (#105)', () => {
       b.squares.filter((s) => s.icon && !symbols.has(s.icon)).map((s) => `${b.id}/${s.id}: ${s.icon}`));
     expect(missing).toEqual([]);
   });
-  it('each board its own icons: cunca in Vigo and Tui, coffee, exam, cap and bottle in the USC', () => {
+  it('each board its own icons: cunca in Vigo, coffee, exam, cap and bottle in the USC', () => {
     const boards = loadBoards();
     const free = (id: string) => boards[id].squares.find((s) => s.type === 'free')?.icon;
-    expect([free('default'), free('tui'), free('usc')]).toEqual(['cunca', 'cunca', 'coffee']);
+    expect([free('default'), free('usc')]).toEqual(['cunca', 'coffee']);
     const usc = (type: string) => boards.usc.squares.find((s) => s.type === type)?.icon;
     expect([usc('jail'), usc('community'), usc('chance')]).toEqual(['exam', 'cap', 'bottle']);
   });
 });
 
 describe('square icons', () => {
-  it('falls back to one per type and maps renamed icons', () => {
+  it('falls back to one per type', () => {
     expect(iconOf({ type: 'jail' })).toBe('lamp');
-    expect(iconOf({ type: 'jail', icon: 'disco' })).toBe('lamp');
     expect(iconOf({ type: 'free', icon: 'coffee' })).toBe('coffee');
   });
   it('a deck shows the icon of its squares on that board', () => {

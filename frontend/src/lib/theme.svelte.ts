@@ -23,13 +23,11 @@ export type UiPrefs = {
 };
 
 export const SKINS: Skin[] = ['tradicional', 'casina', 'duro', 'burbuja', 'rua'];
-/** skins that no longer exist (#45) and the one that takes their place */
-const RETIRED: Record<string, Skin> = { ria: 'casina', minimal: 'rua', moderno: 'rua' };
-/** a stored skin name, valid today (old names are converted; unknown ones fall back to the default) */
+/** a stored skin name, valid today (unknown ones fall back to the default) */
 export function knownSkin(name: unknown): Skin {
   if (typeof name !== 'string') return 'tradicional';
   if ((SKINS as string[]).includes(name)) return name as Skin;
-  return RETIRED[name] ?? 'tradicional';
+  return 'tradicional';
 }
 const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false };
 const KEY = 'ptaspoly.ui';

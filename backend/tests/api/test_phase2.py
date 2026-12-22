@@ -213,6 +213,19 @@ def test_rematch_creates_lobby_with_same_players(register, db):
     assert db.scalar(select(Notification).where(Notification.kind == "game_invite"))
 
 
+def test_rematch_on_a_board_that_is_gone(register, db):
+    """Tui was retired and its file removed: a rematch of a game on it is played on the default board."""
+    gid, (a, b, c), g = setup_game(register)
+    db.scalar(select(Game).where(Game.public_id == gid)).board_id = "tui"
+    db.commit()
+    act(b, gid, "resign", g["version"])
+    g = a.get(f"{API}/games/{gid}/state").json()
+    act(c, gid, "resign", g["version"])
+    r = a.post(f"{API}/games/{gid}/rematch")
+    assert r.status_code == 201, r.text
+    assert r.json()["board_id"] == "default" and r.json()["board"]["id"] == "default"
+
+
 # ------------------------------------------------------------------ profile: UI, vacation, quiet hours
 
 

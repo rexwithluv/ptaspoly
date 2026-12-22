@@ -568,6 +568,12 @@ log('language switched to Galician');
   await ana.page.waitForTimeout(300);
   assert(await ana.page.getByRole('radio', { name: /Campus USC/ }).isChecked(), '«Crear partida con este tablero» picks that board');
   log('«Tableros»: the USC board with its deeds and cards, and back to create a game on it');
+  // after four casiñas: a church in the Diócesis, a piso universitario on the campus (each board's voice)
+  await ana.page.goto(`${BASE}/boards/default`);
+  await ana.page.getByRole('button', { name: /^Rúa das Monxas/ }).first().click();
+  await ana.page.getByRole('dialog').getByText('Con iglesia').waitFor();
+  await ana.page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
+  log('«Tableros»: the Diócesis builds churches, the campus pisos universitarios');
 }
 
 // ---------------------------------------------------------------- another board

@@ -59,8 +59,8 @@ cards:
     effect: { type: pay, amount: 15 }
   - id: ch_repairs
     text:
-      es: "Humedad de río en todas las paredes. Paga 25 ptas por casiña y 100 ptas por piso universitario."
-      gl: "Humidade de río en todas as paredes. Paga 25 ptas por casiña e 100 ptas por piso universitario."
+      es: "Humedad de río en todas las paredes. Paga 25 ptas por casiña y 100 ptas por iglesia."
+      gl: "Humidade de río en todas as paredes. Paga 25 ptas por casiña e 100 ptas por igrexa."
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:

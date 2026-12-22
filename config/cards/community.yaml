@@ -54,8 +54,8 @@ cards:
     effect: { type: get_out_card }
   - id: cm_repairs
     text:
-      es: "Temporal en la ría: tejas por los aires. Paga 40 ptas por casiña y 115 ptas por piso universitario."
-      gl: "Temporal na ría: tellas polo aire. Paga 40 ptas por casiña e 115 ptas por piso universitario."
+      es: "Temporal en la ría: tejas por los aires. Paga 40 ptas por casiña y 115 ptas por iglesia."
+      gl: "Temporal na ría: tellas polo aire. Paga 40 ptas por casiña e 115 ptas por igrexa."
     effect: { type: repairs, per_house: 40, per_hotel: 115 }
   - id: cm_tax_return
     text:

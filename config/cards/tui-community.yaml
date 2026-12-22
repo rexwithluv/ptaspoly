@@ -54,8 +54,8 @@ cards:
     effect: { type: get_out_card }
   - id: cm_repairs
     text:
-      es: "Crecida del Miño: el bajo se inunda. Paga 40 ptas por casiña y 115 ptas por piso universitario."
-      gl: "Enchente do Miño: o baixo inúndase. Paga 40 ptas por casiña e 115 ptas por piso universitario."
+      es: "Crecida del Miño: el bajo se inunda. Paga 40 ptas por casiña y 115 ptas por iglesia."
+      gl: "Enchente do Miño: o baixo inúndase. Paga 40 ptas por casiña e 115 ptas por igrexa."
     effect: { type: repairs, per_house: 40, per_hotel: 115 }
   - id: cm_tax_return
     text:

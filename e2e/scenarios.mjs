@@ -192,7 +192,7 @@ await api(P, 'POST', `/test/games/${A.gid}/state`, {
   players: { [pid]: { cash: 600 } },
   properties: { s07: { owner: qid, level: 5 }, s21: { owner: pid } }
 });
-await api(P, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 10 -> 13: Bea's piso universitario
+await api(P, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 10 -> 13: Bea's iglesia
 await open(P, A.gid);
 await act(P.page, 'Tirar los dados');
 await P.page.getByText('Te toca pagar').waitFor();

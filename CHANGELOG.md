@@ -13,6 +13,18 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.14.2] — 2026-12-22
+
+### Cambios
+
+- **Diócesis Tui-Vigo: después de cuatro casiñas llega la iglesia (igrexa),** no el piso universitario. Tiene icono propio en el tablero, una igrexa con espadaña. El Campus USC sigue con su piso universitario.
+- Lo dicen así el historial, la ficha de cada calle, los botones de construir y vender, el narrador y el manual.
+- En las partidas que ya estaban empezadas, las cartas de reparaciones siguen diciendo «piso universitario», porque cada partida guarda sus cartas. Las partidas nuevas ya dicen «iglesia».
+- El manual ya no nombra el tablero de Tui, que no se ofrece desde la v1.10.0.
+
+### Para quien administra
+- Solo cambian textos, un icono (`i-church`) y el contenido de `config/` (cartas y manual). No cambia ninguna regla ni el estado guardado.
+
 ## [v2.14.1] — 2026-12-22
 
 ### Arreglos

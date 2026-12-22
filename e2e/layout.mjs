@@ -124,7 +124,7 @@ const auctionGame = await another('Con subasta');
 await api(auctionGame.first.page, 'POST', '/test/dice', { rolls: [[1, 2]] });
 await auctionGame.play('roll');
 await auctionGame.play('decline');
-// a debt: no cash, lands on the other's piso universitario, owns streets to mortgage and a casiña to sell
+// a debt: no cash, lands on the other's church (4 casiñas and then the iglesia), owns streets to mortgage and a casiña to sell
 const debtGame = await another('Con deuda');
 const other = debtGame.first === ana ? bea : ana;
 await api(debtGame.first.page, 'POST', `/test/games/${debtGame.id}/state`, {

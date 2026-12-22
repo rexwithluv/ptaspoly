@@ -1,7 +1,7 @@
 # Default board template.
 #
 # - Edit names, prices and rents freely; running games keep the copy they were created with.
-# - Street rents: [base, 1 casiña, 2, 3, 4, piso universitario]. Base rent doubles when the
+# - Street rents: [base, 1 casiña, 2, 3, 4, iglesia (piso universitario en el Campus)]. Base rent doubles when the
 #   owner has the whole colour group and nothing is built.
 # - Transit rents: by how many transit squares the owner has (1..4).
 # - Utility multipliers: dice total × multiplier, by how many utilities the owner has (1..2).

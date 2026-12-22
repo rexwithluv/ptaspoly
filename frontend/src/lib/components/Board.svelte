@@ -134,7 +134,7 @@
             {#if square.price && !corner}<span class="price">{square.price}</span>{/if}
             {#if prop?.level}
               <span class="levels">
-                {#if prop.level === 5}<Icon name="hotel" size="1.7em" />{:else}{#each Array(prop.level) as _, k (k)}<Icon name="house" size="1.2em" />{/each}{/if}
+                {#if prop.level === 5}<Icon name={board.voice === 'usc' ? 'hotel' : 'church'} size="1.7em" />{:else}{#each Array(prop.level) as _, k (k)}<Icon name="house" size="1.2em" />{/each}{/if}
               </span>
             {/if}
             {#if corner && i === 0}<span class="price plus">+{state.rules.salary}</span>{/if}

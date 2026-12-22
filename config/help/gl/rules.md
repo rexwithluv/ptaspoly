@@ -1,7 +1,7 @@
 # Como se xoga a {app}
 
 ## A idea
-Merca rúas, xunta **grupos de cor** e constrúe **casiñas** e **pisos universitarios** para cobrar alugueres cada vez máis altos. Gaña quen non se arruína: cando só queda unha persoa en pé, a partida remata. Se a partida ten límite de roldas, gaña quen teña máis patrimonio ao rematar.
+Merca rúas, xunta **grupos de cor** e constrúe **casiñas** e **igrexas** (no Campus, **pisos universitarios**) para cobrar alugueres cada vez máis altos. Gaña quen non se arruína: cando só queda unha persoa en pé, a partida remata. Se a partida ten límite de roldas, gaña quen teña máis patrimonio ao rematar.
 
 - O diñeiro son **pesetas** («ptas»). Comézase con **1.500 ptas**.
 - Cada vez que pasas pola **Saída** (ou caes nela) cobras **200 ptas**.
@@ -23,12 +23,12 @@ Se sacas **dobres**, volves tirar. Pero con **tres dobres seguidos** vas directa
 - **Servizos** (a auga e a luz): o que sacou nos dados quen cae, por 4; ou por 10 se tes os dous.
 - Unha rúa **hipotecada non cobra** nada.
 
-## Grupos de cor, casiñas e pisos
-![Con todo o grupo o aluguer duplícase; con casiñas sobe moito máis. Constrúese de xeito parello e tras catro casiñas chega o piso universitario](/help-img/grupo-gl.svg)
+## Grupos de cor, casiñas e igrexas
+![Con todo o grupo o aluguer duplícase; con casiñas sobe moito máis. Constrúese de xeito parello e tras catro casiñas chega a igrexa](/help-img/grupo-gl.svg)
 
 - Con **todas as rúas dun grupo**, o aluguer sen construír **duplícase** e xa podes construír.
 - Constrúese **de xeito parello**: non podes poñer unha segunda casiña nunha rúa se outra do grupo aínda non ten a primeira.
-- Despois de **catro casiñas** chega o **piso universitario**, o aluguer máis alto.
+- Despois de **catro casiñas** chega a **igrexa**, o aluguer máis alto. No Campus USC é o **piso universitario**.
 - Non se pode construír se algunha rúa do grupo está hipotecada.
 - Ao **vender** unha casiña devólvenche a metade do que custou. Tamén se vende de xeito parello.
 - Podes construír, vender e hipotecar **aínda que non sexa a túa quenda**.
@@ -94,7 +94,7 @@ Se quen crea a partida a activa, **unha vez por partida** unha débeda que non p
 ## Outras regras que pode escoller quen crea a partida
 - **Sen poxas**: se ninguén merca unha rúa, queda libre.
 - **Límite de roldas**: ao chegar ao límite, gaña quen teña máis patrimonio.
-- **Edificios limitados**: o banco só ten 32 casiñas e 12 pisos universitarios para toda a partida.
+- **Edificios limitados**: o banco só ten 32 casiñas e 12 igrexas (ou pisos universitarios) para toda a partida.
 
 Na lista de partidas abertas vese cales ten activadas cada sala.
 
@@ -122,7 +122,8 @@ Cada partida ten un chat para falar entre quen xogades.
 - As mensaxes só se ven dentro da app: non mandan avisos.
 
 ## Taboleiros
-Ao crear unha sala escolles o taboleiro: **Diócese Tui-Vigo**, **Tui** ou **Campus USC (Santiago)**. Todos teñen os mesmos prezos e alugueres. Cambian os lugares, as cartas e o nome dalgunhas casas. No Campus, por exemplo:
+Ao crear unha sala escolles o taboleiro: **Diócese Tui-Vigo** ou **Campus USC (Santiago)**. Os dous teñen os mesmos prezos e alugueres. Cambian os lugares, as cartas e o nome dalgunhas casas. No Campus, por exemplo:
+- a igrexa é o **piso universitario**;
 - a Saída é a **Matrícula**;
 - Cruising é a **Revisión de exames**;
 - o Tesouro Público son as **Bolsas**;

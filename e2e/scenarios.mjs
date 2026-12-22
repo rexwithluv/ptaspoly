@@ -441,6 +441,55 @@ const axeResult = await new AxeBuilder({ page: night.page }).include('[role="dia
 assert(!axeResult.violations.length, `the result passes axe: ${axeResult.violations.map((v) => v.id).join(', ')}`);
 log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital and bankruptcy' : `a client paid (${out.cash} ptas left)`}`);
 
+// ---------------------------------------------------------------- «Perdón divino» (optional rule)
+{
+  const D = await startGame([ana, bea], 'default', { rules: { divine_pardon: true } });
+  const sinner = D.first, other = D.second, sid = D.eid[D.first.name];
+  await api(sinner, 'POST', `/test/games/${D.gid}/state`, { players: { [sid]: { cash: 10, position: 0 } } });
+  await api(sinner, 'POST', '/test/dice', { rolls: [[1, 3]] }); // to the 200 ptas tax, with 10 ptas and nothing to sell
+  await open(sinner, D.gid);
+  await sinner.page.getByRole('button', { name: 'Tirar los dados' }).click();
+  const confession = sinner.page.getByRole('region', { name: 'Perdón divino' });
+  for (let i = 0; i < 40 && !(await confession.isVisible().catch(() => false)); i++) {
+    const skip = sinner.page.getByRole('button', { name: 'Ver el final' });
+    if (await skip.isVisible().catch(() => false)) await skip.click().catch(() => {});
+    await sinner.page.waitForTimeout(300);
+  }
+  await confession.waitFor({ timeout: 5000 });
+  assert((await confession.innerText()).includes('pregunta 1 de 3'), 'the confession goes one situation at a time');
+  await sinner.page.screenshot({ path: `${SHOTS}/scenario-pardon-confession.png` });
+  const axeConf = await new AxeBuilder({ page: sinner.page }).include('[role="region"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert(!axeConf.violations.length, `the confession passes axe: ${axeConf.violations.map((v) => v.id).join(', ')}`);
+  // three answers (whatever comes first), then «Rezar»
+  for (let n = 0; n < 3; n++) await confession.locator('button.option').first().click();
+  await confession.getByRole('heading', { name: 'Lo que confesaste' }).waitFor();
+  await confession.getByRole('button', { name: 'Rezar' }).click();
+  const praying = await until(async () => { const st = await stateOf(sinner, D.gid); return st.prayer?.status === 'praying' ? st : null; }, 10000);
+  assert(praying && praying.prayer.answers.length === 3 && praying.prayer.until, 'praying, with the three answers and the time God answers');
+  assert(praying.players[praying.current].id !== sid, 'the turn went on to the others');
+  await sinner.page.getByRole('heading', { name: 'Estás rezando' }).waitFor({ timeout: 10000 });
+  await sinner.page.screenshot({ path: `${SHOTS}/scenario-pardon-praying.png` });
+  // the others see who is praying, with the time left
+  await open(other, D.gid);
+  await other.page.getByRole('heading', { name: `${sinner.name} está rezando` }).waitFor({ timeout: 10000 });
+  await other.page.screenshot({ path: `${SHOTS}/scenario-pardon-other.png` });
+  // and in the history, what they did in each situation
+  const evs = await api(other, 'GET', `/games/${D.gid}/events`);
+  const said = (evs.events ?? evs).find((e) => e.kind === 'prayer_started');
+  assert(said && said.data.answers.length === 3, 'the history keeps the three answers');
+  // God answers now (the worker would do it when the time is up): a miracle
+  await api(sinner, 'POST', `/test/games/${D.gid}/prayer`, { heard: true });
+  const heard = sinner.page.getByRole('dialog', { name: 'Dios te ha escuchado' });
+  await heard.waitFor({ timeout: 15000 });
+  await sinner.page.screenshot({ path: `${SHOTS}/scenario-pardon-heard.png` });
+  const axeHeard = await new AxeBuilder({ page: sinner.page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert(!axeHeard.violations.length, `the answer passes axe: ${axeHeard.violations.map((v) => v.id).join(', ')}`);
+  await heard.getByRole('button', { name: 'Amén' }).click();
+  const after = await stateOf(sinner, D.gid);
+  assert(!after.prayer && after.prayers_used.includes(sid) && !playerIn(after, sid).bankrupt, 'the bank paid: still playing, the prayer used up');
+  log(`${sinner.name} confessed, prayed while the game went on, and God listened`);
+}
+
 // ================================================================ game F: updates shown once and in order
 // The live stream and coming back to the tab can ask for the same change at the same time: it
 // must be animated once (one roll of the dice heard, the piece walking its steps once).

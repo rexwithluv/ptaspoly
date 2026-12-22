@@ -1,0 +1,31 @@
+import { t } from './i18n/index.svelte';
+
+export type Answer = 'good' | 'bad';
+
+/**
+ * The two options of a situation, in an order that depends only on the situation: the good one is
+ * not always first, and it does not jump around when the page draws again.
+ */
+export function optionOrder(question: string): [Answer, Answer] {
+  let h = 0;
+  for (const ch of question) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % 2 ? ['bad', 'good'] : ['good', 'bad'];
+}
+
+/** «a, b y c»: what someone did in each situation, as one phrase (second person when it is the reader) */
+export function deeds(questions: string[], answers: (Answer | undefined)[], you: boolean): string {
+  const parts = questions.map((q, i) => t(`pray.did.${q}.${answers[i] ?? 'good'}${you ? '.you' : ''}`));
+  if (parts.length < 2) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')} ${t('pray.and')} ${parts[parts.length - 1]}`;
+}
+
+/** what is left until God answers, as m:ss (or h:mm:ss); null once it is time */
+export function timeLeft(until: string | null | undefined, now: number): string | null {
+  if (!until) return null;
+  const ms = Date.parse(until) - now;
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  const s = Math.ceil(ms / 1000);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+}

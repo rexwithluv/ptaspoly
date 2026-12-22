@@ -26,6 +26,7 @@
   let auctions = $state(true);
   let offTurn = $state(true);
   let streetlights = $state(false);
+  let divinePardon = $state(false);
   let isPublic = $state(false);
   // friends seated straight away (#26): at most the free seats of a new room
   const MAX_FRIENDS = 5;
@@ -57,7 +58,7 @@
             turn_timeout_minutes: timeout,
             rules: {
               starting_cash: cash, max_rounds: maxRounds || null, auction_mode: auctions ? 'sealed' : 'off',
-              off_turn_management: offTurn, manual_debts: offTurn, streetlights
+              off_turn_management: offTurn, manual_debts: offTurn, streetlights, divine_pardon: divinePardon
             }
           }
         }
@@ -109,6 +110,9 @@
     <label class="check streetlights"><input type="checkbox" bind:checked={streetlights} aria-describedby="streetlights-help"
         onchange={() => streetlights && play('night')} />
       <span><span class="rule-ico night" class:on={streetlights}><Icon name="night" /></span> {t('new.streetlights')}<span class="small muted block" id="streetlights-help">{t('new.streetlights_help')}</span></span></label>
+    <label class="check streetlights"><input type="checkbox" bind:checked={divinePardon} aria-describedby="pardon-help"
+        onchange={() => divinePardon && play('pray')} />
+      <span><span class="rule-ico pray" class:on={divinePardon}><Icon name="pray" /></span> {t('new.divine_pardon')}<span class="small muted block" id="pardon-help">{t('new.divine_pardon_help')}</span></span></label>
     <fieldset class="who">
       <legend>{t('new.who')}</legend>
       <label class="opt" class:on={!isPublic}><input type="radio" name="who" value={false} bind:group={isPublic} />

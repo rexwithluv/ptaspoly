@@ -91,6 +91,15 @@ Si quien crea la partida la activa, **una vez por partida** una deuda que no pod
 - En la otra te espera una **paliza**: acabas en el hospital y en bancarrota.
 - Qué hay detrás de cada farola se decide al elegir. Si no eliges a tiempo, se elige una al azar.
 
+## Perdón divino (regla opcional)
+Si quien crea la partida la activa, **una vez por partida**, ante una deuda que no podrías pagar ni vendiéndolo todo, puedes confesarte y rezar antes de rendirte.
+- **La confesión:** tres situaciones al azar y, en cada una, qué harías. Una de las dos respuestas es una buena obra; cada buena obra hace más fácil que Dios te escuche.
+- **El rezo:** dura unos minutos. Mientras, la partida sigue: tus turnos se saltan y la deuda espera.
+- **Si Dios te escucha,** la banca paga tu deuda y sigues jugando.
+- **Si no,** cuando vuelva tu turno la deuda se cobra como siempre (y, si la partida tiene Noche de farolas y aún no la has usado, todavía te queda la calle).
+- Puedes no rezar; si no contestas a tiempo, se entiende que no rezas.
+- En el historial queda lo que hiciste en cada situación.
+
 ## Otras reglas que puede elegir quien crea la partida
 - **Sin subastas**: si nadie compra una calle, se queda libre.
 - **Límite de rondas**: al llegar al límite, gana quien tenga más patrimonio.

@@ -57,6 +57,9 @@ class Rules(BaseModel):
     # «Perdón divino»: once per game, a debt that would bankrupt you lets you confess and pray;
     # while you pray the others keep playing, and if God listens the money turns up (the bank pays it)
     divine_pardon: bool = False
+    # a trade gives something from each side: with nothing on one side it is a gift, not a trade
+    # (off for games saved before it existed, which allowed gifts)
+    two_sided_trades: bool = False
 
 
 class PlayerState(BaseModel):

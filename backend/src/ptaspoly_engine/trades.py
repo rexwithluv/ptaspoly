@@ -62,6 +62,10 @@ def check_trade(board: Board, state: GameState, offer: TradeOffer) -> tuple[int,
         raise InvalidAction("trade_insufficient_funds", player=b.id)
     if len(a.jail_cards) < offer.give_jail_cards or len(b.jail_cards) < offer.receive_jail_cards:
         raise InvalidAction("trade_no_jail_card")
+    if state.rules.two_sided_trades and not (
+        (give or offer.give_cash or offer.give_jail_cards) and (receive or offer.receive_cash or offer.receive_jail_cards)
+    ):
+        raise InvalidAction("trade_one_sided")
     fee_a = fee_b = 0
     if state.rules.mortgaged_transfer_interest:
         fee_a = sum(mortgage_interest(board, state, s) for s in receive if state.properties[s].mortgaged)

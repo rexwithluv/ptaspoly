@@ -78,7 +78,7 @@ Al **tercer intento** sin dobles pagas el taxi y sales igualmente. Mientras est�
 
 ## Tratos
 Puedes proponer un trato **cuando quieras**, aunque no sea tu turno, en la pestaña **Tratos**:
-- se puede cambiar dinero, calles y cartas de Cruising;
+- se puede cambiar dinero, calles y cartas de Cruising, y **cada parte tiene que dar algo**: dar sin recibir nada es un regalo, no un trato (salvo en partidas antiguas, creadas antes de esta regla);
 - la otra persona puede **aceptar**, **rechazar** o hacer una **contraoferta**;
 - las ofertas caducan a los **dos días**;
 - no se pueden cambiar calles de un grupo que tenga casiñas: véndelas primero.

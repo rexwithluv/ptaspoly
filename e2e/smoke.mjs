@@ -247,6 +247,16 @@ const tradeBox = ana.page.locator('.trades');
 await axe(ana.page, 'trade form: who');
 await tradeBox.getByRole('radio', { name: /Bea/ }).click();
 for (let i = 0; i < 5; i++) await tradeBox.getByRole('button', { name: 'Añadir 10' }).first().click();
+// new games want something from each side: 50 ptas for nothing is a gift, so she asks 10 back
+const add10 = tradeBox.getByRole('button', { name: 'Añadir 10' });
+if (await add10.count() > 1) {
+  await tradeBox.getByText(/es un regalo, no un trato/).waitFor();
+  assert(await tradeBox.getByRole('button', { name: /Enviar oferta/ }).isDisabled(), 'a one-sided trade cannot be sent');
+  await add10.nth(1).click();
+} else {
+  await tradeBox.getByRole('button', { name: 'Siguiente' }).click();
+  await add10.first().click();
+}
 await axe(ana.page, 'trade form');
 for (let i = 0; i < 3 && await tradeBox.getByRole('button', { name: 'Siguiente' }).isVisible(); i++) {
   await tradeBox.getByRole('button', { name: 'Siguiente' }).click();
@@ -302,6 +312,7 @@ log('wall message posted by Ana, unread for Bea, plain text with a square chip')
 await bea.page.goto(`${BASE}/settings#p-play`);
 // two pictures to choose from, each a radio with its name
 const boxes = bea.page.getByRole('group', { name: 'Caja para escribir en el chat' });
+await boxes.getByRole('radio').first().waitFor();
 assert(await boxes.getByRole('radio').count() === 2, 'the chat box is chosen from two pictures');
 await boxes.getByRole('radio', { name: /Carta/ }).check();
 await bea.page.waitForTimeout(400);

@@ -13,6 +13,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.25.0] — 2026-12-22
+
+- **Sin regalos en los tratos.** En un trato cada parte tiene que dar algo: dinero, una calle o una carta. Si una no da nada, es un regalo, y el botón de enviar lo explica en vez de mandarlo. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes. En «Reglas de esta partida» sale como «Tratos de ida y vuelta».
+
+### Para quien administra
+- `smoke.mjs` espera a que Ajustes pinte la caja del chat antes de contar las opciones (fallaba a veces en el CI).
+- Regla nueva del motor `two_sided_trades`: activa en las partidas nuevas y apagada en las guardadas antes. Con ella, una oferta con un lado vacío devuelve `422 trade_one_sided`.
+
 ## [v2.24.0] — 2026-12-22
 
 - **Elegir la caja del chat, viéndola.** En Ajustes, «Caja para escribir en el chat» enseña un dibujo pequeño de cada una (la barra y la carta) para elegir sin tener que probarlas en una partida.

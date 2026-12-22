@@ -804,6 +804,15 @@ def serialize_game(
         "archived_at": game.archived_at.isoformat() if game.archived_at else None,
         "public": bool(game.public),
     }
+    if db is not None and me is not None and game.status == "finished":
+        # for «Revancha»: which of the others are already your friends, by the id your friends list
+        # gives them, so the form does not offer them twice (nobody else's id is shown)
+        from .friends import friend_ids
+
+        mine = friend_ids(db, viewer.id)
+        for p, row in zip(game.participants, data["participants"], strict=True):
+            if p.user_id in mine:
+                row["friend_id"] = p.user_id
     if db is not None:
         latest = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0
         data["latest_seq"] = latest

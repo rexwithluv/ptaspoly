@@ -453,13 +453,14 @@ class RematchIn(BaseModel):
     settings: svc.GameSettings = Field(default_factory=svc.GameSettings)
     public: bool = False
     invite: list[int] = Field(default_factory=list, max_length=5)  # participant ids of the old game
+    friends: list[int] = Field(default_factory=list, max_length=5)  # and friends who did not play it
 
 
 @router.post("/games/{public_id}/rematch", status_code=status.HTTP_201_CREATED)
 def rematch(public_id: str, body: RematchIn | None = None, user: User = Depends(get_current_user),
             db: Session = Depends(get_db)):
     """New lobby with the same players. Without a body, with the same settings too (they can leave if
-    they don't want to); with one, as chosen in «Nueva partida», inviting only the players picked."""
+    they don't want to); with one, as chosen in «Nueva partida»: the players picked, and any friends."""
     old = _visible_game(db, public_id, user)
     if old.status != "finished" or svc.participant_of(old, user) is None:
         raise svc.error("game_not_finished", status.HTTP_409_CONFLICT)
@@ -482,6 +483,9 @@ def rematch(public_id: str, body: RematchIn | None = None, user: User = Depends(
             enqueue(db, p.user_id, "game_invite",
                     {"game_public_id": game.public_id, "game_name": game.name, "from_name": user.display_name},
                     f"game_invite:{game.id}:{p.user_id}", game.id)
+    if body is not None and body.friends:
+        db.flush()
+        friends_svc.invite_to_game(db, game, user, body.friends)
     db.commit()
     return svc.serialize_game(game, user, include_board=True, db=db)
 

@@ -841,7 +841,7 @@ await axe(cris.page, 'news (gl)');
   // Ana starts a room with Bea in it straight away
   await ana.page.goto(`${BASE}/games/new`);
   await ana.page.getByLabel('Nombre de la partida').fill('Os xoves');
-  const seat = ana.page.getByRole('group', { name: /Invitar amistades/ }).getByRole('checkbox', { name: /Bea/ });
+  const seat = ana.page.getByRole('group', { name: /^Invitar \(/ }).getByRole('checkbox', { name: /Bea/ });
   await seat.check();
   await axe(ana.page, 'new game with friends');
   await ana.page.getByRole('button', { name: 'Crear partida' }).click();

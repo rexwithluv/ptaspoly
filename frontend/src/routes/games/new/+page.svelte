@@ -44,6 +44,12 @@
   let old = $state<Game | null>(null);
   let comers = $state<number[]>([]);
   const others = $derived((old?.participants ?? []).filter((p: Participant & { gone?: boolean }) => !p.is_me && !p.gone));
+  // «Invitar» is the same block in both: in a rematch the players of before come first, then the
+  // friends who were not in that game (the API marks which players are friends already)
+  const playedFriends = $derived(new Set(others.map((p) => p.friend_id).filter((id): id is number => id != null)));
+  const pool = $derived(old ? friends.filter((f) => !playedFriends.has(f.id)) : friends);
+  const inviting = $derived((old ? comers.length : 0) + picked.length);
+  const full = $derived(inviting >= MAX_FRIENDS);
   // a value that is not among the usual ones (set through the API) is still offered, so it shows
   const timeouts = $derived(TIMEOUTS.includes(timeout) ? TIMEOUTS : [...TIMEOUTS, timeout].sort((a, b) => a - b));
   const roundsList = $derived(maxRounds == null || ROUNDS.includes(maxRounds) ? ROUNDS : [...ROUNDS, maxRounds].sort((a, b) => a - b));
@@ -96,7 +102,7 @@
       const g = await api<Game>(prev ? `/games/${rematchOf}/rematch` : '/games', {
         method: 'POST',
         body: prev
-          ? { name, board_id: boardId, public: isPublic, invite: comers,
+          ? { name, board_id: boardId, public: isPublic, invite: comers, friends: picked,
               settings: { ...prev, turn_timeout_minutes: timeout, rules: { ...prev.rules, ...rules } } }
           : { name, board_id: boardId, public: isPublic, friends: picked, settings: { turn_timeout_minutes: timeout, rules } }
       });
@@ -129,8 +135,10 @@
     streetlights ? (lampsAnytime ? t('new.streetlights_anytime_short') : t('new.streetlights')) : '',
     divinePardon ? t('new.divine_pardon') : ''
   ].filter(Boolean));
-  const invited = $derived(old ? others.filter((p) => comers.includes(p.id)).map((p) => p.name)
-    : friends.filter((f) => picked.includes(f.id)).map((f) => f.name));
+  const invited = $derived([
+    ...(old ? others.filter((p) => comers.includes(p.id)).map((p) => p.name) : []),
+    ...pool.filter((f) => picked.includes(f.id)).map((f) => f.name)
+  ]);
   /** «Así queda»: what was chosen, in a few lines */
   const summary = $derived([
     chosenBoard ? t('new.sum_board', { board: loc(chosenBoard.name), cash }) : '',
@@ -142,7 +150,7 @@
 
 <div class="container np-page">
   <h1>{old ? t('new.rematch_title') : t('new.title')}</h1>
-  {#if old}<p class="muted lead">{t('new.rematch_lead', { name: old.name })}</p>{/if}
+  <p class="muted lead">{old ? t('new.rematch_lead', { name: old.name }) : t('new.lead')}</p>
   <form class="np" onsubmit={submit}>
     <div class="col main">
       <div class="card stack table">
@@ -206,41 +214,38 @@
               <span><strong>{t('new.who_anyone')}</strong><span class="small muted block">{t('new.who_anyone_help')}</span></span></label>
           </div>
         </fieldset>
-        {#if old}
-          <fieldset class="friends rematch">
-            <legend>{t('new.rematch_with')} <span class="muted small">{t('friends.room_count', { n: comers.length, max: others.length })}</span></legend>
-            {#if others.length}
-              <div class="chips">
+        {#if old || friends.length}
+          <fieldset class="friends">
+            <legend>{t('new.invite')} <span class="muted small">{t('friends.room_count', { n: inviting, max: MAX_FRIENDS })}</span></legend>
+            {#if old && others.length}
+              <p class="sub small muted" id="inv-played">{t('new.invite_played')}</p>
+              <div class="chips" role="group" aria-labelledby="inv-played">
                 {#each others as p (p.id)}
                   {@const on = comers.includes(p.id)}
-                  <label class="chip" class:on>
-                    <input type="checkbox" value={p.id} bind:group={comers} />
+                  <label class="chip" class:on class:off={!on && full}>
+                    <input type="checkbox" value={p.id} bind:group={comers} disabled={!on && full} />
                     <span aria-hidden="true" class="token"><Piece piece={p.piece} color={p.color} size={28} /></span>
                     <span class="names"><strong>{p.name}</strong>{#if p.username}<span class="small muted">@{p.username}</span>{/if}</span>
                     {#if on}<span class="tick" aria-hidden="true"><Icon name="check" size="1em" /></span>{/if}
                   </label>
                 {/each}
               </div>
-              <p class="small muted">{t('new.rematch_help')}</p>
-            {:else}
-              <p class="small muted">{t('new.rematch_nobody')}</p>
             {/if}
-          </fieldset>
-        {:else if friends.length}
-          <fieldset class="friends">
-            <legend>{t('friends.room_legend')} <span class="muted small">{t('friends.room_count', { n: picked.length, max: MAX_FRIENDS })}</span></legend>
-            <div class="chips">
-              {#each friends as f (f.id)}
-                {@const on = picked.includes(f.id)}
-                <label class="chip" class:on class:off={!on && picked.length >= MAX_FRIENDS}>
-                  <input type="checkbox" value={f.id} bind:group={picked} disabled={!on && picked.length >= MAX_FRIENDS} />
-                  <span aria-hidden="true" class="token"><Piece piece={f.piece} color={f.color} size={28} /></span>
-                  <span class="names"><strong>{f.name}</strong>{#if f.username}<span class="small muted">@{f.username}</span>{/if}</span>
-                  {#if on}<span class="tick" aria-hidden="true"><Icon name="check" size="1em" /></span>{/if}
-                </label>
-              {/each}
-            </div>
-            <p class="small muted">{t('friends.room_help')}</p>
+            {#if pool.length}
+              {#if old}<p class="sub small muted" id="inv-more">{t('new.invite_more')}</p>{/if}
+              <div class="chips" role={old ? 'group' : undefined} aria-labelledby={old ? 'inv-more' : undefined}>
+                {#each pool as f (f.id)}
+                  {@const on = picked.includes(f.id)}
+                  <label class="chip" class:on class:off={!on && full}>
+                    <input type="checkbox" value={f.id} bind:group={picked} disabled={!on && full} />
+                    <span aria-hidden="true" class="token"><Piece piece={f.piece} color={f.color} size={28} /></span>
+                    <span class="names"><strong>{f.name}</strong>{#if f.username}<span class="small muted">@{f.username}</span>{/if}</span>
+                    {#if on}<span class="tick" aria-hidden="true"><Icon name="check" size="1em" /></span>{/if}
+                  </label>
+                {/each}
+              </div>
+            {/if}
+            <p class="small muted">{t(old && !others.length && !pool.length ? 'new.rematch_nobody' : 'friends.room_help')}</p>
           </fieldset>
         {/if}
       </div>
@@ -380,4 +385,5 @@
     .sum ul { display: block; }
     .sum .line { display: none; }
   }
+  .friends .sub { margin: 4px 0 0; }
 </style>

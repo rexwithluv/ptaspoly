@@ -13,6 +13,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.30.0] — 2026-12-22
+
+- **Nueva partida y revancha, iguales.** Las dos tienen una línea bajo el título y el mismo bloque «Invitar». En la revancha salen primero quienes jugaron contigo, ya marcadas, y debajo el resto de tus amistades, por si queréis sumar a alguien.
+- `POST /api/games/{id}/rematch` acepta también `friends` (ids de amistades que no jugaron la anterior, como al crear una partida). En una partida terminada, `GET /api/games/{id}` marca con `friend_id` a quienes ya son amistades de quien la mira.
+
 ## [v2.29.0] — 2026-12-22
 
 - **Subastas y fuera de turno, siempre.** Ya no son reglas de la casa que se puedan quitar: todas las partidas nuevas (y las revanchas) tienen subastas y dejan hipotecar, construir y negociar fuera de turno. Las partidas que ya estaban en marcha siguen con sus reglas.

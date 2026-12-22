@@ -102,6 +102,8 @@ export type Participant = {
   address?: 'f' | 'm' | 'n';
   pronouns?: string | null;
   username?: string | null;
+  /** in a finished game, the user id of a player who is already a friend of yours (for «Revancha») */
+  friend_id?: number;
   piece: string;
   color: string;
   seat: number | null;

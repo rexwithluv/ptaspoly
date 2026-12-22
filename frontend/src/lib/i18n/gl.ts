@@ -569,6 +569,8 @@ export const gl: Dict = {
   'game.props_count': (p: P) => (p.n === 1 ? '1 propiedade' : `${p.n} propiedades`),
   'game.rematch': '¡Revancha!',
   'game.cards_held': (p: P) => (p.n === 1 ? '1 carta para saír de Cruising' : `${p.n} cartas para saír de Cruising`),
+  'mine.transit': 'Transporte',
+  'mine.utility': 'Servizos',
   'mine.complete': 'completo',
   'mine.mortgaged': (p: P) => (p.n === 1 ? '1 hipotecada' : `${p.n} hipotecadas`),
   'mine.none': 'Aínda sen rúas',

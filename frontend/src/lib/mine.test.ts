@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupTally } from './mine';
+import { groupTally, kindTally } from './mine';
 import { loadBoards } from './testing/boards';
 import type { Board, GameState } from './types';
 
@@ -49,5 +49,16 @@ describe('groupTally (#151)', () => {
       const first = b.squares.find((s) => s.type === 'street')!;
       expect(groupTally(b, state(b, { [first.id]: { owner: 'me' } }), 'me')).toHaveLength(1);
     }
+  });
+  it('transport and utilities have their own entries, with an icon (#151)', () => {
+    const transit = board.squares.filter((sq) => sq.type === 'transit').map((sq) => sq.id);
+    const utility = board.squares.filter((sq) => sq.type === 'utility').map((sq) => sq.id);
+    const st = state(board, { [transit[1]]: { owner: 'me', mortgaged: true }, [utility[0]]: { owner: 'me' }, [utility[1]]: { owner: 'me' } });
+    const [tr, ut] = kindTally(board, st, 'me');
+    expect([tr.kind, tr.have, tr.total, tr.complete, tr.mortgaged]).toEqual(['transit', 1, transit.length, false, 1]);
+    expect(tr.icon).toBe(board.squares.find((sq) => sq.id === transit[1])!.icon);
+    expect([ut.kind, ut.have, ut.total, ut.complete]).toEqual(['utility', 2, 2, true]);
+    expect(groupTally(board, st, 'me')).toEqual([]);
+    expect(kindTally(board, state(board, {}), 'me')).toEqual([]);
   });
 });

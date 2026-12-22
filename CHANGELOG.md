@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.17.3] — 2026-12-22
+
+- **El sonido vuelve al volver a la app.** En el móvil, al salir de PtasPoly y volver a entrar, a veces se quedaba sin sonido hasta recargar. Ahora el primer toque lo despierta.
+
 ## [v2.17.2] — 2026-12-22
 
 - **«Jugar en automático» ya no hace esperar.** La banca juega tu turno en cuanto te toca, en unos segundos, en vez de esperar dos minutos.

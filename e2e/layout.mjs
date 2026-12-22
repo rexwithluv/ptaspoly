@@ -153,6 +153,7 @@ const SCREENS = [
   ['tableros', '/boards/default', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
   ['perfil', '/profile'],
   ['ajustes', '/settings'],
+  ['ajustes-avisos', '/settings#p-notifications'],
   // two-step verification (#129): the QR step, for someone who does not have it yet
   ['ajustes-2fa', '/settings#p-security', async (page) => {
     const box = page.locator('#p-security');
@@ -227,10 +228,18 @@ function inspect() {
   for (const el of els) {
     const r = el.getBoundingClientRect();
     const label = name(el);
-    if (r.left < -1 || r.right > W + 1) out.push(`off the screen sideways: «${label}»`);
+    // a row made to slide sideways ([data-slides]): its items are reached by sliding it, as long as the row itself fits
+    const slider = el.closest('[data-slides]');
+    if (slider) {
+      const sr = slider.getBoundingClientRect();
+      if (sr.left < -1 || sr.right > W + 1) out.push(`a sliding row goes off the screen: ${where(slider)}`);
+      if (getComputedStyle(slider).overflowX !== 'auto' && getComputedStyle(slider).overflowX !== 'scroll' && slider.scrollWidth > slider.clientWidth + 1) out.push(`a sliding row cannot slide: ${where(slider)}`);
+    }
+    if (!slider && (r.left < -1 || r.right > W + 1)) out.push(`off the screen sideways: «${label}»`);
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
       const cs = getComputedStyle(a);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      if (a.hasAttribute('data-slides')) continue; // reached by sliding the row
       const ar = a.getBoundingClientRect();
       if (r.left < ar.left - 1 || r.right > ar.right + 1) {
         out.push(`${cs.overflowX === 'auto' || cs.overflowX === 'scroll' ? 'hidden in a sideways scroll of' : 'cut by'} ${where(a)}: «${label}»`);
@@ -275,7 +284,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-jugadoras', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+const AXE_SCREENS = new Set(['partida-jugadoras', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
 /** screens that change something saved on the account (the 3D board): one size at a time, at the end */
 const SHARED = new Set(['partida-3d']);
 

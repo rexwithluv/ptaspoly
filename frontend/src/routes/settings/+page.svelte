@@ -8,7 +8,7 @@
   import CopyLink from '$lib/components/CopyLink.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { goto, replaceState } from '$app/navigation';
   import { base } from '$app/paths';
   import { api, API, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
@@ -72,6 +72,52 @@
     ['language', 'settings.language'], ['appearance', 'appearance.title'], ['play', 'appearance.play'], ['away', 'away.title'], ['quiet', 'quiet.title'],
     ['notifications', 'profile.notifications'], ['invite', 'profile.invitations'], ['security', 'profile.security'], ['data', 'profile.privacy']
   ] as const;
+  type SectionId = (typeof SECTIONS)[number][0];
+  /*
+   * A phone shows one section at a time, chosen in a row of tabs (the whole page measured
+   * 8 screens on an iPhone). The address keeps the section (#p-security), so links still land
+   * on it. A desktop keeps the long page with its row of jumps.
+   */
+  const PHONE_QUERY = '(max-width: 899px)';
+  let phone = $state(typeof matchMedia === 'function' && matchMedia(PHONE_QUERY).matches);
+  const fromHash = (): SectionId | null => {
+    const id = typeof location === 'undefined' ? '' : location.hash.replace(/^#p-/, '');
+    return SECTIONS.some(([s]) => s === id) ? (id as SectionId) : null;
+  };
+  let current = $state<SectionId>(fromHash() ?? 'language');
+  onMount(() => {
+    const mq = matchMedia(PHONE_QUERY);
+    const onMedia = () => (phone = mq.matches);
+    const onHash = () => { const id = fromHash(); if (id) { current = id; if (mq.matches) reveal(id); } };
+    mq.addEventListener('change', onMedia);
+    addEventListener('hashchange', onHash);
+    // arriving from a link (#p-security): the browser scrolls to the section; on a phone, show it from its top
+    if (mq.matches && fromHash()) requestAnimationFrame(() => reveal(current));
+    return () => { mq.removeEventListener('change', onMedia); removeEventListener('hashchange', onHash); };
+  });
+  /** a phone: the page from its top, and the chosen tab in sight in its row */
+  function reveal(id: SectionId) {
+    scrollTo({ top: 0 });
+    const tab = document.getElementById(`t-${id}`);
+    const row = tab?.parentElement;
+    if (tab && row) row.scrollLeft = Math.max(0, tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2);
+  }
+  function choose(id: SectionId, focus = false) {
+    current = id;
+    replaceState(`#p-${id}`, {});
+    reveal(id);
+    if (focus) document.getElementById(`t-${id}`)?.focus({ preventScroll: true });
+  }
+  function tabKeys(e: KeyboardEvent) {
+    const i = SECTIONS.findIndex(([id]) => id === current);
+    const n = SECTIONS.length;
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1 + n, Home: 0, End: n - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    choose(SECTIONS[to % n][0], true);
+  }
+  /** on a phone each section is a tab panel, and only the chosen one is shown */
+  const panel = (id: SectionId) => (phone ? { role: 'tabpanel', 'aria-labelledby': `t-${id}`, hidden: current !== id } : {});
   const closeSession = (id: number) => run(async () => { await api(`/me/sessions/${id}`, { method: 'DELETE' }); sessions = sessions.filter((s) => s.id !== id); });
   const createInvite = () => run(async () => { invite = (await api('/invitations', { method: 'POST', body: { max_uses: 1, expires_days: 7 } })).link; });
   const deleteAccount = () => run(async () => {
@@ -92,14 +138,25 @@
 
 <div class="container stack" style="max-width:720px">
   <h1>{t('settings.title')}</h1>
-  <!-- a long page: jump straight to a section (#79) -->
-  <nav class="jump" aria-label={t('settings.sections')}>
-    {#each SECTIONS as [id, label] (id)}<a href="#p-{id}">{t(label)}</a>{/each}
-  </nav>
+  {#if phone}
+    <!-- svelte-ignore a11y_interactive_supports_focus -->
+    <!-- a row that slides sideways on purpose (the layout check reaches its tabs by sliding it) -->
+    <div class="tabs" role="tablist" data-slides aria-label={t('settings.sections')} onkeydown={tabKeys}>
+      {#each SECTIONS as [id, label] (id)}
+        <button type="button" class="tab" role="tab" id="t-{id}" aria-controls="p-{id}" aria-selected={current === id}
+          tabindex={current === id ? 0 : -1} onclick={() => choose(id)}>{t(label)}</button>
+      {/each}
+    </div>
+  {:else}
+    <!-- a long page: jump straight to a section (#79) -->
+    <nav class="jump" aria-label={t('settings.sections')}>
+      {#each SECTIONS as [id, label] (id)}<a href="#p-{id}">{t(label)}</a>{/each}
+    </nav>
+  {/if}
   <ErrorBox message={error} />
   {#if msg}<div class="notice">{msg}</div>{/if}
 
-  <section class="card stack" id="p-language">
+  <section class="card stack" id="p-language" {...panel('language')}>
     <h2>{t('settings.language')}</h2>
     <label>{t('profile.language')}
       <select bind:value={locale}><option value="es">{t('lang.es')}</option><option value="gl">{t('lang.gl')}</option></select>
@@ -107,7 +164,7 @@
     <button class="secondary" onclick={saveLocale}>{t('common.save')}</button>
   </section>
 
-  <section class="card stack" id="p-appearance">
+  <section class="card stack" id="p-appearance" {...panel('appearance')}>
     <h2>{t('appearance.title')}</h2>
     <div class="skins" role="radiogroup" aria-label={t('appearance.theme')}>
       {#each SKINS as skin (skin)}
@@ -133,7 +190,7 @@
     <label class="check"><input type="checkbox" checked={ui.motion === 'reduced'} onchange={(e) => setUi({ motion: e.currentTarget.checked ? 'reduced' : 'full' })} /> {t('appearance.motion')}</label>
   </section>
 
-  <section class="card stack" id="p-play">
+  <section class="card stack" id="p-play" {...panel('play')}>
     <h2>{t('appearance.play')}</h2>
     <label>{t('appearance.speed')}
       <select value={ui.speed} onchange={(e) => setUi({ speed: (e.currentTarget as HTMLSelectElement).value as 'normal' | 'slow' | 'step' })}>
@@ -148,7 +205,7 @@
     {/if}
   </section>
 
-  <section class="card stack" id="p-away">
+  <section class="card stack" id="p-away" {...panel('away')}>
     <h2>{t('away.title')}</h2>
     <p class="muted small">{t('away.help')}</p>
     {#if awayActive && session.me?.away_until}
@@ -160,7 +217,7 @@
     {/if}
   </section>
 
-  <section class="card stack" id="p-quiet">
+  <section class="card stack" id="p-quiet" {...panel('quiet')}>
     <h2>{t('quiet.title')}</h2>
     <p class="muted small">{t('quiet.help')}</p>
     <label class="check"><input type="checkbox" bind:checked={quietOn} /> {t('quiet.enable')}</label>
@@ -176,7 +233,7 @@
     <button class="secondary" onclick={saveQuiet}>{t('common.save')}</button>
   </section>
 
-  <section class="card stack" id="p-notifications">
+  <section class="card stack" id="p-notifications" {...panel('notifications')}>
     <h2>{t('profile.notifications')}</h2>
     <h3 class="small muted">{t('profile.this_device')}</h3>
     <PushSetup showInstructions={false} />
@@ -201,14 +258,14 @@
     <button class="secondary" onclick={savePrefs}>{t('common.save')}</button>
   </section>
 
-  <section class="card stack" id="p-invite">
+  <section class="card stack" id="p-invite" {...panel('invite')}>
     <h2>{t('profile.invitations')}</h2>
     <p class="muted small">{t('profile.invite_help')}</p>
     <button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>
     {#if invite}<CopyLink value={invite} label={t('admin.link')} autocopy />{/if}
   </section>
 
-  <section class="card stack" id="p-security">
+  <section class="card stack" id="p-security" {...panel('security')}>
     <h2>{t('profile.security')}</h2>
     <h3>{t('profile.change_password')}</h3>
     <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" bind:value={pw.current_password} /></label>
@@ -234,7 +291,7 @@
     </ul>
   </section>
 
-  <section class="card stack" id="p-data">
+  <section class="card stack" id="p-data" {...panel('data')}>
     <h2>{t('profile.privacy')}</h2>
     <a class="btn secondary" href="{API}/me/export" download><Icon name="download" /> {t('profile.export')}</a>
     <h3>{t('profile.delete')}</h3>
@@ -248,6 +305,19 @@
   .jump { display: flex; flex-wrap: wrap; gap: 6px; }
   .jump a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-size: 0.85rem; }
   section[id] { scroll-margin-top: 80px; }
+  section[hidden] { display: none !important; }
+  /* phones: the sections as a row of tabs that slides sideways, held under the header */
+  .tabs {
+    position: sticky; top: var(--top-chrome, 64px); z-index: 5; display: flex; overflow-x: auto; scrollbar-width: none;
+    margin-inline: -16px; padding-inline: 8px; background: var(--bg); border-bottom: 2px solid var(--line);
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  /* flat in every theme (themes style buttons with a strong selector) */
+  :global(:root[data-skin]) .tabs button.tab.tab {
+    flex: none; white-space: nowrap; min-height: 44px; padding: 10px 12px; margin: 0; border: 0; border-radius: 0;
+    background: transparent; box-shadow: none; color: var(--muted); font: inherit; font-size: 0.95rem; text-transform: none; letter-spacing: 0;
+  }
+  :global(:root[data-skin]) .tabs button.tab.tab[aria-selected='true'] { color: var(--text); font-weight: 800; box-shadow: inset 0 -3px 0 var(--accent); }
   .prefs { width: 100%; border-collapse: collapse; }
   .prefs td, .prefs th { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: center; }
   .prefs td:first-child, .prefs th:first-child { text-align: left; }

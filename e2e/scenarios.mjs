@@ -140,7 +140,7 @@ await act(P.page, /^Terminar turno/);
 log(`${P.name} went to Cruising`);
 
 // ---------------------------------------------------------------- step by step + end the turn by itself
-await Q.page.goto(`${BASE}/settings`);
+await Q.page.goto(`${BASE}/settings#p-play`);
 await Q.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
 await Q.page.getByLabel('Velocidad de las animaciones').selectOption('step');
 await Q.page.getByLabel(/Terminar el turno solo/).check();

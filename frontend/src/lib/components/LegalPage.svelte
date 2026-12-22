@@ -2,6 +2,7 @@
   import { api } from '$lib/api';
   import { i18n, t } from '$lib/i18n/index.svelte';
   import Markdown from './Markdown.svelte';
+  import ReadingLayout from './ReadingLayout.svelte';
 
   let { document }: { document: 'privacy' | 'terms' | 'cookies' } = $props();
   let markdown = $state<string | null>(null);
@@ -15,8 +16,10 @@
   });
 </script>
 
-<article class="container card" style="margin-top:16px">
+<ReadingLayout width={900}>
+<article class="card" style="margin-top:16px">
   {#if markdown}<Markdown source={markdown} />
   {:else if failed}<p class="error">{t('err.network')}</p>
   {:else}<p class="muted">{t('common.loading')}</p>{/if}
 </article>
+</ReadingLayout>

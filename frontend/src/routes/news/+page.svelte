@@ -2,6 +2,7 @@
   import { APP_NAME, APP_VERSION } from '$lib/brand';
   import { api } from '$lib/api';
   import Markdown from '$lib/components/Markdown.svelte';
+  import ReadingLayout from '$lib/components/ReadingLayout.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { i18n, t } from '$lib/i18n/index.svelte';
   import { session, setMe, type Me } from '$lib/session.svelte';
@@ -32,7 +33,8 @@
 </script>
 
 <svelte:head><title>{t('news.title')} · {APP_NAME}</title></svelte:head>
-<div class="container stack" style="margin-top:16px; max-width: 760px">
+<ReadingLayout>
+<div class="stack" style="margin-top:16px">
   <h1>{t('news.title')}</h1>
   <p class="muted">{t('news.intro', { app: APP_NAME, v: APP_VERSION })}</p>
   {#if failed}<p class="error">{t('err.network')}</p>
@@ -42,7 +44,7 @@
     {#snippet entry(v: Version, isNew: boolean)}
       <article class="card stack" class:fresh={isNew}>
         <header class="vhead">
-          <h2>{#if isNew}<span class="badge turn">{t('news.new_badge')}</span>{/if}{t('news.version', { v: v.version.replace(/^v/, '') })}</h2>
+          <h2 data-toc={v.version.replace(/^v/, '')}>{#if isNew}<span class="badge turn">{t('news.new_badge')}</span>{/if}{t('news.version', { v: v.version.replace(/^v/, '') })}</h2>
           {#if v.date}<p class="muted small date">{formatDay(v.date)}</p>{/if}
         </header>
         <Markdown source={v.markdown} />
@@ -62,6 +64,7 @@
     {/if}
   {/if}
 </div>
+</ReadingLayout>
 
 <style>
   .vhead h2 { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

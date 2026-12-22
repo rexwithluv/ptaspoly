@@ -13,6 +13,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.35.0] — 2026-12-22
+
+- **En el ordenador, la ayuda, las novedades y los textos legales tienen un índice a la izquierda** que se queda fijo y marca por dónde vas. El texto sigue a un ancho cómodo de leer, y en «Cómo se juega» los dibujos van al lado de lo que explican. En el móvil se ven como siempre.
+
+### Para quien administra
+- En el ordenador, la pestaña Usuarias del panel es una tabla: nombre, correo, partidas, última vez, estado y acciones. En el móvil sigue siendo una lista.
+
 ## [v2.34.0] — 2026-12-22
 
 - **«Buscar partida» aprovecha el ordenador:** las salas salen en varias columnas y se pueden filtrar por tablero y por las que aún tienen plazas.

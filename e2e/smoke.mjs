@@ -742,8 +742,8 @@ await axe(cris.page, 'news (gl)');
   await ana.page.getByRole('tab', { name: 'Usuarias' }).click();
   await ana.page.getByLabel('Buscar por nombre o correo').fill(`cris.${stamp}`);
   await ana.page.getByRole('button', { name: 'Buscar' }).click();
-  const row = ana.page.locator('li', { hasText: `cris.${stamp}@` });
-  await ana.page.locator('.rows li').nth(1).waitFor({ state: 'detached' }); // only the search hit is left
+  const row = ana.page.locator('[data-user-row]', { hasText: `cris.${stamp}@` }); // a list item on a phone, a table row on a wide screen
+  await ana.page.locator('[data-user-row]').nth(1).waitFor({ state: 'detached' }); // only the search hit is left
   await row.getByRole('button', { name: 'Desactivar' }).click();
   await ana.page.getByRole('alertdialog').getByRole('button', { name: 'Desactivar' }).click();
   await row.getByText('Desactivada').waitFor();

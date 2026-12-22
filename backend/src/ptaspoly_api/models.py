@@ -283,6 +283,9 @@ class GameMessage(Base):
     text: Mapped[str] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime)  # the text is erased on delete
+    # hidden by the administration (#130): nobody sees it any more; the text stays for the record
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime)
+    hidden_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
 class GameEvent(Base):
@@ -429,3 +432,35 @@ class UserBlock(Base):
     blocker_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     blocked_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+REPORT_KINDS = ("wall_message", "user")
+REPORT_REASONS = ("spam", "insultos", "acoso", "contenido_sexual", "otro")
+REPORT_STATUSES = ("open", "resolved", "dismissed")
+
+
+class Report(Base):
+    """A report (#130): someone tells the administration about a wall message or a person.
+
+    The reported person is never told. ``target_id`` is a ``game_messages.id`` or a ``users.id``
+    depending on ``target_kind``; ``target_user_id`` is always the person reported (the author of
+    the message) and ``excerpt`` keeps the message as it was when reported, in case it is deleted.
+    """
+
+    __tablename__ = "reports"
+    __table_args__ = (Index("ix_reports_status_created", "status", "created_at"),)
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    reporter_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    target_kind: Mapped[str] = mapped_column(String(20))  # wall_message | user
+    target_id: Mapped[int] = mapped_column(BigId)
+    target_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    game_id: Mapped[int | None] = mapped_column(ForeignKey("games.id", ondelete="SET NULL"))
+    reason: Mapped[str] = mapped_column(String(20))  # see REPORT_REASONS
+    details: Mapped[str | None] = mapped_column(String(300))
+    excerpt: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    status: Mapped[str] = mapped_column(String(10), default="open")  # open | resolved | dismissed
+    resolved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime)
+    action: Mapped[str | None] = mapped_column(String(20))  # what was done: see services/reports.ACTIONS

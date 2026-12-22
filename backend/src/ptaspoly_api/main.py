@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from .logs import request_id, setup_logging
 from .routers import access as access_requests
-from .routers import admin, auth, friends, games, health, invitations, legal, me, push, stream, users
+from .routers import admin, auth, friends, games, health, invitations, legal, me, push, reports, stream, users
 from .security import csrf_problem
 from .settings import get_settings
 
@@ -78,7 +78,8 @@ def create_app() -> FastAPI:
             response.headers.setdefault(key, value)
         return response
 
-    for module in (auth, access_requests, me, users, friends, invitations, push, games, stream, legal, health, admin):
+    for module in (auth, access_requests, me, users, friends, reports, invitations, push, games, stream, legal, health,
+                   admin):
         app.include_router(module.router, prefix=prefix)
     app.include_router(legal.help_router, prefix=prefix)
     if settings.test_mode:

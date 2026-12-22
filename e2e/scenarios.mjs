@@ -391,16 +391,37 @@ log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital
 const F = await startGame([ana, bea]);
 const mover = F.first, watcher = F.second;
 // count the sounds the page really makes: dice are 7 bursts of noise, each step of a piece one tone
-await watcher.page.addInitScript(() => {
+const soundStub = () => {
   const real = window.AudioContext;
-  window.__sounds = { noise: 0, tone: 0 };
+  window.__sounds = { noise: 0, tone: 0, chime: 0 };
   window.AudioContext = class extends real {
     createBufferSource() { window.__sounds.noise++; return super.createBufferSource(); }
-    createOscillator() { window.__sounds.tone++; return super.createOscillator(); }
+    createOscillator() {
+      window.__sounds.tone++;
+      const o = super.createOscillator();
+      const set = o.frequency.setValueAtTime.bind(o.frequency);
+      o.frequency.setValueAtTime = (f, t) => { if (f === 523) window.__sounds.chime++; return set(f, t); }; // the chime starts on C5
+      return o;
+    }
   };
-});
+  // the test decides whether the tab is on screen, and can move the clock forward
+  window.__vis = 'visible';
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis });
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__vis === 'hidden' });
+  const now = Date.now.bind(Date);
+  window.__skew = 0;
+  Date.now = () => now() + window.__skew;
+};
+const setVisible = (page, visible, skew = 0) => page.evaluate(([v, k]) => {
+  window.__skew += k;
+  window.__vis = v ? 'visible' : 'hidden';
+  document.dispatchEvent(new Event('visibilitychange'));
+}, [visible, skew]);
+const sounds = (page) => page.evaluate(() => ({ ...window.__sounds }));
+const resetSounds = (page) => page.evaluate(() => { window.__sounds = { noise: 0, tone: 0, chime: 0 }; });
+await watcher.page.addInitScript(soundStub);
 await open(watcher, F.gid);
-await watcher.page.evaluate(() => { window.__sounds = { noise: 0, tone: 0 }; });
+await resetSounds(watcher.page);
 await api(mover, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 0 -> 3: three steps
 const fg = await api(mover, 'GET', `/games/${F.gid}`);
 // the roll and, at the same instant, the tab "coming back" twice: three requests for the same change
@@ -412,13 +433,94 @@ await watcher.page.evaluate(() => {
 await watcher.page.locator('.layout[data-animating="true"]').waitFor({ timeout: 8000 }).catch(() => {});
 await dismiss(watcher.page);
 await watcher.page.waitForTimeout(1500); // anything played twice would come now
-const heard = await watcher.page.evaluate(() => window.__sounds);
+const heard = await sounds(watcher.page);
 assert(heard.noise === 7, `the dice are heard once (${heard.noise / 7} times)`);
 assert(heard.tone === 3, `the piece walks its 3 steps once (${heard.tone} steps heard)`);
 await watcher.page.getByRole('tab', { name: 'Historial' }).click();
 const rolls = await watcher.page.locator('.history').getByText(/sacó 1 y 2/).count();
 assert(rolls <= 1, `the roll is in the history once (${rolls})`);
 log(`${watcher.name} saw ${mover.name}'s roll once, with the live stream and the tab asking at the same time`);
+
+// ---------------------------------------------------------------- the same game in two tabs: your turn sounds once
+const twin = await watcher.page.context().newPage();
+await twin.addInitScript(soundStub);
+await twin.goto(`${BASE}/games/${F.gid}`);
+await twin.getByRole('tab', { name: 'Historial' }).waitFor();
+await dismiss(twin);
+await resetSounds(watcher.page);
+await resetSounds(twin);
+let fstate = await api(mover, 'GET', `/games/${F.gid}`);
+const bought = fstate.state.pending_buy;
+assert(bought, 'the roll left a street to buy');
+await api(mover, 'POST', `/games/${F.gid}/actions`, { type: 'buy', version: fstate.version });
+fstate = await api(mover, 'GET', `/games/${F.gid}`);
+await api(mover, 'POST', `/games/${F.gid}/actions`, { type: 'end_turn', version: fstate.version });
+await until(async () => (await watcher.page.getByRole('button', { name: 'Tirar los dados' }).isEnabled().catch(() => false)) &&
+  (await twin.getByRole('button', { name: 'Tirar los dados' }).isEnabled().catch(() => false)), 15000);
+await watcher.page.waitForTimeout(800);
+const chimes = (await sounds(watcher.page)).chime + (await sounds(twin)).chime;
+assert(chimes === 1, `your turn sounds once with the game open in two tabs (${chimes})`);
+await twin.close();
+log('with the game open in two tabs, «your turn» sounded once');
+
+// ---------------------------------------------------------------- hidden in the middle of an animation: it ends at once, silently
+await dismiss(watcher.page);
+await api(watcher, 'POST', '/test/dice', { rolls: [[1, 3]] }); // 0 -> 4: a tax, nothing to decide
+fstate = await api(watcher, 'GET', `/games/${F.gid}`);
+await api(watcher, 'POST', `/games/${F.gid}/actions`, { type: 'roll', version: fstate.version });
+await dismiss(watcher.page);
+fstate = await api(watcher, 'GET', `/games/${F.gid}`);
+await api(watcher, 'POST', `/games/${F.gid}/actions`, { type: 'end_turn', version: fstate.version });
+await dismiss(watcher.page);
+await api(mover, 'POST', '/test/dice', { rolls: [[3, 4]] }); // 3 -> 10: just visiting, seven steps
+fstate = await api(mover, 'GET', `/games/${F.gid}`);
+await resetSounds(watcher.page);
+await api(mover, 'POST', `/games/${F.gid}/actions`, { type: 'roll', version: fstate.version });
+await watcher.page.locator('.layout[data-animating="true"]').waitFor({ timeout: 8000 });
+await watcher.page.waitForTimeout(250); // the dice are rolling
+await setVisible(watcher.page, false);
+const atHide = await sounds(watcher.page);
+await watcher.page.locator('.layout[data-animating="false"]').waitFor({ timeout: 1500 });
+await watcher.page.waitForTimeout(1500);
+const afterHide = await sounds(watcher.page);
+assert(afterHide.tone === atHide.tone && afterHide.noise === atHide.noise, `nothing sounds once hidden (${JSON.stringify(atHide)} -> ${JSON.stringify(afterHide)})`);
+await setVisible(watcher.page, true);
+await dismiss(watcher.page);
+const shown = await watcher.page.evaluate(() => [...document.querySelectorAll('.piece')].length);
+assert(shown >= 2, 'the board still shows the pieces');
+log('hidden in the middle of an animation, it ended at once and nothing more sounded');
+
+// ---------------------------------------------------------------- back after a while: a summary, not a replay
+await setVisible(watcher.page, false);
+fstate = await api(mover, 'GET', `/games/${F.gid}`);
+await api(mover, 'POST', `/games/${F.gid}/actions`, { type: 'mortgage', square: bought, version: fstate.version });
+fstate = await api(mover, 'GET', `/games/${F.gid}`);
+await api(mover, 'POST', `/games/${F.gid}/actions`, { type: 'end_turn', version: fstate.version });
+await watcher.page.waitForTimeout(500);
+await resetSounds(watcher.page);
+await setVisible(watcher.page, true, 25_000); // 25 s later
+const away = watcher.page.getByRole('dialog', { name: 'Mientras no estabas' });
+await away.waitFor({ timeout: 8000 });
+const animatedAfterAway = await watcher.page.locator('.layout[data-animating="true"]').count();
+const quiet = await sounds(watcher.page);
+assert(animatedAfterAway === 0 && quiet.noise === 0, `coming back shows a summary without replaying (${JSON.stringify(quiet)})`);
+await away.getByRole('button').last().click().catch(() => {});
+await dismiss(watcher.page);
+assert(await watcher.page.getByRole('button', { name: 'Tirar los dados' }).isEnabled(), 'and then it is your turn, with its button');
+log('back after a while: «Mientras no estabas» instead of replaying every move');
+
+// ---------------------------------------------------------------- phones: notices above the bars at the bottom
+await watcher.page.setViewportSize({ width: 390, height: 760 });
+await watcher.page.waitForTimeout(400);
+const lift = await watcher.page.evaluate(() => {
+  const bar = document.querySelector('.actionbar')?.getBoundingClientRect();
+  const tabs = document.querySelector('.tabs')?.getBoundingClientRect();
+  const toasts = document.querySelector('.toasts')?.getBoundingClientRect();
+  return { bar: bar?.top ?? null, tabs: tabs?.top ?? null, toasts: toasts?.bottom ?? null };
+});
+assert(lift.bar !== null && lift.toasts !== null && lift.toasts <= lift.bar + 1, `notices sit above the action bar (${JSON.stringify(lift)})`);
+await watcher.page.setViewportSize({ width: 1280, height: 900 });
+log('on a phone, notices appear above the action bar, not over it');
 
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

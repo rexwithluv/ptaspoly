@@ -711,7 +711,7 @@
       {#if mine}
         <button type="button" class="strip has-mine" aria-haspopup={phone ? 'dialog' : undefined}
           onclick={() => (phone ? (playersOpen = true) : chooseTab('players'))}>
-          <MineRow board={board!} state={gs} player={mine.engine_id} piece={mine.piece} color={mine.color}
+          <MineRow board={board!} state={gs} player={mine.engine_id} name={mine.name} piece={mine.piece} color={mine.color}
             cash={cashOf(mine.engine_id)} cards={myPlayer?.jail_cards.length ?? 0} />
           <span class="others">
             {#each game.participants.filter((p) => !p.is_me) as p (p.id)}

@@ -13,6 +13,15 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.15.1] — 2026-12-22
+
+### Cambios
+
+- **La fila de lo tuyo, bajo el tablero, enseña también tu nombre**, como antes la tira con el dinero de cada persona.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
 ## [v2.15.0] — 2026-12-22
 
 ### Novedades

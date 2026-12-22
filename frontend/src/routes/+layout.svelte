@@ -220,7 +220,7 @@
   nav a[aria-current='page'] { color: var(--primary); }
   nav a.turns {
     display: inline-flex; align-items: center; gap: 4px; min-height: 36px;
-    background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 4px 10px;
+    background: var(--accent); color: var(--accent-ink); border-radius: var(--radius-choice); padding: 4px 10px;
     font-size: 0.85rem; white-space: nowrap;
   }
   nav a.turns .count { display: none; }

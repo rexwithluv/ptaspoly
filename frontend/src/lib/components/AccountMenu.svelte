@@ -62,7 +62,7 @@
 
 <style>
   .account { position: relative; }
-  .who { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 2px 6px 2px 2px; border-radius: 999px; color: var(--text); background: transparent; font-weight: 700; box-shadow: none; }
+  .who { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 2px 6px 2px 2px; border-radius: var(--radius-choice); color: var(--text); background: transparent; font-weight: 700; box-shadow: none; }
   .who[aria-expanded='true'] { background: var(--surface-2); }
   .name { max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .caret { font-size: 0.8em; }
@@ -77,7 +77,7 @@
   }
   .menu a:hover, .menu .out:hover { background: var(--surface-2); }
   .menu a[aria-current='page'] { color: var(--primary); }
-  .new { margin-left: 8px; padding: 0 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 0.75rem; font-weight: 800; }
+  .new { margin-left: 8px; padding: 0 8px; border-radius: var(--radius-tag); background: var(--accent); color: var(--accent-ink); font-size: 0.75rem; font-weight: 800; }
   .sep { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
   .token { display: inline-flex; position: relative; }
   /* a request waiting (#26): a dot on your token, read out in the button's name */

@@ -127,8 +127,16 @@ input[type='range'] { padding: 0; accent-color: var(--control-accent); }
 
 .error { background: var(--bad-soft); color: var(--on-soft); border-radius: var(--radius-sm); padding: 10px 12px; border-left: 4px solid var(--bad); }
 .notice { background: var(--good-soft); color: var(--on-soft); border-radius: var(--radius-sm); padding: 10px 12px; border-left: 4px solid var(--good); }
+/* shapes by role, not pills: a choice has softened corners (and a tick when chosen, so it
+   does not hang on colour), a tag that only informs is a flat little stamp, and a button is
+   the theme's own. */
+:root { --radius-choice: 12px; --radius-tag: 3px; }
+.ticked::before {
+  content: ''; flex: none; width: 0.95em; height: 0.95em; margin-right: 6px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .badge {
-  display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+  display: inline-block; padding: 2px 8px; border-radius: var(--radius-tag); font-size: 0.78rem; font-weight: 800;
   background: var(--surface-2); color: var(--text); border: 1px solid var(--line); white-space: nowrap;
 }
 .badge.turn { background: var(--accent); color: var(--accent-ink); border-color: transparent; }

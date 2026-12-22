@@ -13,6 +13,17 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.16.4] — 2026-12-22
+
+- **Adiós a las píldoras.** Cada cosa tiene ahora la forma de lo que es:
+  - **Filtros y opciones** (la lista de partidas, Mías / Libres / De otras, el tablero, las secciones de Ajustes): esquinas suaves, sin sombra, y una marca en la elegida, así no depende solo del color.
+  - **Etiquetas que solo informan** («1 jugada nueva», «1 mensaje», las de los tratos): sellos planos y pequeños.
+  - **Botones** que hacen algo: como hasta ahora, con la forma de cada tema.
+  - Las barras de tiempo tampoco son redondas.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
 ## [v2.16.3] — 2026-12-22
 
 - **Diálogos más claros en modo oscuro**: la carta de la Noche de farolas, la bancarrota, la ficha de una calle, las confirmaciones...

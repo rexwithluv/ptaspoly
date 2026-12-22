@@ -106,7 +106,6 @@ Se quen crea a partida a activa, **unha vez por partida**, ante unha débeda que
 - No historial queda o que fixeches en cada situación.
 
 ## Outras regras que pode escoller quen crea a partida
-- **Sen poxas**: se ninguén merca unha rúa, queda libre.
 - **Límite de roldas**: ao chegar ao límite, gaña quen teña máis patrimonio.
 - **Edificios limitados**: o banco só ten 32 casiñas e 12 igrexas (ou pisos universitarios) para toda a partida.
 

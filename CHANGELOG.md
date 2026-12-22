@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Subastas y fuera de turno, siempre.** Ya no son reglas de la casa que se puedan quitar: todas las partidas nuevas (y las revanchas) tienen subastas y dejan hipotecar, construir y negociar fuera de turno. Las partidas que ya estaban en marcha siguen con sus reglas.
+
 ## [v2.28.0] — 2026-12-22
 
 - **La revancha se puede ajustar antes de crearla.** «¡Revancha!» abre «Nueva partida» con el mismo tablero, ritmo y reglas de la anterior, y con quienes jugaron marcados en «Revancha con»: cambia lo que queráis y quita a quien no quieras invitar.

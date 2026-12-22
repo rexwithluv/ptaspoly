@@ -13,7 +13,24 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.22.1] — 2026-12-22
+
 - **Si estás en automático en una partida, esa partida ya no te avisa.** Ni «te toca», ni el aviso de abajo con su sonido, ni subastas, ni tratos: la banca juega por ti. Solo te avisa cuando termina. En el Inicio y en la lista de partidas tampoco cuenta como que te toca. En cuanto quitas el automático, todo vuelve a llegarte.
+
+## [v2.22.0] — 2026-12-22
+
+- **El chat, a tu manera.** En Ajustes, «Orden del chat» deja elegir si lo más reciente sale abajo (como hasta ahora) o arriba, con la caja de escribir encima. Intro envía el mensaje y Mayús+Intro cambia de línea dentro de la caja. Y la caja para escribir se elige también en Ajustes: **Barra**, pegada al pie del chat con tu ficha, o **Carta**, con su cabecera «Escribe a la mesa». Las dos crecen con el texto.
+
+### Para quien administra
+- La prueba e2e de «Tus números» en Inicio ya no depende de los dados: exige la ficha de partidas jugadas, que sale siempre.
+
+## [v2.21.1] — 2026-12-22
+
+- **Las notas de la v2.19.2 ya se ven en «Novedades».** Salían vacías porque solo hablaban del servidor.
+
+## [v2.21.0] — 2026-12-22
+
+- **Inicio nuevo, con algo del momento.** Arriba, una escena según la hora (de noche se encienden las farolas) con la fecha y una frase que cambia con el momento del día y con las fechas señaladas, como Navidad, San Xoán o el verano. Debajo, tus turnos con la miniatura de cada tablero, y la más urgente avisa con «Corre prisa» si quedan menos de tres horas. «Lo último» se lee como una línea de tiempo con un icono por cosa, tus números van en fichas y hay atajos para crear o buscar partida, tus amistades y «Cómo se juega». En el ordenador, lo último y tus números van uno al lado del otro.
 
 ## [v2.20.0] — 2026-12-22
 
@@ -25,6 +42,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - `GET /api/games` añade `autopilot`, y cada participante, `autopilot_reason` (`asked` o `timeout`).
 
 ## [v2.19.2] — 2026-12-22
+
+- **Los turnos vencidos, las subastas y los avisos ya no se quedan parados a ratos.** La parte del servidor que los mueve se reiniciaba cada poco por falta de memoria; ahora tiene de sobra y va sin cortes.
 
 ### Para quien administra
 - **El worker ya no se reinicia por falta de memoria.** La sonda de vida (`livenessProbe`) ejecutaba `python -m ptaspoly_api.cli check-worker` dentro del mismo contenedor, y eso cargaba todo el backend (unos 160 MiB más). Sumada al worker, superaba el límite de 192 Mi y Kubernetes lo mataba (`OOMKilled`) cada dos minutos: los turnos vencidos, las subastas y los avisos se quedaban parados a ratos. Ahora la sonda mira la antigüedad del latido con Python sin importar la aplicación (unos 9 MiB), con el mismo margen de 180 s.

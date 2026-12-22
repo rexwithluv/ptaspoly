@@ -187,6 +187,16 @@ await confirm.getByRole('button', { name: /^Vender/ }).click();
 assert(await until(async () => (await stateOf(P, A.gid)).properties.s03.level === 0, 8000), 'sold it back');
 log(`${P.name} built a casiña and sold it after confirming`);
 
+// ---------------------------------------------------------------- «Lo mío» under the board (#151)
+const mineText = async () => (await P.page.locator('.board-col .mine').textContent()).replace(/\s+/g, ' ');
+await open(P, A.gid);
+assert(/Tui 3\/3 completo/.test(await mineText()), `the whole group, counted and marked: ${await mineText()}`);
+await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s05: { owner: qid, mortgaged: true }, s04: { owner: pid, mortgaged: true } } });
+await open(P, A.gid);
+assert(/Tui 2\/3 1 hipotecada/.test(await mineText()), `two of three, one mortgaged: ${await mineText()}`);
+await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s04: { owner: pid }, s05: { owner: pid } } });
+log(`${P.name} sees what is theirs under the board`);
+
 // ---------------------------------------------------------------- a debt the bank settles
 await api(P, 'POST', `/test/games/${A.gid}/state`, {
   players: { [pid]: { cash: 600 } },

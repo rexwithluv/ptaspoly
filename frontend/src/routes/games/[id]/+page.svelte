@@ -22,6 +22,7 @@
   import Wall from '$lib/components/Wall.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import MoreMenu from '$lib/components/MoreMenu.svelte';
+  import MineRow from '$lib/components/MineRow.svelte';
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
   import { historyTurns } from '$lib/history';
   import { narrate } from '$lib/narrator';
@@ -148,6 +149,8 @@
   const me = $derived(game?.participants.find((p) => p.is_me) ?? null);
   const myId = $derived(me?.engine_id ?? null);
   const myPlayer = $derived(gs && myId ? gs.players.find((p) => p.id === myId) : null);
+  /** «Lo mío» under the board (#151): someone still playing, not a spectator */
+  const mine = $derived(me && myPlayer && !myPlayer.bankrupt && !spectating && board ? me : null);
   const current = $derived(game?.participants.find((p) => p.id === game?.current_participant_id) ?? null);
   const winner = $derived(game?.participants.find((p) => p.id === game?.winner_participant_id) ?? null);
   const allowed = $derived(new Set(game?.allowed_actions ?? []));
@@ -603,6 +606,15 @@
   </span>
 {/snippet}
 
+{#snippet stripItem(p: NonNullable<typeof game>['participants'][number])}
+  {@const pl = gs?.players.find((x) => x.id === p.engine_id)}
+  <span class="strip-item" class:current={p.id === game?.current_participant_id} class:out={pl?.bankrupt}>
+    <Piece piece={p.piece} color={p.color} size={22} />
+    <span class="strip-name" class:me={p.is_me}>{p.name}</span>
+    <span class="num strip-cash">{ptas(cashOf(p.engine_id))}</span>
+  </span>
+{/snippet}
+
 {#snippet playersList()}
   {#if game && gs}
     <ul class="card players">
@@ -695,18 +707,25 @@
         {/snippet}
       </Board>
       {#if ui.view === '3d'}<div class="dice-layer" class:shown={lastRoll}><Dice3D roll={lastRoll} {rolling} /></div>{/if}
-      <!-- on a phone: everyone's money at a glance, under the board -->
-      <!-- on a phone: everyone's money at a glance, under the board; a tap opens the detail -->
-      <button type="button" class="strip" aria-haspopup="dialog" onclick={() => (playersOpen = true)}>
-        {#each game.participants as p (p.id)}
-          {@const pl = gs.players.find((x) => x.id === p.engine_id)}
-          <span class="strip-item" class:current={p.id === game.current_participant_id} class:out={pl?.bankrupt}>
-            <Piece piece={p.piece} color={p.color} size={22} />
-            <span class="strip-name" class:me={p.is_me}>{p.name}</span>
-            <span class="num strip-cash">{ptas(cashOf(p.engine_id))}</span>
+      <!-- under the board: what is yours (#151) and, on a phone, everyone else's money; a tap opens the detail -->
+      {#if mine}
+        <button type="button" class="strip has-mine" aria-haspopup={phone ? 'dialog' : undefined}
+          onclick={() => (phone ? (playersOpen = true) : chooseTab('players'))}>
+          <MineRow board={board!} state={gs} player={mine.engine_id} piece={mine.piece} color={mine.color}
+            cash={cashOf(mine.engine_id)} cards={myPlayer?.jail_cards.length ?? 0} />
+          <span class="others">
+            {#each game.participants.filter((p) => !p.is_me) as p (p.id)}
+              {@render stripItem(p)}
+            {/each}
           </span>
-        {/each}
-      </button>
+        </button>
+      {:else}
+        <button type="button" class="strip" aria-haspopup="dialog" onclick={() => (playersOpen = true)}>
+          {#each game.participants as p (p.id)}
+            {@render stripItem(p)}
+          {/each}
+        </button>
+      {/if}
     </section>
 
     <section class="side" class:chat={tab === 'wall'}>
@@ -1055,6 +1074,13 @@
   .autopilot { padding: 10px 14px; display: grid; gap: 2px; }
   .autopilot p { margin: 0; }
   .strip { display: none; }
+  /* «Lo mío» (#151): under the board at every width; the others' money only on a phone (on a
+     computer it is in the players' tab, next to the board). Themes style buttons with a strong selector */
+  :global(:root[data-skin]) .board-col button.strip.has-mine {
+    display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin: 12px 0 0; padding: 0; min-height: 0;
+    background: none; border: 0; box-shadow: none; color: var(--text); font: inherit; text-transform: none; letter-spacing: 0; text-align: left; cursor: pointer;
+  }
+  .others { display: none; }
   .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .sheet-head h2 { margin: 0; }
   .count.dot { display: inline-block; width: 10px; height: 10px; padding: 0; vertical-align: top; }
@@ -1071,6 +1097,7 @@
       border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); font-size: 0.85rem; }
     .strip-item.current { box-shadow: inset 0 0 0 2px var(--accent); }
     .strip-item.out { opacity: 0.5; }
+    .others { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 6px; min-width: 0; }
     /* proposal A (#151): one screen per tab. «Tablero»: the board, the money and what you have to do;
        any other tab: only its panel, which starts right under the header */
     .head { display: none; }

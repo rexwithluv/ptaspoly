@@ -4,6 +4,37 @@ import { localStore, onceAcrossTabs } from './once';
 
 let ctx: AudioContext | null = null;
 
+const AC = () => window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+
+/** wake the audio up after the phone put it to sleep (it only comes back with a tap or a key) */
+function wake() {
+  if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
+}
+
+if (typeof window !== 'undefined') {
+  // phones suspend (or, on iPhone, «interrupt») the audio when the app goes to the background
+  // and never give it back on their own: the sound was lost until the page was reloaded
+  for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, wake, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !ctx) return;
+    // a context left broken by the system is replaced; the next sound makes a new one
+    if (ctx.state === 'closed' || (ctx.state as string) === 'interrupted') ctx = null;
+    else wake();
+  });
+}
+
+/** the audio context, ready to sound now; null while the system still has it asleep */
+function audio(): AudioContext | null {
+  // a new context starts a moment after it is made: what it plays now comes out right away
+  if (!ctx || ctx.state === 'closed') return (ctx = new (AC())());
+  if (ctx.state !== 'running') {
+    wake();
+    // sounds scheduled on a sleeping context come out all at once when it wakes: skip this one
+    return null;
+  }
+  return ctx;
+}
+
 type Kind = 'dice' | 'step' | 'coin' | 'swish' | 'chime' | 'stamp' | 'error';
 
 /**
@@ -14,8 +45,8 @@ type Kind = 'dice' | 'step' | 'coin' | 'swish' | 'chime' | 'stamp' | 'error';
 export function play(kind: Kind) {
   if (!ui.sound || document.visibilityState !== 'visible') return;
   try {
-    ctx = ctx ?? new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    const c = ctx;
+    const c = audio();
+    if (!c) return;
     const now = c.currentTime;
     const tone = (f: number, t: number, d: number, type: OscillatorType = 'sine', g = 0.12) => {
       const o = c.createOscillator();

@@ -17,6 +17,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - **El chat, a tu manera.** En Ajustes, «Orden del chat» deja elegir si lo más reciente sale abajo (como hasta ahora) o arriba, con la caja de escribir encima. Intro envía el mensaje y Mayús+Intro cambia de línea dentro de la caja. Y la caja para escribir se elige también en Ajustes: **Barra**, pegada al pie del chat con tu ficha, o **Carta**, con su cabecera «Escribe a la mesa». Las dos crecen con el texto.
 
+### Para quien administra
+- La prueba e2e de «Tus números» en Inicio ya no depende de los dados: exige la ficha de partidas jugadas, que sale siempre.
+
 ## [v2.21.1] — 2026-12-22
 
 - **Las notas de la v2.19.2 ya se ven en «Novedades».** Salían vacías porque solo hablaban del servidor.

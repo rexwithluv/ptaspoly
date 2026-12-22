@@ -381,8 +381,10 @@ await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
 await axe(bea.page, 'home: O Xornal');
 await bea.page.getByRole('button', { name: 'Ir a mi resumen' }).click();
 await bea.page.getByRole('heading', { name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
-await bea.page.locator('.tile').nth(1).waitFor({ timeout: 10000 }).catch(() => {});  // they come with the summary, a moment later
-assert(await bea.page.locator('.tile').count() >= 2, 'her numbers on the summary, as tiles');
+// her numbers come with the summary, a moment later. Only «partidas jugadas» is always there: rent, best street and
+// streak depend on the dice (and an expired turn resets the streak), so they are not counted on
+await bea.page.locator('.tile').first().waitFor({ timeout: 10000 });
+assert(await bea.page.locator('.tile', { hasText: /partidas? (jugadas?|ganadas)/ }).count() === 1, 'her numbers on the summary, as tiles');
 // the scene of the moment: the date, and a line for the time of day (#home C)
 assert(await bea.page.locator('header.scene .line').innerText() !== '', 'a line for the moment');
 assert(await bea.page.getByRole('navigation', { name: 'Atajos' }).getByRole('link').count() === 4, 'four shortcuts');

@@ -824,6 +824,8 @@ export const gl: Dict = {
   'new.streetlights_help': 'Se non chegas a fin de mes, sempre che quedará unha esquina.',
   'new.divine_pardon': 'Perdón divino',
   'new.divine_pardon_help': 'Para quen cre nos milagres. E nas segundas oportunidades.',
+  'new.gifts': 'Agasallos nos tratos',
+  'new.gifts_help': 'Pódese dar algo sen pedir nada a cambio. Sen marcar, en cada trato as dúas partes dan algo.',
   'new.house_rules': 'Regras da casa',
   'new.pace': 'Ritmo',
   'new.pace.fast': 'Rápida',

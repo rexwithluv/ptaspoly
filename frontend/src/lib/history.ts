@@ -114,6 +114,7 @@ export function historyTurns(events: GameEvent[], board: Board, participants: Pa
       for (; j < events.length; j++) {
         const e = events[j];
         if (CARD_MONEY(e)) { money += cashDelta(e, ev.player ?? ''); hasMoney = true; merged.push(e); continue; }
+        if (e.kind === 'repairs' && e.player === ev.player) { text += ' ' + (say(e) ?? ''); merged.push(e); continue; }
         if (e.player === ev.player && (e.kind === 'moved' || e.kind === 'passed_go' || (e.kind === 'went_to_jail' && (e.data as Record<string, any>).reason === 'card'))) {
           text += ' ' + (say(e) ?? '');
           merged.push(e);

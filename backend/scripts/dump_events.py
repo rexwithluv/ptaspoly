@@ -41,6 +41,8 @@ PER_VARIANT = 3
 def variant(ev) -> str:
     """kind plus the field that changes the sentence (reason, forced...)."""
     d = ev.data
+    if ev.kind == "repairs":  # nothing built (nothing to pay) and a real bill read differently
+        return "repairs.free" if not d["amount"] else "repairs.billed"
     extra = d.get("reason") or d.get("method") or d.get("outcome") or ("forced" if d.get("forced") else "")
     return f"{ev.kind}.{extra}" if extra else ev.kind
 

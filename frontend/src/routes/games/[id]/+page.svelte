@@ -133,7 +133,7 @@
   let flash = $state<string | null>(null);
   let lastRoll = $state<[number, number] | null>(null);
   let rolling = $state(0);
-  let card = $state<{ deck: string; deckName: string; icon: string; text: string; who: string } | null>(null);
+  let card = $state<{ deck: string; deckName: string; icon: string; text: string; who: string; note?: string | null } | null>(null);
   /** your bankruptcy, explained with its figures (BankruptNotice) */
   let bankruptcy = $state<{ owed: number; had: number; to: string | null; transferred: number; hospital: boolean } | null>(null);
   /** «Noche de farolas»: a client paid your debt (StreetlightsResult) */
@@ -401,6 +401,9 @@
           const text = deck?.cards.find((c) => c.id === ev.data.card)?.text;
           card = { deck: ev.data.deck, deckName: loc(deck?.name), icon: deckIcon(board.squares, ev.data.deck), text: loc(text), who: game?.participants.find((p) => p.engine_id === ev.player)?.name ?? '' };
           await wait(1200);
+        } else if (ev.kind === 'repairs' && card && game) {
+          // what the repairs card costs, on the card itself: also when it is nothing (#160)
+          card = { ...card, note: describeEvent(ev, board, game.participants, myId) };
         } else if (ev.kind === 'bought' || ev.kind === 'auction_won') {
           flash = ev.data.square;
           play('stamp');

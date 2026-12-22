@@ -2,6 +2,7 @@
   import { APP_NAME, APP_VERSION } from '$lib/brand';
   import { api } from '$lib/api';
   import Markdown from '$lib/components/Markdown.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import { i18n, t } from '$lib/i18n/index.svelte';
   import { session, setMe, type Me } from '$lib/session.svelte';
 
@@ -14,10 +15,17 @@
       .then((r) => (versions = r.versions))
       .catch(() => (failed = true));
   });
-  // reading this page counts as having seen what's new
+  // reading this page counts as having seen what's new; but first keep which versions were new,
+  // so the page can tell them apart from the ones already read (#221)
+  let unseen = $state<string[] | null>(null);
   $effect(() => {
-    if (session.me?.news.length) api<Me>('/me/news-seen', { method: 'POST' }).then(setMe).catch(() => {});
+    const me = session.me;
+    if (!me || unseen !== null) return;
+    unseen = [...me.news];
+    if (me.news.length) api<Me>('/me/news-seen', { method: 'POST' }).then(setMe).catch(() => {});
   });
+  const fresh = $derived(versions?.filter((v) => unseen?.includes(v.version)) ?? []);
+  const older = $derived(versions?.filter((v) => !unseen?.includes(v.version)) ?? []);
 
   const formatDay = (day: string) =>
     new Date(`${day}T12:00:00`).toLocaleDateString(i18n.locale === 'gl' ? 'gl-ES' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -31,15 +39,40 @@
   {:else if versions === null}<p class="muted">{t('common.loading')}</p>
   {:else if versions.length === 0}<p class="muted">{t('news.empty')}</p>
   {:else}
-    {#each versions as v (v.version)}
-      <article class="card stack">
-        <h2>{t('news.version', { v: v.version })}{#if v.date}<span class="muted small date"> · {formatDay(v.date)}</span>{/if}</h2>
+    {#snippet entry(v: Version, isNew: boolean)}
+      <article class="card stack" class:fresh={isNew}>
+        <header class="vhead">
+          <h2>{#if isNew}<span class="badge turn">{t('news.new_badge')}</span>{/if}{t('news.version', { v: v.version.replace(/^v/, '') })}</h2>
+          {#if v.date}<p class="muted small date">{formatDay(v.date)}</p>{/if}
+        </header>
         <Markdown source={v.markdown} />
       </article>
-    {/each}
+    {/snippet}
+    {#if fresh.length}
+      <p class="since"><Icon name="spark" /> {t('news.since', { n: fresh.length })}</p>
+      {#each fresh as v (v.version)}{@render entry(v, true)}{/each}
+      {#if older.length}
+        <details class="older">
+          <summary><Icon name="next" /> {t('news.older', { n: older.length })}</summary>
+          <div class="stack">{#each older as v (v.version)}{@render entry(v, false)}{/each}</div>
+        </details>
+      {/if}
+    {:else}
+      {#each versions as v (v.version)}{@render entry(v, false)}{/each}
+    {/if}
   {/if}
 </div>
 
 <style>
-  .date { font-family: var(--f-body); font-weight: 400; margin-left: 0.3em; }
+  .vhead h2 { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .date { margin: 2px 0 0; }
+  h2 .badge { font-family: var(--f-body); font-size: 0.8rem; }
+  .since { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; }
+  /* stronger than each theme's card border */
+  :global(:root[data-skin]) article.card.fresh { border-left: 6px solid var(--accent); }
+  .older > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; list-style: none; font-weight: 800; padding: 8px 0; border-top: 2px dashed var(--line); }
+  .older > summary::-webkit-details-marker { display: none; }
+  .older > summary :global(svg) { transition: transform 0.15s; }
+  .older[open] > summary :global(svg) { transform: rotate(90deg); }
+  .older > .stack { margin-top: 12px; }
 </style>

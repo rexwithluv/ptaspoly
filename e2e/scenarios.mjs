@@ -602,5 +602,30 @@ assert(lift.bar !== null && lift.toasts !== null && lift.toasts <= lift.bar + 1,
 await watcher.page.setViewportSize({ width: 1280, height: 900 });
 log('on a phone, notices appear above the action bar, not over it');
 
+// ---------------------------------------------------------------- «Novedades»: what's new since your last visit, apart from what you'd read (#221)
+{
+  const np = watcher.page;
+  const { versions } = await np.evaluate(() => fetch('/api/help/changelog').then((r) => r.json()));
+  assert(versions.length >= 3, 'the changelog has a few versions');
+  const fresh = versions.slice(0, 2).map((v) => v.version);
+  let seenPosted = false;
+  await np.route(/\/api\/me$/, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const r = await route.fetch(); const j = await r.json(); j.news = fresh; await route.fulfill({ response: r, json: j });
+  });
+  await np.route(/news-seen/, (route) => { seenPosted = true; return route.continue(); });
+  await np.goto(`${BASE}/news`);
+  await np.getByText('Desde tu última visita hay 2 versiones nuevas.').waitFor({ timeout: 8000 });
+  assert(await np.locator('article.fresh').count() === 2, 'the two new versions are marked');
+  assert(await np.locator('article.fresh .badge', { hasText: 'Nueva' }).count() === 2, 'each says «Nueva» in words');
+  const older = np.locator('details.older');
+  assert(!(await older.evaluate((d) => d.open)), 'what you had read is folded');
+  await older.locator('summary').click();
+  assert(await older.locator('article').count() === versions.length - 2, 'and opens with the rest');
+  assert(await until(() => seenPosted, 5000), 'the page still counts as read');
+  await np.unroute(/\/api\/me$/); await np.unroute(/news-seen/);
+  log('«Novedades» marks what is new since the last visit and folds what was already read');
+}
+
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.26.0] — 2026-12-22
+
+- **Nueva partida, más clara y más corta.** Los tableros van en tarjetas (en el móvil, en una fila que se desliza); el ritmo se elige con tres botones (Rápida, Normal y Tranquila), y «Ajustar a mano» sigue teniendo el tiempo por turno, las pesetas y las rondas; las reglas de la casa son interruptores; las amistades se marcan como fichas. «Así queda» resume lo elegido junto al botón de crear, que en el ordenador está siempre a la vista a la derecha y en el móvil abajo.
+
 ## [v2.25.0] — 2026-12-22
 
 - **Sin regalos en los tratos.** En un trato cada parte tiene que dar algo: dinero, una calle o una carta. Si una no da nada, es un regalo, y el botón de enviar lo explica en vez de mandarlo. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes. En «Reglas de esta partida» sale como «Tratos de ida y vuelta».

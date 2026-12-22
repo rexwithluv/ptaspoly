@@ -140,7 +140,8 @@
   <h1>{t('settings.title')}</h1>
   {#if phone}
     <!-- svelte-ignore a11y_interactive_supports_focus -->
-    <div class="tabs" role="tablist" aria-label={t('settings.sections')} onkeydown={tabKeys}>
+    <!-- a row that slides sideways on purpose (the layout check reaches its tabs by sliding it) -->
+    <div class="tabs" role="tablist" data-slides aria-label={t('settings.sections')} onkeydown={tabKeys}>
       {#each SECTIONS as [id, label] (id)}
         <button type="button" class="tab" role="tab" id="t-{id}" aria-controls="p-{id}" aria-selected={current === id}
           tabindex={current === id ? 0 : -1} onclick={() => choose(id)}>{t(label)}</button>

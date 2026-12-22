@@ -242,10 +242,18 @@ if (auctionOpened) {
 await open(ana, gameUrl);
 await ana.page.getByRole('tab', { name: 'Tratos' }).click();
 await ana.page.getByRole('button', { name: /Proponer intercambio/ }).click();
-await ana.page.getByLabel('Con quién').selectOption({ label: 'Bea' });
-await ana.page.locator('fieldset').first().getByLabel('Pesetas').fill('50');
-await ana.page.getByLabel('Nota (opcional)').fill('Para un café');
-await ana.page.getByRole('button', { name: 'Enviar oferta' }).click();
+// #183: choose Bea by her piece, then 50 ptas with the + button (on a phone, in steps)
+const tradeBox = ana.page.locator('.trades');
+await axe(ana.page, 'trade form: who');
+await tradeBox.getByRole('radio', { name: /Bea/ }).click();
+for (let i = 0; i < 5; i++) await tradeBox.getByRole('button', { name: 'Añadir 10' }).first().click();
+await axe(ana.page, 'trade form');
+for (let i = 0; i < 3 && await tradeBox.getByRole('button', { name: 'Siguiente' }).isVisible(); i++) {
+  await tradeBox.getByRole('button', { name: 'Siguiente' }).click();
+}
+assert((await tradeBox.locator('.sum').innerText()).includes('50 ptas'), 'the summary says what you give');
+await tradeBox.getByLabel('Nota (opcional)').fill('Para un café');
+await tradeBox.getByRole('button', { name: /Enviar oferta/ }).click();
 await ana.page.getByText('Oferta enviada').waitFor();
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: /Tratos/ }).click();

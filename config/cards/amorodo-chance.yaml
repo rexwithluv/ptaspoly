@@ -1,0 +1,75 @@
+# "Guiño" deck for the Club O Amorodo board (the chance deck: same effects as chance.yaml). See chance.yaml for the format.
+# «bola de espejos» is the proposed name for the building after four casiñas (the iglesia elsewhere).
+id: chance
+name: { es: "Guiño", gl: "Chiscadela" }
+cards:
+  - id: ch_go
+    text:
+      es: "Te sellan la mano y sales a que te dé el aire. Vas directamente a la Salida."
+      gl: "Sélanche a man e saes a que che dea o aire. Vas directamente á Saída."
+    effect: { type: move_to, target: go }
+  - id: ch_reservado
+    text:
+      es: "Alguien te hace sitio en el reservado. Avanza hasta El reservado."
+      gl: "Alguén che fai sitio no reservado. Avanza ata O reservado."
+    effect: { type: move_to, target: s22 }
+  - id: ch_pestillo
+    text:
+      es: "Por fin una cabina con pestillo. Avanza hasta ella (no cierra)."
+      gl: "Por fin unha cabina con pecho. Avanza ata ela (non pecha)."
+    effect: { type: move_to, target: s17 }
+  - id: ch_transit
+    text:
+      es: "Encienden las luces de golpe. Corres al transporte más cercano; si ya es de alguien, paga el doble por la vergüenza."
+      gl: "Acenden as luces de súpeto. Corres ao transporte máis próximo; se xa é de alguén, paga o dobre pola vergoña."
+    effect: { type: move_to_nearest, square_type: transit, rent_multiplier: 2 }
+  - id: ch_utility
+    text:
+      es: "Se te cae el cubata en el enchufe. Ve al servicio más cercano; si ya es de alguien, paga 10 veces los dados."
+      gl: "Cáeche o cubata no enchufe. Vai ao servizo máis próximo; se xa é de alguén, paga 10 veces os dados."
+    effect: { type: move_to_nearest, square_type: utility, dice_multiplier: 10 }
+  - id: ch_back3
+    text:
+      es: "Te dejaste la chaqueta en el ropero. Retrocede 3 casillas."
+      gl: "Deixaches a chaqueta no roupeiro. Retrocede 3 casas."
+    effect: { type: move_by, steps: -3 }
+  - id: ch_cruising
+    text:
+      es: "Sigues a alguien «solo para ver adónde va». ¡Te fuiste de Cruising! Sin pasar por la Salida."
+      gl: "Segues a alguén «só para ver a onde vai». ¡Marchaches de Cruising! Sen pasar pola Saída."
+    effect: { type: go_to_jail }
+  - id: ch_out
+    text:
+      es: "Te dan la pulsera para volver a entrar. Guarda esta carta para salir de Cruising."
+      gl: "Dánche a pulseira para volver entrar. Garda esta carta para saír de Cruising."
+    effect: { type: get_out_card }
+  - id: ch_floor
+    text:
+      es: "Encuentras un billete en el suelo de la pista. Cobra 50 ptas."
+      gl: "Atopas un billete no chan da pista. Cobra 50 ptas."
+    effect: { type: collect, amount: 50 }
+  - id: ch_drag
+    text:
+      es: "Ganas el concurso de drag de los jueves. Cobra 150 ptas."
+      gl: "Gañas o concurso de drag dos xoves. Cobra 150 ptas."
+    effect: { type: collect, amount: 150 }
+  - id: ch_ice
+    text:
+      es: "Te cobran el hielo aparte. Paga 15 ptas."
+      gl: "Cóbranche o xeo á parte. Paga 15 ptas."
+    effect: { type: pay, amount: 15 }
+  - id: ch_repairs
+    text:
+      es: "Alguien se colgó de la bola de espejos. Paga 25 ptas por casiña y 100 ptas por bola de espejos."
+      gl: "Alguén se colgou da bola de espellos. Paga 25 ptas por casiña e 100 ptas por bola de espellos."
+    effect: { type: repairs, per_house: 25, per_hotel: 100 }
+  - id: ch_round
+    text:
+      es: "Te toca pagar la ronda de chupitos. Paga 50 ptas a cada participante."
+      gl: "Tócache pagar a rolda de chupitos. Paga 50 ptas a cada participante."
+    effect: { type: pay_each, amount: 50 }
+  - id: ch_stairs
+    text:
+      es: "Bajas «solo a mirar». Avanza hasta La escalera de abajo."
+      gl: "Baixas «só a mirar». Avanza ata A escaleira de abaixo."
+    effect: { type: move_to, target: s09 }

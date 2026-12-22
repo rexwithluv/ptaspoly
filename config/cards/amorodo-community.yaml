@@ -1,0 +1,74 @@
+# "Bote" deck for the Club O Amorodo board (the community deck: same effects as community.yaml). See chance.yaml for the format.
+id: community
+name: { es: "Bote", gl: "Bote" }
+cards:
+  - id: cm_go
+    text:
+      es: "El portero te reconoce y te cuela. Ve a la Salida."
+      gl: "O porteiro recoñécete e cólate. Vai á Saída."
+    effect: { type: move_to, target: go }
+  - id: cm_refund
+    text:
+      es: "Te devuelven la fianza del armario. Cobra 100 ptas."
+      gl: "Devólvenche a fianza do armario. Cobra 100 ptas."
+    effect: { type: collect, amount: 100 }
+  - id: cm_birthday
+    text:
+      es: "¡Es tu cumpleaños y el DJ lo anuncia! El resto de la mesa te da 20 ptas cada cual."
+      gl: "¡É o teu aniversario e o DJ anúnciao! O resto da mesa dáche 20 ptas cada quen."
+    effect: { type: collect_each, amount: 20 }
+  - id: cm_empanada
+    text:
+      es: "Llevas empanada a la fiesta del Orgullo de la aldea y arrasa. Cobra 75 ptas."
+      gl: "Levas empanada á festa do Orgullo da aldea e arrasa. Cobra 75 ptas."
+    effect: { type: collect, amount: 75 }
+  - id: cm_inheritance
+    text:
+      es: "Una tía de Ourense, que siempre lo supo, te deja unas fincas. Cobra 120 ptas."
+      gl: "Unha tía de Ourense, que sempre o soubo, déixache unhas leiras. Cobra 120 ptas."
+    effect: { type: collect, amount: 120 }
+  - id: cm_uv
+    text:
+      es: "La luz ultravioleta revela lo que lleva tu camiseta. Tintorería: paga 60 ptas."
+      gl: "A luz ultravioleta revela o que leva a túa camiseta. Tinturaría: paga 60 ptas."
+    effect: { type: pay, amount: 60 }
+  - id: cm_umbrella
+    text:
+      es: "Tercer paraguas olvidado en el ropero este mes. Paga 30 ptas."
+      gl: "Terceiro paraugas esquecido no roupeiro este mes. Paga 30 ptas."
+    effect: { type: pay, amount: 30 }
+  - id: cm_gym
+    text:
+      es: "Te apuntaste al gimnasio para el Orgullo. Es noviembre. Paga 45 ptas."
+      gl: "Apuntácheste ao ximnasio para o Orgullo. É novembro. Paga 45 ptas."
+    effect: { type: pay, amount: 45 }
+  - id: cm_cruising
+    text:
+      es: "Sale tu cara en el vídeo de promoción del local. ¡Te fuiste de Cruising!"
+      gl: "Sae a túa cara no vídeo de promoción do local. ¡Marchaches de Cruising!"
+    effect: { type: go_to_jail }
+  - id: cm_out
+    text:
+      es: "Tu ex trabaja en la puerta y te debe una. Guarda esta carta para salir de Cruising."
+      gl: "O teu ex traballa na porta e débecha. Garda esta carta para saír de Cruising."
+    effect: { type: get_out_card }
+  - id: cm_repairs
+    text:
+      es: "Se inunda el sótano: humedad hasta en el neón. Paga 40 ptas por casiña y 115 ptas por bola de espejos."
+      gl: "Inúndase o soto: humidade ata no neón. Paga 40 ptas por casiña e 115 ptas por bola de espellos."
+    effect: { type: repairs, per_house: 40, per_hotel: 115 }
+  - id: cm_change
+    text:
+      es: "En la barra te devuelven cambio de más. Cobra 20 ptas y no preguntes."
+      gl: "Na barra devólvenche cambio de máis. Cobra 20 ptas e non preguntes."
+    effect: { type: collect, amount: 20 }
+  - id: cm_curtain
+    text:
+      es: "Por fin te atreves a cruzar. Avanza hasta La cortina de tiras."
+      gl: "Por fin atréveste a cruzar. Avanza ata A cortina de tiras."
+    effect: { type: move_to, target: s11 }
+  - id: cm_back
+    text:
+      es: "Vuelves a por el mechero. Retrocede 2 casillas."
+      gl: "Volves polo chisqueiro. Retrocede 2 casas."
+    effect: { type: move_by, steps: -2 }

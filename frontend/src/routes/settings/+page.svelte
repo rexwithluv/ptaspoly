@@ -73,6 +73,9 @@
     ['notifications', 'profile.notifications'], ['invite', 'profile.invitations'], ['security', 'profile.security'], ['data', 'profile.privacy']
   ] as const;
   type SectionId = (typeof SECTIONS)[number][0];
+  const LABEL = Object.fromEntries(SECTIONS) as Record<SectionId, string>;
+  /** the order the page shows them in (two columns, then notifications across both) */
+  const DESK_ORDER: SectionId[] = ['language', 'appearance', 'play', 'away', 'quiet', 'invite', 'security', 'data', 'notifications'];
   /*
    * A phone shows one section at a time, chosen in a row of tabs (the whole page measured
    * 8 screens on an iPhone). The address keeps the section (#p-security), so links still land
@@ -89,11 +92,24 @@
     const mq = matchMedia(PHONE_QUERY);
     const onMedia = () => (phone = mq.matches);
     const onHash = () => { const id = fromHash(); if (id) { current = id; if (mq.matches) reveal(id); } };
+    // not a phone: the index marks the section being read (the lowest one whose top has gone past the header)
+    const onScroll = () => {
+      if (mq.matches) return;
+      const line = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-chrome')) || 64) + 40;
+      let best: SectionId | null = null, top = -Infinity;
+      for (const id of DESK_ORDER) {
+        const r = document.getElementById(`p-${id}`)?.getBoundingClientRect();
+        if (r && r.top <= line && r.top > top) { top = r.top; best = id; }
+      }
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) best = 'notifications';
+      current = best ?? DESK_ORDER[0];
+    };
     mq.addEventListener('change', onMedia);
     addEventListener('hashchange', onHash);
+    addEventListener('scroll', onScroll, { passive: true });
     // arriving from a link (#p-security): the browser scrolls to the section; on a phone, show it from its top
     if (mq.matches && fromHash()) requestAnimationFrame(() => reveal(current));
-    return () => { mq.removeEventListener('change', onMedia); removeEventListener('hashchange', onHash); };
+    return () => { mq.removeEventListener('change', onMedia); removeEventListener('hashchange', onHash); removeEventListener('scroll', onScroll); };
   });
   /** a phone: the page from its top, and the chosen tab in sight in its row */
   function reveal(id: SectionId) {
@@ -136,7 +152,7 @@
 
 <svelte:head><title>{t('settings.title')} · {APP_NAME}</title></svelte:head>
 
-<div class="container stack" style="max-width:720px">
+<div class="container stack settings">
   <h1>{t('settings.title')}</h1>
   {#if phone}
     <!-- svelte-ignore a11y_interactive_supports_focus -->
@@ -148,14 +164,18 @@
       {/each}
     </div>
   {:else}
-    <!-- a long page: jump straight to a section (#79) -->
+    <!-- a long page: jump straight to a section (#79); on a computer, an index held on the left -->
     <nav class="jump" aria-label={t('settings.sections')}>
-      {#each SECTIONS as [id, label] (id)}<a href="#p-{id}">{t(label)}</a>{/each}
+      {#each DESK_ORDER as id (id)}<a href="#p-{id}" aria-current={current === id ? 'location' : undefined}>{t(LABEL[id])}</a>{/each}
     </nav>
   {/if}
+  <div class="main stack">
   <ErrorBox message={error} />
   {#if msg}<div class="notice">{msg}</div>{/if}
 
+  <!-- a computer (1000 px and more): the cards in two columns, the notifications table across both -->
+  <div class="cols stack">
+  <div class="col stack">
   <section class="card stack" id="p-language" {...panel('language')}>
     <h2>{t('settings.language')}</h2>
     <label>{t('profile.language')}
@@ -163,7 +183,6 @@
     </label>
     <button class="secondary" onclick={saveLocale}>{t('common.save')}</button>
   </section>
-
   <section class="card stack" id="p-appearance" {...panel('appearance')}>
     <h2>{t('appearance.title')}</h2>
     <div class="skins" role="radiogroup" aria-label={t('appearance.theme')}>
@@ -188,7 +207,6 @@
     <label class="check"><input type="checkbox" checked={ui.contrast} onchange={(e) => setUi({ contrast: e.currentTarget.checked })} /> {t('appearance.contrast')}</label>
     <label class="check"><input type="checkbox" checked={ui.motion === 'reduced'} onchange={(e) => setUi({ motion: e.currentTarget.checked ? 'reduced' : 'full' })} /> {t('appearance.motion')}</label>
   </section>
-
   <section class="card stack" id="p-play" {...panel('play')}>
     <h2>{t('appearance.play')}</h2>
     <label>{t('appearance.speed')}
@@ -203,7 +221,6 @@
       <label class="check"><input type="checkbox" checked={ui.narrator_voice} onchange={(e) => setUi({ narrator_voice: e.currentTarget.checked })} /> {t('appearance.narrator_voice')}</label>
     {/if}
   </section>
-
   <section class="card stack" id="p-away" {...panel('away')}>
     <h2>{t('away.title')}</h2>
     <p class="muted small">{t('away.help')}</p>
@@ -215,7 +232,8 @@
       <button class="secondary" disabled={!awayDate} onclick={goAway}>{t('away.start')}</button>
     {/if}
   </section>
-
+  </div>
+  <div class="col stack">
   <section class="card stack" id="p-quiet" {...panel('quiet')}>
     <h2>{t('quiet.title')}</h2>
     <p class="muted small">{t('quiet.help')}</p>
@@ -231,39 +249,12 @@
     </label>
     <button class="secondary" onclick={saveQuiet}>{t('common.save')}</button>
   </section>
-
-  <section class="card stack" id="p-notifications" {...panel('notifications')}>
-    <h2>{t('profile.notifications')}</h2>
-    <h3 class="small muted">{t('profile.this_device')}</h3>
-    <PushSetup showInstructions={false} />
-    {#if me.email_available && !me.email_verified}
-      <p class="muted small">{t('profile.email_unverified')}</p>
-      <button class="secondary small" onclick={resend}>{t('profile.resend')}</button>
-    {/if}
-    <table class="prefs">
-      <thead><tr><th></th><th>{t('profile.channel.push')}</th>{#if me.email_available}<th>{t('profile.channel.email')}</th>{/if}</tr></thead>
-      <tbody>
-        {#each KINDS as k}
-          <tr><td>{t(`profile.kind.${k}`)}</td>
-            {#each me.email_available ? ['push', 'email'] : ['push'] as c}
-              {@const p = pref(c, k)}
-              <td>{#if p}<input type="checkbox" bind:checked={p.enabled} aria-label={`${t(`profile.kind.${k}`)}: ${t(`profile.channel.${c}`)}`} />{/if}</td>
-            {/each}
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-    {#if me.email_available}<p class="muted small">{t('profile.notif_help')}</p>{/if}
-    <button class="secondary" onclick={savePrefs}>{t('common.save')}</button>
-  </section>
-
   <section class="card stack" id="p-invite" {...panel('invite')}>
     <h2>{t('profile.invitations')}</h2>
     <p class="muted small">{t('profile.invite_help')}</p>
     <button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>
     {#if invite}<CopyLink value={invite} label={t('admin.link')} autocopy />{/if}
   </section>
-
   <section class="card stack" id="p-security" {...panel('security')}>
     <h2>{t('profile.security')}</h2>
     <h3>{t('profile.change_password')}</h3>
@@ -289,7 +280,6 @@
       {/each}
     </ul>
   </section>
-
   <section class="card stack" id="p-data" {...panel('data')}>
     <h2>{t('profile.privacy')}</h2>
     <a class="btn secondary" href="{API}/me/export" download><Icon name="download" /> {t('profile.export')}</a>
@@ -298,6 +288,34 @@
     <label>{t('profile.delete_confirm')}<input type="password" autocomplete="current-password" bind:value={del} /></label>
     <button class="danger" disabled={!del} onclick={deleteAccount}>{t('profile.delete')}</button>
   </section>
+  </div>
+  </div>
+
+  <section class="card stack" id="p-notifications" {...panel('notifications')}>
+    <h2>{t('profile.notifications')}</h2>
+    <h3 class="small muted">{t('profile.this_device')}</h3>
+    <PushSetup showInstructions={false} />
+    {#if me.email_available && !me.email_verified}
+      <p class="muted small">{t('profile.email_unverified')}</p>
+      <button class="secondary small" onclick={resend}>{t('profile.resend')}</button>
+    {/if}
+    <table class="prefs">
+      <thead><tr><th></th><th>{t('profile.channel.push')}</th>{#if me.email_available}<th>{t('profile.channel.email')}</th>{/if}</tr></thead>
+      <tbody>
+        {#each KINDS as k}
+          <tr><td>{t(`profile.kind.${k}`)}</td>
+            {#each me.email_available ? ['push', 'email'] : ['push'] as c}
+              {@const p = pref(c, k)}
+              <td>{#if p}<input type="checkbox" bind:checked={p.enabled} aria-label={`${t(`profile.kind.${k}`)}: ${t(`profile.channel.${c}`)}`} />{/if}</td>
+            {/each}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    {#if me.email_available}<p class="muted small">{t('profile.notif_help')}</p>{/if}
+    <button class="secondary" onclick={savePrefs}>{t('common.save')}</button>
+  </section>
+  </div>
 </div>
 
 <style>
@@ -305,6 +323,28 @@
   .jump a { padding: 6px 12px; border-radius: var(--radius-choice); border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-size: 0.85rem; }
   section[id] { scroll-margin-top: 80px; }
   section[hidden] { display: none !important; }
+  .settings { max-width: 720px; }
+  /* a phone shows one section: the column that holds none of it takes no room */
+  .col:not(:has(> section:not([hidden]))), .cols:not(:has(section:not([hidden]))) { display: none; }
+  /* spaced with gaps, so the sections a phone hides leave no space behind */
+  @media (max-width: 999px) {
+    .main, .cols, .col { display: flex; flex-direction: column; gap: 12px; }
+    .main.stack > *, .cols.stack > *, .col.stack > * { margin-top: 0; }
+  }
+  @media (min-width: 1000px) {
+    .settings { max-width: 1140px; display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: 24px; row-gap: 12px; align-items: start; }
+    .settings.stack > * + *, .cols.stack > * + * { margin-top: 0; }
+    .col.stack > * + * { margin-top: 16px; }
+    .settings > h1 { grid-column: 1 / -1; }
+    .main { grid-column: 2; }
+    .main.stack > * + * { margin-top: 16px; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .jump { position: sticky; top: calc(var(--top-chrome, 64px) + 12px); flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+    .jump a { border: 0; background: none; padding: 9px 12px; border-radius: var(--radius-sm); font-size: 0.95rem; font-weight: 700; }
+    .jump a:hover { background: var(--surface-2); }
+    /* the section being read: a bar on its left and its own background, not only a colour */
+    .jump a[aria-current] { background: var(--surface); box-shadow: inset 4px 0 0 var(--accent); }
+  }
   /* phones: the sections as a row of tabs that slides sideways, held under the header */
   .tabs {
     position: sticky; top: var(--top-chrome, 64px); z-index: 5; display: flex; overflow-x: auto; scrollbar-width: none;

@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Ajustes y Perfil aprovechan la pantalla del ordenador.** Ajustes lleva el índice fijo a la izquierda, que marca dónde estás, y las tarjetas en dos columnas. Perfil pone a un lado lo que editas y al otro cómo te ven y tus números. En el móvil siguen igual.
+
 ## [v2.20.0] — 2026-12-22
 
 - **Si se te pasa el turno, se pone «Jugar en automático».** Así la partida no espera un día entero cada vez que alguien no está: la banca juega tus turnos al momento hasta que lo quites. En la partida se explica por qué está puesto. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes.

@@ -13,6 +13,17 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+### Para quien administra
+- **Amigos (#26), primera parte: solo la API.** Las pantallas llegan después, cuando se apruebe su lámina.
+  - Migración nueva `b6c8e0a2d4f6`: columna `users.friend_code` y tablas `friendships` y `user_blocks`. Se aplica sola al arrancar, como siempre.
+  - `/api/friends`: buscar a una persona por @nick o por código de amistad (nunca por correo), solicitudes, aceptar, rechazar, dejar de ser amigas, cambiar el código, bloquear y desbloquear.
+  - Invitar amistades a una sala: al crearla (`friends` en `POST /api/games`) o después (`POST /api/friends/invite/{partida}`). Quedan sentadas en la sala con un aviso y pueden salir.
+  - Sugerencias: gente con la que ya jugaste.
+  - El bloqueo es silencioso: para quien está bloqueado, la otra persona no existe.
+  - Avisos nuevos (`friend_request`, `friend_accepted`, `friend_invite`) con su preferencia de push y correo.
+  - Límites: 300 amistades, 30 solicitudes esperando, 40 solicitudes al día, 30 búsquedas por minuto.
+  - «Descargar mis datos» incluye las amistades, solicitudes y bloqueos; al borrar la cuenta se borran.
+
 ## [v2.13.2] — 2026-12-22
 
 ### Mejorado

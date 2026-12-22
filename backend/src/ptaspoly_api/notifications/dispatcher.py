@@ -35,7 +35,9 @@ MAX_ATTEMPTS = 6
 GAME_KINDS = (
     "your_turn", "turn_reminder", "game_started", "game_finished",
     "trade_offer", "trade_result", "auction_opened", "auction_won", "game_invite",
+    *("friend_request", "friend_accepted", "friend_invite"),  # friends (#26)
 )
+FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
 ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
 # for the administration: «there are N requests waiting» (#27), at most once a day, push or e-mail
 ADMIN_KINDS = ("access_requests",)
@@ -187,6 +189,8 @@ class Dispatcher:
         title = t(loc, f"{kind}.title")
         body = t(loc, f"{kind}.body", **params)
         url = f"{base}/games/{p['game_public_id']}" if p.get("game_public_id") else f"{base}/"
+        if note.kind in FRIEND_KINDS:
+            url = f"{base}/friends"
         email_text = "\n\n".join(
             [
                 t(loc, "email.greeting", name=user.display_name),

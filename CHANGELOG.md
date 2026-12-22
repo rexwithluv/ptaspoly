@@ -22,6 +22,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Para quien administra
 - Evento nuevo del motor, `repairs`: casiñas, pisos, precio de cada uno y total, también cuando es 0. No cambia ninguna regla ni el estado guardado; las partidas en curso siguen igual.
+- Dependencias del frontend al día: svelte 5.61.0, svelte-check 4.8.0, marked 18.4.1 y fuentes 5.3.2 (#194).
 
 ## [v2.14.0] — 2026-12-22
 

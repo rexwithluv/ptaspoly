@@ -13,7 +13,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-## [v2.13.2] — 2026-12-22
+## [v2.12.1] — 2026-12-22
 
 ### Mejorado
 

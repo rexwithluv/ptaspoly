@@ -403,12 +403,12 @@ await open(watcher, F.gid);
 await watcher.page.evaluate(() => { window.__sounds = { noise: 0, tone: 0 }; });
 await api(mover, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 0 -> 3: three steps
 const fg = await api(mover, 'GET', `/games/${F.gid}`);
+// the roll and, at the same instant, the tab "coming back" twice: three requests for the same change
 await api(mover, 'POST', `/games/${F.gid}/actions`, { type: 'roll', version: fg.version });
-// meanwhile the tab "comes back" a few times: each one asks for the game again
-for (let i = 0; i < 4; i++) {
-  await watcher.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await watcher.page.waitForTimeout(60);
-}
+await watcher.page.evaluate(() => {
+  document.dispatchEvent(new Event('visibilitychange'));
+  document.dispatchEvent(new Event('visibilitychange'));
+});
 await watcher.page.locator('.layout[data-animating="true"]').waitFor({ timeout: 8000 }).catch(() => {});
 await dismiss(watcher.page);
 await watcher.page.waitForTimeout(1500); // anything played twice would come now

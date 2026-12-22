@@ -74,9 +74,10 @@
   <form class="form" onsubmit={send}>
     <fieldset class="reasons" role="radiogroup" aria-labelledby="report-reason-legend" aria-required="true">
       <legend id="report-reason-legend">{t('report.reason')}</legend>
-      {#each REPORT_REASONS as r (r)}
+      {#each REPORT_REASONS as r, i (r)}
         <label class="opt" class:on={reason === r}>
-          <input type="radio" name="report-reason" value={r} bind:group={reason} required />
+          <!-- svelte-ignore a11y_autofocus -->
+          <input type="radio" name="report-reason" value={r} bind:group={reason} required autofocus={i === 0} />
           <span><strong>{t(`report.reason.${r}`)}</strong><span class="small muted block">{t(`report.reason_help.${r}`)}</span></span>
         </label>
       {/each}

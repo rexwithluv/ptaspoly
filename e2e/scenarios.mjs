@@ -665,7 +665,7 @@ const msgCard = dora.page.locator('li.report', { hasText: ugly });
 const personCard = dora.page.locator('li.report', { hasText: `Me escribe en todas las partidas ${stamp}` });
 await msgCard.waitFor();
 await personCard.waitFor();
-assert(/Denuncias\s*\d+/.test(await reportsTab.innerText()), 'the tab says how many reports are open');
+assert(/Denuncias\s*\d+/i.test(await reportsTab.innerText()), 'the tab says how many reports are open');
 const msgText = await msgCard.innerText();
 assert(msgText.includes('Insultos') && msgText.includes('Mensaje del chat') && msgText.includes(`Desde el principio de la partida ${stamp}`), `the card has the reason, the kind and the details (${msgText})`);
 assert(msgText.includes('Ana') && msgText.includes('Bea'), 'and who reported whom');

@@ -725,6 +725,8 @@ export const es = {
   'new.board_info': (p: P) => `${p.n} casillas · propiedades de ${p.min} a ${ptas(p.max)}`,
   'game.sections': 'Secciones de la partida',
   'chip.open': (p: P) => `Ver ${p.sq}`,
+  'sheet.group_whole': (p: P) => `${p.name} tiene el grupo completo.`,
+  'sheet.group_whole.you': 'Tienes el grupo completo.',
   'props.summary': (p: P) => `${p.n === 1 ? '1 propiedad' : `${p.n} propiedades`}${p.m ? ` · ${p.m === 1 ? '1 hipotecada' : `${p.m} hipotecadas`} · recuperarlas: ${ptas(p.cost)}` : ''}`,
   'props.filter': 'Qué propiedades ver',
   'props.mine': 'Mías',

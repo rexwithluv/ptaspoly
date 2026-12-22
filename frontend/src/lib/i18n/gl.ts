@@ -718,6 +718,8 @@ export const gl: Dict = {
   'new.board_info': (p: P) => `${p.n} casas · propiedades de ${p.min} a ${ptas(p.max)}`,
   'game.sections': 'Seccións da partida',
   'chip.open': (p: P) => `Ver ${p.sq}`,
+  'sheet.group_whole': (p: P) => `${p.name} ten o grupo completo.`,
+  'sheet.group_whole.you': 'Tes o grupo completo.',
   'props.summary': (p: P) => `${p.n === 1 ? '1 propiedade' : `${p.n} propiedades`}${p.m ? ` · ${p.m === 1 ? '1 hipotecada' : `${p.m} hipotecadas`} · recuperalas: ${ptas(p.cost)}` : ''}`,
   'props.filter': 'Que propiedades ver',
   'props.mine': 'Miñas',

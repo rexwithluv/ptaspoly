@@ -230,6 +230,16 @@ await P.page.getByRole('alertdialog').getByRole('button', { name: 'Aceptar' }).c
 assert(await until(async () => (await stateOf(P, A.gid)).properties.s02.owner === pid, 8000), 'the trade went through');
 log(`${P.name} and ${Q.name} traded with the new form, with a counter-offer from a phone`);
 
+// tapping a street names who has each one of its colour, and says when someone has the whole group
+await open(P, A.gid);
+await P.page.getByRole('tab', { name: 'Historial' }).click();
+await P.page.locator('button.chip', { hasText: 'Catedral de Tui' }).first().click();
+const sheet = P.page.getByRole('dialog');
+await sheet.getByRole('heading', { name: 'Tui vello' }).waitFor();
+await sheet.getByText('Tienes el grupo completo.').waitFor();
+await sheet.getByRole('button', { name: 'Cerrar' }).last().click();
+log(`${P.name} sees who has each street of the colour, and that the group is whole`);
+
 // ---------------------------------------------------------------- a debt the bank settles
 await api(P, 'POST', `/test/games/${A.gid}/state`, {
   players: { [pid]: { cash: 600 } },
@@ -352,7 +362,7 @@ assert(await U.page.getByText('Estás en revisión').isVisible(), 'in-review hin
 await U.page.screenshot({ path: `${SHOTS}/scenario-usc-review.png` });
 await U.page.getByRole('button', { name: /^Pagar 50 ptas de tasas/ }).click();
 await dismiss(U.page);
-assert(!playerIn(await stateOf(U, D.gid), uid).in_jail, 'paid the fees');
+assert(await until(async () => !playerIn(await stateOf(U, D.gid), uid).in_jail, 8000), 'paid the fees');
 // reopen: the history is then complete, whatever animation speed this player chose earlier
 await open(U, D.gid);
 await U.page.getByRole('tab', { name: 'Historial' }).click();

@@ -921,7 +921,7 @@ export const gl: Dict = {
   'wall.empty': 'Aínda non hai mensaxes. ¡Rompe o xeo!',
   'wall.write': 'Escribe no chat',
   'wall.placeholder': 'Pon #Teis para ligar unha casa',
-  'wall.help': (p: P) => `Só o ven ${gm(p, 'as xogadoras', 'os xogadores', 'as persoas')} desta partida. Quedan ${p.n} caracteres${p.keys ? ' · Intro para enviar, Maiús+Intro para cambiar de liña' : ''}.`,
+  'wall.help': (p: P) => `Só o ven ${gm(p, 'as xogadoras', 'os xogadores', 'as persoas')} desta partida. Quedan ${p.n} caracteres · Intro para enviar, Maiús+Intro para cambiar de liña.`,
   'wall.send': 'Enviar',
   'wall.delete': 'Borrar',
   'wall.delete_title': 'Borrar a mensaxe?',

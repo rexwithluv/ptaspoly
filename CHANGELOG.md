@@ -13,7 +13,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-- **El chat, a tu manera.** En Ajustes, «Orden del chat» deja elegir si lo más reciente sale abajo (como hasta ahora) o arriba, con la caja de escribir encima. En el ordenador, Intro envía y Mayús+Intro cambia de línea; en el móvil, Intro sigue siendo salto de línea y se envía con el botón.
+- **El chat, a tu manera.** En Ajustes, «Orden del chat» deja elegir si lo más reciente sale abajo (como hasta ahora) o arriba, con la caja de escribir encima. Intro envía el mensaje y Mayús+Intro cambia de línea dentro de la caja.
 
 ## [v2.19.1] — 2026-12-22
 

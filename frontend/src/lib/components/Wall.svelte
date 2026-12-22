@@ -78,14 +78,10 @@
   /** reporting someone else's message (#130); the administration (a spectator) never gets here */
   let reporting = $state<WallMessage | null>(null);
   const canReport = (m: WallMessage) => !m.mine && !m.deleted && !game.spectator;
-  /**
-   * With a keyboard and a mouse (a computer): Intro sends and Mayús+Intro starts a new line, as in
-   * any chat. On a touch screen Intro is a new line and the button sends. Ctrl+Intro sends everywhere.
-   */
-  const keys = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  /** Intro sends and Mayús+Intro starts a new line, as in any chat (the button sends too) */
   function keydown(e: KeyboardEvent) {
     if (e.key !== 'Enter' || e.isComposing) return;
-    if (e.ctrlKey || e.metaKey || (keys && !e.shiftKey)) {
+    if (!e.shiftKey) {
       e.preventDefault();
       (e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
     }
@@ -125,7 +121,7 @@
         <textarea id="wall-text" rows="2" maxlength={MAX} bind:value={text} onkeydown={keydown} aria-describedby="wall-help" placeholder={t('wall.placeholder')}></textarea>
         <button type="submit" class="small" disabled={busy || !text.trim()}>{t('wall.send')}</button>
       </div>
-      <span id="wall-help" class="muted help">{t('wall.help', { n: MAX - text.length, keys })}</span>
+      <span id="wall-help" class="muted help">{t('wall.help', { n: MAX - text.length })}</span>
     </form>
   {/if}
 {/snippet}

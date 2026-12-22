@@ -928,7 +928,7 @@ export const es = {
   'wall.empty': 'Todavía no hay mensajes. ¡Rompe el hielo!',
   'wall.write': 'Escribe en el chat',
   'wall.placeholder': 'Pon #Teis para enlazar una casilla',
-  'wall.help': (p: P) => `Lo ven solo ${gm(p, 'las jugadoras', 'los jugadores', 'las personas')} de esta partida. Quedan ${p.n} caracteres${p.keys ? ' · Intro para enviar, Mayús+Intro para cambiar de línea' : ''}.`,
+  'wall.help': (p: P) => `Lo ven solo ${gm(p, 'las jugadoras', 'los jugadores', 'las personas')} de esta partida. Quedan ${p.n} caracteres · Intro para enviar, Mayús+Intro para cambiar de línea.`,
   'wall.send': 'Enviar',
   'wall.delete': 'Borrar',
   'wall.delete_title': '¿Borrar el mensaje?',

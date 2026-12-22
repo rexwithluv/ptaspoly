@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.28.0] — 2026-12-22
+
 - **La revancha se puede ajustar antes de crearla.** «¡Revancha!» abre «Nueva partida» con el mismo tablero, ritmo y reglas de la anterior, y con quienes jugaron marcados en «Revancha con»: cambia lo que queráis y quita a quien no quieras invitar.
 - `POST /api/games/{id}/rematch` acepta un cuerpo opcional (`name`, `board_id`, `settings`, `public` e `invite`, con los participantes de la partida anterior a los que invitar). Sin cuerpo hace lo mismo que antes. Cada participante lleva `gone` si su cuenta ya no existe.
 

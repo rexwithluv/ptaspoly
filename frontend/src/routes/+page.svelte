@@ -11,7 +11,7 @@
   import { i18n, loc, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
   import { narrate } from '$lib/narrator';
   import { session } from '$lib/session.svelte';
-  import { turns, type GameRow } from '$lib/turns.svelte';
+  import { turns, waitsForYou, type GameRow } from '$lib/turns.svelte';
   import type { Board, GameEvent, Participant } from '$lib/types';
 
   /*
@@ -40,7 +40,7 @@
   const deadline = (g: GameRow) => (g.turn_deadline ? new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() : Infinity);
   const timeLeft = (g: GameRow) => (g.turn_deadline ? leftText(deadline(g) - now) : '');
   /** games where it is your turn, the most urgent first */
-  const mine = $derived(turns.games.filter((g) => g.my_turn).sort((a, b) => deadline(a) - deadline(b)));
+  const mine = $derived(turns.games.filter(waitsForYou).sort((a, b) => deadline(a) - deadline(b)));
 
   /** the last day's news in words: the commentator's line when there is one, else the history sentence */
   const news = $derived(

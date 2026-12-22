@@ -8,7 +8,7 @@
   import { api } from '$lib/api';
   import { formatDateTime, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
-  import { turns, type GameRow } from '$lib/turns.svelte';
+  import { turns, waitsForYou, type GameRow } from '$lib/turns.svelte';
 
   /*
    * Your games (issues #21, #22): what needs you first, then what is running, rooms waiting for
@@ -25,7 +25,7 @@
   let moreFinished = $state<boolean | null>(null);
   let loadingMore = $state(false);
   const games = $derived(turns.loaded ? [...turns.games, ...older.filter((o) => !turns.games.some((g) => g.id === o.id))] : null);
-  const waiting = $derived(games?.filter((g) => g.my_turn).length ?? 0);
+  const waiting = $derived(games?.filter(waitsForYou).length ?? 0);
 
   let filter = $state<Filter>('all');
   let query = $state('');
@@ -34,7 +34,7 @@
   let now = $state(Date.now());
 
   const kind = (g: GameRow): Exclude<Filter, 'all'> =>
-    g.my_turn ? 'turn' : g.status === 'active' ? 'active' : g.status === 'lobby' ? 'lobby' : 'finished';
+    waitsForYou(g) ? 'turn' : g.status === 'active' ? 'active' : g.status === 'lobby' ? 'lobby' : 'finished';
   const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const matching = $derived.by(() => {
     const q = fold(query.trim());

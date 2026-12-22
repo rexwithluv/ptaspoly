@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.17.2] — 2026-12-22
+
+- **«Jugar en automático» ya no hace esperar.** La banca juega tu turno en cuanto te toca, en unos segundos, en vez de esperar dos minutos.
+
 ## [v2.17.1] — 2026-12-22
 
 - **«Lo tuyo» enseña también el transporte y los servicios.** Antes solo salían las calles de color; ahora, detrás, van el tren, el bus o el barco y la luz y el agua que tengas, con su icono y cuántos de cuántos.

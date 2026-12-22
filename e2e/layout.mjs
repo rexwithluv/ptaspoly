@@ -132,6 +132,9 @@ await api(debtGame.first.page, 'POST', `/test/games/${debtGame.id}/state`, {
     s09: { owner: debtGame.ids[debtGame.first.name] }, s15: { owner: debtGame.ids[debtGame.first.name], level: 1 },
     s16: { owner: debtGame.ids[debtGame.first.name] }, s17: { owner: debtGame.ids[debtGame.first.name] } }
 });
+// a finished game, for «Revancha» (Nueva partida filled in with it)
+const doneGame = await another('Partida de los domingos con nombre largo', { rules: { streetlights: true, max_rounds: 30 } });
+{ const g = await api(bea.page, 'GET', `/games/${doneGame.id}`); await api(bea.page, 'POST', `/games/${doneGame.id}/actions`, { type: 'resign', version: g.version }); }
 // «Noche de farolas»: 10 ptas, nothing to sell, and the 200 ptas tax on square 4
 const nightGame = await another('Con farolas', { rules: { streetlights: true } });
 await api(nightGame.first.page, 'POST', `/test/games/${nightGame.id}/state`, {
@@ -168,6 +171,7 @@ const SCREENS = [
   }, ana],
   ['partidas', '/games'],
   ['nueva-partida', '/games/new'],
+  ['revancha', `/games/new?revancha=${doneGame.id}`, async (page) => { await page.getByRole('checkbox', { name: /Bea/ }).waitFor({ timeout: 8000 }); }, ana],
   ['tableros', '/boards/default', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
   ['perfil', '/profile'],
   ['ajustes', '/settings'],
@@ -260,6 +264,9 @@ function inspect() {
     const r = el.getBoundingClientRect();
     if (r.width < 3 || r.height < 3) return false;
     if (modal && !modal.contains(el)) return false;
+    // what a closed <details> folds away is not on screen, even if the browser still gives it a box
+    const fold = el.closest('details');
+    if (fold && !fold.open && !el.closest('summary')) return false;
     for (let a = el; a; a = a.parentElement) {
       const cs = getComputedStyle(a);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
@@ -352,7 +359,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'revancha']);
 /** screens that change something saved on the account: one size at a time, at the end (none today) */
 const SHARED = new Set([]);
 
@@ -375,7 +382,7 @@ async function check([size, width, height], screens) {
     // heading (a game's name is in the bar above <main>), and in a game its tabs
     const late = (what) => (e) => console.error(`  (${size} ${screen}: ${what} not there: ${e.message.split('\n')[0]})`);
     // a game (/games/<public id>), not the new-game form nor the list of open rooms
-    if (/^\/games\/(?!new$|public$)[^/?]+/.test(path) && path !== `/games/${lobbyId}`) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
+    if (/^\/games\/(?!new(\?|$)|public$)[^/?]+/.test(path) && path !== `/games/${lobbyId}`) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
     else await page.locator('h1, main h2').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(late('heading'));
     await page.waitForTimeout(400);
     for (const label of ['Vale', 'Entendido', 'Ver el final', 'Ir a mi resumen']) {

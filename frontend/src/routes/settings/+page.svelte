@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ChatBoxPreview from '$lib/components/ChatBoxPreview.svelte';
   /*
    * Settings (#111): how the app works for you. Language, appearance, playing, notices, holidays
    * and quiet hours, invitations, security and your data. Who you are lives in the profile.
@@ -216,6 +217,23 @@
     </label>
     <label class="check"><input type="checkbox" checked={ui.sound} onchange={(e) => setUi({ sound: e.currentTarget.checked })} /> {t('appearance.sound')}</label>
     <label class="check"><input type="checkbox" checked={ui.auto_end} onchange={(e) => setUi({ auto_end: e.currentTarget.checked })} /> {t('appearance.auto_end')}</label>
+    <label>{t('appearance.chat_order')}
+      <select value={ui.chat_order} onchange={(e) => setUi({ chat_order: (e.currentTarget as HTMLSelectElement).value as 'old_first' | 'new_first' })}>
+        <option value="old_first">{t('chat_order.old_first')}</option><option value="new_first">{t('chat_order.new_first')}</option>
+      </select>
+    </label>
+    <fieldset class="boxes">
+      <legend>{t('appearance.chat_box')}</legend>
+      <div class="box-opts">
+        {#each ['bar', 'card'] as const as kind (kind)}
+          <label class="box-opt" class:on={(ui.chat_box ?? 'bar') === kind}>
+            <input type="radio" name="chat-box" value={kind} checked={(ui.chat_box ?? 'bar') === kind} onchange={() => setUi({ chat_box: kind })} />
+            <ChatBoxPreview {kind} />
+            <span class="box-name">{t(`chat_box.${kind}`)}</span>
+          </label>
+        {/each}
+      </div>
+    </fieldset>
     <label class="check"><input type="checkbox" checked={ui.narrator} onchange={(e) => setUi({ narrator: e.currentTarget.checked })} /> {t('appearance.narrator')}</label>
     {#if ui.narrator}
       <label class="check"><input type="checkbox" checked={ui.narrator_voice} onchange={(e) => setUi({ narrator_voice: e.currentTarget.checked })} /> {t('appearance.narrator_voice')}</label>
@@ -367,4 +385,12 @@
   .sw { display: flex; gap: 3px; }
   .sw i { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--line); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .boxes { display: grid; gap: 6px; border: 0; padding: 0; margin: 8px 0 0; }
+  .boxes legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
+  .box-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 8px; }
+  .box-opt { position: relative; display: grid; gap: 6px; padding: 8px; border: 1.5px solid var(--control); border-radius: var(--radius-sm); cursor: pointer; font-weight: 400; background: var(--surface); }
+  .box-opt input { position: absolute; top: 12px; right: 12px; margin: 0; }
+  .box-opt.on { border: 2px solid var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+  .box-opt.on .box-name { font-weight: 700; }
+  .box-opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

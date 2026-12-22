@@ -62,8 +62,8 @@ export function describeEvent(
     case 'repairs': {
       if (!d.amount) return say('ev.repairs.free', p);
       const parts = [
-        d.houses ? `${t('ev.repairs.houses', { n: d.houses })} × ${ptas(d.per_house)}` : '',
-        d.hotels ? `${t('ev.repairs.hotels', { n: d.hotels })} × ${ptas(d.per_hotel)}` : ''
+        d.houses ? `${t('ev.repairs.houses', { n: d.houses, voice: p.voice })} × ${ptas(d.per_house)}` : '',
+        d.hotels ? `${t('ev.repairs.hotels', { n: d.hotels, voice: p.voice })} × ${ptas(d.per_hotel)}` : ''
       ].filter(Boolean);
       return say('ev.repairs.billed', { ...p, bill: `${parts.join(' + ')} = ${ptas(d.amount)}` });
     }

@@ -1,7 +1,7 @@
 # Cómo se juega a {app}
 
 ## La idea
-Compra calles, junta **grupos de color** y construye **casiñas** y **pisos universitarios** para cobrar alquileres cada vez más altos. Gana quien no se arruina: cuando solo queda una persona en pie, la partida termina. Si la partida tiene límite de rondas, gana quien tenga más patrimonio al acabar.
+Compra calles, junta **grupos de color** y construye **casiñas** e **iglesias** (en el Campus, **pisos universitarios**) para cobrar alquileres cada vez más altos. Gana quien no se arruina: cuando solo queda una persona en pie, la partida termina. Si la partida tiene límite de rondas, gana quien tenga más patrimonio al acabar.
 
 - El dinero son **pesetas** («ptas»). Se empieza con **1.500 ptas**.
 - Cada vez que pasas por la **Salida** (o caes en ella) cobras **200 ptas**.
@@ -23,12 +23,12 @@ Si sacas **dobles**, vuelves a tirar. Pero con **tres dobles seguidos** te vas d
 - **Servicios** (el agua y la luz): lo que sacó en los dados quien cae, por 4; o por 10 si tienes los dos.
 - Una calle **hipotecada no cobra** nada.
 
-## Grupos de color, casiñas y pisos
-![Con todo el grupo el alquiler se duplica; con casiñas sube mucho más. Se construye de forma pareja y tras cuatro casiñas llega el piso universitario](/help-img/grupo-es.svg)
+## Grupos de color, casiñas e iglesias
+![Con todo el grupo el alquiler se duplica; con casiñas sube mucho más. Se construye de forma pareja y tras cuatro casiñas llega la iglesia](/help-img/grupo-es.svg)
 
 - Con **todas las calles de un grupo**, el alquiler sin construir se **duplica** y ya puedes construir.
 - Se construye **de forma pareja**: no puedes poner una segunda casiña en una calle si otra del grupo aún no tiene la primera.
-- Después de **cuatro casiñas** llega el **piso universitario**, el alquiler más alto.
+- Después de **cuatro casiñas** llega la **iglesia**, el alquiler más alto. En el Campus USC es el **piso universitario**.
 - No se puede construir si alguna calle del grupo está hipotecada.
 - Al **vender** una casiña te devuelven la mitad de lo que costó. También se vende de forma pareja.
 - Puedes construir, vender e hipotecar **aunque no sea tu turno**.
@@ -94,7 +94,7 @@ Si quien crea la partida la activa, **una vez por partida** una deuda que no pod
 ## Otras reglas que puede elegir quien crea la partida
 - **Sin subastas**: si nadie compra una calle, se queda libre.
 - **Límite de rondas**: al llegar al límite, gana quien tenga más patrimonio.
-- **Edificios limitados**: el banco solo tiene 32 casiñas y 12 pisos universitarios para toda la partida.
+- **Edificios limitados**: el banco solo tiene 32 casiñas y 12 iglesias (o pisos universitarios) para toda la partida.
 
 En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 
@@ -122,7 +122,8 @@ Cada partida tiene un chat para hablar entre quienes jugáis.
 - Los mensajes solo se ven dentro de la app: no mandan avisos.
 
 ## Tableros
-Al crear una sala eliges el tablero: **Diócesis Tui-Vigo**, **Tui** o **Campus USC (Santiago)**. Todos tienen los mismos precios y alquileres. Cambian los lugares, las cartas y el nombre de algunas casillas. En el Campus, por ejemplo:
+Al crear una sala eliges el tablero: **Diócesis Tui-Vigo** o **Campus USC (Santiago)**. Los dos tienen los mismos precios y alquileres. Cambian los lugares, las cartas y el nombre de algunas casillas. En el Campus, por ejemplo:
+- la iglesia es el **piso universitario**;
 - la Salida es la **Matrícula**;
 - Cruising es la **Revisión de exámenes**;
 - el Tesoro Público son las **Becas**;

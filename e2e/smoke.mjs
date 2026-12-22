@@ -507,7 +507,7 @@ await axe(cris.page, 'settings');
   log('settings on a phone: tabs, one section at a time, the address follows');
 }
 await cris.page.waitForTimeout(800);
-await cris.page.getByLabel('Idioma').selectOption('gl');
+await cris.page.getByRole('combobox', { name: 'Idioma' }).selectOption('gl');
 await cris.page.waitForFunction(() => document.querySelector('select')?.value === 'gl');
 await cris.page.getByRole('button', { name: 'Guardar' }).first().click();
 await cris.page.getByText('Gardado.').waitFor().catch(async (e) => { await cris.page.screenshot({ path: `${SHOTS}/fail-profile.png`, fullPage: true }); throw e; });

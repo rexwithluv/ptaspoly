@@ -159,8 +159,9 @@
                       {#if g.my_cash != null && g.my_rank}
                         <span class="small standing">{t('games.standing', { cash: g.my_cash, rank: g.my_rank, of: g.players_in, g: session.me?.address })}</span>
                       {/if}
-                      {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades}
+                      {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades || g.autopilot}
                         <span class="row flags">
+                          {#if g.autopilot}<span class="badge auto"><Icon name="dice" size="1em" />{t('game.autopilot_badge')}</span>{/if}
                           {#if g.unread}<span class="badge info">{t('games.unread', { n: g.unread })}</span>{/if}
                           {#if g.unread_messages}<span class="badge">{t('games.messages', { n: g.unread_messages })}</span>{/if}
                           {#if g.open_auctions}<span class="badge warn">{t('games.auctions', { n: g.open_auctions })}</span>{/if}

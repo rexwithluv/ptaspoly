@@ -110,8 +110,8 @@ Na lista de partidas abertas vese cales ten activadas cada sala.
 ## Xogo sen présa
 - **Prazo de cada quenda**: escólleo quen crea a partida (un día, se non cambia nada). Antes de que se acabe chégache un recordatorio.
 - **Se se acaba o prazo**, a banca xoga por ti con prudencia: tira, non merca (a rúa sae a poxa), deixa que o banco amañe as débedas e remata a quenda.
-- **Se se che pasan dúas quendas seguidas**, quedas **en pausa**: as túas quendas teñen só unha hora ata que volvas xogar.
-- **Xogar en automático** (xunto ao taboleiro; no móbil, na lapela Taboleiro): a banca xoga as túas quendas desa partida en canto che tocan, sen sacarte dela. Quítao cando queiras.
+- **Xogar en automático** (xunto ao taboleiro; no móbil, na lapela Taboleiro): a banca xoga as túas quendas desa partida en canto che tocan, sen sacarte dela. Ponse a man ou **soa, se se che pasa unha quenda**, para que a partida non agarde un día enteiro cada vez. Quítao cando queiras. Na lista de partidas vese en cales o tes.
+- Nas partidas creadas antes disto, se se che pasan dúas quendas seguidas quedas **en pausa**: as túas quendas teñen só unha hora ata que volvas xogar.
 - **Vacacións** (en Axustes): mentres duren, as túas quendas xóganse soas aos dez minutos e non che chegan avisos.
 - **Horas de silencio** (en Axustes): os avisos agardan a que rematen.
 - Ao volver a unha partida, **Mentres non estabas** resume o que pasou.

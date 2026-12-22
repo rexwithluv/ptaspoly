@@ -1,7 +1,7 @@
 """Admin commands.
 
     python -m ptaspoly_api.cli create-invite --admin --uses 1 --days 7
-    python -m ptaspoly_api.cli check-worker     # liveness probe for the worker
+    python -m ptaspoly_api.cli check-worker     # is the worker heartbeat fresh? (by hand; the probe uses bare Python)
     python -m ptaspoly_api.cli check-games      # every saved game loads and plays (run before a release starts)
     python -m ptaspoly_api.cli rehearse         # migrations + check-games on a copy of the real data
     python -m ptaspoly_api.cli reset-2fa EMAIL  # two-step verification off, for a lost phone (#129)

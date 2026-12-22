@@ -64,6 +64,7 @@ node e2e/smoke.mjs && node e2e/scenarios.mjs && node e2e/layout.mjs
 1. En la PR, mueve lo de `## [Sin publicar]` a `## [vX.Y.Z] — fecha` en `CHANGELOG.md`.
    - Primero lo que notan las jugadoras (la app lo enseña en «Novedades»).
    - Después `### Para quien administra`, que no sale en la app.
+   - Toda versión lleva al menos una línea para las jugadoras, aunque solo cambie el servidor (si no, «Novedades» sale vacía; `test_news.py` lo comprueba).
 2. Al fusionar en `main`, el CI construye las imágenes y `auto-release` publica `vX.Y.Z` (etiqueta, release e imágenes `X.Y.Z`).
    - Si la PR ya pasó sus pruebas con el mismo código, `main` no las repite (trabajo `already-tested`).
 3. Fija la versión con `scripts/release.sh vX.Y.Z` en una rama y fusiona esa PR. Así `kubectl apply -k .` despliega exactamente esas imágenes.

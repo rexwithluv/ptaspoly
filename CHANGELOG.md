@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Lo que eliges en Apariencia ayuda a mejorar los temas.** Quien administra ve cuántas cuentas usan cada tema, cada modo (claro, oscuro o automático), cada tamaño de letra y el alto contraste: solo totales, sin saber quién eligió qué y sin guardar nada nuevo. Con eso se van a repasar los temas.
+
+### Para quien administra
+
+- Nuevo `GET /api/admin/appearance` y la tarjeta «Apariencia en uso» en el resumen del panel: recuento de `ui_prefs` de las cuentas no desactivadas, en total y de las que entraron en los últimos 30 días. Las cuentas que nunca tocaron Ajustes salen aparte, no como si hubieran elegido Tradicional.
+
 ## [v2.27.0] — 2026-12-22
 
 - **Noche de farolas, cuando quieras.** Al crear la partida, si activas la Noche de farolas, puedes elegir que se vaya solo en la ruina (como hasta ahora) o también cuando quiera cada una: una vez por partida, en tu turno, aunque no debas nada. Así, el cliente justo te paga lo mismo que por dar la vuelta, el generoso su propina, y la paliza te deja a 0 ptas pero sigues jugando. Y muy de vez en cuando, tan raro como el cliente VIP, la paliza viene con robo: todas tus calles hipotecadas. Las partidas que ya estaban en marcha siguen como estaban.

@@ -180,6 +180,10 @@ const SCREENS = [
     await box.getByRole('button', { name: 'Empezar' }).click({ timeout: 3000 }).catch(() => {});
     await box.getByRole('img', { name: /Código QR/ }).waitFor({ timeout: 5000 }).catch(() => {});
   }, bea],
+  // which themes are in use (#215): three small tables of totals under the summary
+  ['admin-resumen', '/admin?tab=summary', async (page) => {
+    await page.getByRole('table', { name: 'Tema' }).waitFor({ timeout: 5000 }).catch(() => {});
+  }, ana],
   ['admin-usuarias', '/admin?tab=users', null, ana],
   ['admin-solicitudes', '/admin?tab=requests', null, ana],
   ['pedir-acceso', '/join', null, guest],
@@ -352,7 +356,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-resumen', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
 /** screens that change something saved on the account: one size at a time, at the end (none today) */
 const SHARED = new Set([]);
 

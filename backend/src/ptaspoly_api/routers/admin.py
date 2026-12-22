@@ -17,7 +17,7 @@ from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
 from pydantic import BaseModel
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from ptaspoly_engine import Dice
@@ -44,6 +44,7 @@ from ..settings import get_settings
 from .background import dispatch_now
 from .games import events_page
 from .invitations import serialize_invitation
+from .me import DEFAULT_UI, SKINS, known_skin
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -99,6 +100,59 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
                 SecurityEvent.kind == "login_failed", SecurityEvent.created_at >= day)),
         },
     }
+
+
+ACTIVE = timedelta(days=30)  # «in use»: the account came in this month
+APPEARANCE = {
+    "theme": SKINS,
+    "mode": ("auto", "light", "dark"),
+    "text": ("normal", "large", "xlarge"),
+}
+
+
+@router.get("/appearance")
+def appearance(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Which themes are in use (#215): totals only, read from the saved preferences of the accounts
+    that are not disabled. No names, no tracking: nothing new is recorded to answer this.
+
+    Accounts that never touched Settings have no saved preferences and use the defaults; they are
+    counted apart («untouched»), not as if they had chosen Tradicional. What the device decides on its
+    own (dark mode with «auto», more contrast) is not known here."""
+    since = utcnow() - ACTIVE
+    seen_lately = case((User.last_seen_at >= since, 1), else_=0)
+    rows = db.execute(select(User.ui_prefs, seen_lately).where(User.disabled_at.is_(None))).all()
+
+    def tally() -> dict[str, int]:
+        return {"all": 0, "active_30d": 0}
+
+    out: dict = {
+        "accounts": tally(),
+        "untouched": tally(),
+        **{key: {v: tally() for v in values} for key, values in APPEARANCE.items()},
+        "contrast": tally(),
+    }
+
+    def add(box: dict[str, int], active: bool) -> None:
+        box["all"] += 1
+        box["active_30d"] += int(active)
+
+    for prefs, seen in rows:
+        active = bool(seen)
+        add(out["accounts"], active)
+        if not isinstance(prefs, dict) or not prefs:
+            add(out["untouched"], active)
+            continue
+        chosen = {
+            "theme": known_skin(prefs.get("theme", DEFAULT_UI["theme"])),
+            "mode": prefs.get("dark"),
+            "text": prefs.get("text"),
+        }
+        for key, values in APPEARANCE.items():
+            value = chosen[key] if chosen[key] in values else values[0]  # anything odd counts as the default
+            add(out[key][value], active)
+        if prefs.get("contrast") is True:
+            add(out["contrast"], active)
+    return out
 
 
 @router.get("/users")

@@ -21,6 +21,12 @@
     access_requests: { pending: number };
     reports?: { open: number };
   };
+  /* which themes are in use (#215): totals only, from the saved preferences */
+  type Tally = { all: number; active_30d: number };
+  type Appearance = {
+    accounts: Tally; untouched: Tally; contrast: Tally;
+    theme: Record<string, Tally>; mode: Record<'auto' | 'light' | 'dark', Tally>; text: Record<'normal' | 'large' | 'xlarge', Tally>;
+  };
   type AccessRow = { id: number; email: string; display_name: string; locale: 'es' | 'gl'; status: 'pending' | 'approved' | 'declined';
     created_at: string; confirmed_at: string | null; decided_at: string | null; registered: boolean; mail_pending: boolean };
   type UserRow = { id: number; display_name: string; email: string; is_admin: boolean; verified: boolean; disabled: boolean;
@@ -63,6 +69,7 @@
   let counts = $state<Record<Filter, number> | null>(null);
   let more = $state(false);
   let overview = $state<Overview | null>(null);
+  let looks = $state<Appearance | null>(null);
   let users = $state<UserRow[]>([]);
   let invites = $state<Invite[]>([]);
   let q = $state('');
@@ -88,7 +95,17 @@
     } catch {
       error = t('err.generic');
     }
+    looks = await api<Appearance>('/admin/appearance').catch(() => null);
   }
+  /** the tables of the «in use» card: what is counted, and the name of each option */
+  const lookTables = $derived(looks ? [
+    { key: 'theme', title: t('appearance.theme'), rows: Object.entries(looks.theme).map(([k, v]) => ({ k, name: t(`theme.${k}`), v })) },
+    { key: 'mode', title: t('appearance.dark'), rows: Object.entries(looks.mode).map(([k, v]) => ({ k, name: t(`dark.${k}`), v })) },
+    { key: 'text', title: t('appearance.text'), rows: [
+      ...Object.entries(looks.text).map(([k, v]) => ({ k, name: t(`text.${k}`), v })),
+      { k: 'contrast', name: t('admin.ap.contrast'), v: looks.contrast }
+    ] }
+  ] : []);
   // two-step verification is mandatory for the administration (#129): nothing loads without it
   const canAdmin = $derived(!!session.me?.is_admin && !session.me.two_factor_required);
   $effect(() => { if (canAdmin) load(); });
@@ -271,6 +288,27 @@
         <p>{t('admin.s_24h', overview.last_24h)}</p>
         <p class="muted small">{t('admin.s_version', { v: overview.version, m: overview.migration ?? '—' })}</p>
       </section>
+      {#if looks}
+        <section class="card stack looks" aria-labelledby="looks-title">
+          <h2 id="looks-title" class="sub">{t('admin.ap.title')}</h2>
+          <p class="muted small">{t('admin.ap.help')}</p>
+          <p>{t('admin.ap.untouched', { ...looks.untouched, total: looks.accounts.all })}</p>
+          <div class="look-tables">
+            {#each lookTables as table (table.key)}
+              <table>
+                <caption>{table.title}</caption>
+                <thead><tr><th scope="col">{t('admin.ap.what')}</th><th scope="col" class="n">{t('admin.ap.all')}</th><th scope="col" class="n">{t('admin.ap.active')}</th></tr></thead>
+                <tbody>
+                  {#each table.rows as r (r.k)}
+                    <tr><th scope="row">{r.name}</th><td class="n num">{r.v.all}</td><td class="n num">{r.v.active_30d}</td></tr>
+                  {/each}
+                </tbody>
+              </table>
+            {/each}
+          </div>
+          <p class="muted small">{t('admin.ap.device')}</p>
+        </section>
+      {/if}
     {:else if tab === 'requests'}
       <section class="card stack" aria-labelledby="req-title">
         <h2 id="req-title" class="sub">{t('admin.req.title')}</h2>
@@ -521,4 +559,13 @@
     .facts dd { margin-bottom: 4px; }
   }
   h2.sub { margin: 0; font-size: 1.1rem; }
+  /* «in use» (#215): three small tables side by side, one under another on the phone */
+  .look-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+  .looks table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .looks caption { text-align: left; font-weight: 800; padding-bottom: 4px; }
+  .looks th, .looks td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  .looks thead th { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+  .looks tbody th { font-weight: 400; }
+  .looks .n { text-align: right; }
+  .looks td.n { white-space: nowrap; }
 </style>

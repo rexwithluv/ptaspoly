@@ -61,3 +61,55 @@ def test_invitations_list(register):
     admin.post(f"{API}/invitations", json={"max_uses": 20, "expires_days": 30})
     rows = admin.get(f"{API}/admin/invitations").json()
     assert rows and rows[0]["max_uses"] == 20 and rows[0]["created_by"] == "Admin"
+
+
+def test_appearance_counts_only_totals(register, db):
+    """Which themes are in use (#215): totals from the saved preferences, never who chose what."""
+    from datetime import timedelta
+
+    from ptaspoly_api.db import utcnow
+    from ptaspoly_api.models import User
+
+    admin = register("Admin", admin=True)  # never touched Settings
+    ana = register("Ana")
+    bea = register("Bea")
+    register("Cris")  # never touched Settings either
+    troll = register("Troll")
+    ana.patch(f"{API}/me", json={"ui_prefs": {"theme": "burbuja", "dark": "dark", "text": "large", "contrast": True}})
+    bea.patch(f"{API}/me", json={"ui_prefs": {"theme": "rua"}})
+    troll.patch(f"{API}/me", json={"ui_prefs": {"theme": "duro"}})
+    db.rollback()
+    users = {u.display_name: u for u in db.scalars(select(User))}
+    for u in users.values():
+        u.last_seen_at = utcnow() - timedelta(days=2)
+    users["Bea"].last_seen_at = utcnow() - timedelta(days=90)  # not in use lately
+    users["Troll"].disabled_at = utcnow()  # disabled accounts are left out
+    db.commit()
+
+    assert bea.get(f"{API}/admin/appearance").status_code == 403
+    data = admin.get(f"{API}/admin/appearance").json()
+    assert data["accounts"] == {"all": 4, "active_30d": 3}
+    assert data["untouched"] == {"all": 2, "active_30d": 2}
+    assert data["theme"]["burbuja"] == {"all": 1, "active_30d": 1}
+    assert data["theme"]["rua"] == {"all": 1, "active_30d": 0}
+    assert data["theme"]["duro"] == {"all": 0, "active_30d": 0}
+    assert data["theme"]["tradicional"] == {"all": 0, "active_30d": 0}  # the untouched are not counted as choosing it
+    assert data["mode"]["dark"]["all"] == 1 and data["mode"]["auto"]["all"] == 1
+    assert data["text"]["large"]["all"] == 1 and data["text"]["normal"]["all"] == 1
+    assert data["contrast"] == {"all": 1, "active_30d": 1}
+    assert set(data) == {"accounts", "untouched", "theme", "mode", "text", "contrast"}
+    assert "Ana" not in str(data) and "ana@example.com" not in str(data)
+
+
+def test_appearance_reads_old_and_odd_values(register, db):
+    from ptaspoly_api.models import User
+
+    admin = register("Admin", admin=True)
+    register("Vieja")
+    db.rollback()
+    old = db.scalar(select(User).where(User.display_name == "Vieja"))
+    old.ui_prefs = {"theme": "moderno", "dark": "sepia", "text": 3}  # a retired skin and values that never existed
+    db.commit()
+    data = admin.get(f"{API}/admin/appearance").json()
+    assert data["theme"]["rua"]["all"] == 1
+    assert data["mode"]["auto"]["all"] == 1 and data["text"]["normal"]["all"] == 1

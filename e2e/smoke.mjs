@@ -719,6 +719,9 @@ await axe(cris.page, 'news (gl)');
   }
   await ana.page.goto(`${BASE}/admin`);
   await ana.page.getByText(/^Hay \d+ cuentas/).waitFor();
+  // which themes are in use (#215): only totals, one table per kind of choice
+  await ana.page.getByRole('table', { name: 'Tema' }).waitFor();
+  assert(await ana.page.getByRole('rowheader', { name: 'Burbuja' }).count() === 1, 'the admin summary counts every theme');
   await axe(ana.page, 'admin summary');
   await ana.page.getByRole('tab', { name: 'Usuarias' }).click();
   await ana.page.getByLabel('Buscar por nombre o correo').fill(`cris.${stamp}`);

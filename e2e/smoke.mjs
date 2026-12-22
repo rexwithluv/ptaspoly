@@ -298,6 +298,23 @@ assert((await firstMessage.innerText()).includes('<b>no es html</b>'), 'messages
 assert(await firstMessage.locator('button.chip', { hasText: 'Teis' }).count() === 1, '#Teis becomes a square chip');
 await axe(bea.page, 'wall');
 log('wall message posted by Ana, unread for Bea, plain text with a square chip');
+// the box to write is chosen in Ajustes (bar or card); Intro sends and Mayús+Intro starts a new line
+await bea.page.goto(`${BASE}/settings#p-play`);
+await bea.page.getByLabel('Caja para escribir en el chat').selectOption('card');
+await bea.page.waitForTimeout(400);
+await open(bea, gameUrl);
+await bea.page.getByRole('tab', { name: /Chat/ }).click();
+await bea.page.locator('form.compose.cardbox').waitFor();
+const write = bea.page.getByLabel('Escribe en el chat');
+await write.fill('Yo no');
+await write.press('Shift+Enter');
+await write.pressSequentially('la vendo');
+assert((await write.inputValue()) === 'Yo no\nla vendo', 'Mayús+Intro is a new line in the box');
+await write.press('Enter');
+await bea.page.locator('.wall li', { hasText: 'la vendo' }).waitFor();
+assert((await write.inputValue()) === '', 'Intro sends and empties the box');
+await axe(bea.page, 'wall: card box');
+log('chat: the card box from Ajustes; Intro sends, Mayús+Intro starts a new line');
 
 // personalised, past-tense history
 await open(ana, gameUrl);

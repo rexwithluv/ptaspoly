@@ -198,6 +198,16 @@
     </label>
     <label class="check"><input type="checkbox" checked={ui.sound} onchange={(e) => setUi({ sound: e.currentTarget.checked })} /> {t('appearance.sound')}</label>
     <label class="check"><input type="checkbox" checked={ui.auto_end} onchange={(e) => setUi({ auto_end: e.currentTarget.checked })} /> {t('appearance.auto_end')}</label>
+    <label>{t('appearance.chat_order')}
+      <select value={ui.chat_order} onchange={(e) => setUi({ chat_order: (e.currentTarget as HTMLSelectElement).value as 'old_first' | 'new_first' })}>
+        <option value="old_first">{t('chat_order.old_first')}</option><option value="new_first">{t('chat_order.new_first')}</option>
+      </select>
+    </label>
+    <label>{t('appearance.chat_box')}
+      <select value={ui.chat_box} onchange={(e) => setUi({ chat_box: (e.currentTarget as HTMLSelectElement).value as 'bar' | 'card' })}>
+        <option value="bar">{t('chat_box.bar')}</option><option value="card">{t('chat_box.card')}</option>
+      </select>
+    </label>
     <label class="check"><input type="checkbox" checked={ui.narrator} onchange={(e) => setUi({ narrator: e.currentTarget.checked })} /> {t('appearance.narrator')}</label>
     {#if ui.narrator}
       <label class="check"><input type="checkbox" checked={ui.narrator_voice} onchange={(e) => setUi({ narrator_voice: e.currentTarget.checked })} /> {t('appearance.narrator_voice')}</label>

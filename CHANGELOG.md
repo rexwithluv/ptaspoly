@@ -31,6 +31,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
   - Todo queda en `security_events`; desactivar y reactivar cuentas apuntan ahora también quién lo hizo.
 - Las denuncias ya revisadas se borran a los 365 días (`PTASPOLY_RETENTION_REPORT_DAYS`). Falta reflejarlo en la política de privacidad, junto con las normas de convivencia.
 
+## [v2.16.5] — 2026-12-22
+
+- **Novedades: ves qué es nuevo.** Si han salido varias versiones desde tu última visita:
+  - arriba dice cuántas hay, y cada una lleva la etiqueta «Nueva»;
+  - las que ya habías visto quedan debajo, plegadas, y se abren al tocarlas.
+- Las versiones se llaman «Versión 2.16.5», sin la «v» repetida.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
 ## [v2.16.4] — 2026-12-22
 
 - **Adiós a las píldoras.** Cada cosa tiene ahora la forma de lo que es:

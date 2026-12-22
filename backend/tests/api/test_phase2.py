@@ -226,6 +226,65 @@ def test_rematch_on_a_board_that_is_gone(register, db):
     assert r.json()["board_id"] == "default" and r.json()["board"]["id"] == "default"
 
 
+def _finished(register, settings=None):
+    gid, (a, b, c), g = setup_game(register, settings)
+    act(b, gid, "resign", g["version"])
+    g = a.get(f"{API}/games/{gid}/state").json()
+    act(c, gid, "resign", g["version"])
+    return gid, (a, b, c), a.get(f"{API}/games/{gid}").json()
+
+
+def test_rematch_as_chosen(register, db):
+    """«Revancha» in Nueva partida: another name, other rules, and only the players kept ticked."""
+    gid, (a, b, c), old = _finished(register, {"rules": {"salary": 300}})
+    bea = next(p for p in old["participants"] if p["name"] == "Bea")
+    cris = next(p for p in old["participants"] if p["name"] == "Cris")
+    assert not bea["gone"]
+    settings = {**old["settings"], "turn_timeout_minutes": 60,
+                "rules": {**old["settings"]["rules"], "streetlights": True, "max_rounds": 20}}
+    r = a.post(f"{API}/games/{gid}/rematch", json={
+        "name": "  Otra más  ", "board_id": "default", "settings": settings, "public": True, "invite": [bea["id"]]})
+    assert r.status_code == 201, r.text
+    new = r.json()
+    assert new["name"] == "Otra más" and new["public"] and new["status"] == "lobby"
+    assert new["settings"]["turn_timeout_minutes"] == 60
+    rules = new["settings"]["rules"]
+    assert rules["streetlights"] and rules["max_rounds"] == 20 and rules["salary"] == 300
+    # Bea comes with her piece of before; Cris was unticked: not seated, no notice
+    seated = {p["name"]: p["piece"] for p in new["participants"]}
+    assert seated == {"Ana": next(p["piece"] for p in old["participants"] if p["is_me"]), "Bea": "empanada"}
+    invites = db.scalars(select(Notification).where(Notification.kind == "game_invite")).all()
+    assert len(invites) == 1 and db.get(User, invites[0].user_id).display_name == "Bea"
+    # nobody else can be slipped in: ids that did not play the old game are ignored
+    r = a.post(f"{API}/games/{gid}/rematch", json={"name": "Sola", "invite": [cris["id"] + 999, old["participants"][0]["id"]]})
+    assert r.status_code == 201 and [p["name"] for p in r.json()["participants"]] == ["Ana"]
+
+
+def test_rematch_with_a_body_is_validated_like_a_new_game(register):
+    gid, (a, _b, _c), old = _finished(register)
+    assert a.post(f"{API}/games/{gid}/rematch", json={"name": ""}).status_code == 422
+    assert a.post(f"{API}/games/{gid}/rematch", json={"name": "X", "board_id": "nope"}).json()["detail"]["code"] == "unknown_board"
+    bad = {**old["settings"], "turn_timeout_minutes": 1}
+    assert a.post(f"{API}/games/{gid}/rematch", json={"name": "X", "settings": bad}).status_code == 422
+
+
+def test_rematch_rules_the_old_game_did_not_have(register, db):
+    """A game from before «automático al vencer» is rematched with it on, like any new game."""
+    gid, (a, _b, _c), old = _finished(register)
+    game = db.scalar(select(Game).where(Game.public_id == gid))
+    game.settings = {k: v for k, v in game.settings.items() if k != "autopilot_after_timeout"}
+    db.commit()
+    stored = a.get(f"{API}/games/{gid}").json()["settings"]
+    assert "autopilot_after_timeout" not in stored
+    new = a.post(f"{API}/games/{gid}/rematch", json={"name": "Nueva", "settings": stored}).json()
+    assert new["settings"]["autopilot_after_timeout"] is True
+    # an old game that had it off keeps it off: that was its choice
+    game.settings = {**game.settings, "autopilot_after_timeout": False}
+    db.commit()
+    again = a.post(f"{API}/games/{gid}/rematch", json={"name": "Nueva", "settings": game.settings}).json()
+    assert again["settings"]["autopilot_after_timeout"] is False
+
+
 # ------------------------------------------------------------------ profile: UI, vacation, quiet hours
 
 

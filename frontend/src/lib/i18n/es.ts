@@ -356,6 +356,12 @@ export const es = {
   'new.max_rounds_hint': 'Al llegar, gana quien tenga más patrimonio. Útil para que no dure meses.',
   'new.no_limit': 'Sin límite',
   'new.starting_cash': 'Pesetas iniciales',
+  'new.rematch_title': 'Revancha',
+  'new.rematch_lead': (p: P) => `De «${p.name}». Mismo tablero, ritmo y reglas que la anterior: cámbialos si queréis.`,
+  'new.rematch_with': 'Revancha con',
+  'new.rematch_help': 'Quienes jugaron contigo, con su ficha de antes. Quita a quien no quieras invitar; las demás entran en la sala, les llega un aviso y pueden salir si no les apetece.',
+  'new.rematch_nobody': 'No queda nadie de la otra partida a quien invitar: comparte el enlace de la sala.',
+  'new.rematch_create': 'Crear la revancha',
   'new.create': 'Crear partida',
 
   // lobby

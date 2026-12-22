@@ -674,6 +674,7 @@ def serialize_participant(
         "autopilot_reason": ("timeout" if p.consecutive_timeouts else "asked") if p.autopilot else None,
         "is_me": p.user_id == viewer.id,
         "is_creator": p.user_id is not None and p.user_id == game.created_by,
+        "gone": p.user is None,  # the account was deleted: nobody to invite to a rematch
     }
 
 

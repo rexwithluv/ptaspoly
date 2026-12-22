@@ -13,6 +13,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **La revancha se puede ajustar antes de crearla.** «¡Revancha!» abre «Nueva partida» con el mismo tablero, ritmo y reglas de la anterior, y con quienes jugaron marcados en «Revancha con»: cambia lo que queráis y quita a quien no quieras invitar.
+- `POST /api/games/{id}/rematch` acepta un cuerpo opcional (`name`, `board_id`, `settings`, `public` e `invite`, con los participantes de la partida anterior a los que invitar). Sin cuerpo hace lo mismo que antes. Cada participante lleva `gone` si su cuenta ya no existe.
+
 ## [v2.27.0] — 2026-12-22
 
 - **Noche de farolas, cuando quieras.** Al crear la partida, si activas la Noche de farolas, puedes elegir que se vaya solo en la ruina (como hasta ahora) o también cuando quiera cada una: una vez por partida, en tu turno, aunque no debas nada. Así, el cliente justo te paga lo mismo que por dar la vuelta, el generoso su propina, y la paliza te deja a 0 ptas pero sigues jugando. Y muy de vez en cuando, tan raro como el cliente VIP, la paliza viene con robo: todas tus calles hipotecadas. Las partidas que ya estaban en marcha siguen como estaban.

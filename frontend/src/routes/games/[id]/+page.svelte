@@ -543,13 +543,9 @@
     }
   }
 
-  async function rematch() {
-    try {
-      const g = await api<Game>(`/games/${id}/rematch`, { method: 'POST' });
-      goto(`${base}/games/${g.id}`);
-    } catch (err) {
-      toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
-    }
+  // the rematch is set up in «Nueva partida», filled in with this game: rules and who comes can change
+  function rematch() {
+    goto(`${base}/games/new?revancha=${encodeURIComponent(id)}`);
   }
 
   async function setAutopilot(on: boolean) {

@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.32.0] — 2026-12-22
+
 - **Regalos, si quien crea la partida quiere.** En «Reglas de la casa» hay una casilla nueva, «Regalos en los tratos»: marcada, se puede dar algo sin pedir nada a cambio. Sin marcar, como hasta ahora, cada parte tiene que dar algo.
 
 ## [v2.31.0] — 2026-12-22

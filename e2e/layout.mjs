@@ -220,6 +220,9 @@ function inspect() {
   const out = [];
   const doc = document.documentElement;
   if (doc.scrollWidth > W + 1) out.push(`the page scrolls sideways (${doc.scrollWidth}px for ${W}px)`);
+  // a game on a phone: each tab other than the board is one screen, and only its own box scrolls
+  if (document.querySelector('.layout.on-panel') && doc.scrollHeight > window.innerHeight + 1) out.push(`a game tab moves the whole page (${doc.scrollHeight}px for ${window.innerHeight}px)`);
+  if (location.pathname.includes('/games/') && document.querySelector('.layout') && document.querySelector('footer')) out.push('the footer shows inside a game');
   // getComputedStyle up the tree for every pair of controls is what made this slow: once per element
   const memo = (fn) => { const seen = new Map(); return (el) => { if (!seen.has(el)) seen.set(el, fn(el)); return seen.get(el); }; };
   const shown = (el) => {
@@ -282,6 +285,11 @@ function inspect() {
   }
   // scrolled to the very bottom, nothing may stay hidden under a bar fixed to the screen
   window.scrollTo(0, doc.scrollHeight);
+  // and so are the boxes that scroll on their own (a game tab on a phone): what is in them can be reached
+  for (const box of document.querySelectorAll('*')) {
+    const cs = getComputedStyle(box);
+    if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && box.scrollHeight > box.clientHeight + 1) box.scrollTop = box.scrollHeight;
+  }
   const H = window.innerHeight;
   for (const el of free.filter((e) => !pinned(e))) {
     const r = el.getBoundingClientRect();
@@ -289,7 +297,7 @@ function inspect() {
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     // only bars at the bottom of the screen: the header at the top covers what scrolls past it, as it should
     const bar = (() => { for (let a = hit; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return a; } return null; })();
-    if (hit && bar && !el.contains(hit) && !hit.contains(el) && bar.getBoundingClientRect().bottom >= H - 2 && bar.getBoundingClientRect().top > H / 2) out.push(`covered by a fixed bar even at the bottom of the page: «${name(el)}»`);
+    if (hit && bar && !el.contains(hit) && !hit.contains(el) && bar.getBoundingClientRect().bottom >= H - 2 && bar.getBoundingClientRect().top > H / 2) out.push(`covered by a fixed bar even at the bottom of the page or of its box: «${name(el)}»`);
   }
   window.scrollTo(0, 0);
   return [...new Set(out)];

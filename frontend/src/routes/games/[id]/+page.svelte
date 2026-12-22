@@ -1076,7 +1076,13 @@
     .on-panel .board-col { display: none; }
     .on-panel .side > :global(:not(.tabs):not(#tabpanel)) { display: none; }
     .on-board #tabpanel { display: none; }
-    #tabpanel > .history { max-height: max(280px, calc(100dvh - var(--top-chrome, 72px) - var(--bottom-chrome) - 16px)); }
+    /* any other tab is exactly one screen between the header and the bars at the bottom: the page
+       does not move, and what is longer (the history, the chat, the properties...) scrolls in its box */
+    .on-panel #tabpanel {
+      height: max(240px, calc(100dvh - var(--top-chrome, 72px) - 16px - var(--bottom-chrome)));
+      overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    }
+    #tabpanel > .history { max-height: none; }
     .strip-name { font-weight: 700; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .strip-cash { font-weight: 800; margin-left: auto; }
     .strip-name.me { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
@@ -1105,7 +1111,8 @@
        box to write sits right above them and only the messages scroll */
     .layout { --bottom-chrome: calc(76px + env(safe-area-inset-bottom)); }
     .layout.has-bar { --bottom-chrome: calc(148px + env(safe-area-inset-bottom)); }
-    #tabpanel > :global(.wall) { height: max(280px, calc(100dvh - var(--top-chrome, 72px) - var(--bottom-chrome) - 8px)); --wall-list-max: none; }
+    #tabpanel > :global(.wall) { height: 100%; --wall-list-max: none; }
+    .on-panel #tabpanel:has(> :global(.wall)) { overflow: hidden; }
   }
   .count { background: var(--bad); color: var(--bad-ink); border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
   .players { list-style: none; margin: 0; display: grid; gap: 6px; }

@@ -110,8 +110,8 @@ En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 ## Juego sin prisas
 - **Plazo de cada turno**: lo elige quien crea la partida (un día, si no cambia nada). Antes de que se acabe te llega un recordatorio.
 - **Si se acaba el plazo**, la banca juega por ti con prudencia: tira, no compra (la calle sale a subasta), deja que el banco arregle las deudas y termina el turno.
-- **Si se te pasan dos turnos seguidos**, quedas **en pausa**: tus turnos tienen solo una hora hasta que vuelvas a jugar.
-- **Jugar en automático** (junto al tablero; en el móvil, en la pestaña Tablero): la banca juega tus turnos de esa partida en cuanto te tocan, sin sacarte de ella. Quítalo cuando quieras.
+- **Jugar en automático** (junto al tablero; en el móvil, en la pestaña Tablero): la banca juega tus turnos de esa partida en cuanto te tocan, sin sacarte de ella. Se pone a mano o **solo, si se te pasa un turno**, para que la partida no espere un día entero cada vez. Quítalo cuando quieras. En la lista de partidas se ve en cuáles lo tienes.
+- En las partidas creadas antes de esto, si se te pasan dos turnos seguidos quedas **en pausa**: tus turnos tienen solo una hora hasta que vuelvas a jugar.
 - **Vacaciones** (en Ajustes): mientras dure, tus turnos se juegan solos a los diez minutos y no te llegan avisos.
 - **Horas de silencio** (en Ajustes): los avisos esperan a que acaben.
 - Al volver a una partida, **Mientras no estabas** resume lo que pasó.

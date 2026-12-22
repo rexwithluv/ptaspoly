@@ -130,6 +130,7 @@ def _game_row(db: Session, g: Game, user: User) -> dict:
         "current_player": svc.display_name(current, user.locale) if current else None,
         "players": [svc.display_name(p, user.locale) for p in g.participants],
         "my_status": me.status if me else None,
+        "autopilot": bool(me and me.autopilot and g.status == "active"),
         "unread": svc.unread_count(db, g, me) if me and g.status != "lobby" else 0,
         "unread_messages": messages_svc.unread_messages(db, g, me) if me else 0,
         "open_auctions": sum(1 for a in g.auctions if a.status == "open"),

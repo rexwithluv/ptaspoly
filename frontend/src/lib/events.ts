@@ -1,6 +1,7 @@
 import { ptas } from './money';
 import { loc, t } from './i18n/index.svelte';
 import { CHIP } from './squares';
+import { deeds, found } from './prayer';
 import type { Board, GameEvent, Participant } from './types';
 
 type Side = { cash?: number; squares?: string[]; jail_cards?: number };
@@ -90,6 +91,14 @@ export function describeEvent(
       return say('ev.debt_pending', { ...p, to: d.to ? name(d.to) : null });
     case 'streetlights_offered':
       return say('ev.streetlights_offered', { ...p, to: d.to ? name(d.to) : null });
+    case 'prayer_answered':
+      return say('ev.prayer_answered', { ...p, to: d.to ? name(d.to) : null, find: found(ev.player ?? '', d.amount ?? 0, you) });
+    case 'prayer_offered':
+    case 'prayer_declined':
+    case 'prayer_unanswered':
+      return say(`ev.${ev.kind}`, { ...p, to: d.to ? name(d.to) : null });
+    case 'prayer_started':
+      return say('ev.prayer_started', { ...p, to: d.to ? name(d.to) : null, deeds: deeds(d.questions ?? [], d.answers ?? [], you) });
     case 'streetlights_picked':
       return say(`ev.streetlights_picked.${d.tip >= 2500 ? 'vip' : d.outcome}`, { ...p, n: (d.choice ?? 0) + 1 });
     case 'can_buy':
@@ -125,7 +134,7 @@ export function describeEvent(
 export const HIGHLIGHT_KINDS = new Set([
   'card_drawn', 'bought', 'paid', 'went_to_jail', 'bankrupt', 'built', 'game_finished', 'auction_won',
   'auction_opened', 'trade_executed', 'turn_timed_out', 'passed_go', 'collected', 'mortgaged', 'resigned',
-  'streetlights_offered', 'streetlights_picked'
+  'streetlights_offered', 'streetlights_picked', 'prayer_started', 'prayer_answered', 'prayer_unanswered'
 ]);
 
 /** Noise that is not worth showing in summaries. */

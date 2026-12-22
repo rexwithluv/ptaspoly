@@ -20,6 +20,35 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - Ajuste nuevo de partida `autopilot_after_timeout`: activo en las partidas nuevas y apagado en las guardadas antes, que no cambian. Con él, un turno vencido pone al jugador en automático en vez de contar para la pausa.
 - `GET /api/games` añade `autopilot`, y cada participante, `autopilot_reason` (`asked` o `timeout`).
 
+## [v2.19.2] — 2026-12-22
+
+### Para quien administra
+- **El worker ya no se reinicia por falta de memoria.** La sonda de vida (`livenessProbe`) ejecutaba `python -m ptaspoly_api.cli check-worker` dentro del mismo contenedor, y eso cargaba todo el backend (unos 160 MiB más). Sumada al worker, superaba el límite de 192 Mi y Kubernetes lo mataba (`OOMKilled`) cada dos minutos: los turnos vencidos, las subastas y los avisos se quedaban parados a ratos. Ahora la sonda mira la antigüedad del latido con Python sin importar la aplicación (unos 9 MiB), con el mismo margen de 180 s.
+- **Límite de memoria del worker: de 192 Mi a 256 Mi**, para tener holgura cuando recupera muchos turnos vencidos de golpe.
+- Solo cambia `deploy/k8s/worker.yaml`; basta con `kubectl apply -k .`.
+
+## [v2.19.1] — 2026-12-22
+
+- **El sonido vuelve también en iPhone y iPad.** Al salir de la app y volver, iOS dejaba el audio mudo aunque pareciera encendido. Ahora se prepara de nuevo con el primer toque al volver.
+
+## [v2.19.0] — 2026-12-22
+
+- **Nueva regla opcional: Perdón divino.** Quien crea la partida puede activarla. Una vez por partida, ante una deuda que no podrías pagar ni vendiéndolo todo, te confiesas (tres situaciones: ¿qué harías?) y rezas. Mientras rezas, la partida sigue sin ti unos minutos. Si Dios te escucha, aparece justo el dinero que debes (un billete en el suelo, unas pesetas olvidadas en la chaqueta de invierno...) y pagas; si no, se cobra cuando vuelva tu turno. Cada buena obra ayuda, y en el historial queda lo que hiciste en cada situación. Es compatible con la Noche de farolas.
+- **La Noche de farolas se enciende.** Al marcarla al crear una partida, el icono parpadea como una farola que se enciende y suena un clic con una campanita. Si en Ajustes tienes «Reducir animaciones» o el sonido apagado, no se mueve ni suena.
+- **La descripción de la Noche de farolas, más corta:** ahora solo insinúa. Los detalles siguen en «Cómo se juega».
+
+### Para quien administra
+- **Migración nueva** (`e9f1a3b5c7d0`): columna `prayer_until` en `games`. Se aplica sola al desplegar.
+- El worker contesta las oraciones vencidas en cada vuelta. El rezo dura `prayer_minutes` (10 por defecto) en los ajustes de la partida.
+
+## [v2.18.1] — 2026-12-22
+
+- **Cada tablero, con su dibujo.** Las miniaturas ya no son todas iguales: Diócesis Tui-Vigo lleva una iglesia en el centro, y el Campus USC, un birrete. Se ve en la lista de partidas y al elegir tablero, donde el centro de la miniatura pasa a ser de papel, como en el tablero de verdad.
+
+### Para quien administra
+- Los tableros (`config/boards/*.yaml`) aceptan `emblem`, un icono de la app para el centro de las miniaturas. Es opcional. Las partidas guardadas antes toman el del tablero actual: es solo un dibujo y no cambia ninguna regla.
+- La API añade `emblem` en `GET /api/boards` y `board_emblem` en la lista de partidas.
+
 ## [v2.18.0] — 2026-12-22
 
 - **Botón «Reglas» en la partida.** Encima del tablero (en el móvil, el libro de arriba) abre las reglas de esa partida: cuánto tiempo hay por turno, con cuánto dinero se empieza, si hay subastas y qué reglas opcionales están puestas, como la Noche de farolas o el límite de rondas. Desde ahí se llega al manual completo.

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { APP_NAME } from '$lib/brand';
   import CopyLink from '$lib/components/CopyLink.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -146,7 +147,7 @@
               {#each s.games as g (g.id)}
                 <li>
                   <a class="card game {s.key}" href="{base}/games/{g.id}">
-                    <span class="thumb" aria-hidden="true" style="background: {thumb(g)}"><span></span></span>
+                    <span class="thumb" aria-hidden="true" style="background: {thumb(g)}"><span>{#if g.board_emblem}<Icon name={g.board_emblem} />{/if}</span></span>
                     <span class="info">
                       <strong class="name">{g.name}</strong>
                       <span class="muted small">
@@ -232,7 +233,8 @@
     flex: none; width: 52px; height: 52px; border: 3px solid var(--board-frame, var(--text)); border-radius: var(--board-radius, 4px);
     position: relative; box-sizing: border-box;
   }
-  .thumb span { position: absolute; inset: 8px; background: var(--center-bg, var(--surface-2)); }
+  .thumb > span { position: absolute; inset: 7px; background: var(--center-bg, var(--surface-2)); display: grid; place-items: center; }
+  .thumb > span :global(svg) { width: 24px; height: 24px; }
   .game.lobby .thumb, .game.finished .thumb { opacity: 0.55; }
   .standing { color: var(--text); font-weight: 700; }
   .game.turn { box-shadow: var(--shadow); }

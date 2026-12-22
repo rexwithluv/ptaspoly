@@ -14,5 +14,6 @@
   "mortgaged_transfer_interest": true,
   "off_turn_management": true,
   "manual_debts": true,
-  "streetlights": false
+  "streetlights": false,
+  "divine_pardon": false
 }

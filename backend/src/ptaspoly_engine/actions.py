@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -28,6 +28,9 @@ class ActionType(StrEnum):
     AUTO_LIQUIDATE = "auto_liquidate"  # let the bank sell/mortgage automatically to pay the debt
     END_GAME = "end_game"  # system: the administration ends the game now; the richest wins
     PICK_STREETLIGHT = "pick_streetlight"  # «Noche de farolas»: choice 0, 1 or 2
+    PRAY = "pray"  # «Perdón divino»: confess (answers) and start praying
+    DECLINE_PRAYER = "decline_prayer"  # «Perdón divino»: not now; the debt goes on as usual
+    RESOLVE_PRAYER = "resolve_prayer"  # system: time is up, God answers (or not)
 
 
 SQUARE_ACTIONS = {ActionType.BUILD, ActionType.SELL_BUILDING, ActionType.MORTGAGE, ActionType.UNMORTGAGE}
@@ -61,6 +64,7 @@ class Action(BaseModel):
     trade: TradeOffer | None = None
     bids: list[Bid] | None = None
     choice: int | None = Field(default=None, ge=0, le=2)  # which streetlight
+    answers: list[Literal["good", "bad"]] | None = Field(default=None, max_length=3)  # the confession
 
 
 class Event(BaseModel):

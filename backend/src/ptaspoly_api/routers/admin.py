@@ -331,6 +331,7 @@ def _admin_row(g: Game, last_at: datetime | None, admin: User, now: datetime) ->
         "name": g.name,
         "status": g.status,
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
+        "board_emblem": svc.board_emblem(g),
         "players": [
             {"name": svc.display_name(p, admin.locale), "piece": p.piece, "status": p.status,
              "color": colors.get(p.id) or "#8a8178"}

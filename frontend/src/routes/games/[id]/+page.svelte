@@ -10,6 +10,10 @@
   import BankruptNotice from '$lib/components/BankruptNotice.svelte';
   import StreetlightsCard from '$lib/components/StreetlightsCard.svelte';
   import StreetlightsResult from '$lib/components/StreetlightsResult.svelte';
+  import PrayerCard from '$lib/components/PrayerCard.svelte';
+  import PrayingCard from '$lib/components/PrayingCard.svelte';
+  import PrayerResult from '$lib/components/PrayerResult.svelte';
+  import { found } from '$lib/prayer';
   import CardReveal from '$lib/components/CardReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
   import Dice from '$lib/components/Dice.svelte';
@@ -101,7 +105,7 @@
   const TAB_LABEL = { board: 'game.tab_board', players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', wall: 'wall.title', history: 'game.history' } as const;
   /** the big moments get an icon in the history (#105: icons, not emoji) */
   const EVENT_ICON: Record<string, string> = {
-    bankrupt: 'broke', resigned: 'broke', streetlights_offered: 'night', streetlights_picked: 'night', game_finished: 'trophy', auction_opened: 'gavel', auction_won: 'gavel',
+    bankrupt: 'broke', resigned: 'broke', streetlights_offered: 'night', streetlights_picked: 'night', prayer_offered: 'pray', prayer_started: 'pray', prayer_declined: 'pray', prayer_answered: 'pray', prayer_unanswered: 'pray', game_finished: 'trophy', auction_opened: 'gavel', auction_won: 'gavel',
     auction_no_sale: 'gavel', trade_executed: 'swap', turn_timed_out: 'clock'
   };
   const TAB_ICON = { board: 'board', players: 'people', props: 'house', trades: 'swap', wall: 'chat', history: 'list' } as const;
@@ -139,6 +143,8 @@
   let bankruptcy = $state<{ owed: number; had: number; to: string | null; transferred: number; hospital: boolean } | null>(null);
   /** «Noche de farolas»: a client paid your debt (StreetlightsResult) */
   let nightOut = $state<{ outcome: 'generous' | 'vip' | 'fair'; tip: number } | null>(null);
+  /** «Perdón divino»: what God answered (PrayerResult) */
+  let prayed = $state<{ heard: boolean; amount: number; find: string; to: string | null } | null>(null);
   let stamped = $state<string | null>(null);
   let floats = $state<{ id: number; player: string; amount: number }[]>([]);
   let catchUp = $state<GameEvent[] | null>(null);
@@ -207,6 +213,7 @@
     };
   });
   const myProperties = $derived(board && gs && myId ? board.squares.filter((s) => gs.properties[s.id]?.owner === myId) : []);
+  const nameOf = (engineId: string | null | undefined) => (engineId ? game?.participants.find((p) => p.engine_id === engineId)?.name ?? null : null);
   const debtTo = $derived(gs?.debt?.creditor ? game?.participants.find((p) => p.engine_id === gs.debt?.creditor)?.name : null);
   /** the history (H1): turns newest first, each told in order, related events in one line (lib/history.ts) */
   const historyGroups = $derived(board && game ? historyTurns(events, board, game.participants, myId) : []);
@@ -386,6 +393,10 @@
           bankruptcy = { owed: ev.data.owed, had: ev.data.had, transferred: ev.data.cash_transferred ?? 0, hospital: !!ev.data.streetlights,
             to: ev.data.creditor ? game?.participants.find((p) => p.engine_id === ev.data.creditor)?.name ?? null : null };
         }
+        if ((ev.kind === 'prayer_answered' || ev.kind === 'prayer_unanswered') && ev.player === myId) {
+          prayed = { heard: ev.kind === 'prayer_answered', amount: ev.data.amount ?? 0, find: found(ev.player ?? '', ev.data.amount ?? 0, true),
+            to: ev.data.to ? game?.participants.find((p) => p.engine_id === ev.data.to)?.name ?? null : null };
+        }
         if (ev.kind === 'streetlights_picked' && ev.player === myId && ev.data.outcome !== 'beaten') {
           nightOut = { outcome: ev.data.tip >= 2500 ? 'vip' : ev.data.outcome, tip: ev.data.tip ?? 0 };
         }
@@ -463,14 +474,14 @@
 
   // ------------------------------------------------------------------ actions
 
-  async function act(type: string, square: string | null = null, choice: number | null = null) {
+  async function act(type: string, square: string | null = null, choice: number | null = null, extra: Record<string, unknown> = {}) {
     if (!game || busy) return;
     cancelAutoEnd();
     busy = true;
     try {
       const r = await api<{ game: Game; events: GameEvent[] }>(`/games/${id}/actions`, {
         method: 'POST',
-        body: { type, square, choice, version: game.version }
+        body: { type, square, choice, ...extra, version: game.version }
       });
       if (type === 'buy' && pendingSquare) {
         stamped = pendingSquare.id;
@@ -727,6 +738,17 @@
         </div>
       {/if}
 
+      {#if game.my_turn && gs.phase === 'prayer' && gs.prayer && gs.prayer.player === myId}
+        {@const pr = gs.prayer}
+        <PrayerCard questions={pr.questions} amount={pr.debt.amount} to={nameOf(pr.debt.creditor)} busy={busy || animating}
+          onpray={(answers) => { play('pray'); act('pray', null, null, { answers }); }} ondecline={() => act('decline_prayer')} />
+      {/if}
+      {#if gs.prayer?.status === 'praying'}
+        {@const pr = gs.prayer}
+        <PrayingCard mine={pr.player === myId} who={nameOf(pr.player) ?? ''} until={pr.until} amount={pr.debt.amount} to={nameOf(pr.debt.creditor)}
+          questions={pr.questions} answers={pr.answers} />
+      {/if}
+
       {#if game.my_turn && gs.phase === 'streetlights' && gs.debt}
         <StreetlightsCard amount={gs.debt.amount} missing={Math.max(0, gs.debt.amount - (myPlayer?.cash ?? 0))} to={debtTo ?? null}
           busy={busy || animating} onpick={(n) => act('pick_streetlight', null, n)} />
@@ -970,6 +992,7 @@
   {#if card}<CardReveal {...card} onclose={() => (card = null)} />{/if}
   {#if bankruptcy}<BankruptNotice {...bankruptcy} onclose={() => (bankruptcy = null)} />{/if}
   {#if nightOut}<StreetlightsResult {...nightOut} onclose={() => (nightOut = null)} />{/if}
+  {#if prayed}<PrayerResult {...prayed} onclose={() => (prayed = null)} />{/if}
   {#if catchUp && board}
     <CatchUp events={catchUp} {board} participants={game.participants} me={myId} onclose={() => (catchUp = null)} />
   {/if}

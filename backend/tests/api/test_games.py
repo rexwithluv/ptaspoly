@@ -204,12 +204,12 @@ def test_autopilot_plays_my_turns_without_leaving(register, db, dice):
     assert r.status_code == 200, r.text
     me = next(p for p in r.json()["participants"] if p["is_me"])
     assert me["autopilot"]
-    # Ana's running turn now ends within minutes
+    # Ana's running turn is due right away
     db.rollback()
     g = db.scalar(select(Game).where(Game.public_id == gid))
-    assert g.turn_deadline <= utcnow() + timedelta(minutes=3)
-    # the worker plays it: Ana is not marked dormant, and her next turns are short too
-    assert run_timeouts(db, dice, now=utcnow() + timedelta(minutes=3)) == 1
+    assert g.turn_deadline <= utcnow() + timedelta(seconds=1)
+    # the worker plays it at once: Ana is not marked dormant, and her next turns are due at once too
+    assert run_timeouts(db, dice, now=utcnow() + timedelta(seconds=1)) == 1
     ana = next(p for p in g.participants if p.user and p.user.display_name == "Ana")
     db.refresh(ana)
     assert ana.status == "active" and ana.consecutive_timeouts == 0
@@ -236,6 +236,8 @@ def test_boards_to_choose_from(register, dice):
     assert a.post(f"{API}/games", json={"name": "En Tui", "board_id": "tui"}).status_code == 400
     usc = next(b for b in boards if b["id"] == "usc")
     assert usc["size"] == 40 and len(usc["squares"]) == 40 and usc["price_min"] < usc["price_max"]
+    # each board has its picture for the little boards
+    assert usc["emblem"] == "cap" and boards[0]["emblem"] == "church"
     # a game on another board uses that board's squares and cards
     b = register("Bea")
     gid = a.post(f"{API}/games", json={"name": "Na USC", "board_id": "usc"}).json()["id"]
@@ -247,6 +249,9 @@ def test_boards_to_choose_from(register, dice):
     assert game["board"]["decks"]["chance"]["name"]["es"] == "Botellón"
     assert game["board"]["decks"]["community"]["name"]["es"] == "Becas"
     assert game["board"]["voice"] == "usc"
+    # its row in the games list carries the board's emblem
+    row = next(r for r in a.get(f"{API}/games").json() if r["id"] == gid)
+    assert row["board_emblem"] == "cap"
 
 
 def test_board_preview(register, client):

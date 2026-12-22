@@ -21,6 +21,28 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Migración nueva** (`e9f1a3b5c7d0`): columna `prayer_until` en `games`. Se aplica sola al desplegar.
 - El worker contesta las oraciones vencidas en cada vuelta. El rezo dura `prayer_minutes` (10 por defecto) en los ajustes de la partida.
 
+## [v2.18.1] — 2026-12-22
+
+- **Cada tablero, con su dibujo.** Las miniaturas ya no son todas iguales: Diócesis Tui-Vigo lleva una iglesia en el centro, y el Campus USC, un birrete. Se ve en la lista de partidas y al elegir tablero, donde el centro de la miniatura pasa a ser de papel, como en el tablero de verdad.
+
+### Para quien administra
+- Los tableros (`config/boards/*.yaml`) aceptan `emblem`, un icono de la app para el centro de las miniaturas. Es opcional. Las partidas guardadas antes toman el del tablero actual: es solo un dibujo y no cambia ninguna regla.
+- La API añade `emblem` en `GET /api/boards` y `board_emblem` en la lista de partidas.
+
+## [v2.18.0] — 2026-12-22
+
+- **Botón «Reglas» en la partida.** Encima del tablero (en el móvil, el libro de arriba) abre las reglas de esa partida: cuánto tiempo hay por turno, con cuánto dinero se empieza, si hay subastas y qué reglas opcionales están puestas, como la Noche de farolas o el límite de rondas. Desde ahí se llega al manual completo.
+- **Adiós al tablero en 3D y a la lupa.** Casi nadie los usaba y estorbaban encima del tablero. Si tenías el 3D puesto, vuelves al tablero de siempre.
+- **Las hojas con iconos ponen el foco dentro al abrirse.** Con el teclado, Escape las cierra y Tab no se sale de ellas.
+
+## [v2.17.3] — 2026-12-22
+
+- **El sonido vuelve al volver a la app.** En el móvil, al salir de PtasPoly y volver a entrar, a veces se quedaba sin sonido hasta recargar. Ahora el primer toque lo despierta.
+
+## [v2.17.2] — 2026-12-22
+
+- **«Jugar en automático» ya no hace esperar.** La banca juega tu turno en cuanto te toca, en unos segundos, en vez de esperar dos minutos.
+
 ## [v2.17.1] — 2026-12-22
 
 - **«Lo tuyo» enseña también el transporte y los servicios.** Antes solo salían las calles de color; ahora, detrás, van el tren, el bus o el barco y la luz y el agua que tengas, con su icono y cuántos de cuántos.

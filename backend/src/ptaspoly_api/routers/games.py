@@ -79,6 +79,7 @@ def boards(user: User = Depends(get_current_user)):
             "size": board.size,
             "price_min": min(prices, default=0),
             "price_max": max(prices, default=0),
+            "emblem": board.emblem,
             "groups": [{"id": g.id, "color": g.color, "name": g.name} for g in board.groups],
             "squares": [{"type": s.type, "group": s.group, "name": s.name} for s in board.squares],
         })
@@ -136,6 +137,7 @@ def _game_row(db: Session, g: Game, user: User) -> dict:
                                if o.status == "pending" and me and o.to_participant_id == me.id),
         **_standing(g, me),
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
+        "board_emblem": svc.board_emblem(g),
         "public": bool(g.public),
         "winner": svc.display_name(
             next((p for p in g.participants if p.id == g.winner_participant_id), None), user.locale
@@ -226,6 +228,7 @@ def _public_row(g: Game, user: User) -> dict:
         "board_id": g.board_id,
         "board_name": (g.board_snapshot or {}).get("name"),
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
+        "board_emblem": svc.board_emblem(g),
         "turn_timeout_minutes": s.turn_timeout_minutes,
         "max_players": s.max_players,
         "max_rounds": s.rules.max_rounds,

@@ -13,7 +13,7 @@
   import type { FriendRow, Overview } from '$lib/friends.svelte';
 
   type BoardOption = {
-    id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number;
+    id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number; emblem?: string | null;
     groups: { id: string; color: string; name: Record<string, string> }[];
     squares: { type: string; group: string | null; name: Record<string, string> }[];
   };
@@ -83,7 +83,7 @@
       {#each boards as b (b.id)}
         <label class="board-option" class:on={boardId === b.id}>
           <input type="radio" name="board" value={b.id} bind:group={boardId} />
-          <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} /></span>
+          <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} emblem={b.emblem} /></span>
           <span class="info">
             <strong>{loc(b.name)}</strong>
             <span class="muted small">{t('new.board_info', { n: b.size, min: b.price_min, max: b.price_max })}</span>

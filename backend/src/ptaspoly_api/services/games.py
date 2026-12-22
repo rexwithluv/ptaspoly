@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import secrets
 from datetime import datetime, timedelta
+from functools import lru_cache
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -65,7 +66,7 @@ class GameSettings(BaseModel):
 
 
 AWAY_TURN_MINUTES = 10  # vacation mode: turns are auto-played this soon
-AUTOPILOT_TURN_MINUTES = 2  # "play for me" in one game
+AUTOPILOT_TURN_MINUTES = 0  # "play for me" in one game: at the worker's next round, a few seconds
 
 
 def is_away(user: User | None, now: datetime | None = None) -> bool:
@@ -87,6 +88,20 @@ def square_name(game: Game, square_id: str | None) -> dict[str, str]:
 
 def error(code: str, http: int = status.HTTP_400_BAD_REQUEST, **details: Any) -> HTTPException:
     return HTTPException(http, detail={"code": code, **details})
+
+
+@lru_cache(maxsize=32)
+def _current_emblem(board_id: str) -> str | None:
+    try:
+        return load_board(get_settings().config_dir, board_id).emblem
+    except Exception:  # a retired board: no picture
+        return None
+
+
+def board_emblem(game: Game) -> str | None:
+    """The picture in the middle of the game's little board. Games saved before boards had an
+    emblem take the current board's (it is only a picture: no rule depends on it)."""
+    return (game.board_snapshot or {}).get("emblem") or _current_emblem(game.board_id)
 
 
 def game_board(game: Game) -> Board:

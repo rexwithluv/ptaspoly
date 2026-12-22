@@ -385,5 +385,40 @@ const axeResult = await new AxeBuilder({ page: night.page }).include('[role="dia
 assert(!axeResult.violations.length, `the result passes axe: ${axeResult.violations.map((v) => v.id).join(', ')}`);
 log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital and bankruptcy' : `a client paid (${out.cash} ptas left)`}`);
 
+// ================================================================ game F: updates shown once and in order
+// The live stream and coming back to the tab can ask for the same change at the same time: it
+// must be animated once (one roll of the dice heard, the piece walking its steps once).
+const F = await startGame([ana, bea]);
+const mover = F.first, watcher = F.second;
+// count the sounds the page really makes: dice are 7 bursts of noise, each step of a piece one tone
+await watcher.page.addInitScript(() => {
+  const real = window.AudioContext;
+  window.__sounds = { noise: 0, tone: 0 };
+  window.AudioContext = class extends real {
+    createBufferSource() { window.__sounds.noise++; return super.createBufferSource(); }
+    createOscillator() { window.__sounds.tone++; return super.createOscillator(); }
+  };
+});
+await open(watcher, F.gid);
+await watcher.page.evaluate(() => { window.__sounds = { noise: 0, tone: 0 }; });
+await api(mover, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 0 -> 3: three steps
+const fg = await api(mover, 'GET', `/games/${F.gid}`);
+await api(mover, 'POST', `/games/${F.gid}/actions`, { type: 'roll', version: fg.version });
+// meanwhile the tab "comes back" a few times: each one asks for the game again
+for (let i = 0; i < 4; i++) {
+  await watcher.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await watcher.page.waitForTimeout(60);
+}
+await watcher.page.locator('.layout[data-animating="true"]').waitFor({ timeout: 8000 }).catch(() => {});
+await dismiss(watcher.page);
+await watcher.page.waitForTimeout(1500); // anything played twice would come now
+const heard = await watcher.page.evaluate(() => window.__sounds);
+assert(heard.noise === 7, `the dice are heard once (${heard.noise / 7} times)`);
+assert(heard.tone === 3, `the piece walks its 3 steps once (${heard.tone} steps heard)`);
+await watcher.page.getByRole('tab', { name: 'Historial' }).click();
+const rolls = await watcher.page.locator('.history').getByText(/sacó 1 y 2/).count();
+assert(rolls <= 1, `the roll is in the history once (${rolls})`);
+log(`${watcher.name} saw ${mover.name}'s roll once, with the live stream and the tab asking at the same time`);
+
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

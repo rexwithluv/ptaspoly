@@ -5,8 +5,13 @@ let ctx: AudioContext | null = null;
 
 type Kind = 'dice' | 'step' | 'coin' | 'swish' | 'chime' | 'stamp' | 'error';
 
+/**
+ * Play a sound, only while the page is on screen: a tab in the background stays silent (its
+ * timers are slowed down, so sounds queued there used to come out all at once, or twice, when
+ * you came back).
+ */
 export function play(kind: Kind) {
-  if (!ui.sound) return;
+  if (!ui.sound || document.visibilityState !== 'visible') return;
   try {
     ctx = ctx ?? new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
     const c = ctx;
@@ -46,4 +51,25 @@ export function play(kind: Kind) {
   } catch {
     /* audio unavailable */
   }
+}
+
+/**
+ * Play a sound once for something that may be noticed by several open tabs at the same time
+ * (the same game open twice): the first tab claims `key` and the others stay quiet.
+ */
+export function playOnce(kind: Kind, key: string) {
+  try {
+    const mark = `ptaspoly.sound.${key}`;
+    const last = Number(localStorage.getItem(mark) ?? 0);
+    if (Date.now() - last < 60_000) return;
+    localStorage.setItem(mark, String(Date.now()));
+    // old marks are not needed after a minute
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k?.startsWith('ptaspoly.sound.') && Date.now() - Number(localStorage.getItem(k) ?? 0) > 60_000) localStorage.removeItem(k);
+    }
+  } catch {
+    /* storage unavailable: play it anyway */
+  }
+  play(kind);
 }

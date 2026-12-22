@@ -13,7 +13,7 @@
 | Datos | Email, hash de la contraseña, nombre visible, ficha, color, idioma, partidas y jugadas, suscripciones push, sesiones (navegador + IP truncada), registro de seguridad |
 | Destinatarios / encargados | Proveedor del VPS, proveedor SMTP, servicios push de Apple, Google y Mozilla (contenido cifrado de extremo a extremo) |
 | Transferencias internacionales | Posibles a través de los servicios push y del SMTP si están fuera del EEE. Revisa las garantías de tu proveedor |
-| Plazos | Cuenta: hasta que se borra. Sesiones: 60 días sin uso. Registro de seguridad: 90 días. Avisos enviados: 30 días. Enlaces de un uso: hasta que caducan |
+| Plazos | Cuenta: hasta que se borra. Sesiones: 60 días sin uso. Registro de seguridad: 90 días. Avisos enviados: 30 días. Denuncias ya revisadas: 365 días (`PTASPOLY_RETENTION_REPORT_DAYS`). Enlaces de un uso: hasta que caducan |
 | Medidas | Ver [SECURITY.md](SECURITY.md) |
 
 ## Derechos de las usuarias
@@ -24,6 +24,7 @@
   1. Abandona las partidas en curso (bancarrota a la banca) y sale de las salas de espera.
   2. Anonimiza sus plazas en las partidas compartidas («Jugadora retirada»).
   3. Borra sesiones, suscripciones, preferencias, tokens, avisos, aceptaciones legales, el registro de seguridad y la propia cuenta.
+  4. Las denuncias que hizo quedan sin firmar, y las que había sobre ella pierden el texto del mensaje denunciado.
 - **Otras peticiones** (oposición, limitación…): por email al contacto. Tienes un mes para responder.
 
 ## Cambiar los textos legales

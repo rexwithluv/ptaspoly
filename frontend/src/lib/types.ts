@@ -169,6 +169,8 @@ export type WallMessage = {
   author: number;
   text: string | null;
   deleted: boolean;
+  /** removed by the administration (#130): also `deleted`, and the text is gone */
+  hidden?: boolean;
   mine: boolean;
   created_at: string;
 };

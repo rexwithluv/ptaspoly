@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from ptaspoly_api.notifications.dispatcher import ACCOUNT_KINDS, GAME_KINDS
+from ptaspoly_api.notifications.dispatcher import ACCOUNT_KINDS, ADMIN_KINDS, GAME_KINDS
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "ptaspoly_api"
 DICTS = {lang: json.loads((SRC / "i18n" / f"{lang}.json").read_text()) for lang in ("es", "gl")}
@@ -33,6 +33,8 @@ def test_every_notification_kind_has_its_texts():
     assert {"test.title", "test.body"} <= keys
     for kind in ACCOUNT_KINDS:
         assert {f"{kind}.subject", f"{kind}.body"} <= keys, kind
+    for kind in ADMIN_KINDS:
+        assert {f"{kind}.title", f"{kind}.body"} <= keys, kind
 
 
 def test_placeholders_match_between_languages():

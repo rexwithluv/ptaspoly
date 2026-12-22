@@ -13,6 +13,7 @@
   import CopyLink from '$lib/components/CopyLink.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import ReportSheet from '$lib/components/ReportSheet.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import { askConfirm } from '$lib/confirm.svelte';
   import { codeLink, parseWho, type Overview, type Person, type Relation } from '$lib/friends.svelte';
@@ -169,6 +170,15 @@
       await load();
     });
   }
+  // reporting someone (#130): from the same «…» menu as blocking, with «block them too» in the sheet
+  let reporting = $state<Person | null>(null);
+  function openReport(p: Person) {
+    // the sheet gives the focus back to the «…» button when it closes (the menu item goes away)
+    const button = menu ? document.getElementById(`more-${menu}`) : null;
+    menu = null;
+    button?.focus();
+    reporting = p;
+  }
   const unblock = (blockId: number) => run(async () => {
     await api(`/friends/blocks/${blockId}`, { method: 'DELETE' });
     await load();
@@ -209,7 +219,7 @@
 <svelte:window onkeydown={keys} onpointerdown={outside} />
 <svelte:head><title>{t('friends.title')} · {APP_NAME}</title></svelte:head>
 
-{#snippet more(key: string, p: Person, items: 'friend' | 'request', friendshipId: number)}
+{#snippet more(key: string, p: Person, items: 'friend' | 'request' | 'played', friendshipId = 0)}
   <span class="more-wrap">
     <button type="button" class="small secondary icon-only" id="more-{key}" aria-expanded={menu === key} aria-controls="menu-{key}"
       aria-label={t('friends.more_named', { name: p.name })} onclick={() => toggle(key)}><Icon name="more" /></button>
@@ -219,6 +229,7 @@
         <li><button type="button" class="plain" onclick={() => unfriend({ ...p, friendship_id: friendshipId })}><Icon name="back" /> {t('friends.menu.remove')}</button></li>
       {/if}
       <li><button type="button" class="plain danger-text" onclick={() => block(p)}><Icon name="shield" /> {t('friends.menu.block')}</button></li>
+      <li><button type="button" class="plain danger-text" onclick={() => openReport(p)}><Icon name="flag" /> {t('friends.menu.report')}</button></li>
     </ul>
   </span>
 {/snippet}
@@ -289,6 +300,7 @@
         {#each data.suggestions as s (s.id)}
           <PersonRow person={s} note={t('friends.games_together', { n: s.games_together })}>
             <button type="button" class="small secondary" onclick={() => addSuggested(s)} aria-label={t('friends.add_named', { name: s.name })}>+ {t('friends.add')}</button>
+            {@render more(`s${s.id}`, s, 'played')}
           </PersonRow>
         {/each}
       </ul>
@@ -400,6 +412,11 @@
       <a class="btn" href="{base}/games/new">{t('new.title')}</a>
     {/if}
   </Sheet>
+{/if}
+
+{#if reporting}
+  <ReportSheet target={{ kind: 'user', id: reporting.id, name: reporting.name, block: { userId: reporting.id } }}
+    onclose={() => (reporting = null)} ondone={({ blocked }) => blocked && run(load)} />
 {/if}
 
 <style>

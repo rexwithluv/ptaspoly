@@ -5,12 +5,16 @@
   import { CHIP } from '$lib/squares';
   import { toast } from '$lib/toast.svelte';
   import type { Board, Game, WallMessage } from '$lib/types';
+  import Icon from './Icon.svelte';
   import Piece from './Piece.svelte';
+  import ReportSheet from './ReportSheet.svelte';
   import RichText from './RichText.svelte';
 
   /**
    * The game wall. Plain text only (Svelte escapes it); "#Teis" style mentions of a square
    * become square chips. Unread messages are counted in the app only: there are no pushes.
+   * Other people's messages can be reported (#130): a quiet «Denunciar» that shows on hover or
+   * focus (always on touch screens). A message the administration hid says so, for everyone.
    */
   let { game, board, visible, onread }: { game: Game; board: Board; visible: boolean; onread: () => void } = $props();
   const MAX = 500;
@@ -69,6 +73,9 @@
     await api(`/games/${game.id}/messages/${m.id}`, { method: 'DELETE' }).catch(() => {});
     await load();
   }
+  /** reporting someone else's message (#130); the administration (a spectator) never gets here */
+  let reporting = $state<WallMessage | null>(null);
+  const canReport = (m: WallMessage) => !m.mine && !m.deleted && !game.spectator;
   function keydown(e: KeyboardEvent) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) (e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
   }
@@ -104,8 +111,14 @@
             <strong>{who?.name ?? '—'}</strong>
             <time class="muted" datetime={m.created_at}>{formatDateTime(m.created_at)}</time>
             {#if m.mine && !m.deleted}<button class="link small" onclick={() => remove(m)}>{t('wall.delete')}</button>{/if}
+            {#if canReport(m)}
+              <button type="button" class="link small report" onclick={() => (reporting = m)}
+                aria-label={t('wall.report_named', { name: who?.name ?? '—' })}><Icon name="flag" /> {t('wall.report')}</button>
+            {/if}
           </span>
-          {#if m.deleted}
+          {#if m.hidden}
+            <p class="muted small hidden-msg"><em>{t('wall.hidden')}</em></p>
+          {:else if m.deleted}
             <p class="muted small"><em>{t('wall.deleted')}</em></p>
           {:else}
             <p class="text"><RichText text={withChips(m.text ?? '')} {board} /></p>
@@ -127,6 +140,15 @@
   {/if}
 </div>
 
+{#if reporting}
+  {@const who = author(reporting.author)}
+  <ReportSheet
+    target={{ kind: 'wall_message', id: reporting.id, name: who?.name ?? '—', excerpt: reporting.text,
+      block: who?.username ? { nick: who.username } : null }}
+    onclose={() => (reporting = null)}
+    ondone={({ blocked }) => blocked && load()} />
+{/if}
+
 <style>
   /* a column: the messages take the room left and scroll on their own, the box to write stays in view.
      The game screen gives the card a height (--wall-list-max: none) so it fits the screen (#chat scroll). */
@@ -138,6 +160,11 @@
   li.mine { border-left: 4px solid var(--accent); }
   .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .meta button { margin-left: auto; }
+  /* reporting is there when you look for it: on hover or focus, and always where there is no hover */
+  .report { color: var(--muted); display: inline-flex; align-items: center; gap: 4px; min-height: 24px; opacity: 0; transition: opacity 0.15s; }
+  li:hover .report, li:focus-within .report, .report:focus-visible { opacity: 1; }
+  @media (hover: none) { .report { opacity: 1; } }
+  .hidden-msg em { font-style: italic; }
   .text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .compose { display: grid; gap: 4px; flex-shrink: 0; }
   .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

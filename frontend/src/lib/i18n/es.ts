@@ -709,7 +709,7 @@ export const es = {
   'game.step_next': 'Siguiente',
   'game.step_skip': 'Ver el final',
   'game.autopilot': 'Jugar en automático',
-  'game.autopilot_help': 'La banca juega tus turnos con prudencia a los pocos minutos de empezar. Sigues en la partida y puedes quitarlo cuando quieras.',
+  'game.autopilot_help': 'La banca juega tus turnos con prudencia en cuanto te tocan. Sigues en la partida y puedes quitarlo cuando quieras.',
   'game.autopilot_on': 'Tus turnos se juegan en automático.',
   'game.autopilot_badge': 'En automático',
   'wall.title': 'Chat',

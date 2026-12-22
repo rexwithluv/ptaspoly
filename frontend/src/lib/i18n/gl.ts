@@ -702,7 +702,7 @@ export const gl: Dict = {
   'game.step_next': 'Seguinte',
   'game.step_skip': 'Ver o final',
   'game.autopilot': 'Xogar en automático',
-  'game.autopilot_help': 'A banca xoga as túas quendas con prudencia aos poucos minutos de comezar. Segues na partida e podes quitalo cando queiras.',
+  'game.autopilot_help': 'A banca xoga as túas quendas con prudencia en canto che tocan. Segues na partida e podes quitalo cando queiras.',
   'game.autopilot_on': 'As túas quendas xóganse en automático.',
   'game.autopilot_badge': 'En automático',
   'wall.title': 'Chat',

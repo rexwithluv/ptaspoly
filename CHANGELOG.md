@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **«Jugar en automático» ya no hace esperar.** La banca juega tu turno en cuanto te toca, en unos segundos, en vez de esperar dos minutos.
+
 ## [v2.16.5] — 2026-12-22
 
 - **Novedades: ves qué es nuevo.** Si han salido varias versiones desde tu última visita:

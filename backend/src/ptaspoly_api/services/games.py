@@ -63,7 +63,7 @@ class GameSettings(BaseModel):
 
 
 AWAY_TURN_MINUTES = 10  # vacation mode: turns are auto-played this soon
-AUTOPILOT_TURN_MINUTES = 2  # "play for me" in one game
+AUTOPILOT_TURN_MINUTES = 0  # "play for me" in one game: at the worker's next round, a few seconds
 
 
 def is_away(user: User | None, now: datetime | None = None) -> bool:

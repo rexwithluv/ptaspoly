@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Nueva partida, más clara y más corta.** Los tableros van en tarjetas (en el móvil, en una fila que se desliza); el ritmo se elige con tres botones (Rápida, Normal y Tranquila), y «Ajustar a mano» sigue teniendo el tiempo por turno, las pesetas y las rondas; las reglas de la casa son interruptores; las amistades se marcan como fichas. «Así queda» resume lo elegido junto al botón de crear, que en el ordenador está siempre a la vista a la derecha y en el móvil abajo.
+
 ## [v2.20.0] — 2026-12-22
 
 - **Si se te pasa el turno, se pone «Jugar en automático».** Así la partida no espera un día entero cada vez que alguien no está: la banca juega tus turnos al momento hasta que lo quites. En la partida se explica por qué está puesto. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes.

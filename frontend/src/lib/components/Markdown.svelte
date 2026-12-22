@@ -17,4 +17,6 @@
   .md :global(code) { white-space: normal; overflow-wrap: anywhere; hyphens: none; }
   .md :global(h1) { font-size: 1.5rem; }
   .md :global(h2) { font-size: 1.15rem; margin-top: 1.2em; }
+  /* manual diagrams: drawn on their own light card, so they read the same in every theme */
+  .md :global(img) { display: block; max-width: 100%; height: auto; border-radius: 14px; margin: 12px 0 16px; }
 </style>

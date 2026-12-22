@@ -1,54 +1,129 @@
 # Como se xoga a {app}
 
 ## A idea
-Compra rúas de Tui, Vigo e arredores, xunta grupos de cor e constrúe **casiñas** e **pisos universitarios** para cobrar alugueres máis altos. Gaña quen non se arruíne (ou quen teña máis patrimonio se a partida ten límite de roldas). O diñeiro son **pesetas**, que se abrevian sempre «ptas»: comézase con 1.500 ptas e cóbranse 200 ptas ao pasar pola Saída.
+Merca rúas, xunta **grupos de cor** e constrúe **casiñas** e **pisos universitarios** para cobrar alugueres cada vez máis altos. Gaña quen non se arruína: cando só queda unha persoa en pé, a partida remata. Se a partida ten límite de roldas, gaña quen teña máis patrimonio ao rematar.
 
-## A túa quenda
-1. **Tira os dados** e avanza. Se pasas pola **Saída**, cobras.
-2. O que pase na casa resólvese só: alugueres, impostos, cartas de **Sorte** e **Tesouro Público**…
-3. Se a rúa está libre, podes **mercala**. Se non a queres (ou non che chega), **sae a poxa**.
-4. Xestiona as túas propiedades se queres e **remata a quenda**.
+- O diñeiro son **pesetas** («ptas»). Comézase con **1.500 ptas**.
+- Cada vez que pasas pola **Saída** (ou caes nela) cobras **200 ptas**.
+- Non fai falta estar á vez: cada quenda ten o seu prazo e a app avísate cando che toca.
 
-Se sacas **dobres**, volves tirar. Con tres dobres seguidos… ¡marchaches de **Cruising**!
+## A túa quenda, paso a paso
+![Os catro pasos dunha quenda: tirar os dados, avanzar, mercar ou poxar a rúa e rematar a quenda](/help-img/turno-gl.svg)
 
-## Cruising (o cárcere)
-Para volver tes tres opcións: pagar o **taxi** (50 ptas), usar unha das cartas que din «Garda esta carta para saír de Cruising» ou sacar dobres. Ao terceiro intento sen dobres pagas o taxi e saes igualmente. Dende Cruising segues cobrando alugueres.
+1. **Tira os dados.** A túa ficha avanza soa.
+2. **O que pase na casa resólvese só:** pagas o aluguer se a rúa é doutra persoa, pagas impostos, ou sacas unha carta de **Sorte** ou do **Tesouro Público**.
+3. **Se a rúa está libre**, podes mercala con **Mercar**. Se non che interesa ou non che chega o diñeiro, **sae a poxa** («Que se poxe»).
+4. **Remata a quenda.** Antes, se queres, constrúe, hipoteca ou propón un trato.
 
-## Grupos, casiñas e pisos universitarios
-- Con **todo un grupo de cor**, o aluguer sen construír **duplícase** e podes construír.
-- Constrúese **de xeito parello**: ningunha rúa do grupo pode ter dúas casiñas máis ca outra.
-- Tras catro casiñas chega o **piso universitario**.
-- Non podes construír se algunha rúa do grupo está hipotecada.
+Se sacas **dobres**, volves tirar. Pero con **tres dobres seguidos** vas directamente a **Cruising**.
+
+## Rúas, transportes e servizos
+- **Rúas**: cobran o aluguer que pon a súa ficha. É máis alto canto máis constrúas nelas.
+- **Transportes** (tren, bus, barco, avión): 25 ptas cun, 50 con dous, 100 con tres e 200 cos catro.
+- **Servizos** (a auga e a luz): o que sacou nos dados quen cae, por 4; ou por 10 se tes os dous.
+- Unha rúa **hipotecada non cobra** nada.
+
+## Grupos de cor, casiñas e pisos
+![Con todo o grupo o aluguer duplícase; con casiñas sobe moito máis. Constrúese de xeito parello e tras catro casiñas chega o piso universitario](/help-img/grupo-gl.svg)
+
+- Con **todas as rúas dun grupo**, o aluguer sen construír **duplícase** e xa podes construír.
+- Constrúese **de xeito parello**: non podes poñer unha segunda casiña nunha rúa se outra do grupo aínda non ten a primeira.
+- Despois de **catro casiñas** chega o **piso universitario**, o aluguer máis alto.
+- Non se pode construír se algunha rúa do grupo está hipotecada.
+- Ao **vender** unha casiña devólvenche a metade do que custou. Tamén se vende de xeito parello.
+- Podes construír, vender e hipotecar **aínda que non sexa a túa quenda**.
+
+## Poxas (seladas)
+![Cada participante poxa en segredo; ao pechar vense todas as poxas e gaña a máis alta. Con empate, gaña quen poxou antes](/help-img/subasta-gl.svg)
+
+Cando ninguén merca unha rúa, sae a poxa.
+- Participa **todo o mundo**, tamén quen non a quixo mercar.
+- Cada quen **poxa en segredo** ou **pasa**. A poxa mínima é de 10 ptas e podes cambiala ata o peche.
+- A poxa pecha ao acabar o seu prazo (12 horas, agás que a partida diga outra cousa), ou antes se xa respondeu todo o mundo.
+- Gaña a poxa máis alta. **Con empate, gaña quen poxou antes.** Se quen gaña xa non ten ese diñeiro, pasa á seguinte poxa.
+- Ao pechar vense todas as poxas. Se ninguén poxou, a rúa segue libre.
 
 ## Hipotecas
-Hipotecar dáche a metade do prezo. Unha rúa hipotecada **non cobra aluguer**. Para deshipotecala pagas o recibido máis un 10 %. Se recibes unha rúa hipotecada (por intercambio ou bancarrota), pagas ese 10 % de xuro no momento.
+- Hipotecar unha rúa dáche **a metade do seu prezo** no momento.
+- Mentres está hipotecada **non cobra aluguer**.
+- Para **deshipotecala** pagas o que che deron máis un **10 %**.
+- Se recibes unha rúa hipotecada (nun trato ou por unha bancarrota), pagas ese 10 % nese momento.
+- Se un grupo ten casiñas, primeiro hai que vendelas para poder hipotecar as súas rúas.
 
-## Débedas
-Se che toca pagar e non che chega o diñeiro, **escolles ti que vender ou hipotecar** durante un anaco. Se non o fas a tempo, o banco faino por ti. Se nin vendéndoo todo chega, é **bancarrota** e os teus bens pasan a quen lle debías.
+## Se non che chega para pagar
+![Debes máis do que tes: amáñalo ti ou faino o banco; se nin vendéndoo todo chega, é bancarrota](/help-img/deuda-gl.svg)
+
+Se na túa quenda che toca pagar máis do que tes, aparece **Tócache pagar** con dous camiños:
+- **Fágoo eu**: escolles que hipotecar e que casiñas vender ata xuntar o que debes, e pagas.
+- **Que o faga o banco**: o banco hipoteca primeiro o máis barato e, se non chega, vende casiñas. Antes de premelo ves exactamente que faría.
+
+Tes **2 horas** para decidir. Se se acaba o prazo, faino o banco.
+
+Se nin vendéndoo todo chegas, é **bancarrota** e quedas fóra da partida:
+- se lle debías a outra persoa, queda co teu diñeiro e coas túas rúas (as casiñas volven ao banco);
+- se lle debías ao banco, as túas rúas volven quedar libres.
+
+## Cruising
+Vas a Cruising se:
+- caes na casa **«¡A Cruising!»**;
+- o manda unha carta;
+- sacas tres dobres seguidos.
+
+Para volver tes tres opcións:
+- pagar o **taxi** (50 ptas);
+- usar unha das cartas que din «Garda esta carta para saír de Cruising»;
+- sacar **dobres** ao tirar.
+
+Ao **terceiro intento** sen dobres pagas o taxi e saes igualmente. Mentres estás en Cruising **segues cobrando** os teus alugueres. Se só caes na casa de Cruising, estás de visita: non pasa nada.
+
+## Tratos
+Podes propoñer un trato **cando queiras**, aínda que non sexa a túa quenda, na lapela **Tratos**:
+- pódense cambiar cartos, rúas e cartas de Cruising;
+- a outra persoa pode **aceptar**, **rexeitar** ou facer unha **contraoferta**;
+- as ofertas caducan aos **dous días**;
+- non se poden cambiar rúas dun grupo que teña casiñas: véndeas primeiro.
 
 ## Noite de farolas (regra opcional)
 Se quen crea a partida a activa, **unha vez por partida** unha débeda que non poderías pagar nin vendéndoo todo non te arruína de vez: saes á rúa e escolles unha de **tres farolas**.
-- Dúas agochan un cliente: un **xeneroso**, que che paga a débeda e che deixa propina (o normal, 500 ptas; con sorte, moito máis, e hai clientes VIP), e un **xusto**, que che paga o que debías e nin un patacón máis.
-- Na outra agárdache unha **malleira**: acabas no hospital e en bancarrota.
-- Que hai en cada farola decídese ao escoller. Se non escolles a tempo, escóllese unha ao chou.
+- En dúas agárdate un cliente:
+  - o **xeneroso** paga a túa débeda e déixache propina (o normal, 500 ptas; con sorte, moito máis, e hai clientes VIP);
+  - o **xusto** paga o que debías e nin un patacón máis.
+- Na outra agárdate unha **malleira**: acabas no hospital e en bancarrota.
+- Que hai detrás de cada farola decídese ao escoller. Se non escolles a tempo, escóllese unha ao chou.
 
-## Poxas (seladas)
-Cando ninguén merca unha rúa, sae a poxa. Cada participante, **tamén quen non a quixo mercar**, poxa **en segredo** (pode cambiar a súa poxa ata o peche) ou pasa. Gaña a poxa máis alta ao rematar o prazo, ou antes se xa respondeu todo o mundo. En caso de empate gaña quen poxou antes. Ao pechar vense todas as poxas.
+## Outras regras que pode escoller quen crea a partida
+- **Sen poxas**: se ninguén merca unha rúa, queda libre.
+- **Límite de roldas**: ao chegar ao límite, gaña quen teña máis patrimonio.
+- **Edificios limitados**: o banco só ten 32 casiñas e 12 pisos universitarios para toda a partida.
 
-## Intercambios
-Podes propoñer un intercambio **cando queiras**, aínda que non sexa a túa quenda: pesetas, rúas e cartas de Cruising. A outra xogadora acepta, rexeita ou fai unha contraoferta cando entre. As ofertas caducan aos dous días. Non se poden cambiar rúas dun grupo con edificios.
+Na lista de partidas abertas vese cales ten activadas cada sala.
 
-## Xogo sen présa (asíncrono)
-- Cada quenda ten un **prazo**. Se se acaba, o **piloto automático** xoga por ti con prudencia: tira, non merca e remata a quenda.
-- Se se che pasan varias quendas seguidas, quedas **durmida** e as túas quendas terán un prazo curto ata que volvas xogar.
-- **Modo vacacións**: en Axustes. As túas quendas xógase soas axiña e non che chegan avisos.
-- **Horas de silencio**: os avisos agardan a que rematen.
-- Podes construír, hipotecar e negociar tamén cando non é a túa quenda.
-- **Xogar en automático** (xunto ao taboleiro; no móbil, na lapela Taboleiro): as túas quendas desa partida xóganse soas aos dous minutos, sen sacarte dela. Quítao cando queiras.
-- En Axustes podes escoller a **velocidade das animacións** (tamén **paso a paso**) e **rematar a quenda soa** cando non queda nada que decidir.
+## Xogo sen présa
+- **Prazo de cada quenda**: escólleo quen crea a partida (un día, se non cambia nada). Antes de que se acabe chégache un recordatorio.
+- **Se se acaba o prazo**, a banca xoga por ti con prudencia: tira, non merca (a rúa sae a poxa), deixa que o banco amañe as débedas e remata a quenda.
+- **Se se che pasan dúas quendas seguidas**, quedas **en pausa**: as túas quendas teñen só unha hora ata que volvas xogar.
+- **Xogar en automático** (xunto ao taboleiro; no móbil, na lapela Taboleiro): a banca xoga as túas quendas desa partida aos dous minutos, sen sacarte dela. Quítao cando queiras.
+- **Vacacións** (en Axustes): mentres duren, as túas quendas xóganse soas aos dez minutos e non che chegan avisos.
+- **Horas de silencio** (en Axustes): os avisos agardan a que rematen.
+- Ao volver a unha partida, **Mentres non estabas** resume o que pasou.
+- En Axustes escolles a **velocidade das animacións** (tamén **paso a paso**) e se queres **rematar a quenda soa** cando non queda nada que decidir.
+
+## No móbil
+![No móbil, o diñeiro de cada quen está baixo o taboleiro, a xogada principal nunha barra fixa e as seccións en lapelas abaixo](/help-img/movil-gl.svg)
+
+- Abaixo tes as **lapelas**: **Taboleiro**, **Propiedades**, **Tratos**, **Chat** e **Historial**. Cada unha é unha pantalla.
+- **Taboleiro** ten un punto cando algo te agarda alí: a túa quenda, unha débeda ou unha poxa.
+- Baixo o taboleiro está o **diñeiro de cada quen**: tócao para ver a lista de participantes con todo o detalle.
+- A túa xogada principal (**Tirar os dados**, **Mercar**, **Rematar quenda**) está sempre a man, nunha barra xusto enriba das lapelas.
 
 ## Chat
-Cada partida ten un chat para falar entre quen xogades. Escribe `#` e o nome dunha casa (por exemplo `#Teis`) para que apareza como tarxetiña. As mensaxes só se ven dentro da app: non mandan avisos.
+Cada partida ten un chat para falar entre quen xogades.
+- Escribe `#` e o nome dunha casa (por exemplo `#Teis`) para que apareza como tarxetiña.
+- As mensaxes só se ven dentro da app: non mandan avisos.
 
 ## Taboleiros
-Ao crear unha sala escolles o taboleiro: **Diócese Tui-Vigo** ou **Campus USC**. Os dous teñen os mesmos prezos e alugueres; cambian os lugares, as cartas e algunhas casas (no Campus, Cruising é a **Revisión de exames** o Tesouro Público son as **Bolsas** e a Sorte é o **Botellón**, que pode saír ben ou mal).
+Ao crear unha sala escolles o taboleiro: **Diócese Tui-Vigo**, **Tui** ou **Campus USC (Santiago)**. Todos teñen os mesmos prezos e alugueres. Cambian os lugares, as cartas e o nome dalgunhas casas. No Campus, por exemplo:
+- a Saída é a **Matrícula**;
+- Cruising é a **Revisión de exames**;
+- o Tesouro Público son as **Bolsas**;
+- a Sorte é o **Botellón**, que pode saír ben ou mal.

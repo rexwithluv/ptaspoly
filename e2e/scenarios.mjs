@@ -466,6 +466,14 @@ const chimeCount = async () => (await sounds(watcher.page)).chime + (await sound
 await until(async () => (await chimeCount()) >= 1, 8000);
 await watcher.page.waitForTimeout(1500); // a second one would have come by now
 const chimes = await chimeCount();
+const where = async (pg) => pg.evaluate(() => ({
+  anim: document.querySelector('.layout')?.dataset.animating,
+  roll: [...document.querySelectorAll('button')].filter((b) => /Tirar los dados/.test(b.innerText)).map((b) => !b.disabled),
+  dialogs: [...document.querySelectorAll('[role=dialog]')].map((d) => (d.getAttribute('aria-label') || d.innerText).slice(0, 40)),
+  last: (document.querySelector('.history')?.innerText ?? '').split('\n').slice(0, 4).join(' | '),
+  vis: document.visibilityState, focus: document.hasFocus()
+}));
+if (chimes !== 1) console.log('  two tabs:', JSON.stringify({ current: (await api(mover, 'GET', `/games/${F.gid}`)).state.current, watcher: await where(watcher.page), twin: await where(twin) }));
 assert(chimes === 1, `your turn sounds once with the game open in two tabs (${JSON.stringify([await sounds(watcher.page), await sounds(twin)])})`);
 assert((await sounds(watcher.page)).chime === 1, 'and it is the tab in front that says it');
 await twin.close();

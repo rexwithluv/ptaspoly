@@ -25,10 +25,11 @@ const done = [];
 async function shot(name, pages) {
   n += 1;
   const id = String(n).padStart(2, '0');
-  for (const [device, page] of Object.entries(pages)) {
+  // the phone and the desktop are separate browsers: both settle and are pictured at the same time
+  await Promise.all(Object.entries(pages).map(async ([device, page]) => {
     await settle(page);
     await page.screenshot({ path: `${SHOTS}/${id}-${name}-${device}.png`, fullPage: true, animations: 'disabled' }).catch((e) => console.error(name, e.message));
-  }
+  }));
   done.push(`${id}-${name}`);
   console.log(`📸 ${id} ${name}`);
 }
@@ -90,10 +91,10 @@ async function api(page, method, path, body) {
 }
 
 async function goto(p, path) {
-  for (const page of Object.values(p.pages)) {
+  await Promise.all(Object.values(p.pages).map(async (page) => {
     await page.goto(`${BASE}${path}`);
     await page.waitForLoadState('networkidle').catch(() => {});
-  }
+  }));
 }
 
 /** close card / "while you were away" overlays */
@@ -111,11 +112,11 @@ async function dismiss(page) {
 
 async function openGame(p, gid, { keepOverlays = false } = {}) {
   await goto(p, `/games/${gid}`);
-  for (const page of Object.values(p.pages)) {
+  await Promise.all(Object.values(p.pages).map(async (page) => {
     await page.getByRole('tab', { name: 'Historial' }).waitFor({ timeout: 15000 }).catch(() => {});
     await settle(page);
     if (!keepOverlays) await dismiss(page);
-  }
+  }));
 }
 
 async function tab(p, label) {
@@ -150,10 +151,7 @@ async function act(p, gid, button) {
     ['como-se-juega', '/help'], ['novedades', '/news'], ['privacidad', '/privacy'], ['condiciones', '/terms'], ['cookies', '/cookies'],
     ['pagina-que-no-existe', '/esto-no-existe']
   ]) {
-    for (const page of Object.values(pages)) {
-      await page.goto(`${BASE}${path}`);
-      await page.waitForLoadState('networkidle').catch(() => {});
-    }
+    await goto({ pages }, path);
     await shot(name, pages);
   }
   for (const page of Object.values(pages)) await page.context().close();

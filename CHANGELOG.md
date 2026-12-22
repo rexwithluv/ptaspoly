@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+### Para quien administra
+
+- **CI más rápido, con las mismas pruebas:** la comprobación de maquetación revisa los anchos de cada grupo a la vez (y su búsqueda de controles solapados ya no recalcula estilos por cada pareja), el recorrido de capturas saca el móvil y el escritorio a la vez, los temas de Ana y Bea se revisan en paralelo, el navegador de Playwright se guarda entre ejecuciones y se instala mientras arranca el stack, y los escenarios de reglas pasan al grupo de escritorio. Las pantallas ya no esperan 10 s a un título o una pestaña que no tienen. Se siguen comprobando todos los anchos, temas, pantallas y pasadas de axe, y las de deuda vuelven a enseñar la deuda (los dados programados de otra partida pisaban los suyos).
+
 ## [v2.12.1] — 2026-12-22
 
 ### Mejorado

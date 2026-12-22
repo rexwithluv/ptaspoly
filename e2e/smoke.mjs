@@ -311,13 +311,26 @@ log('expired turn auto-played by the worker');
 
 // ---------------------------------------------------------------- themes, 3D and language
 const themes = [['Casiña', 'casina'], ['Duro', 'duro'], ['Burbuja', 'burbuja'], ['Rúa', 'rua'], ['Tradicional', 'tradicional']];
-for (const [label, key] of themes) {
-  for (const mode of ['light', 'dark']) {
-    for (const p of [ana, bea]) {
+/** waits until the account has these preferences (they are saved in the background) */
+async function savedPrefs(page, want) {
+  const url = `${new URL(BASE).pathname.replace(/\/$/, '')}/api/me`;
+  for (let i = 0; i < 50; i++) {
+    const prefs = await page.evaluate(async (u) => (await (await fetch(u, { credentials: 'same-origin' })).json()).ui_prefs, url).catch(() => null);
+    if (prefs && Object.entries(want).every(([k, v]) => prefs[k] === v)) return;
+    await page.waitForTimeout(100);
+  }
+  throw new Error(`preferences not saved: ${JSON.stringify(want)}`);
+}
+// each person keeps the theme on their own account, so Ana (phone) and Bea (desktop) go side by side
+await Promise.all([ana, bea].map(async (p) => {
+  for (const [label, key] of themes) {
+    for (const mode of ['light', 'dark']) {
       await p.page.goto(`${BASE}/settings`);
       await p.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
       await p.page.getByRole('radio', { name: new RegExp(label) }).click();
       await p.page.getByLabel('Modo oscuro').selectOption(mode);
+      // saved on the account before leaving: the next page takes the account's preferences
+      await savedPrefs(p.page, { theme: key, dark: mode });
       if (p === bea) await axe(p.page, `settings ${key}/${mode}`);
       await open(p, gameUrl);
       const root = await p.page.evaluate(() => ({ ...document.documentElement.dataset }));
@@ -333,7 +346,7 @@ for (const [label, key] of themes) {
       }
     }
   }
-}
+}));
 log('five themes in light and dark applied, captured and checked with axe (mobile and desktop)');
 
 // ---------------------------------------------------------------- home: "O Xornal" once a day, then the summary (#78)

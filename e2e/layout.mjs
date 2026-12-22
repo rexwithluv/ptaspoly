@@ -4,6 +4,8 @@
 //   PTASPOLY_TEST_MODE=true docker compose up -d && node e2e/layout.mjs
 // Fails listing every problem; pictures of the screens with problems go to $SHOTS_DIR.
 // LAYOUT_SIZES=phone-375,desktop-1280 limits the sizes; LAYOUT_SHOTS=1 saves every screen, LAYOUT_DARK=1 in dark mode.
+// The sizes run side by side (LAYOUT_CONCURRENCY, 3 by default): every visit only reads, except the 3D
+// board, a preference saved on the account, which is checked afterwards, one size at a time.
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { totp } from './totp.mjs';
@@ -119,7 +121,6 @@ await api(debtGame.first.page, 'POST', `/test/games/${debtGame.id}/state`, {
     s09: { owner: debtGame.ids[debtGame.first.name] }, s15: { owner: debtGame.ids[debtGame.first.name], level: 1 },
     s16: { owner: debtGame.ids[debtGame.first.name] }, s17: { owner: debtGame.ids[debtGame.first.name] } }
 });
-await api(debtGame.first.page, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 10 -> 13
 // «Noche de farolas»: 10 ptas, nothing to sell, and the 200 ptas tax on square 4
 const nightGame = await another('Con farolas', { rules: { streetlights: true } });
 await api(nightGame.first.page, 'POST', `/test/games/${nightGame.id}/state`, {
@@ -127,6 +128,8 @@ await api(nightGame.first.page, 'POST', `/test/games/${nightGame.id}/state`, {
 });
 await api(nightGame.first.page, 'POST', '/test/dice', { rolls: [[1, 3]] });
 await nightGame.play('roll');
+// the scripted dice are one queue for the whole server, and each call replaces it: queue right before the roll
+await api(debtGame.first.page, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 10 -> 13
 await debtGame.play('roll');
 
 /** the screens: [name, path, prepare(page)?] */
@@ -137,7 +140,8 @@ const tabTo = (label) => async (page) => {
 /** switch the board to 3D or back, and fail if the button cannot be used */
 const setView = (want) => async (page) => {
   const button = page.getByRole('button', { name: 'Tablero en 3D' });
-  if ((await page.evaluate(() => document.documentElement.dataset.view)) !== want) await button.click({ timeout: 5000 });
+  if ((await page.evaluate(() => document.documentElement.dataset.view)) === want) return;
+  await button.click({ timeout: 5000 });
   await page.waitForFunction((v) => document.documentElement.dataset.view === v, want, { timeout: 5000 });
   await page.waitForTimeout(900); // the board turns
 };
@@ -188,7 +192,7 @@ const SCREENS = [
   }, auctionGame.first === ana ? bea : ana],
   ['deuda-banco', `/games/${debtGame.id}`, null, debtGame.first],
   ['deuda-a-mano', `/games/${debtGame.id}`, async (page) => {
-    await page.getByRole('tab', { name: 'Lo hago yo' }).click().catch(() => {});
+    await page.getByRole('tab', { name: 'Lo hago yo' }).click({ timeout: 10000 }).catch((e) => console.error(`  (deuda-a-mano: «Lo hago yo» ${e.message.split('\n')[0]})`));
     await page.waitForTimeout(300);
   }, debtGame.first],
   ['admin-partidas', '/admin?tab=games', async (page) => {
@@ -204,6 +208,8 @@ function inspect() {
   const out = [];
   const doc = document.documentElement;
   if (doc.scrollWidth > W + 1) out.push(`the page scrolls sideways (${doc.scrollWidth}px for ${W}px)`);
+  // getComputedStyle up the tree for every pair of controls is what made this slow: once per element
+  const memo = (fn) => { const seen = new Map(); return (el) => { if (!seen.has(el)) seen.set(el, fn(el)); return seen.get(el); }; };
   const shown = (el) => {
     const r = el.getBoundingClientRect();
     if (r.width < 3 || r.height < 3) return false;
@@ -214,10 +220,10 @@ function inspect() {
     }
     return true;
   };
-  const name = (el) => (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || el.value || el.getAttribute('placeholder') || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40);
+  const name = memo((el) => (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || el.value || el.getAttribute('placeholder') || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40));
   const where = (el) => (el.id ? `#${el.id}` : el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/)[0]}` : el.tagName.toLowerCase());
   const els = [...document.querySelectorAll('button, a.btn, [role=tab], input:not([type=hidden]), select, textarea, summary')].filter(shown);
-  const onBoard = (el) => !!el.closest('.board, .square, .piece');
+  const onBoard = memo((el) => !!el.closest('.board, .square, .piece'));
   for (const el of els) {
     const r = el.getBoundingClientRect();
     const label = name(el);
@@ -237,15 +243,18 @@ function inspect() {
     }
   }
   // overlapping controls (the board's squares and pieces sit on each other on purpose)
-  const pinned = (el) => { for (let a = el; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
+  const pinned = memo((el) => { for (let a = el; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return true; } return false; });
   const free = els.filter((el) => !onBoard(el));
+  const rect = new Map(free.map((el) => [el, el.getBoundingClientRect()]));
   for (let i = 0; i < free.length; i++) {
     for (let j = i + 1; j < free.length; j++) {
       const a = free[i], b = free[j];
+      const ra = rect.get(a), rb = rect.get(b);
+      // far apart: no need to look further (the cheap test first)
+      if (ra.right <= rb.left || rb.right <= ra.left || ra.bottom <= rb.top || rb.bottom <= ra.top) continue;
       if (a.contains(b) || b.contains(a)) continue;
       // a bar fixed to the screen over content that scrolls under it is fine
       if (pinned(a) !== pinned(b)) continue;
-      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (w > 2 && h > 2) out.push(`«${name(a)}» and «${name(b)}» overlap`);
@@ -267,22 +276,30 @@ function inspect() {
 }
 
 const AXE_SCREENS = new Set(['partida-jugadoras', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
-const problems = [];
-for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes(s))) {
+/** screens that change something saved on the account (the 3D board): one size at a time, at the end */
+const SHARED = new Set(['partida-3d']);
+
+/** checks some screens at one size; returns what is wrong, in the order of SCREENS */
+async function check([size, width, height], screens) {
+  const problems = [];
   const pages = new Map();
-  for (const who of [ana, bea, guest]) {
+  for (const who of new Set(screens.map(([, , , as]) => as ?? me))) {
     const page = await who.ctx.newPage();
     await page.setViewportSize({ width, height });
     if (process.env.LAYOUT_DARK) await page.emulateMedia({ colorScheme: 'dark' });
     pages.set(who, page);
   }
-  for (const [screen, path, prepare, as] of SCREENS) {
-    const who = as ?? me;
-    const page = pages.get(who);
+  const slow = [];
+  for (const [screen, path, prepare, as] of screens) {
+    const t0 = Date.now();
+    const page = pages.get(as ?? me);
     await page.goto(`${BASE}${path}`);
-    // not "networkidle": a game keeps a live connection open, so the network is never idle
-    await page.locator('main h1, main h2').first().waitFor({ timeout: 10000 }).catch(() => {});
-    if (path.startsWith('/games/')) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(() => {});
+    // not "networkidle": a game keeps a live connection open, so the network is never idle. A visible
+    // heading (a game's name is in the bar above <main>), and in a game its tabs
+    const late = (what) => (e) => console.error(`  (${size} ${screen}: ${what} not there: ${e.message.split('\n')[0]})`);
+    // a game (/games/<public id>), not the new-game form nor the list of open rooms
+    if (/^\/games\/(?!new$|public$)[^/?]+/.test(path)) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
+    else await page.locator('h1, main h2').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(late('heading'));
     await page.waitForTimeout(400);
     for (const label of ['Vale', 'Entendido', 'Ver el final', 'Ir a mi resumen']) {
       const b = page.getByRole('button', { name: label, exact: true });
@@ -303,11 +320,41 @@ for (const [size, width, height] of SIZES.filter(([s]) => !ONLY || ONLY.includes
     }
     // back to the flat board for the next screens (the button has to work at every size)
     if (screen === 'partida-3d') await setView('2d')(page);
+    slow.push([Date.now() - t0, screen]);
   }
   for (const page of pages.values()) await page.close();
-  console.log(`${problems.length ? '·' : '✓'} ${size} (${width}×${height})`);
+  if (process.env.LAYOUT_TIMES) console.error(`  (${size}: ${slow.sort((a, b) => b[0] - a[0]).map(([ms, s]) => `${s} ${(ms / 1000).toFixed(1)}`).join(', ')})`);
+  return problems;
 }
+
+const sizes = SIZES.filter(([s]) => !ONLY || ONLY.includes(s));
+const unknown = (ONLY ?? []).filter((s) => !SIZES.some(([n]) => n === s));
+if (unknown.length) throw new Error(`unknown LAYOUT_SIZES: ${unknown.join(', ')}`);
+const LIMIT = Math.max(1, Number(process.env.LAYOUT_CONCURRENCY) || 3);
+const started = Date.now();
+const results = new Map(sizes.map(([s]) => [s, []]));
+// first everything that only reads, several sizes at once...
+{
+  const queue = [...sizes];
+  const worker = async () => {
+    for (let s = queue.shift(); s; s = queue.shift()) {
+      const t = Date.now();
+      results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => !SHARED.has(n))));
+      console.error(`  (${s[0]} checked in ${Math.round((Date.now() - t) / 1000)} s)`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(LIMIT, sizes.length) }, worker));
+}
+// ...then what changes the account, one size after another
+for (const s of sizes) results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => SHARED.has(n))));
 await browser.close();
+const problems = [];
+for (const [size, width, height] of sizes) {
+  const mine = results.get(size);
+  problems.push(...mine);
+  console.log(`${mine.length ? '·' : '✓'} ${size} (${width}×${height})`);
+}
+console.error(`  (${sizes.length} sizes in ${Math.round((Date.now() - started) / 1000)} s, ${LIMIT} at a time)`);
 if (problems.length) {
   console.error(`\n${problems.length} layout problems:\n` + problems.map((p) => '  ' + p).join('\n'));
   process.exit(1);

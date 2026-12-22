@@ -18,6 +18,7 @@ export function ruleLines(rules: GameState['rules'], turnMinutes: number): RuleL
   if (rules.off_turn_management !== false) lines.push({ icon: 'swap', key: 'rules.off_turn' });
   if (rules.streetlights) lines.push({ icon: 'night', key: 'rules.streetlights' });
   if (rules.divine_pardon) lines.push({ icon: 'pray', key: 'rules.divine_pardon' });
+  if (rules.two_sided_trades) lines.push({ icon: 'swap', key: 'rules.two_sided' });
   if (rules.max_rounds) lines.push({ icon: 'trophy', key: 'rules.max_rounds', params: { n: rules.max_rounds } });
   return lines;
 }

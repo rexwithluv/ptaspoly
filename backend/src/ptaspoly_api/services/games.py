@@ -83,6 +83,26 @@ def bump_activity(db: Session, game: Game) -> None:
     db.expire(game, ["activity"])
 
 
+RULE_CHANGED = "rule_changed"  # not from the engine: the administration turned a rule on (history)
+
+
+def enable_autopilot_after_timeout(db: Session, game: Game) -> bool:
+    """Turn on «a turn that runs out puts you on autopilot» in a game started before it existed.
+    Only the administration does it, on purpose, and the history says so for everyone. False if
+    it was on already (nothing changes, nothing is said)."""
+    settings = GameSettings.model_validate(game.settings)
+    if settings.autopilot_after_timeout:
+        return False
+    game.settings = {**(game.settings or {}), "autopilot_after_timeout": True}
+    last_seq = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0
+    db.add(GameEvent(
+        game_id=game.id, seq=last_seq + 1, turn_number=game.turn_number, participant_id=None,
+        kind=RULE_CHANGED, payload={"player": None, "rule": "autopilot_after_timeout"}, auto=True, created_at=utcnow(),
+    ))
+    bump_activity(db, game)
+    return True
+
+
 def square_name(game: Game, square_id: str | None) -> dict[str, str]:
     for sq in game.board_snapshot.get("squares", []):
         if sq["id"] == square_id:
@@ -157,6 +177,8 @@ def create_game(
     board = load_board(cfg.config_dir, board_id)
     if "autopilot_after_timeout" not in settings.model_fields_set:
         settings = settings.model_copy(update={"autopilot_after_timeout": True})
+    if "two_sided_trades" not in settings.rules.model_fields_set:  # new games: no gifts
+        settings = settings.model_copy(update={"rules": settings.rules.model_copy(update={"two_sided_trades": True})})
     game = Game(
         public_id=secrets.token_urlsafe(9),
         name=name.strip()[:60],

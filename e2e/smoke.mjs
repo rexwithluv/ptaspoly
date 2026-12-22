@@ -247,6 +247,16 @@ const tradeBox = ana.page.locator('.trades');
 await axe(ana.page, 'trade form: who');
 await tradeBox.getByRole('radio', { name: /Bea/ }).click();
 for (let i = 0; i < 5; i++) await tradeBox.getByRole('button', { name: 'Añadir 10' }).first().click();
+// new games want something from each side: 50 ptas for nothing is a gift, so she asks 10 back
+const add10 = tradeBox.getByRole('button', { name: 'Añadir 10' });
+if (await add10.count() > 1) {
+  await tradeBox.getByText(/es un regalo, no un trato/).waitFor();
+  assert(await tradeBox.getByRole('button', { name: /Enviar oferta/ }).isDisabled(), 'a one-sided trade cannot be sent');
+  await add10.nth(1).click();
+} else {
+  await tradeBox.getByRole('button', { name: 'Siguiente' }).click();
+  await add10.first().click();
+}
 await axe(ana.page, 'trade form');
 for (let i = 0; i < 3 && await tradeBox.getByRole('button', { name: 'Siguiente' }).isVisible(); i++) {
   await tradeBox.getByRole('button', { name: 'Siguiente' }).click();
@@ -298,6 +308,27 @@ assert((await firstMessage.innerText()).includes('<b>no es html</b>'), 'messages
 assert(await firstMessage.locator('button.chip', { hasText: 'Teis' }).count() === 1, '#Teis becomes a square chip');
 await axe(bea.page, 'wall');
 log('wall message posted by Ana, unread for Bea, plain text with a square chip');
+// the box to write is chosen in Ajustes (bar or card); Intro sends and Mayús+Intro starts a new line
+await bea.page.goto(`${BASE}/settings#p-play`);
+// two pictures to choose from, each a radio with its name
+const boxes = bea.page.getByRole('group', { name: 'Caja para escribir en el chat' });
+await boxes.getByRole('radio').first().waitFor();
+assert(await boxes.getByRole('radio').count() === 2, 'the chat box is chosen from two pictures');
+await boxes.getByRole('radio', { name: /Carta/ }).check();
+await bea.page.waitForTimeout(400);
+await open(bea, gameUrl);
+await bea.page.getByRole('tab', { name: /Chat/ }).click();
+await bea.page.locator('form.compose.cardbox').waitFor();
+const write = bea.page.getByLabel('Escribe en el chat');
+await write.fill('Yo no');
+await write.press('Shift+Enter');
+await write.pressSequentially('la vendo');
+assert((await write.inputValue()) === 'Yo no\nla vendo', 'Mayús+Intro is a new line in the box');
+await write.press('Enter');
+await bea.page.locator('.wall li', { hasText: 'la vendo' }).waitFor();
+assert((await write.inputValue()) === '', 'Intro sends and empties the box');
+await axe(bea.page, 'wall: card box');
+log('chat: the card box from Ajustes; Intro sends, Mayús+Intro starts a new line');
 
 // personalised, past-tense history
 await open(ana, gameUrl);
@@ -364,7 +395,13 @@ await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
 await axe(bea.page, 'home: O Xornal');
 await bea.page.getByRole('button', { name: 'Ir a mi resumen' }).click();
 await bea.page.getByRole('heading', { name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
-assert(await bea.page.getByText(/^Has jugado \d+ partida/).count() === 1, 'her numbers on the summary');
+// her numbers come with the summary, a moment later. Only «partidas jugadas» is always there: rent, best street and
+// streak depend on the dice (and an expired turn resets the streak), so they are not counted on
+await bea.page.locator('.tile').first().waitFor({ timeout: 10000 });
+assert(await bea.page.locator('.tile', { hasText: /partidas? (jugadas?|ganadas)/ }).count() === 1, 'her numbers on the summary, as tiles');
+// the scene of the moment: the date, and a line for the time of day (#home C)
+assert(await bea.page.locator('header.scene .line').innerText() !== '', 'a line for the moment');
+assert(await bea.page.getByRole('navigation', { name: 'Atajos' }).getByRole('link').count() === 4, 'four shortcuts');
 await axe(bea.page, 'home: summary');
 await bea.page.reload();
 await bea.page.getByRole('heading', { name: /, Bea$/ }).waitFor();
@@ -796,7 +833,7 @@ await axe(cris.page, 'news (gl)');
   const beaMenu = bea.page.getByRole('button', { name: /1 sin responder, menú de tu cuenta$/ });
   await beaMenu.waitFor({ timeout: 70000 }); // the watcher refreshes /me now and then
   await beaMenu.click();
-  await bea.page.getByRole('link', { name: /^Amigas/ }).click();
+  await bea.page.locator('#account-menu').getByRole('link', { name: /^Amigas/ }).click();
   await bea.page.getByRole('button', { name: 'Aceptar a Ana' }).click();
   await bea.page.getByRole('heading', { name: /Tus amistades/ }).waitFor();
   await bea.page.locator('.people').getByText('Ana', { exact: true }).first().waitFor();

@@ -133,3 +133,42 @@ def test_archiving_a_lobby_gives_it_up(register):
     lobby = a.post(f"{API}/games", json={"name": "Sala vacía"}).json()["id"]
     assert admin.post(f"{API}/admin/games/{lobby}/archive").json()["status"] == "abandoned"
     assert lobby not in [g["id"] for g in a.get(f"{API}/games").json()]
+
+
+def _as_before_v2_20(db, gid):
+    """A game saved before «autopilot after a timeout» existed: its settings do not have it."""
+    g = db.scalar(select(Game).where(Game.public_id == gid))
+    g.settings = {k: v for k, v in g.settings.items() if k != "autopilot_after_timeout"}
+    db.commit()
+
+
+def test_turn_on_autopilot_after_a_timeout_in_a_game_already_running(register, db):
+    admin = register("Admin", admin=True)
+    gid, (a, _b, _c), _ = setup_game(register)
+    _as_before_v2_20(db, gid)
+    assert a.post(f"{API}/admin/games/{gid}/autopilot-after-timeout").status_code == 403
+    row = admin.get(f"{API}/admin/games").json()["games"][0]
+    assert row["autopilot_after_timeout"] is False
+    g = admin.post(f"{API}/admin/games/{gid}/autopilot-after-timeout").json()
+    assert g["settings"]["autopilot_after_timeout"] is True
+    # everyone reads it in the history, once
+    kinds = [e["kind"] for e in a.get(f"{API}/games/{gid}/events").json()]
+    assert kinds.count("rule_changed") == 1
+    admin.post(f"{API}/admin/games/{gid}/autopilot-after-timeout")
+    assert [e["kind"] for e in a.get(f"{API}/games/{gid}/events").json()].count("rule_changed") == 1
+    assert db.scalar(select(SecurityEvent).where(SecurityEvent.kind == "admin_autopilot_rule")) is not None
+    # and it works: the next turn that runs out puts Ana on autopilot
+    admin.post(f"{API}/admin/games/{gid}/pass-turn")
+    ana = next(p for p in a.get(f"{API}/games/{gid}").json()["participants"] if p["name"] == "Ana")
+    assert ana["autopilot"] is True and ana["autopilot_reason"] == "timeout"
+
+
+def test_turn_it_on_in_every_running_game(register, db):
+    admin = register("Admin", admin=True)
+    old, (a, _b, _c), _ = setup_game(register)
+    _as_before_v2_20(db, old)
+    new = a.post(f"{API}/games", json={"name": "Sala"}).json()["id"]  # a lobby: not touched
+    assert admin.post(f"{API}/admin/games/autopilot-after-timeout").json() == {"changed": 1}
+    assert admin.post(f"{API}/admin/games/autopilot-after-timeout").json() == {"changed": 0}
+    lobby = db.scalar(select(Game).where(Game.public_id == new))
+    assert db.scalar(select(GameEvent).where(GameEvent.game_id == lobby.id, GameEvent.kind == "rule_changed")) is None

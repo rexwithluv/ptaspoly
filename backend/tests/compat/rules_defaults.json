@@ -15,5 +15,6 @@
   "off_turn_management": true,
   "manual_debts": true,
   "streetlights": false,
-  "divine_pardon": false
+  "divine_pardon": false,
+  "two_sided_trades": false
 }

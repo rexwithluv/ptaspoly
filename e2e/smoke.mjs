@@ -364,6 +364,7 @@ await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
 await axe(bea.page, 'home: O Xornal');
 await bea.page.getByRole('button', { name: 'Ir a mi resumen' }).click();
 await bea.page.getByRole('heading', { name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
+await bea.page.locator('.tile').nth(1).waitFor({ timeout: 10000 }).catch(() => {});  // they come with the summary, a moment later
 assert(await bea.page.locator('.tile').count() >= 2, 'her numbers on the summary, as tiles');
 // the scene of the moment: the date, and a line for the time of day (#home C)
 assert(await bea.page.locator('header.scene .line').innerText() !== '', 'a line for the moment');

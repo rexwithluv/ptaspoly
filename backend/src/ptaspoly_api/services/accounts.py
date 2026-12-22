@@ -32,6 +32,7 @@ from ..models import (
 from ..notifications.dispatcher import enqueue
 from ..security import log_security_event, new_token, token_hash
 from ..settings import get_settings
+from . import friends as friends_svc
 from .games import resign_everywhere
 
 TOKEN_LIFETIMES = {
@@ -169,6 +170,7 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
             for i in db.scalars(select(Invitation).where(Invitation.created_by == user.id))
         ],
         "games": games,
+        "friends": friends_svc.export(db, user),
     }
 
 
@@ -188,5 +190,6 @@ def delete_account(db: Session, user: User, request: Request, dice: Dice) -> Non
                   LegalAcceptance, LobbyRemoval):
         db.execute(delete(model).where(model.user_id == user.id))
     db.execute(SecurityEvent.__table__.delete().where(SecurityEvent.user_id == user.id))
+    friends_svc.forget(db, user)
     log_security_event(db, request, "account_deleted", None)
     db.delete(user)

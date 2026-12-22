@@ -1,7 +1,7 @@
 <script lang="ts">
   /*
    * The account menu (#111): your token and name, top right, opening Profile, Settings,
-   * Administration (admins only) and Sign out. A disclosure button with a list of links:
+   * Friends (with the requests waiting), Administration (admins only) and Sign out. A disclosure button with a list of links:
    * Escape closes it and gives the focus back, tapping outside or navigating closes it.
    */
   import { base } from '$app/paths';
@@ -40,12 +40,13 @@
   <div class="account" bind:this={box}>
     <!-- named by what it shows (WCAG 2.5.3): "Ana, menú de tu cuenta" -->
     <button bind:this={button} class="plain who" aria-expanded={open} aria-controls="account-menu" onclick={() => (open = !open)}>
-      <span aria-hidden="true" class="token"><Piece piece={me.piece} color={me.avatar_color} size={30} ring /></span>
-      <span class="name">{me.display_name}</span><span class="vh">, {t('account.menu')}</span>
+      <span aria-hidden="true" class="token"><Piece piece={me.piece} color={me.avatar_color} size={30} ring />{#if me.friend_requests}<i class="dot"></i>{/if}</span>
+      <span class="name">{me.display_name}</span><span class="vh">{#if me.friend_requests}, {t('friends.unanswered', { n: me.friend_requests })}{/if}, {t('account.menu')}</span>
       <span class="caret" aria-hidden="true">▾</span>
     </button>
     <ul id="account-menu" class="menu card" hidden={!open}>
       <li><a href="{base}/profile" aria-current={here('/profile') ? 'page' : undefined}>{t('nav.profile')}</a></li>
+      <li><a href="{base}/friends" aria-current={here('/friends') ? 'page' : undefined}>{t('nav.friends')}{#if me.friend_requests}<span class="new">{me.friend_requests}<span class="vh"> {t('friends.unanswered', { n: me.friend_requests })}</span></span>{/if}</a></li>
       <li><a href="{base}/settings" aria-current={here('/settings') ? 'page' : undefined}>{t('nav.settings')}</a></li>
       <!-- «Novedades» (#62) shows up here only while a version is unread; the release notes are always in the footer -->
       {#if me.news.length}
@@ -78,7 +79,9 @@
   .menu a[aria-current='page'] { color: var(--primary); }
   .new { margin-left: 8px; padding: 0 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 0.75rem; font-weight: 800; }
   .sep { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
-  .token { display: inline-flex; }
+  .token { display: inline-flex; position: relative; }
+  /* a request waiting (#26): a dot on your token, read out in the button's name */
+  .dot { position: absolute; top: -1px; right: -1px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* on a phone the token alone: the name is still read out */
   @media (max-width: 560px) {

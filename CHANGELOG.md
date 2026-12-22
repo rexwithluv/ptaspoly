@@ -13,6 +13,29 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.14.0] — 2026-12-22
+
+### Nuevo
+
+- **Amigas y amigos:** en el menú de tu cuenta hay una pantalla nueva para hacer amistades entre cuentas e invitarlas a tus salas sin mandar enlaces.
+  - En el móvil va por pestañas: **Amistades**, **Solicitudes** (con el número de las que esperan respuesta) y **Añadir**. En el ordenador, todo a la vista en dos columnas.
+  - Añade a alguien por su **@nick** o por su **código de amistad**. Solo aparece quien coincide exactamente: no hay buscador de gente y nadie se encuentra por su correo.
+  - Tu código tiene un enlace para compartir; quien lo abre te ve ya buscada y te manda la solicitud con un toque. Puedes cambiarlo cuando quieras y el anterior deja de funcionar.
+  - «Gente con la que ya jugaste» te propone a quien compartió partida contigo.
+  - **Bloquear** es silencioso: no le avisamos, y mientras dure no te encuentra, no te manda solicitudes ni te invita a salas.
+  - Cuando alguien te pide amistad, tu ficha de arriba lleva un punto y el menú dice cuántas solicitudes esperan; si tienes la app abierta, también te sale un aviso.
+- **Invitar amistades a una sala:** al crearla eliges a quién sentar directamente, y desde la sala de espera hay un botón «Invitar amistades» que respeta los sitios libres. Entran con un aviso y pueden salir si no les apetece.
+- En Ajustes › Avisos puedes elegir cómo te llegan las solicitudes de amistad, las aceptadas y las invitaciones de tus amistades.
+
+### Para quien administra
+- Migración nueva `b6c8e0a2d4f6`: columna `users.friend_code` y tablas `friendships` y `user_blocks`. Se aplica sola al arrancar, como siempre; no hay que hacer nada más al desplegar.
+- `/api/friends`: lista, búsqueda de una sola persona por @nick o código (nunca por correo), solicitudes (también por id, solo a gente con la que ya jugaste), aceptar, rechazar, dejar la amistad, cambiar el código, bloquear y desbloquear, e invitar a una sala (`POST /api/friends/invite/{partida}` o `friends` en `POST /api/games`).
+- `GET /api/me` incluye `friend_requests`: las solicitudes recibidas sin responder.
+- Avisos nuevos `friend_request`, `friend_accepted` y `friend_invite`, con su preferencia de push y correo.
+- Límites: 300 amistades, 30 solicitudes esperando, 40 solicitudes al día, 30 búsquedas por minuto y 500 bloqueos.
+- «Descargar mis datos» incluye amistades, solicitudes y bloqueos; al borrar la cuenta se borran en las dos direcciones.
+- e2e: `smoke.mjs` recorre amistad por código, invitar al crear sala y el bloqueo silencioso; `layout.mjs` suma cinco pantallas (con axe) y, con un diálogo modal abierto, solo revisa lo que hay dentro.
+
 ## [v2.13.2] — 2026-12-22
 
 ### Mejorado

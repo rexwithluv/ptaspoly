@@ -15,6 +15,7 @@ from ..models import Game, GameEvent, GameParticipant, LobbyRemoval, User
 from ..notifications.dispatcher import enqueue
 from ..security import check_rate_limit, get_current_user
 from ..services import auctions as auction_svc
+from ..services import friends as friends_svc
 from ..services import games as svc
 from ..services import messages as messages_svc
 from ..services import trades as trade_svc
@@ -30,6 +31,7 @@ class CreateGameIn(BaseModel):
     piece: str | None = None
     settings: svc.GameSettings = Field(default_factory=svc.GameSettings)
     public: bool = False  # listed in «Find a game» (#34)
+    friends: list[int] = Field(default_factory=list, max_length=5)  # friends to seat straight away (#26)
 
 
 class JoinIn(BaseModel):
@@ -187,6 +189,9 @@ def my_finished_games(
 def create_game(body: CreateGameIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_rate_limit(db, f"game:create:{user.id}", 20, 86400)
     game = svc.create_game(db, user, body.name, body.board_id, body.settings, body.piece, public=body.public)
+    if body.friends:
+        db.flush()
+        friends_svc.invite_to_game(db, game, user, body.friends)
     db.commit()
     return svc.serialize_game(game, user, include_board=True)
 

@@ -763,6 +763,81 @@ await axe(cris.page, 'news (gl)');
   await newcomer.close();
   log('waiting list: ask for access (18+), confirm by e-mail, the administration lets her in, she registers with the link');
 }
+// ---------------------------------------------------------------- friends (#26)
+{
+  // Bea (desktop: two columns) gives Ana (phone: tabs) her code; the link opens «Añadir» with Bea already looked up
+  await bea.page.goto(`${BASE}/friends`);
+  await bea.page.getByRole('heading', { name: 'Tu código de amistad' }).waitFor();
+  const beaCode = (await bea.page.locator('#code-card .code').innerText()).replace(/\s/g, '');
+  assert(/^[A-Z0-9]{8}$/.test(beaCode), `a friend code (${beaCode})`);
+  await axe(bea.page, 'friends (desktop)');
+  await ana.page.goto(`${BASE}/friends?code=${beaCode}`);
+  const anaAdd = ana.page.getByRole('tabpanel', { name: 'Añadir' });
+  await anaAdd.getByText('Bea', { exact: true }).waitFor();
+  await axe(ana.page, 'friends: add (phone)');
+  await anaAdd.getByRole('button', { name: 'Enviar solicitud' }).click();
+  await anaAdd.getByText('Solicitud enviada', { exact: true }).waitFor();
+  // nobody is listed: only the exact @nick or code finds one person
+  await anaAdd.getByLabel('@nick o código de amistad').fill('@nadie-se-llama-asi');
+  await anaAdd.getByText('No hay nadie con ese @nick o código.').waitFor();
+  await ana.page.getByRole('tab', { name: 'Solicitudes' }).click();
+  await ana.page.getByRole('tabpanel', { name: 'Solicitudes' }).getByText('Esperando respuesta').waitFor();
+  await axe(ana.page, 'friends: requests (phone)');
+  // Bea sees the number on her token and in the menu, and accepts
+  await bea.page.goto(`${BASE}/`);
+  const beaMenu = bea.page.getByRole('button', { name: /1 sin responder, menú de tu cuenta$/ });
+  await beaMenu.waitFor({ timeout: 70000 }); // the watcher refreshes /me now and then
+  await beaMenu.click();
+  await bea.page.getByRole('link', { name: /^Amigas/ }).click();
+  await bea.page.getByRole('button', { name: 'Aceptar a Ana' }).click();
+  await bea.page.getByRole('heading', { name: /Tus amistades/ }).waitFor();
+  await bea.page.locator('.people').getByText('Ana', { exact: true }).first().waitFor();
+  log('friends: Ana adds Bea by her code link, Bea sees the request in her menu and accepts');
+  // Ana starts a room with Bea in it straight away
+  await ana.page.goto(`${BASE}/games/new`);
+  await ana.page.getByLabel('Nombre de la partida').fill('Os xoves');
+  const seat = ana.page.getByRole('group', { name: /Invitar amistades/ }).getByRole('checkbox', { name: /Bea/ });
+  await seat.check();
+  await axe(ana.page, 'new game with friends');
+  await ana.page.getByRole('button', { name: 'Crear partida' }).click();
+  await ana.page.getByRole('button', { name: 'Invitar amistades' }).click();
+  const sheet = ana.page.getByRole('dialog', { name: 'Invitar amistades' });
+  await sheet.getByText('ya está en la sala').waitFor();
+  await ana.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  assert(await sheet.getByRole('checkbox', { name: /Bea/ }).isDisabled(), 'whoever is in the room cannot be invited again');
+  await axe(ana.page, 'lobby: invite friends');
+  await sheet.getByRole('button', { name: 'Cerrar' }).click();
+  await ana.page.locator('.players').getByText('Bea').waitFor();
+  log('friends: a room created with a friend seats her; the invite sheet shows her as already in');
+  // blocking is silent: Cris played with Bea, Bea adds him from «Gente con la que ya jugaste», he blocks her
+  await bea.page.goto(`${BASE}/friends`);
+  await bea.page.getByRole('button', { name: 'Añadir a Cris' }).click();
+  await bea.page.getByText('Esperando respuesta').waitFor();
+  // the admin panel switched his account off and on, which ended his sessions: sign in again
+  await cris.page.goto(`${BASE}/login`);
+  if (!(await cris.page.evaluate(async () => (await fetch('/api/me', { credentials: 'include' })).ok))) {
+    await cris.page.getByLabel('Correo electrónico').fill(`cris.${stamp}@example.com`);
+    await cris.page.getByLabel(/Contraseña|Contrasinal/).fill('una frase bastante larga');
+    await cris.page.getByRole('button', { name: 'Entrar' }).click();
+    await cris.page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  }
+  await cris.page.goto(`${BASE}/friends#solicitudes`);
+  const crisCode = (await cris.page.locator('#code-card .code').innerText().catch(() => '')).replace(/\s/g, '');
+  await cris.page.getByRole('tab', { name: /^Solicitudes/, selected: true }).waitFor();
+  await cris.page.getByRole('button', { name: /^(Más opciones|Máis opcións): Bea/ }).click(); // Cris reads the app in Galician by now
+  await cris.page.getByRole('button', { name: 'Bloquear', exact: true }).click();
+  await cris.page.getByRole('alertdialog').getByRole('button', { name: 'Bloquear', exact: true }).click();
+  await cris.page.getByRole('tab', { name: /^(Amistades|Amizades)$/ }).click();
+  await cris.page.getByRole('heading', { name: /Bloqueadas/ }).waitFor();
+  await axe(cris.page, 'friends: blocked (phone)');
+  await cris.page.goto(`${BASE}/friends#anadir`); // only the #part changes, no reload: the tab follows it anyway
+  await cris.page.getByRole('tab', { name: /^(Añadir|Engadir)$/, selected: true }).waitFor();
+  const code = crisCode || (await cris.page.evaluate(async () => (await (await fetch('/api/friends', { credentials: 'include' })).json()).code));
+  await bea.page.goto(`${BASE}/friends`);
+  await bea.page.getByLabel('@nick o código de amistad').fill(code);
+  await bea.page.getByText('No hay nadie con ese @nick o código.').waitFor();
+  log('friends: blocking is silent (for Bea, Cris does not exist)');
+}
 // the installed app (#56): manifest with icons, shortcuts and screenshots, and iPhone launch screens, all served
 {
   const visitor = await (await browser.newContext()).newPage();

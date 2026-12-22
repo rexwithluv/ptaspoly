@@ -39,7 +39,7 @@ async function register(name) {
   const page = await ctx.newPage();
   await page.goto(`${BASE}/invite/${invite()}`);
   await page.getByLabel('Nombre visible').fill(name);
-  await page.getByLabel('Correo electrónico').fill(`${name.toLowerCase()}.layout.${stamp}@example.com`);
+  await page.getByLabel('Correo electrónico').fill(`${name.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}.layout.${stamp}@example.com`);
   await page.getByLabel('Contraseña').fill(PASSWORD);
   await page.getByRole('radio', { name: /En femenino/ }).check();
   for (const box of await page.getByRole('checkbox').all()) await box.check(); // terms and 18+
@@ -88,7 +88,19 @@ await api(me.page, 'POST', `/test/games/${gid}/state`, {
     s13: { owner: eid[me.name], mortgaged: true }, s14: { owner: eid[me.name] } }
 });
 await api(them.page, 'POST', `/games/${gid}/messages`, { text: 'Hola, ¿alguien me vende una calle? Pago bien, de verdad, palabra.' });
-await api(ana.page, 'POST', '/games', { name: 'Sala de espera', board_id: 'usc' });
+const { id: lobbyId } = await api(ana.page, 'POST', '/games', { name: 'Sala de espera', board_id: 'usc' });
+// friends (#26): Ana and Bea are friends; someone with a long name asked Ana and is waiting; Ana asked someone else
+{
+  const { code } = await api(ana.page, 'GET', '/friends');
+  const { friendship_id: fid } = await api(bea.page, 'POST', '/friends/requests', { code });
+  await api(ana.page, 'POST', `/friends/requests/${fid}/accept`);
+  const carmen = await register('María del Carmen Fernández de la Peña');
+  await api(carmen.page, 'POST', '/friends/requests', { code });
+  const xoan = await register('Xoán');
+  await api(ana.page, 'POST', '/friends/requests', { code: (await api(xoan.page, 'GET', '/friends')).code });
+  await carmen.ctx.close();
+  await xoan.ctx.close();
+}
 // open rooms for «Buscar partida» (#34): one with a long name and every optional rule, one plain
 await api(ana.page, 'POST', '/games', { name: 'Partida abierta para quien quiera jugar los fines de semana', board_id: 'usc', public: true,
   settings: { rules: { streetlights: true, auction_mode: 'off', limited_buildings: true, max_rounds: 30 } } });
@@ -153,6 +165,22 @@ const setView = (want) => async (page) => {
 const view3d = setView('3d');
 const SCREENS = [
   ['inicio', '/'],
+  // friends (#26): on a phone three tabs, on a wide screen two columns
+  ['amigos', '/friends#amistades', null, ana],
+  ['amigos-solicitudes', '/friends#solicitudes', null, ana],
+  ['amigos-anadir', '/friends#anadir', async (page) => {
+    await page.getByLabel('@nick o código de amistad').fill('@nadie-con-este-nick');
+    await page.getByText('No hay nadie con ese @nick o código.').waitFor({ timeout: 5000 }).catch(() => {});
+  }, ana],
+  ['amigos-menu', '/friends#amistades', async (page) => {
+    await page.getByRole('button', { name: /^Más opciones: Bea/ }).click({ timeout: 5000 }).catch(() => {});
+  }, ana],
+  ['sala-invitar-amistades', `/games/${lobbyId}`, async (page) => {
+    await page.getByRole('button', { name: 'Invitar amistades' }).click({ timeout: 5000 }).catch(() => {});
+    await page.getByRole('dialog').waitFor({ timeout: 5000 }).catch(() => {});
+    // the sheet fades in: axe must not measure contrast halfway through
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  }, ana],
   ['partidas', '/games'],
   ['nueva-partida', '/games/new'],
   ['tableros', '/boards/default', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
@@ -225,9 +253,12 @@ function inspect() {
   if (location.pathname.includes('/games/') && document.querySelector('.layout') && document.querySelector('footer')) out.push('the footer shows inside a game');
   // getComputedStyle up the tree for every pair of controls is what made this slow: once per element
   const memo = (fn) => { const seen = new Map(); return (el) => { if (!seen.has(el)) seen.set(el, fn(el)); return seen.get(el); }; };
+  // a modal dialog open (a sheet): what is behind it cannot be used, only what is in it counts
+  const modal = [...document.querySelectorAll('[aria-modal="true"]')].find((m) => m.getBoundingClientRect().height > 0);
   const shown = (el) => {
     const r = el.getBoundingClientRect();
     if (r.width < 3 || r.height < 3) return false;
+    if (modal && !modal.contains(el)) return false;
     for (let a = el; a; a = a.parentElement) {
       const cs = getComputedStyle(a);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
@@ -303,7 +334,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-jugadoras', 'partida-mas', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+const AXE_SCREENS = new Set(['amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-mas', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
 /** screens that change something saved on the account (the 3D board): one size at a time, at the end */
 const SHARED = new Set(['partida-3d']);
 
@@ -326,7 +357,7 @@ async function check([size, width, height], screens) {
     // heading (a game's name is in the bar above <main>), and in a game its tabs
     const late = (what) => (e) => console.error(`  (${size} ${screen}: ${what} not there: ${e.message.split('\n')[0]})`);
     // a game (/games/<public id>), not the new-game form nor the list of open rooms
-    if (/^\/games\/(?!new$|public$)[^/?]+/.test(path)) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
+    if (/^\/games\/(?!new$|public$)[^/?]+/.test(path) && path !== `/games/${lobbyId}`) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
     else await page.locator('h1, main h2').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(late('heading'));
     await page.waitForTimeout(400);
     for (const label of ['Vale', 'Entendido', 'Ver el final', 'Ir a mi resumen']) {

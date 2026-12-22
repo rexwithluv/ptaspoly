@@ -124,7 +124,7 @@ export type Game = {
   status: 'lobby' | 'active' | 'finished' | 'abandoned';
   version: number;
   board_id: string;
-  settings: { turn_timeout_minutes: number; auction_hours?: number; trade_offer_hours?: number; rules: { starting_cash: number; max_rounds: number | null } };
+  settings: { turn_timeout_minutes: number; max_players?: number; auction_hours?: number; trade_offer_hours?: number; rules: { starting_cash: number; max_rounds: number | null } };
   turn_number: number;
   turn_deadline: string | null;
   current_participant_id: number | null;

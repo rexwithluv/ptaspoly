@@ -17,6 +17,7 @@
   import IconSprite from '$lib/icons/IconSprite.svelte';
   import { adoptServerPrefs, applyTheme } from '$lib/theme.svelte';
   import { turns, watchTurns } from '$lib/turns.svelte';
+  import { watchFriends } from '$lib/friends.svelte';
   import { gameBar } from '$lib/gamebar.svelte';
   import TurnStrip from '$lib/components/TurnStrip.svelte';
 
@@ -54,6 +55,10 @@
   const userId = $derived(session.me?.id);
   $effect(() => {
     if (userId) return watchTurns(onScreen);
+  });
+  // friend requests waiting (#26): the number in the account menu, and a notice when one arrives
+  $effect(() => {
+    if (userId) return watchFriends();
   });
   const waiting = $derived(turns.games.filter((g) => g.my_turn && g.id !== page.params.id));
   const onHome = $derived(page.url.pathname === base + '/' || page.url.pathname === base);

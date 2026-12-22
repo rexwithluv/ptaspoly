@@ -13,6 +13,8 @@ export type Me = {
   legal_pending: string[];
   /** released versions with news this player has not seen yet, newest first (issue #62) */
   news: string[];
+  /** friend requests received and not answered yet (#26), the number next to «Amigos» */
+  friend_requests: number;
   push_available: boolean;
   email_available: boolean;
   ui_prefs: import('./theme.svelte').UiPrefs;

@@ -64,6 +64,9 @@ class User(Base):
     totp_enabled_at: Mapped[datetime | None] = mapped_column(DateTime)
     # the newest app version whose "what's new" this player has seen ("v1.3.0"); None = never
     last_seen_version: Mapped[str | None] = mapped_column(String(20))
+    # friends (#26): a code to share so someone can send you a request without knowing your @nick;
+    # made the first time it is needed and changed whenever you want (the old one stops working)
+    friend_code: Mapped[str | None] = mapped_column(String(12), unique=True)
 
 
 class UserSession(Base):
@@ -394,3 +397,35 @@ class AuctionBid(Base):
     amount: Mapped[int | None] = mapped_column(Integer)  # NULL = pass
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Friendship(Base):
+    """Two people who are friends (#26), or a request between them while ``accepted_at`` is empty.
+
+    One row per pair, stored with the lower user id first so a pair can never appear twice.
+    """
+
+    __tablename__ = "friendships"
+    __table_args__ = (UniqueConstraint("user_a", "user_b"),)
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    user_a: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user_b: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    requested_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    def other(self, user_id: int) -> int:
+        return self.user_b if user_id == self.user_a else self.user_a
+
+
+class UserBlock(Base):
+    """Someone you blocked (#26): no requests or game invitations from them, and you stop being friends."""
+
+    __tablename__ = "user_blocks"
+    __table_args__ = (UniqueConstraint("blocker_id", "blocked_id"),)
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    blocker_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    blocked_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

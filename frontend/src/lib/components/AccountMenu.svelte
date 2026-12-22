@@ -41,7 +41,7 @@
     <!-- named by what it shows (WCAG 2.5.3): "Ana, menú de tu cuenta" -->
     <button bind:this={button} class="plain who" aria-expanded={open} aria-controls="account-menu" onclick={() => (open = !open)}>
       <span aria-hidden="true" class="token"><Piece piece={me.piece} color={me.avatar_color} size={30} ring />{#if me.friend_requests}<i class="dot"></i>{/if}</span>
-      <span class="name">{me.display_name}</span><span class="vh">, {t('account.menu')}{#if me.friend_requests}, {t('friends.unanswered', { n: me.friend_requests })}{/if}</span>
+      <span class="name">{me.display_name}</span><span class="vh">{#if me.friend_requests}, {t('friends.unanswered', { n: me.friend_requests })}{/if}, {t('account.menu')}</span>
       <span class="caret" aria-hidden="true">▾</span>
     </button>
     <ul id="account-menu" class="menu card" hidden={!open}>

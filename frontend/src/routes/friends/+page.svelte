@@ -389,8 +389,9 @@
       <p>{t('friends.invite_pick')}</p>
       <ul class="rooms">
         {#each rooms as g (g.id)}
-          <li><button type="button" class="secondary room" onclick={() => inviteTo(g.id, g.name)}>
-            <strong>{g.name}</strong><span class="small muted">{g.players.join(', ')}</span></button></li>
+          {@const already = g.players.includes(inviting.name)}
+          <li><button type="button" class="secondary room" disabled={already} onclick={() => inviteTo(g.id, g.name)}>
+            <strong>{g.name}</strong><span class="small muted">{already ? t('friends.in_room') : g.players.join(', ')}</span></button></li>
         {/each}
       </ul>
     {:else}

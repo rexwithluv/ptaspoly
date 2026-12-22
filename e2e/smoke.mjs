@@ -373,7 +373,10 @@ await bea.page.goto(`${BASE}/`);
 const menuButton = bea.page.getByRole('button', { name: /menú de tu cuenta$/ });
 await menuButton.click();
 await bea.page.getByRole('link', { name: 'Ajustes' }).waitFor();
-await bea.page.getByRole('link', { name: /^Novedades/ }).waitFor(); // «Novedades» lives in the account menu now
+// «Novedades» is in the account menu only while a version is unread; the release notes are always in the footer
+const unread = await bea.page.evaluate(async (api) => (await (await fetch(`${api}/me`, { credentials: 'include' })).json()).news.length, `${new URL(BASE).pathname.replace(/\/$/, '')}/api`);
+assert((await bea.page.locator('#account-menu').getByRole('link', { name: /^Novedades/ }).count()) === (unread ? 1 : 0), `«Novedades» in the menu only while unread (${unread})`);
+assert(await bea.page.locator('footer').getByRole('link', { name: 'Notas de versión' }).count() === 1, 'the footer links the release notes');
 await axe(bea.page, 'account menu open');
 await bea.page.keyboard.press('Escape');
 await bea.page.getByRole('link', { name: 'Ajustes' }).waitFor({ state: 'hidden' });

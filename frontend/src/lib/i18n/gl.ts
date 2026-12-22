@@ -966,6 +966,7 @@ export const gl: Dict = {
   'legal.update_text': 'Para seguir xogando, revisa e acepta os documentos actualizados:',
   'legal.accept': 'Aceptar e continuar',
   'footer.source': 'Código fonte',
+  'footer.release_notes': 'Notas de versión',
   'footer.made_1': 'Feito con <3 por',
   'footer.made_2': 'en terriña galega',
   // «Taboleiros»: cada taboleiro antes de xogar

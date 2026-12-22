@@ -181,6 +181,7 @@
   <a href="{base}/privacy">{t('legal.privacy')}</a> ·
   <a href="{base}/terms">{t('legal.terms')}</a> ·
   <a href="{base}/cookies">{t('legal.cookies')}</a> ·
+  <a href="{base}/news">{t('footer.release_notes')}</a> ·
   <a href={SOURCE_URL} rel="noopener">{t('footer.source')}</a>
   <div class="made">{t('footer.made_1')} <a href="https://github.com/rexwithluv" rel="noopener">@rexwithluv</a> {t('footer.made_2')}</div>
   <div class="version"><a href="{base}/news" title={t('news.title')}>{APP_NAME} {APP_VERSION}</a></div>

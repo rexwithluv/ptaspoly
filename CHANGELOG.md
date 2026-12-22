@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.12.2] — 2026-12-22
+
+### Mejorado
+
+- **Notas de versión, abajo del todo:** el enlace a lo que cambia en cada versión está ahora en el pie de página, junto a Privacidad y Condiciones. En el menú de tu cuenta, «Novedades» solo aparece mientras haya una versión sin leer; cuando la abres o le das a «Entendido», deja de salir.
+
 ### Para quien administra
 
 - **CI más rápido, con las mismas pruebas:** la comprobación de maquetación revisa los anchos de cada grupo a la vez (y su búsqueda de controles solapados ya no recalcula estilos por cada pareja), el recorrido de capturas saca el móvil y el escritorio a la vez, los temas de Ana y Bea se revisan en paralelo, el navegador de Playwright se guarda entre ejecuciones y se instala mientras arranca el stack, y los escenarios de reglas pasan al grupo de escritorio. Las pantallas ya no esperan 10 s a un título o una pestaña que no tienen. Se siguen comprobando todos los anchos, temas, pantallas y pasadas de axe, y las de deuda vuelven a enseñar la deuda (los dados programados de otra partida pisaban los suyos).

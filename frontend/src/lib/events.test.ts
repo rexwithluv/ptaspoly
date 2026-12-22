@@ -37,6 +37,18 @@ describe('history sentences', () => {
   }
 });
 
+describe('what the server adds to the history', () => {
+  it('a rule turned on by the administration reads well in both languages', () => {
+    const ev = { seq: 1, kind: 'rule_changed', player: null, data: { rule: 'autopilot_after_timeout' }, turn: 3, auto: true, at: '' } as unknown as GameEvent;
+    for (const locale of ['es', 'gl'] as const) {
+      i18n.locale = locale;
+      const text = describeEvent(ev, boards.default, participants, 'p0') ?? '';
+      expect(text).toMatch(/autom.tico/);
+      expect(text).not.toMatch(/ev\.|undefined/);
+    }
+  });
+});
+
 describe("the board's voice (#109)", () => {
   const events = (fixture as Array<{ kind: string; player: string | null; data: Record<string, unknown> }>).map(
     (raw, seq) => ({ seq, kind: raw.kind, player: raw.player, data: raw.data, turn: 1, auto: false, at: '' }) as unknown as GameEvent

@@ -127,3 +127,114 @@ def test_the_draws():
 
 def test_fixed_dice_is_deterministic():
     assert FixedDice([]).shuffle(list(STREETLIGHT_OUTCOMES)) == list(STREETLIGHT_OUTCOMES)
+
+
+# ---------------------------------------------------------------- by choice (streetlights_anytime)
+
+
+class NoRobbery(FixedDice):
+    """Fixed dice, but a beating comes without the robbery (the robbery draw is 1 in 50)."""
+
+    def shuffle(self, items):
+        return sorted(items) if "robbed" in items else list(items)  # "beaten" < "robbed"
+
+
+def night_out(board, game, dice_cls=FixedDice, anytime=True, cash=700):
+    """A on her turn, not broke at all, in a game where you may go to the streetlights when you like."""
+    state, dice = game(rules=Rules(streetlights=True, streetlights_anytime=anytime), rolls=[(1, 3)])
+    dice = dice_cls([(1, 3)])
+    state.players[0].cash = cash
+    return state, dice
+
+
+def go(board, state, dice, player="a"):
+    return apply_action(board, state, Action(type=ActionType.GO_STREETLIGHTS, player=player), dice)
+
+
+def test_by_choice_only_with_the_rule(board, game):
+    state, dice = night_out(board, game, anytime=False)
+    assert "go_streetlights" not in allowed_actions(board, state, "a")
+    with pytest.raises(InvalidAction):
+        go(board, state, dice)
+
+
+def test_by_choice_on_your_turn_once(board, game):
+    state, dice = night_out(board, game)
+    assert "go_streetlights" in allowed_actions(board, state, "a")
+    assert "go_streetlights" not in allowed_actions(board, state, "b")  # not hers to take now
+    result = go(board, state, dice)
+    s = result.state
+    assert s.phase == Phase.STREETLIGHTS and s.debt is None
+    assert [e.kind for e in result.events] == ["streetlights_visited"]
+    assert allowed_actions(board, s, "a") == ["pick_streetlight"]
+    s = pick(board, s, dice, 1).state  # the fair client
+    assert s.phase == Phase.AWAITING_ROLL and s.streetlights_return is None  # back where she was
+    assert "go_streetlights" not in allowed_actions(board, s, "a")  # once per game
+    with pytest.raises(InvalidAction):
+        go(board, s, dice)
+
+
+def test_by_choice_the_fair_client_pays_the_salary_and_the_generous_one_a_tip(board, game):
+    state, dice = night_out(board, game)
+    result = pick(board, go(board, state, dice).state, dice, 1)
+    picked = next(e for e in result.events if e.kind == "streetlights_picked")
+    assert picked.data == {"choice": 1, "outcome": "fair", "amount": 200, "tip": 0, "free": True}
+    assert result.state.players[0].cash == 900
+    state, dice = night_out(board, game)
+    result = pick(board, go(board, state, dice).state, dice, 0)
+    assert result.state.players[0].cash == 700 + STREETLIGHT_TIPS[0]
+
+
+def test_by_choice_a_beating_leaves_you_at_zero_but_in_the_game(board, game):
+    state, dice = night_out(board, game, NoRobbery)
+    state.properties["s01"].owner = "a"
+    result = pick(board, go(board, state, dice).state, dice, 2)
+    s = result.state
+    picked = next(e for e in result.events if e.kind == "streetlights_picked")
+    assert picked.data["outcome"] == "beaten" and picked.data["lost"] == 700
+    assert s.players[0].cash == 0 and not s.players[0].bankrupt
+    assert s.properties["s01"].owner == "a" and not s.properties["s01"].mortgaged
+    assert s.phase == Phase.AWAITING_ROLL
+
+
+def test_by_choice_rarely_a_robbery_mortgages_everything(board, game):
+    state, dice = night_out(board, game)  # FixedDice: the robbery comes first in its draw
+    for sid in ("s01", "s03"):
+        state.properties[sid].owner = "a"
+    state.properties["s03"].level = 2
+    state.properties["s06"].owner = "a"
+    state.properties["s06"].mortgaged = True
+    houses = state.houses_left
+    result = pick(board, go(board, state, dice).state, dice, 2)
+    s = result.state
+    picked = next(e for e in result.events if e.kind == "streetlights_picked")
+    assert picked.data["outcome"] == "robbed" and sorted(picked.data["mortgaged"]) == ["s01", "s03"]
+    assert s.players[0].cash == 0 and not s.players[0].bankrupt
+    assert all(s.properties[x].mortgaged for x in ("s01", "s03", "s06"))
+    assert s.properties["s03"].level == 0 and s.houses_left == houses + 2
+
+
+def test_robbery_as_rare_as_a_vip_client():
+    from ptaspoly_engine.engine import STREETLIGHT_ROBBERY
+
+    assert Counter(STREETLIGHT_ROBBERY)["robbed"] / len(STREETLIGHT_ROBBERY) \
+        == Counter(STREETLIGHT_TIPS)[2500] / len(STREETLIGHT_TIPS)
+
+
+def test_by_choice_after_rolling_too_and_the_timeout_picks_for_you(board, game):
+    state, dice = night_out(board, game)
+    s = roll(board, state, dice).state
+    if s.phase == Phase.AWAITING_BUY:
+        s = apply_action(board, s, Action(type=ActionType.DECLINE, player="a"), dice).state
+    s = go(board, s, dice).state
+    assert s.streetlights_return == Phase.MANAGE
+    s = apply_action(board, s, Action(type=ActionType.TIMEOUT, player="a"), dice).state
+    assert s.current_player.id != "a" and "a" in s.streetlights_used
+
+
+def test_by_choice_the_debt_rescue_is_then_gone(board, game):
+    state, dice = night_out(board, game, cash=10)
+    s = pick(board, go(board, state, dice).state, dice, 1).state  # 210 ptas now
+    s.players[0].cash = 10
+    s = roll(board, s, FixedDice([(1, 3)])).state  # the 200 ptas tax, broke: no streetlights this time
+    assert s.players[0].bankrupt

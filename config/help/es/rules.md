@@ -78,7 +78,7 @@ Al **tercer intento** sin dobles pagas el taxi y sales igualmente. Mientras est�
 
 ## Tratos
 Puedes proponer un trato **cuando quieras**, aunque no sea tu turno, en la pestaña **Tratos**:
-- se puede cambiar dinero, calles y cartas de Cruising;
+- se puede cambiar dinero, calles y cartas de Cruising, y **cada parte tiene que dar algo**: dar sin recibir nada es un regalo, no un trato (salvo si al crear la partida se marcó «Regalos en los tratos», o en partidas antiguas, creadas antes de esta regla);
 - la otra persona puede **aceptar**, **rechazar** o hacer una **contraoferta**;
 - las ofertas caducan a los **dos días**;
 - no se pueden cambiar calles de un grupo que tenga casiñas: véndelas primero.
@@ -91,6 +91,11 @@ Si quien crea la partida la activa, **una vez por partida** una deuda que no pod
 - En la otra te espera una **paliza**: acabas en el hospital y en bancarrota.
 - Qué hay detrás de cada farola se decide al elegir. Si no eliges a tiempo, se elige una al azar.
 
+**Cuando quiera.** Al crear la partida se puede elegir que a las farolas se vaya también **por gusto**: una vez por partida, en tu turno, aunque no debas nada (el botón «Ir a las farolas»). Es la misma noche, así que si la gastas así ya no te queda para la ruina.
+- El **cliente generoso** te deja su propina; el **cliente justo**, lo mismo que cobras por dar la vuelta (200 ptas en el tablero clásico).
+- La **paliza** no te arruina: te quitan lo que llevas y te quedas a **0 ptas**, pero sigues jugando con tus calles.
+- Muy de vez en cuando, tan raro como el cliente VIP, la paliza viene con **robo**: además, las casas vuelven al banco y **todas tus calles quedan hipotecadas**.
+
 ## Perdón divino (regla opcional)
 Si quien crea la partida la activa, **una vez por partida**, ante una deuda que no podrías pagar ni vendiéndolo todo, puedes confesarte y rezar antes de rendirte.
 - **La confesión:** tres situaciones al azar y, en cada una, qué harías. Una de las dos respuestas es una buena obra; cada buena obra hace más fácil que Dios te escuche.
@@ -101,7 +106,6 @@ Si quien crea la partida la activa, **una vez por partida**, ante una deuda que 
 - En el historial queda lo que hiciste en cada situación.
 
 ## Otras reglas que puede elegir quien crea la partida
-- **Sin subastas**: si nadie compra una calle, se queda libre.
 - **Límite de rondas**: al llegar al límite, gana quien tenga más patrimonio.
 - **Edificios limitados**: el banco solo tiene 32 casiñas y 12 iglesias (o pisos universitarios) para toda la partida.
 

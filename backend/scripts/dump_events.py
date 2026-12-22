@@ -44,6 +44,8 @@ def variant(ev) -> str:
     if ev.kind == "repairs":  # nothing built (nothing to pay) and a real bill read differently
         return "repairs.free" if not d["amount"] else "repairs.billed"
     extra = d.get("reason") or d.get("method") or d.get("outcome") or ("forced" if d.get("forced") else "")
+    if d.get("free"):  # a night out by choice reads differently from a rescue
+        extra = f"free.{extra}"
     return f"{ev.kind}.{extra}" if extra else ev.kind
 
 
@@ -127,6 +129,23 @@ def streetlights(board, keep: dict[str, list]) -> None:
             bucket = keep.setdefault(variant(ev), [])
             if len(bucket) < PER_VARIANT:
                 bucket.append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
+    # and by choice (streetlights_anytime), with no debt: the fair client pays the salary, the beating
+    # leaves you at 0 and, rarely, robbed (FixedDice puts the robbery first, _NoRobbery the plain beating)
+    for choice, dice_cls in ((0, FixedDice), (1, FixedDice), (2, FixedDice), (2, _NoRobbery)):
+        dice = dice_cls([(1, 3)])
+        state = new_game(board, ["p0", "p1"], Rules(streetlights=True, streetlights_anytime=True), dice).state
+        state.properties["s01"].owner = "p0"
+        went = apply_action(board, state, Action(type=ActionType.GO_STREETLIGHTS, player="p0"), dice)
+        picked = apply_action(board, went.state, Action(type=ActionType.PICK_STREETLIGHT, player="p0", choice=choice), dice)
+        for ev in [*went.events, *picked.events]:
+            bucket = keep.setdefault(variant(ev), [])
+            if len(bucket) < PER_VARIANT:
+                bucket.append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
+
+
+class _NoRobbery(FixedDice):
+    def shuffle(self, items):
+        return sorted(items) if "robbed" in items else list(items)
 
 
 class _SilentHeaven(FixedDice):

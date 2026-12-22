@@ -42,3 +42,30 @@ def test_off_unless_chosen(register, dice, db):
     dice.queue = [(1, 3)]
     g = act(a, gid, "roll", a.get(f"{API}/games/{gid}/state").json()["version"]).json()["game"]
     assert g["state"]["phase"] != "streetlights"
+
+
+def test_by_choice_on_your_turn(register, dice, db):
+    gid, (a, b, c), game = setup_game(register, settings={"rules": {"streetlights": True, "streetlights_anytime": True}})
+    assert game["settings"]["rules"]["streetlights_anytime"] is True
+    g = a.get(f"{API}/games/{gid}").json()
+    assert "go_streetlights" in g["allowed_actions"]
+    other = b.get(f"{API}/games/{gid}").json()
+    assert "go_streetlights" not in other["allowed_actions"]
+    r = a.post(f"{API}/games/{gid}/actions", json={"type": "go_streetlights", "version": g["version"]})
+    assert r.status_code == 200, r.text
+    g = r.json()["game"]
+    assert g["state"]["phase"] == "streetlights" and g["allowed_actions"] == ["pick_streetlight"]
+    r = a.post(f"{API}/games/{gid}/actions", json={"type": "pick_streetlight", "choice": 1, "version": g["version"]})
+    picked = next(e for e in r.json()["events"] if e["kind"] == "streetlights_picked")
+    assert picked["data"]["outcome"] == "fair" and picked["data"]["amount"] == 200 and picked["data"]["free"] is True
+    g = r.json()["game"]
+    assert g["state"]["phase"] == "awaiting_roll" and "go_streetlights" not in g["allowed_actions"]
+
+
+def test_by_choice_not_without_the_option(register, dice, db):
+    gid, (a, b, c), game = setup_game(register, settings={"rules": {"streetlights": True}})
+    assert game["settings"]["rules"]["streetlights_anytime"] is False
+    g = a.get(f"{API}/games/{gid}").json()
+    assert "go_streetlights" not in g["allowed_actions"]
+    r = a.post(f"{API}/games/{gid}/actions", json={"type": "go_streetlights", "version": g["version"]})
+    assert r.status_code == 422 and "rule_disabled" in r.text

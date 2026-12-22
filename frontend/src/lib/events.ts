@@ -100,7 +100,10 @@ export function describeEvent(
     case 'prayer_started':
       return say('ev.prayer_started', { ...p, to: d.to ? name(d.to) : null, deeds: deeds(d.questions ?? [], d.answers ?? [], you) });
     case 'streetlights_picked':
-      return say(`ev.streetlights_picked.${d.tip >= 2500 ? 'vip' : d.outcome}`, { ...p, n: (d.choice ?? 0) + 1 });
+      return say(`ev.streetlights_picked.${d.free ? 'free.' : ''}${d.tip >= 2500 ? 'vip' : d.outcome}`,
+        { ...p, n: (d.choice ?? 0) + 1, count: (d.mortgaged ?? []).length });
+    case 'streetlights_visited':
+      return say('ev.streetlights_visited', p);
     case 'can_buy':
     case 'cannot_afford':
     case 'bought':
@@ -115,6 +118,8 @@ export function describeEvent(
     case 'auction_no_sale':
     case 'square_in_auction':
       return say(`ev.${ev.kind}`, { ...p, sq: sq(d.square) });
+    case 'rule_changed':
+      return t(`ev.rule_changed.${d.rule}`);
     case 'turn_started':
     case 'game_started':
     case 'passed_go':
@@ -132,9 +137,11 @@ export function describeEvent(
 
 /** Events worth highlighting in the board centre and in "while you were away". */
 export const HIGHLIGHT_KINDS = new Set([
+  'streetlights_visited',
   'card_drawn', 'bought', 'paid', 'went_to_jail', 'bankrupt', 'built', 'game_finished', 'auction_won',
   'auction_opened', 'trade_executed', 'turn_timed_out', 'passed_go', 'collected', 'mortgaged', 'resigned',
-  'streetlights_offered', 'streetlights_picked', 'prayer_started', 'prayer_answered', 'prayer_unanswered'
+  'streetlights_offered', 'streetlights_picked', 'prayer_started', 'prayer_answered', 'prayer_unanswered',
+  'rule_changed'
 ]);
 
 /** Noise that is not worth showing in summaries. */

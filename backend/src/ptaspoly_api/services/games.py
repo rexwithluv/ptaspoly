@@ -83,6 +83,26 @@ def bump_activity(db: Session, game: Game) -> None:
     db.expire(game, ["activity"])
 
 
+RULE_CHANGED = "rule_changed"  # not from the engine: the administration turned a rule on (history)
+
+
+def enable_autopilot_after_timeout(db: Session, game: Game) -> bool:
+    """Turn on «a turn that runs out puts you on autopilot» in a game started before it existed.
+    Only the administration does it, on purpose, and the history says so for everyone. False if
+    it was on already (nothing changes, nothing is said)."""
+    settings = GameSettings.model_validate(game.settings)
+    if settings.autopilot_after_timeout:
+        return False
+    game.settings = {**(game.settings or {}), "autopilot_after_timeout": True}
+    last_seq = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0
+    db.add(GameEvent(
+        game_id=game.id, seq=last_seq + 1, turn_number=game.turn_number, participant_id=None,
+        kind=RULE_CHANGED, payload={"player": None, "rule": "autopilot_after_timeout"}, auto=True, created_at=utcnow(),
+    ))
+    bump_activity(db, game)
+    return True
+
+
 def square_name(game: Game, square_id: str | None) -> dict[str, str]:
     for sq in game.board_snapshot.get("squares", []):
         if sq["id"] == square_id:
@@ -157,6 +177,8 @@ def create_game(
     board = load_board(cfg.config_dir, board_id)
     if "autopilot_after_timeout" not in settings.model_fields_set:
         settings = settings.model_copy(update={"autopilot_after_timeout": True})
+    if "two_sided_trades" not in settings.rules.model_fields_set:  # new games: no gifts
+        settings = settings.model_copy(update={"rules": settings.rules.model_copy(update={"two_sided_trades": True})})
     game = Game(
         public_id=secrets.token_urlsafe(9),
         name=name.strip()[:60],
@@ -652,6 +674,7 @@ def serialize_participant(
         "autopilot_reason": ("timeout" if p.consecutive_timeouts else "asked") if p.autopilot else None,
         "is_me": p.user_id == viewer.id,
         "is_creator": p.user_id is not None and p.user_id == game.created_by,
+        "gone": p.user is None,  # the account was deleted: nobody to invite to a rematch
     }
 
 
@@ -781,6 +804,15 @@ def serialize_game(
         "archived_at": game.archived_at.isoformat() if game.archived_at else None,
         "public": bool(game.public),
     }
+    if db is not None and me is not None and game.status == "finished":
+        # for «Revancha»: which of the others are already your friends, by the id your friends list
+        # gives them, so the form does not offer them twice (nobody else's id is shown)
+        from .friends import friend_ids
+
+        mine = friend_ids(db, viewer.id)
+        for p, row in zip(game.participants, data["participants"], strict=True):
+            if p.user_id in mine:
+                row["friend_id"] = p.user_id
     if db is not None:
         latest = db.scalar(select(func.max(GameEvent.seq)).where(GameEvent.game_id == game.id)) or 0
         data["latest_seq"] = latest

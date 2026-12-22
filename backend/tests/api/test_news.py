@@ -114,3 +114,11 @@ def test_the_real_changelog_parses():
     numbers = [changelog.parse_version(v["version"]) for v in versions]
     assert numbers == sorted(numbers, reverse=True)
     assert all("Al desplegar" not in v["markdown"] and "Para quien administra" not in v["markdown"] for v in versions)
+
+
+def test_every_version_tells_players_something():
+    """«Novedades» shows each version without its admin notes: one with nothing else would be an
+    empty page (it happened with v2.19.2). Even a server-only fix gets a line for players."""
+    changelog._read.cache_clear()
+    empty = [v["version"] for v in changelog.released_versions() if not v["markdown"].strip()]
+    assert not empty, f"versions with nothing for players in CHANGELOG.md: {empty}"

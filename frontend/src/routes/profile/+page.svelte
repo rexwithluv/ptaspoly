@@ -55,12 +55,14 @@
 
 <svelte:head><title>{t('profile.title')} · {APP_NAME}</title></svelte:head>
 
-<div class="container stack" style="max-width:720px">
+<div class="container stack profile">
   <h1>{t('profile.title')}</h1>
   <p class="muted">{t('profile.intro')} <a href="{base}/settings">{t('nav.settings')}</a>.</p>
   <ErrorBox message={error} />
   {#if msg}<div class="notice">{msg}</div>{/if}
 
+  <!-- a computer: what you edit on the left, how others see you on the right -->
+  <div class="cols stack">
   <section class="card stack" id="p-basics">
     <h2>{t('profile.basics')}</h2>
     <label>{t('auth.display_name')}<input maxlength="40" bind:value={profile.display_name} /></label>
@@ -98,6 +100,7 @@
     <button onclick={saveProfile}>{t('common.save')}</button>
   </section>
 
+  <div class="aside stack">
   <section class="card stack" id="p-seen">
     <h2>{t('profile.seen_title')}</h2>
     <p class="muted small">{t('profile.seen_help')}</p>
@@ -123,11 +126,19 @@
       {/if}
     {/if}
   </section>
-
+  </div>
+  </div>
 </div>
 
 <style>
   section[id] { scroll-margin-top: 80px; }
+  .profile { max-width: 720px; }
+  @media (min-width: 1000px) {
+    .profile { max-width: 1140px; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .cols.stack > * + * { margin-top: 0; }
+    .aside { position: sticky; top: calc(var(--top-chrome, 64px) + 12px); }
+  }
   .pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
   .piecebtn { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: var(--radius); border: 2px solid transparent; color: var(--text); background: transparent; }
   .piecebtn.on { border-color: var(--accent); background: var(--surface-2); font-weight: 800; }

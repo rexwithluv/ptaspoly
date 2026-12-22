@@ -5,7 +5,30 @@ import tempfile
 from pathlib import Path
 
 _tmp = Path(tempfile.mkdtemp())
-os.environ["PTASPOLY_DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", f"sqlite:///{_tmp}/test.db")
+
+
+def _database_url() -> str:
+    """SQLite in a folder of its own, or TEST_DATABASE_URL. With pytest -n, each worker gets its own
+    MariaDB database (ptaspoly_test_gw0, _gw1...), created here, so the API tests run side by side."""
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        return f"sqlite:///{_tmp}/test.db"
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
+    if not worker:
+        return url
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.engine import make_url
+
+    u = make_url(url)
+    mine = u.set(database=f"{u.database}_{worker}")
+    server = create_engine(u.set(database=None))
+    with server.begin() as conn:
+        conn.execute(text(f"CREATE DATABASE IF NOT EXISTS `{mine.database}` CHARACTER SET utf8mb4"))
+    server.dispose()
+    return mine.render_as_string(hide_password=False)
+
+
+os.environ["PTASPOLY_DATABASE_URL"] = _database_url()
 os.environ["PTASPOLY_COOKIE_SECURE"] = "false"
 os.environ["PTASPOLY_PUBLIC_URL"] = "http://testserver"
 os.environ["PTASPOLY_VAPID_PUBLIC_KEY"] = ""

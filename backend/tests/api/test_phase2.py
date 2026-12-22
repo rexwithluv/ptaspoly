@@ -119,10 +119,10 @@ def test_trade_offer_accept_flow(register, db):
 def test_invalid_trade_rejected_at_creation_and_at_acceptance(register, db):
     gid, (a, b, c), game = setup_game(register)
     p = ids(game)
-    r = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"squares": ["s01"]}})
+    r = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"squares": ["s01"]}, "receive": {"cash": 1}})
     assert r.json()["detail"]["code"] == "trade_not_owner"
     give_square(db, gid, "s01", "Ana")
-    offer = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"squares": ["s01"]}}).json()
+    offer = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"squares": ["s01"]}, "receive": {"cash": 1}}).json()
     give_square(db, gid, "s01", "Cris")  # Ana no longer owns it
     r = b.post(f"{API}/trades/{offer['id']}/accept")
     assert r.status_code == 422
@@ -133,17 +133,17 @@ def test_invalid_trade_rejected_at_creation_and_at_acceptance(register, db):
 def test_reject_cancel_counter_and_expire(register, db):
     gid, (a, b, c), game = setup_game(register)
     p = ids(game)
-    o1 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 10}}).json()
+    o1 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 10}, "receive": {"cash": 1}}).json()
     assert c.post(f"{API}/trades/{o1['id']}/reject").status_code == 404  # not hers
     assert b.post(f"{API}/trades/{o1['id']}/reject").json()["status"] == "rejected"
-    o2 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 20}}).json()
+    o2 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 20}, "receive": {"cash": 1}}).json()
     counter = b.post(f"{API}/games/{gid}/trades", json={
-        "to": p["Ana"]["id"], "receive": {"cash": 40}, "counter_of": o2["id"]})
+        "to": p["Ana"]["id"], "give": {"cash": 1}, "receive": {"cash": 40}, "counter_of": o2["id"]})
     assert counter.status_code == 201
     statuses = {o["id"]: o["status"] for o in a.get(f"{API}/games/{gid}/trades").json()}
     assert statuses[o2["id"]] == "countered"
     assert b.post(f"{API}/trades/{counter.json()['id']}/cancel").json()["status"] == "cancelled"
-    o3 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 5}}).json()
+    o3 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 5}, "receive": {"cash": 1}}).json()
     row = db.scalar(select(TradeOfferRow).where(TradeOfferRow.public_id == o3["id"]))
     row.expires_at = utcnow() - timedelta(minutes=1)
     db.commit()
@@ -224,6 +224,91 @@ def test_rematch_on_a_board_that_is_gone(register, db):
     r = a.post(f"{API}/games/{gid}/rematch")
     assert r.status_code == 201, r.text
     assert r.json()["board_id"] == "default" and r.json()["board"]["id"] == "default"
+
+
+def _finished(register, settings=None):
+    gid, (a, b, c), g = setup_game(register, settings)
+    act(b, gid, "resign", g["version"])
+    g = a.get(f"{API}/games/{gid}/state").json()
+    act(c, gid, "resign", g["version"])
+    return gid, (a, b, c), a.get(f"{API}/games/{gid}").json()
+
+
+def test_rematch_as_chosen(register, db):
+    """«Revancha» in Nueva partida: another name, other rules, and only the players kept ticked."""
+    gid, (a, b, c), old = _finished(register, {"rules": {"salary": 300}})
+    bea = next(p for p in old["participants"] if p["name"] == "Bea")
+    cris = next(p for p in old["participants"] if p["name"] == "Cris")
+    assert not bea["gone"]
+    settings = {**old["settings"], "turn_timeout_minutes": 60,
+                "rules": {**old["settings"]["rules"], "streetlights": True, "max_rounds": 20}}
+    r = a.post(f"{API}/games/{gid}/rematch", json={
+        "name": "  Otra más  ", "board_id": "default", "settings": settings, "public": True, "invite": [bea["id"]]})
+    assert r.status_code == 201, r.text
+    new = r.json()
+    assert new["name"] == "Otra más" and new["public"] and new["status"] == "lobby"
+    assert new["settings"]["turn_timeout_minutes"] == 60
+    rules = new["settings"]["rules"]
+    assert rules["streetlights"] and rules["max_rounds"] == 20 and rules["salary"] == 300
+    # Bea comes with her piece of before; Cris was unticked: not seated, no notice
+    seated = {p["name"]: p["piece"] for p in new["participants"]}
+    assert seated == {"Ana": next(p["piece"] for p in old["participants"] if p["is_me"]), "Bea": "empanada"}
+    invites = db.scalars(select(Notification).where(Notification.kind == "game_invite")).all()
+    assert len(invites) == 1 and db.get(User, invites[0].user_id).display_name == "Bea"
+    # nobody else can be slipped in: ids that did not play the old game are ignored
+    r = a.post(f"{API}/games/{gid}/rematch", json={"name": "Sola", "invite": [cris["id"] + 999, old["participants"][0]["id"]]})
+    assert r.status_code == 201 and [p["name"] for p in r.json()["participants"]] == ["Ana"]
+
+
+def test_rematch_with_a_body_is_validated_like_a_new_game(register):
+    gid, (a, _b, _c), old = _finished(register)
+    assert a.post(f"{API}/games/{gid}/rematch", json={"name": ""}).status_code == 422
+    assert a.post(f"{API}/games/{gid}/rematch", json={"name": "X", "board_id": "nope"}).json()["detail"]["code"] == "unknown_board"
+    bad = {**old["settings"], "turn_timeout_minutes": 1}
+    assert a.post(f"{API}/games/{gid}/rematch", json={"name": "X", "settings": bad}).status_code == 422
+
+
+def test_rematch_rules_the_old_game_did_not_have(register, db):
+    """A game from before «automático al vencer» is rematched with it on, like any new game."""
+    gid, (a, _b, _c), old = _finished(register)
+    game = db.scalar(select(Game).where(Game.public_id == gid))
+    game.settings = {k: v for k, v in game.settings.items() if k != "autopilot_after_timeout"}
+    db.commit()
+    stored = a.get(f"{API}/games/{gid}").json()["settings"]
+    assert "autopilot_after_timeout" not in stored
+    new = a.post(f"{API}/games/{gid}/rematch", json={"name": "Nueva", "settings": stored}).json()
+    assert new["settings"]["autopilot_after_timeout"] is True
+    # an old game that had it off keeps it off: that was its choice
+    game.settings = {**game.settings, "autopilot_after_timeout": False}
+    db.commit()
+    again = a.post(f"{API}/games/{gid}/rematch", json={"name": "Nueva", "settings": game.settings}).json()
+    assert again["settings"]["autopilot_after_timeout"] is False
+
+
+def test_rematch_with_friends_who_did_not_play(register, db):
+    """«Invitar» in a rematch: the players of before and, below, friends who were not in that game."""
+    gid, (a, b, c), _old = _finished(register)
+    iria = register("Iria")
+    for friend in (iria, b):
+        nick = friend.get(f"{API}/me").json()["username"]
+        fid = a.post(f"{API}/friends/requests", json={"nick": nick}).json()["friendship_id"]
+        assert friend.post(f"{API}/friends/requests/{fid}/accept").status_code == 200
+    old = a.get(f"{API}/games/{gid}").json()
+    by_name = {p["name"]: p for p in old["participants"]}
+    # only the players who are already friends carry their id, and only for whoever played
+    bea_id = b.get(f"{API}/me").json()["id"]
+    assert by_name["Bea"]["friend_id"] == bea_id and "friend_id" not in by_name["Cris"]
+    assert "friend_id" not in by_name["Ana"]
+    # Cris has no friends there: nothing is marked for her
+    assert all("friend_id" not in p for p in c.get(f"{API}/games/{gid}").json()["participants"])
+    iria_id = iria.get(f"{API}/me").json()["id"]
+    r = a.post(f"{API}/games/{gid}/rematch", json={
+        "name": "Con Iria", "settings": old["settings"], "invite": [by_name["Bea"]["id"]], "friends": [iria_id, bea_id]})
+    assert r.status_code == 201, r.text
+    assert sorted(p["name"] for p in r.json()["participants"]) == ["Ana", "Bea", "Iria"]
+    kinds = {db.get(User, n.user_id).display_name: n.kind for n in db.scalars(select(Notification).where(
+        Notification.kind.in_(("game_invite", "friend_invite")))).all()}
+    assert kinds == {"Bea": "game_invite", "Iria": "friend_invite"}
 
 
 # ------------------------------------------------------------------ profile: UI, vacation, quiet hours

@@ -28,6 +28,7 @@
   // with the streetlights on: only when broke (as always) or, once, whenever you like
   let lampsAnytime = $state(false);
   let divinePardon = $state(false);
+  let gifts = $state(false);
   let isPublic = $state(false);
   // friends seated straight away (#26): at most the free seats of a new room
   const MAX_FRIENDS = 5;
@@ -68,6 +69,7 @@
       streetlights = !!r.streetlights;
       lampsAnytime = !!r.streetlights_anytime;
       divinePardon = !!r.divine_pardon;
+      gifts = r.two_sided_trades === false;
       isPublic = !!g.public;
       comers = others.map((p) => p.id);
     } catch (err) {
@@ -93,7 +95,8 @@
       starting_cash: cash, max_rounds: maxRounds || null,
       // auctions and playing off turn are part of every game, not a house rule
       auction_mode: 'sealed', off_turn_management: true, manual_debts: true, streetlights, streetlights_anytime: streetlights && lampsAnytime,
-      divine_pardon: divinePardon
+      divine_pardon: divinePardon,
+      two_sided_trades: !gifts
     };
     try {
       // a rematch keeps every other setting of the old game (salary, fines, houses…); a rule the old
@@ -133,7 +136,8 @@
   const chosenBoard = $derived(boards.find((b) => b.id === boardId));
   const ruleNames = $derived([
     streetlights ? (lampsAnytime ? t('new.streetlights_anytime_short') : t('new.streetlights')) : '',
-    divinePardon ? t('new.divine_pardon') : ''
+    divinePardon ? t('new.divine_pardon') : '',
+    gifts ? t('new.gifts') : ''
   ].filter(Boolean));
   const invited = $derived([
     ...(old ? others.filter((p) => comers.includes(p.id)).map((p) => p.name) : []),
@@ -192,6 +196,8 @@
           </div>
           <label class="check rule"><input type="checkbox" bind:checked={divinePardon} aria-describedby="pardon-help" onchange={() => divinePardon && play('pray')} />
             <span><strong><span class="rule-ico pray" class:on={divinePardon}><Icon name="pray" /></span> {t('new.divine_pardon')}</strong><span class="small muted block" id="pardon-help">{t('new.divine_pardon_help')}</span></span></label>
+          <label class="check rule"><input type="checkbox" bind:checked={gifts} aria-describedby="gifts-help" />
+            <span><strong><span class="rule-ico"><Icon name="swap" /></span> {t('new.gifts')}</strong><span class="small muted block" id="gifts-help">{t('new.gifts_help')}</span></span></label>
         </div>
         </fieldset>
       </div>

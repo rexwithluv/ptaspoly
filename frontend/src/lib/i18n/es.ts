@@ -831,6 +831,8 @@ export const es = {
   'new.streetlights_help': 'Si no llegas a fin de mes, siempre te quedará una esquina.',
   'new.divine_pardon': 'Perdón divino',
   'new.divine_pardon_help': 'Para quien cree en los milagros. Y en las segundas oportunidades.',
+  'new.gifts': 'Regalos en los tratos',
+  'new.gifts_help': 'Se puede dar algo sin pedir nada a cambio. Sin marcar, en cada trato las dos partes dan algo.',
   'new.house_rules': 'Reglas de la casa',
   'new.pace': 'Ritmo',
   'new.pace.fast': 'Rápida',

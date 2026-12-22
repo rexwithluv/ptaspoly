@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Regalos, si quien crea la partida quiere.** En «Reglas de la casa» hay una casilla nueva, «Regalos en los tratos»: marcada, se puede dar algo sin pedir nada a cambio. Sin marcar, como hasta ahora, cada parte tiene que dar algo.
+
 ## [v2.31.0] — 2026-12-22
 
 - **Reglas de la casa con su casilla y su frase.** En Nueva partida y en la revancha, «Noche de farolas» y «Perdón divino» vuelven a ser una casilla a la izquierda con una frase debajo, también en el móvil. Debajo de la Noche de farolas, una casilla más, «Cuando quiera, no solo en la ruina», en lugar de los dos botones. Las amistades para invitar dejan de tener forma de píldora.

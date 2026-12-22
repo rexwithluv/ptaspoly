@@ -51,6 +51,19 @@
     }
   }
 
+  /* filters (PC layout): by board and «with seats», on the rooms already loaded */
+  let boardFilter = $state<string | null>(null);
+  let freeOnly = $state(false);
+  const boards = $derived.by(() => {
+    const seen = new Map<string, Record<string, string>>();
+    for (const r of rooms ?? []) if (r.board_name && !seen.has(r.board_id)) seen.set(r.board_id, r.board_name);
+    return [...seen].map(([id, name]) => ({ id, name }));
+  });
+  const shown = $derived(
+    (rooms ?? []).filter((r) => (!boardFilter || r.board_id === boardFilter) && (!freeOnly || r.players.length < r.max_players))
+  );
+  const clearFilters = () => { boardFilter = null; freeOnly = false; };
+
   const thumb = (r: Room) => {
     const c = r.board_colors.filter(Boolean);
     const pick = [c[0], c[2] ?? c[1], c[4] ?? c[0], c[6] ?? c[3]].map((x) => x ?? 'var(--line)');
@@ -62,9 +75,9 @@
 
 <svelte:head><title>{t('public.title')} · {APP_NAME}</title></svelte:head>
 
-<div class="narrow stack">
+<div class="container stack">
   <h1>{t('public.title')}</h1>
-  <p class="muted">{t('public.intro')}</p>
+  <p class="muted intro">{t('public.intro')}</p>
   <ErrorBox message={error} />
   {#if joined >= maxJoined}<p class="notice">{t('public.too_many', { n: maxJoined })}</p>{/if}
   {#if rooms === null}
@@ -75,8 +88,24 @@
       <a class="btn secondary" href="{base}/games/new">{t('public.create')}</a>
     </div>
   {:else}
+    <div class="filters" role="group" aria-label={t('public.filters')}>
+      <button class="chip" class:on={!boardFilter} class:ticked={!boardFilter} aria-pressed={!boardFilter}
+        onclick={() => (boardFilter = null)}>{t('public.filter_all')}</button>
+      {#each boards as b (b.id)}
+        <button class="chip" class:on={boardFilter === b.id} class:ticked={boardFilter === b.id} aria-pressed={boardFilter === b.id}
+          onclick={() => (boardFilter = boardFilter === b.id ? null : b.id)}>{loc(b.name)}</button>
+      {/each}
+      <button class="chip" class:on={freeOnly} class:ticked={freeOnly} aria-pressed={freeOnly}
+        onclick={() => (freeOnly = !freeOnly)}>{t('public.filter_free')}</button>
+    </div>
+    {#if shown.length === 0}
+      <div class="card stack">
+        <p>{t('public.none_filtered')}</p>
+        <button class="secondary" onclick={clearFilters}>{t('public.clear_filters')}</button>
+      </div>
+    {/if}
     <ul class="rooms">
-      {#each rooms as r (r.id)}
+      {#each shown as r (r.id)}
         {@const free = r.max_players - r.players.length}
         <li class="card room">
           <div class="top">
@@ -109,8 +138,20 @@
 </div>
 
 <style>
-  .rooms { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-  .room { display: grid; gap: 12px; }
+  .intro { max-width: 60ch; }
+  /* three rooms a row on a computer, one on a phone (PC layout) */
+  .rooms {
+    list-style: none; margin: 0; padding: 0; display: grid; gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); align-items: stretch;
+  }
+  .room { display: grid; gap: 12px; grid-template-rows: 1fr auto; min-width: 0; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* pills in every theme, as in the games list (the themes style buttons with a stronger selector) */
+  :global(:root[data-skin]) .filters button.chip.chip {
+    min-height: 40px; padding: 6px 14px; background: var(--surface); color: var(--text);
+    border: 1.5px solid var(--text); box-shadow: none; font-size: 0.85rem; border-radius: var(--radius-choice);
+  }
+  :global(:root[data-skin]) .filters button.chip.chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
   .top { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: start; }
   .info { display: grid; gap: 4px; min-width: 0; }
   .info h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }

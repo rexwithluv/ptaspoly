@@ -285,6 +285,32 @@ def test_rematch_rules_the_old_game_did_not_have(register, db):
     assert again["settings"]["autopilot_after_timeout"] is False
 
 
+def test_rematch_with_friends_who_did_not_play(register, db):
+    """«Invitar» in a rematch: the players of before and, below, friends who were not in that game."""
+    gid, (a, b, c), _old = _finished(register)
+    iria = register("Iria")
+    for friend in (iria, b):
+        nick = friend.get(f"{API}/me").json()["username"]
+        fid = a.post(f"{API}/friends/requests", json={"nick": nick}).json()["friendship_id"]
+        assert friend.post(f"{API}/friends/requests/{fid}/accept").status_code == 200
+    old = a.get(f"{API}/games/{gid}").json()
+    by_name = {p["name"]: p for p in old["participants"]}
+    # only the players who are already friends carry their id, and only for whoever played
+    bea_id = b.get(f"{API}/me").json()["id"]
+    assert by_name["Bea"]["friend_id"] == bea_id and "friend_id" not in by_name["Cris"]
+    assert "friend_id" not in by_name["Ana"]
+    # Cris has no friends there: nothing is marked for her
+    assert all("friend_id" not in p for p in c.get(f"{API}/games/{gid}").json()["participants"])
+    iria_id = iria.get(f"{API}/me").json()["id"]
+    r = a.post(f"{API}/games/{gid}/rematch", json={
+        "name": "Con Iria", "settings": old["settings"], "invite": [by_name["Bea"]["id"]], "friends": [iria_id, bea_id]})
+    assert r.status_code == 201, r.text
+    assert sorted(p["name"] for p in r.json()["participants"]) == ["Ana", "Bea", "Iria"]
+    kinds = {db.get(User, n.user_id).display_name: n.kind for n in db.scalars(select(Notification).where(
+        Notification.kind.in_(("game_invite", "friend_invite")))).all()}
+    assert kinds == {"Bea": "game_invite", "Iria": "friend_invite"}
+
+
 # ------------------------------------------------------------------ profile: UI, vacation, quiet hours
 
 

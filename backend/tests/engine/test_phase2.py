@@ -367,3 +367,18 @@ def test_random_games_with_trades_and_auctions(board, seed):
             if prop.owner:
                 assert not state.player(prop.owner).bankrupt
     assert state.finished
+
+
+def test_two_sided_trades_turn_gifts_down(board, game):
+    """New games ask for something from each side; games saved before keep allowing gifts."""
+    state, dice = game()
+    state.properties["s01"].owner = "a"
+    state.rules.two_sided_trades = True
+    for offer in ({"give_squares": ["s01"]}, {"receive_cash": 50}, {"give_cash": 10}):
+        with pytest.raises(InvalidAction) as exc:
+            trade(board, state, dice, from_player="a", to_player="b", **offer)
+        assert exc.value.code == "trade_one_sided"
+    s = trade(board, state, dice, from_player="a", to_player="b", give_squares=["s01"], receive_cash=1).state
+    assert s.properties["s01"].owner == "b"
+    state.rules.two_sided_trades = False
+    assert trade(board, state, dice, from_player="a", to_player="b", give_squares=["s01"]).state.properties["s01"].owner == "b"

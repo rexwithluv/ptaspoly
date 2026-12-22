@@ -245,6 +245,7 @@ def test_a_turn_that_runs_out_turns_autopilot_on(register, db, dice):
     assert next(p for p in r.json()["participants"] if p["is_me"])["autopilot_reason"] == "asked"
 
 
+<<<<<<< HEAD
 def test_nothing_reaches_you_from_a_game_on_autopilot_but_its_end(register, db, dice):
     from ptaspoly_api.notifications.dispatcher import enqueue
 
@@ -271,6 +272,16 @@ def test_nothing_reaches_you_from_a_game_on_autopilot_but_its_end(register, db, 
     db.rollback()
     assert enqueue(db, ana.user_id, "trade_offer", {}, f"trade_offer:test2:{ana.id}", g.id) is not None
     db.rollback()
+=======
+def test_new_games_want_trades_from_both_sides(register):
+    gid, (a, b, _c), game = setup_game(register)
+    assert game["state"]["rules"]["two_sided_trades"] is True
+    bea = next(p for p in game["participants"] if p["name"] == "Bea")
+    r = a.post(f"{API}/games/{gid}/trades", json={"to": bea["id"], "give": {"cash": 50}})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "trade_one_sided"
+    r = a.post(f"{API}/games/{gid}/trades", json={"to": bea["id"], "give": {"cash": 50}, "receive": {"cash": 10}})
+    assert r.status_code == 201, r.text
+>>>>>>> origin/tratos-sin-regalos
 
 
 def test_old_games_keep_their_timeouts(register, db):

@@ -129,7 +129,7 @@ const debtGame = await another('Con deuda');
 const other = debtGame.first === ana ? bea : ana;
 await api(debtGame.first.page, 'POST', `/test/games/${debtGame.id}/state`, {
   players: { [debtGame.ids[debtGame.first.name]]: { cash: 100, position: 10 } },
-  properties: { s07: { owner: debtGame.ids[other.name], level: 5 }, s21: { owner: debtGame.ids[debtGame.first.name] },
+  properties: { s07: { owner: debtGame.ids[other.name], level: 5 }, s06: { owner: debtGame.ids[other.name], level: 4 }, s08: { owner: debtGame.ids[other.name], level: 4 }, s21: { owner: debtGame.ids[debtGame.first.name] },
     s09: { owner: debtGame.ids[debtGame.first.name] }, s15: { owner: debtGame.ids[debtGame.first.name], level: 1 },
     s16: { owner: debtGame.ids[debtGame.first.name] }, s17: { owner: debtGame.ids[debtGame.first.name] } }
 });
@@ -312,6 +312,19 @@ function inspect() {
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (w > 2 && h > 2) out.push(`«${name(a)}» and «${name(b)}» overlap`);
+    }
+  }
+  // the casiñas on a square fit inside it, whatever the size of the board
+  for (const lv of document.querySelectorAll('.board .levels')) {
+    const sq = lv.closest('button')?.getBoundingClientRect();
+    if (!sq || sq.width < 3) continue;
+    // the casiña itself, and the name and price around it (a row more used to push the name out)
+    for (const part of [...lv.children, ...lv.closest('.body').querySelectorAll('.name, .price')]) {
+      const r = part.getBoundingClientRect();
+      if (r.left < sq.left - 0.5 || r.right > sq.right + 0.5 || r.top < sq.top - 0.5 || r.bottom > sq.bottom + 0.5) {
+        out.push(`the buildings do not fit on «${lv.closest('button').getAttribute('aria-label')?.slice(0, 40)}»`);
+        break;
+      }
     }
   }
   // scrolled to the very bottom, nothing may stay hidden under a bar fixed to the screen

@@ -47,8 +47,10 @@
     <ul id="account-menu" class="menu card" hidden={!open}>
       <li><a href="{base}/profile" aria-current={here('/profile') ? 'page' : undefined}>{t('nav.profile')}</a></li>
       <li><a href="{base}/settings" aria-current={here('/settings') ? 'page' : undefined}>{t('nav.settings')}</a></li>
-      <!-- «Novedades» (#62) lives here, marked «nueva» while a version is unread -->
-      <li><a href="{base}/news" aria-current={here('/news') ? 'page' : undefined}>{t('news.title')}{#if me.news.length}<span class="new">{t('news.new')}</span>{/if}</a></li>
+      <!-- «Novedades» (#62) shows up here only while a version is unread; the release notes are always in the footer -->
+      {#if me.news.length}
+        <li><a href="{base}/news" aria-current={here('/news') ? 'page' : undefined}>{t('news.title')}<span class="new">{t('news.new')}</span></a></li>
+      {/if}
       {#if me.is_admin}
         <li><a href="{base}/admin" aria-current={here('/admin') ? 'page' : undefined}>{t('admin.title')}</a></li>
       {/if}

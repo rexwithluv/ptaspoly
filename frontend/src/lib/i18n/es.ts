@@ -977,6 +977,7 @@ export const es = {
   'legal.update_text': 'Para seguir jugando, revisa y acepta los documentos actualizados:',
   'legal.accept': 'Aceptar y continuar',
   'footer.source': 'Código fuente',
+  'footer.release_notes': 'Notas de versión',
   'footer.made_1': 'Feito con <3 por',
   'footer.made_2': 'en terriña galega',
   // «Tableros»: each board before playing

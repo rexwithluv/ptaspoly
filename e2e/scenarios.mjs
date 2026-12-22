@@ -486,7 +486,7 @@ const afterHide = await sounds(watcher.page);
 assert(afterHide.tone === atHide.tone && afterHide.noise === atHide.noise, `nothing sounds once hidden (${JSON.stringify(atHide)} -> ${JSON.stringify(afterHide)})`);
 await setVisible(watcher.page, true);
 await dismiss(watcher.page);
-const shown = await watcher.page.evaluate(() => [...document.querySelectorAll('.piece')].length);
+const shown = await watcher.page.evaluate(() => [...document.querySelectorAll('.board .token')].length);
 assert(shown >= 2, 'the board still shows the pieces');
 log('hidden in the middle of an animation, it ended at once and nothing more sounded');
 

@@ -457,8 +457,10 @@ fstate = await api(mover, 'GET', `/games/${F.gid}`);
 await api(mover, 'POST', `/games/${F.gid}/actions`, { type: 'end_turn', version: fstate.version });
 await until(async () => (await watcher.page.getByRole('button', { name: 'Tirar los dados' }).isEnabled().catch(() => false)) &&
   (await twin.getByRole('button', { name: 'Tirar los dados' }).isEnabled().catch(() => false)), 15000);
-await watcher.page.waitForTimeout(800);
-const chimes = (await sounds(watcher.page)).chime + (await sounds(twin)).chime;
+const chimeCount = async () => (await sounds(watcher.page)).chime + (await sounds(twin)).chime;
+await until(async () => (await chimeCount()) >= 1, 6000).catch(() => {});
+await watcher.page.waitForTimeout(1500); // a second one would have come by now
+const chimes = await chimeCount();
 assert(chimes === 1, `your turn sounds once with the game open in two tabs (${chimes})`);
 await twin.close();
 log('with the game open in two tabs, «your turn» sounded once');

@@ -56,7 +56,7 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
-type Kind = 'dice' | 'step' | 'coin' | 'swish' | 'chime' | 'stamp' | 'error';
+type Kind = 'dice' | 'step' | 'coin' | 'swish' | 'chime' | 'stamp' | 'error' | 'night' | 'pray';
 
 /**
  * Play a sound, only while the page is on screen: a tab in the background stays silent (its
@@ -100,6 +100,27 @@ export function play(kind: Kind) {
     if (kind === 'swish') noise(0, 0.35, 900, 0.2);
     if (kind === 'chime') { tone(523, 0, 0.5); tone(659, 0.1, 0.5); tone(784, 0.2, 0.6); }
     if (kind === 'stamp') { noise(0, 0.12, 300, 0.5); tone(140, 0, 0.18, 'sine', 0.2); }
+    // a soft swell: for chords that should not start with a click
+    const pad = (f: number, t: number, d: number, g = 0.05) => {
+      const o = c.createOscillator();
+      const v = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f, now + t);
+      v.gain.setValueAtTime(0.0001, now + t);
+      v.gain.exponentialRampToValueAtTime(g, now + t + d * 0.35);
+      v.gain.exponentialRampToValueAtTime(0.0001, now + t + d);
+      o.connect(v).connect(c.destination);
+      o.start(now + t);
+      o.stop(now + t + d + 0.02);
+    };
+    // «Noche de farolas»: a streetlight flickers on (two clicks and a hum), then a little night bell
+    if (kind === 'night') {
+      noise(0, 0.03, 2500, 0.3); noise(0.11, 0.03, 2500, 0.25);
+      tone(100, 0.12, 0.5, 'sawtooth', 0.025);
+      tone(784, 0.3, 0.5, 'triangle', 0.06); tone(587, 0.45, 0.7, 'triangle', 0.05);
+    }
+    // «Perdón divino»: a short «aaah» from a heavenly choir
+    if (kind === 'pray') { for (const f of [523, 659, 784, 1047]) pad(f, 0, 1.2); pad(1319, 0.25, 1); }
     if (kind === 'error') { tone(220, 0, 0.15, 'sawtooth', 0.05); tone(180, 0.12, 0.2, 'sawtooth', 0.05); }
   } catch {
     /* audio unavailable */

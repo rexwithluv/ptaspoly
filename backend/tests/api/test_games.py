@@ -236,6 +236,8 @@ def test_boards_to_choose_from(register, dice):
     assert a.post(f"{API}/games", json={"name": "En Tui", "board_id": "tui"}).status_code == 400
     usc = next(b for b in boards if b["id"] == "usc")
     assert usc["size"] == 40 and len(usc["squares"]) == 40 and usc["price_min"] < usc["price_max"]
+    # each board has its picture for the little boards
+    assert usc["emblem"] == "cap" and boards[0]["emblem"] == "church"
     # a game on another board uses that board's squares and cards
     b = register("Bea")
     gid = a.post(f"{API}/games", json={"name": "Na USC", "board_id": "usc"}).json()["id"]
@@ -247,6 +249,9 @@ def test_boards_to_choose_from(register, dice):
     assert game["board"]["decks"]["chance"]["name"]["es"] == "Botellón"
     assert game["board"]["decks"]["community"]["name"]["es"] == "Becas"
     assert game["board"]["voice"] == "usc"
+    # its row in the games list carries the board's emblem
+    row = next(r for r in a.get(f"{API}/games").json() if r["id"] == gid)
+    assert row["board_emblem"] == "cap"
 
 
 def test_board_preview(register, client):

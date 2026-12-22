@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response, status
 from pydantic import BaseModel, Field
@@ -42,6 +43,7 @@ class ActionIn(BaseModel):
     type: str = Field(max_length=30)
     square: str | None = Field(default=None, max_length=40)
     choice: int | None = Field(default=None, ge=0, le=2)  # «Noche de farolas»: which streetlight
+    answers: list[Literal["good", "bad"]] | None = Field(default=None, max_length=3)  # «Perdón divino»
     version: int
 
 
@@ -77,6 +79,7 @@ def boards(user: User = Depends(get_current_user)):
             "size": board.size,
             "price_min": min(prices, default=0),
             "price_max": max(prices, default=0),
+            "emblem": board.emblem,
             "groups": [{"id": g.id, "color": g.color, "name": g.name} for g in board.groups],
             "squares": [{"type": s.type, "group": s.group, "name": s.name} for s in board.squares],
         })
@@ -134,6 +137,7 @@ def _game_row(db: Session, g: Game, user: User) -> dict:
                                if o.status == "pending" and me and o.to_participant_id == me.id),
         **_standing(g, me),
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
+        "board_emblem": svc.board_emblem(g),
         "public": bool(g.public),
         "winner": svc.display_name(
             next((p for p in g.participants if p.id == g.winner_participant_id), None), user.locale
@@ -205,6 +209,8 @@ def _rule_marks(settings: dict) -> list[str]:
         marks.append("no_auctions")
     if r.streetlights:
         marks.append("streetlights")
+    if r.divine_pardon:
+        marks.append("divine_pardon")
     if r.limited_buildings:
         marks.append("limited_buildings")
     if r.max_rounds:
@@ -222,6 +228,7 @@ def _public_row(g: Game, user: User) -> dict:
         "board_id": g.board_id,
         "board_name": (g.board_snapshot or {}).get("name"),
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
+        "board_emblem": svc.board_emblem(g),
         "turn_timeout_minutes": s.turn_timeout_minutes,
         "max_players": s.max_players,
         "max_rounds": s.rules.max_rounds,
@@ -355,7 +362,9 @@ def submit_action(
     dice: Dice = Depends(get_dice),
 ):
     check_rate_limit(db, f"action:{user.id}", 120, 60)
-    game, events = svc.submit_action(db, public_id, user, body.type, body.square, body.version, dice, body.choice)
+    game, events = svc.submit_action(
+        db, public_id, user, body.type, body.square, body.version, dice, body.choice, list(body.answers or []) or None
+    )
     db.commit()
     background.add_task(dispatch_now)
     return {"game": svc.serialize_game(game, user, db=db), "events": [svc.serialize_event(e) for e in events]}

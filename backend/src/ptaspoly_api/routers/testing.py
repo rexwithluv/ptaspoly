@@ -71,6 +71,40 @@ class StateIn(BaseModel):
     properties: dict[str, PropertyPatch] = Field(default_factory=dict)
 
 
+class HeavenDice(Dice):
+    """Decides how God answers: «yes» or «no» comes first in the prayer's draw."""
+
+    def __init__(self, heard: bool) -> None:
+        self.heard = heard
+
+    def roll(self) -> tuple[int, int]:
+        return dice.roll()
+
+    def shuffle(self, items):
+        if "yes" in items:
+            return sorted(items, reverse=self.heard)  # "yes" > "no"
+        return dice.shuffle(items)
+
+
+class PrayerIn(BaseModel):
+    heard: bool
+
+
+@router.post("/games/{public_id}/prayer")
+def answer_prayer(public_id: str, body: PrayerIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """«Perdón divino»: answer the prayer under way now, as God decides in ``heard``."""
+    from ..services import prayers
+
+    game = svc.get_game(db, public_id, lock=True)
+    if svc.participant_of(game, user) is None:
+        raise svc.error("not_in_game", status.HTTP_403_FORBIDDEN)
+    if not prayers.resolve(db, game, HeavenDice(body.heard)):
+        raise svc.error("no_prayer")
+    db.commit()
+    db.refresh(game)
+    return svc.serialize_game(game, user, db=db)
+
+
 @router.post("/games/{public_id}/state")
 def patch_state(public_id: str, body: StateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Change money, positions and owners of a running game; the result must pass the invariants."""

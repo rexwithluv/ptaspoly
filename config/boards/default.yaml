@@ -10,8 +10,11 @@
 #   ticket, train, bus, ferry, plane, tap, bulb, lamp, cunca, coffee, exam, cap, bottle, taxi).
 # - Optional `voice`: how the app's texts talk on this board (default: Cruising, taxi, Salida; usc:
 #   «revisión», tasas, Matrícula). The texts are the «key@voice» entries in frontend/src/lib/i18n.
+# - Optional `emblem`: an icon of the app's sprite drawn in the middle of the little boards (the games
+#   list, choosing a board), so each board is told apart at a glance.
 id: default
 version: 1
+emblem: church
 name: { es: "Diócesis Tui-Vigo", gl: "Diócese Tui-Vigo" }
 
 decks:

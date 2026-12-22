@@ -41,12 +41,12 @@ export type GameState = {
   rules: {
     starting_cash: number; salary: number; jail_fine: number; max_rounds: number | null; unmortgage_interest_pct: number;
     auction_mode?: 'off' | 'sealed'; auction_min_bid?: number; off_turn_management?: boolean; manual_debts?: boolean;
-    mortgaged_transfer_interest?: boolean; streetlights?: boolean;
+    mortgaged_transfer_interest?: boolean; streetlights?: boolean; divine_pardon?: boolean;
     limited_buildings?: boolean; house_supply?: number; hotel_supply?: number;
   };
   players: PlayerState[];
   current: number;
-  phase: 'awaiting_roll' | 'in_jail' | 'awaiting_buy' | 'manage' | 'raising_funds' | 'streetlights' | 'finished';
+  phase: 'awaiting_roll' | 'in_jail' | 'awaiting_buy' | 'manage' | 'raising_funds' | 'streetlights' | 'prayer' | 'finished';
   properties: Record<string, PropertyState>;
   turn_number: number;
   round: number;
@@ -58,6 +58,12 @@ export type GameState = {
   debt?: { amount: number; creditor: string | null; reason: string; square: string | null } | null;
   /** «Noche de farolas»: who already had their night out */
   streetlights_used?: string[];
+  /** «Perdón divino»: who already prayed, and the prayer going on (confessing, praying, or waiting to pay) */
+  prayers_used?: string[];
+  prayer?: {
+    player: string; debt: { amount: number; creditor: string | null; reason: string; square: string | null };
+    questions: string[]; answers: ('good' | 'bad')[]; status: 'offered' | 'praying' | 'unanswered'; until: string | null;
+  } | null;
 };
 
 export type Auction = {

@@ -15,9 +15,9 @@ describe('«Reglas de esta partida»', () => {
     expect(ruleLines(base, 90)[0]).toMatchObject({ key: 'rules.turn_minutes', params: { n: 90 } });
   });
   it('the optional rules show only when they are on', () => {
-    const keys = ruleLines({ ...base, auction_mode: 'off', off_turn_management: false, limited_buildings: true, house_supply: 20, hotel_supply: 8, streetlights: true, max_rounds: 30 }, 60)
+    const keys = ruleLines({ ...base, auction_mode: 'off', off_turn_management: false, limited_buildings: true, house_supply: 20, hotel_supply: 8, streetlights: true, divine_pardon: true, max_rounds: 30 }, 60)
       .map((l) => l.key);
-    expect(keys).toEqual(['rules.turn_hours', 'rules.cash', 'rules.no_auctions', 'rules.limited', 'rules.streetlights', 'rules.max_rounds']);
+    expect(keys).toEqual(['rules.turn_hours', 'rules.cash', 'rules.no_auctions', 'rules.limited', 'rules.streetlights', 'rules.divine_pardon', 'rules.max_rounds']);
   });
   it('every line has its title and its explanation', () => {
     const all = ruleLines({ ...base, limited_buildings: true, streetlights: true, max_rounds: 30 }, 1440)

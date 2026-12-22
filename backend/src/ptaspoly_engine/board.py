@@ -166,6 +166,9 @@ class Board(BaseModel):
     # how the app talks on this board (#109): "usc" says «revisión» instead of «Cruising»; copies saved
     # by games before this existed load as "default"
     voice: str = "default"
+    # the picture in the middle of the little boards (games list, choosing a board): an icon of the
+    # app's sprite. Optional; copies saved by games before this existed take the current board's
+    emblem: str | None = None
     groups: list[ColorGroup]
     squares: list[Square]
     decks: dict[str, Deck] = Field(default_factory=dict)

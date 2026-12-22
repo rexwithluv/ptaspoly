@@ -18,7 +18,7 @@ from ptaspoly_engine import SecureDice
 from .db import get_sessionmaker, utcnow
 from .logs import setup_logging
 from .notifications.dispatcher import Dispatcher
-from .services import access, retention
+from .services import access, prayers, retention
 from .services.auctions import resolve_due
 from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
@@ -67,6 +67,10 @@ class Worker:
             n = resolve_due(db, self.dice)
             if n:
                 log.info("closed %d auction(s)", n)
+        with self.sessions() as db:
+            n = prayers.resolve_due(db, self.dice)
+            if n:
+                log.info("answered %d prayer(s)", n)
         with self.sessions() as db:
             expire_offers(db)
         with self.sessions() as db:

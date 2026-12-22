@@ -163,7 +163,7 @@
     {#if error}<p class="error">{error}</p>{/if}
     <div class="seg" role="tablist" aria-label={t('admin.title')}>
       {#each TABS as key (key)}
-        <button role="tab" aria-selected={tab === key} class:on={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending} <span class="count alert">{overview.access_requests.pending}</span>{/if}</button>
+        <button role="tab" aria-selected={tab === key} class:on={tab === key} class:ticked={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending} <span class="count alert">{overview.access_requests.pending}</span>{/if}</button>
       {/each}
     </div>
 
@@ -310,7 +310,7 @@
 
 <style>
   .seg { display: flex; gap: 6px; flex-wrap: wrap; }
-  .seg button { min-height: 44px; padding: 6px 14px; border-radius: 999px; background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+  .seg button { min-height: 44px; padding: 6px 14px; border-radius: var(--radius-choice); background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
   .seg button.on { background: var(--text); color: var(--bg); }
   .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .rows li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }

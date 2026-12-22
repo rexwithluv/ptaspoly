@@ -67,7 +67,7 @@
   .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .time { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); white-space: nowrap; font-family: var(--f-num); }
   .time.urgent { color: var(--wine, var(--bad)); font-weight: 800; }
-  .bar { display: none; width: 120px; height: 6px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+  .bar { display: none; width: 120px; height: 6px; border-radius: 2px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
   .bar i { display: block; height: 100%; background: currentColor; }
   @media (min-width: 900px) { .bar { display: block; } }
 </style>

@@ -333,7 +333,7 @@
   .who { display: flex; gap: 8px; flex-wrap: wrap; }
   :global(:root[data-skin]) .trades .opt {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px 6px 6px;
-    border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-weight: 700;
+    border: 1.5px solid var(--line); border-radius: var(--radius-choice); background: var(--surface); color: var(--text); font-weight: 700;
   }
   :global(:root[data-skin]) .trades .opt[aria-checked='true'] { border: 2.5px solid var(--accent); padding: 5px 11px 5px 5px; background: var(--surface-2); }
   .side { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); background: var(--surface); }
@@ -368,7 +368,7 @@
   .offer { display: grid; gap: 10px; padding: 12px; }
   .offer.in { border: 2px solid var(--accent); }
   .ohead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .badge2 { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 800;
+  .badge2 { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--radius-tag); font-size: 0.75rem; font-weight: 800;
     border: 1.5px solid var(--line); background: var(--surface-2); margin-left: auto; }
   .badge2.ok { border-color: var(--good); color: var(--good); }
   .badge2.no { border-color: var(--bad); color: var(--bad); }

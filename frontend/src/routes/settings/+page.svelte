@@ -303,7 +303,7 @@
 
 <style>
   .jump { display: flex; flex-wrap: wrap; gap: 6px; }
-  .jump a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-size: 0.85rem; }
+  .jump a { padding: 6px 12px; border-radius: var(--radius-choice); border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-size: 0.85rem; }
   section[id] { scroll-margin-top: 80px; }
   section[hidden] { display: none !important; }
   /* phones: the sections as a row of tabs that slides sideways, held under the header */

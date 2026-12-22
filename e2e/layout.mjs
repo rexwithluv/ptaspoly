@@ -314,7 +314,11 @@ function inspect() {
       if (getComputedStyle(slider).overflowX !== 'auto' && getComputedStyle(slider).overflowX !== 'scroll' && slider.scrollWidth > slider.clientWidth + 1) out.push(`a sliding row cannot slide: ${where(slider)}`);
     }
     if (!slider && (r.left < -1 || r.right > W + 1)) out.push(`off the screen sideways: «${label}»`);
+    // a dialog fixed to the screen is not clipped by the boxes it is written inside: stop there
+    let fixedAt = null;
+    for (let f = el; f && f !== document.body; f = f.parentElement) if (getComputedStyle(f).position === 'fixed') { fixedAt = f; break; }
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (fixedAt && !fixedAt.contains(a)) break;
       const cs = getComputedStyle(a);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
       if (a.hasAttribute('data-slides')) continue; // reached by sliding the row

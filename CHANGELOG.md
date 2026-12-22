@@ -13,6 +13,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.14.1] — 2026-12-22
+
+### Arreglos
+
+- **Carta de reparaciones:** si no tienes nada construido, la carta y el historial dicen «No tienes casiñas ni pisos: no pagas nada». Antes no decía nada y no quedaba claro si habías pagado.
+- Cuando sí pagas, se ve la cuenta: «2 casiñas × 25 ptas + 1 piso × 100 ptas = 150 ptas».
+
+### Para quien administra
+- Evento nuevo del motor, `repairs`: casiñas, pisos, precio de cada uno y total, también cuando es 0. No cambia ninguna regla ni el estado guardado; las partidas en curso siguen igual.
+
 ## [v2.14.0] — 2026-12-22
 
 ### Nuevo

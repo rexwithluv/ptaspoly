@@ -53,8 +53,23 @@ def test_repairs_card(board, game):
     state.properties["s02"].owner = "a"
     state.properties["s01"].level = 2
     state.properties["s02"].level = 5
-    s = roll_onto_card(board, state, dice, "ch_repairs").state
-    assert s.player("a").cash == 1500 - (2 * 25 + 100)
+    r = roll_onto_card(board, state, dice, "ch_repairs")
+    assert r.state.player("a").cash == 1500 - (2 * 25 + 100)
+    bill = next(ev for ev in r.events if ev.kind == "repairs")
+    assert bill.player == "a"
+    assert bill.data == {"houses": 2, "hotels": 1, "per_house": 25, "per_hotel": 100, "amount": 150}
+    assert any(ev.kind == "paid" and ev.data["reason"] == "repairs" for ev in r.events)
+
+
+def test_repairs_card_with_nothing_built_says_so(board, game):
+    """Nothing to pay is still said out loud (#160): a bill of 0, and no payment."""
+    state, dice = game()
+    state.properties["s01"].owner = "a"  # owned, but nothing built on it
+    r = roll_onto_card(board, state, dice, "ch_repairs")
+    assert r.state.player("a").cash == 1500
+    bill = next(ev for ev in r.events if ev.kind == "repairs")
+    assert bill.data["amount"] == 0 and bill.data["houses"] == 0 and bill.data["hotels"] == 0
+    assert not any(ev.kind == "paid" for ev in r.events)
 
 
 def test_nearest_transit_double_rent(board, game):

@@ -4,7 +4,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { play } from '$lib/sound';
 
-  let { deck, deckName, icon, text, who, onclose }: { deck: string; deckName: string; icon: string; text: string; who: string; onclose: () => void } = $props();
+  let { deck, deckName, icon, text, who, note = null, onclose }: { deck: string; deckName: string; icon: string; text: string; who: string; note?: string | null; onclose: () => void } = $props();
   let flipped = $state(false);
   onMount(() => {
     play('swish');
@@ -20,6 +20,7 @@
       <div class="face front" class:b={deck !== 'chance'}>
         <small>{deckName} · {who}</small>
         <p>{text}</p>
+        {#if note}<p class="note" aria-live="polite">{note}</p>{/if}
         <button onclick={onclose}>{t('common.ok')}</button>
       </div>
     </div>
@@ -38,5 +39,6 @@
   .front.b { border-color: var(--deck-b); }
   .front small { font-family: var(--f-label); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 800; }
   .front p { margin: 0; font-size: 1.1rem; }
+  .front .note { font-size: 0.95rem; font-weight: 700; }
   :global(:root[data-skin='rua']) .back { background: var(--surface); color: var(--text); border: 1px solid var(--text); }
 </style>

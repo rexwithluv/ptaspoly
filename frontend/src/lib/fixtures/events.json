@@ -13,14 +13,9 @@
   "kind": "auction_no_sale",
   "player": null,
   "data": {
-   "auction": "a21",
-   "square": "s03",
-   "bids": [
-    {
-     "player": "p0",
-     "amount": 233
-    }
-   ]
+   "auction": "a28",
+   "square": "t01",
+   "bids": []
   },
   "board": "default"
  },
@@ -28,12 +23,12 @@
   "kind": "auction_no_sale",
   "player": null,
   "data": {
-   "auction": "a23",
-   "square": "s20",
+   "auction": "a27",
+   "square": "s22",
    "bids": [
     {
      "player": "p0",
-     "amount": 161
+     "amount": 127
     }
    ]
   },
@@ -147,14 +142,6 @@
  },
  {
   "kind": "auto_liquidation",
-  "player": "p2",
-  "data": {
-   "amount": 100
-  },
-  "board": "default"
- },
- {
-  "kind": "auto_liquidation",
   "player": "p0",
   "data": {
    "amount": 100
@@ -163,9 +150,17 @@
  },
  {
   "kind": "auto_liquidation",
-  "player": "p1",
+  "player": "p2",
   "data": {
-   "amount": 50
+   "amount": 100
+  },
+  "board": "default"
+ },
+ {
+  "kind": "auto_liquidation",
+  "player": "p2",
+  "data": {
+   "amount": 100
   },
   "board": "default"
  },
@@ -193,6 +188,42 @@
   "data": {
    "creditor": null,
    "cash_transferred": 0
+  },
+  "board": "default"
+ },
+ {
+  "kind": "bankrupt",
+  "player": "p1",
+  "data": {
+   "creditor": "p2",
+   "cash_transferred": 10,
+   "owed": 16,
+   "reason": "rent",
+   "had": 10
+  },
+  "board": "default"
+ },
+ {
+  "kind": "bankrupt",
+  "player": "p0",
+  "data": {
+   "creditor": "p2",
+   "cash_transferred": 942,
+   "owed": 950,
+   "reason": "rent",
+   "had": 942
+  },
+  "board": "default"
+ },
+ {
+  "kind": "bankrupt",
+  "player": "p4",
+  "data": {
+   "creditor": "p2",
+   "cash_transferred": 1229,
+   "owed": 1250,
+   "reason": "rent",
+   "had": 1229
   },
   "board": "default"
  },
@@ -240,7 +271,18 @@
   "kind": "building_sold",
   "player": "p2",
   "data": {
-   "square": "s02",
+   "square": "s01",
+   "level": 1,
+   "refund": 25,
+   "forced": false
+  },
+  "board": "default"
+ },
+ {
+  "kind": "building_sold",
+  "player": "p2",
+  "data": {
+   "square": "s01",
    "level": 0,
    "refund": 25,
    "forced": false
@@ -252,17 +294,6 @@
   "player": "p2",
   "data": {
    "square": "s02",
-   "level": 0,
-   "refund": 25,
-   "forced": false
-  },
-  "board": "default"
- },
- {
-  "kind": "building_sold",
-  "player": "p2",
-  "data": {
-   "square": "s03",
    "level": 0,
    "refund": 25,
    "forced": false
@@ -273,7 +304,7 @@
   "kind": "built",
   "player": "p2",
   "data": {
-   "square": "s02",
+   "square": "s01",
    "level": 1,
    "cost": 50
   },
@@ -293,8 +324,8 @@
   "kind": "built",
   "player": "p2",
   "data": {
-   "square": "s03",
-   "level": 1,
+   "square": "s01",
+   "level": 2,
    "cost": 50
   },
   "board": "default"
@@ -330,17 +361,8 @@
   "kind": "cannot_afford",
   "player": "p0",
   "data": {
-   "square": "s16",
-   "price": 270
-  },
-  "board": "default"
- },
- {
-  "kind": "cannot_afford",
-  "player": "p0",
-  "data": {
-   "square": "s21",
-   "price": 360
+   "square": "s22",
+   "price": 410
   },
   "board": "default"
  },
@@ -348,8 +370,17 @@
   "kind": "cannot_afford",
   "player": "p1",
   "data": {
-   "square": "s15",
+   "square": "s16",
    "price": 270
+  },
+  "board": "default"
+ },
+ {
+  "kind": "cannot_afford",
+  "player": "p2",
+  "data": {
+   "square": "s20",
+   "price": 330
   },
   "board": "default"
  },
@@ -402,9 +433,9 @@
  },
  {
   "kind": "collected",
-  "player": "p0",
+  "player": "p2",
   "data": {
-   "amount": 50,
+   "amount": 100,
    "from": null,
    "reason": "card"
   },
@@ -412,9 +443,9 @@
  },
  {
   "kind": "debt_pending",
-  "player": "p0",
+  "player": "p1",
   "data": {
-   "amount": 45,
+   "amount": 30,
    "to": null,
    "reason": "card",
    "square": null
@@ -423,9 +454,20 @@
  },
  {
   "kind": "debt_pending",
-  "player": "p0",
+  "player": "p3",
   "data": {
-   "amount": 45,
+   "amount": 60,
+   "to": null,
+   "reason": "card",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p1",
+  "data": {
+   "amount": 30,
    "to": null,
    "reason": "card",
    "square": null
@@ -434,32 +476,32 @@
  },
  {
   "kind": "debt_pending",
-  "player": "p0",
-  "data": {
-   "amount": 45,
-   "to": null,
-   "reason": "card",
-   "square": null
-  },
-  "board": "usc"
- },
- {
-  "kind": "debt_pending",
   "player": "p1",
   "data": {
-   "amount": 50,
+   "amount": 11,
    "to": "p2",
    "reason": "rent",
-   "square": "t02"
+   "square": "s07"
   },
   "board": "default"
  },
  {
   "kind": "debt_pending",
-  "player": "p1",
+  "player": "p0",
+  "data": {
+   "amount": 23,
+   "to": "p1",
+   "reason": "rent",
+   "square": "s20"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p2",
   "data": {
    "amount": 50,
-   "to": "p4",
+   "to": "p1",
    "reason": "rent",
    "square": "t03"
   },
@@ -467,12 +509,45 @@
  },
  {
   "kind": "debt_pending",
-  "player": "p1",
+  "player": "p0",
   "data": {
-   "amount": 110,
-   "to": "p2",
-   "reason": "rent",
-   "square": "u02"
+   "amount": 160,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p0",
+  "data": {
+   "amount": 160,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "tui"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p0",
+  "data": {
+   "amount": 160,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "usc"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p0",
+  "data": {
+   "amount": 100,
+   "to": null,
+   "reason": "tax",
+   "square": "tx2"
   },
   "board": "default"
  },
@@ -489,18 +564,7 @@
  },
  {
   "kind": "debt_pending",
-  "player": "p0",
-  "data": {
-   "amount": 100,
-   "to": null,
-   "reason": "tax",
-   "square": "tx2"
-  },
-  "board": "default"
- },
- {
-  "kind": "debt_pending",
-  "player": "p0",
+  "player": "p2",
   "data": {
    "amount": 100,
    "to": null,
@@ -571,11 +635,22 @@
  },
  {
   "kind": "game_finished",
+  "player": "p0",
+  "data": {
+   "reason": "last_standing",
+   "net_worth": {
+    "p0": 1881
+   }
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_finished",
   "player": "p2",
   "data": {
    "reason": "last_standing",
    "net_worth": {
-    "p2": 2519
+    "p2": 2112
    }
   },
   "board": "default"
@@ -586,18 +661,7 @@
   "data": {
    "reason": "last_standing",
    "net_worth": {
-    "p1": 2012
-   }
-  },
-  "board": "default"
- },
- {
-  "kind": "game_finished",
-  "player": "p0",
-  "data": {
-   "reason": "last_standing",
-   "net_worth": {
-    "p0": 1878
+    "p1": 2152
    }
   },
   "board": "default"
@@ -608,8 +672,8 @@
   "data": {
    "reason": "max_rounds",
    "net_worth": {
-    "p2": 2205,
-    "p0": 1805
+    "p2": 3214,
+    "p0": 2367
    }
   },
   "board": "default"
@@ -620,20 +684,20 @@
   "data": {
    "reason": "max_rounds",
    "net_worth": {
-    "p2": 2802,
-    "p0": 2440
+    "p1": 2156,
+    "p2": 2768
    }
   },
   "board": "default"
  },
  {
   "kind": "game_finished",
-  "player": "p3",
+  "player": "p1",
   "data": {
    "reason": "max_rounds",
    "net_worth": {
-    "p3": 2929,
-    "p2": 2404
+    "p2": 1891,
+    "p1": 2907
    }
   },
   "board": "default"
@@ -677,7 +741,7 @@
  },
  {
   "kind": "left_jail",
-  "player": "p2",
+  "player": "p0",
   "data": {
    "method": "card",
    "card": "cm_out"
@@ -689,7 +753,7 @@
   "player": "p0",
   "data": {
    "method": "card",
-   "card": "cm_out"
+   "card": "ch_out"
   },
   "board": "default"
  },
@@ -704,7 +768,7 @@
  },
  {
   "kind": "left_jail",
-  "player": "p2",
+  "player": "p1",
   "data": {
    "method": "doubles"
   },
@@ -760,7 +824,7 @@
  },
  {
   "kind": "left_jail",
-  "player": "p2",
+  "player": "p3",
   "data": {
    "method": "forced_fine"
   },
@@ -776,7 +840,29 @@
  },
  {
   "kind": "mortgage_interest_paid",
-  "player": "p4",
+  "player": "p0",
+  "data": {
+   "amount": 6,
+   "squares": [
+    "s04"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgage_interest_paid",
+  "player": "p1",
+  "data": {
+   "amount": 6,
+   "squares": [
+    "s04"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgage_interest_paid",
+  "player": "p0",
   "data": {
    "amount": 9,
    "squares": [
@@ -786,28 +872,6 @@
   "board": "default"
  },
  {
-  "kind": "mortgage_interest_paid",
-  "player": "p1",
-  "data": {
-   "amount": 12,
-   "squares": [
-    "s12"
-   ]
-  },
-  "board": "default"
- },
- {
-  "kind": "mortgage_interest_paid",
-  "player": "p2",
-  "data": {
-   "amount": 14,
-   "squares": [
-    "s15"
-   ]
-  },
-  "board": "default"
- },
- {
   "kind": "mortgaged",
   "player": "p1",
   "data": {
@@ -831,29 +895,9 @@
   "kind": "mortgaged",
   "player": "p1",
   "data": {
-   "square": "s06",
-   "amount": 75,
+   "square": "s08",
+   "amount": 85,
    "forced": false
-  },
-  "board": "default"
- },
- {
-  "kind": "mortgaged",
-  "player": "p2",
-  "data": {
-   "square": "u02",
-   "amount": 75,
-   "forced": true
-  },
-  "board": "default"
- },
- {
-  "kind": "mortgaged",
-  "player": "p2",
-  "data": {
-   "square": "s10",
-   "amount": 95,
-   "forced": true
   },
   "board": "default"
  },
@@ -861,8 +905,28 @@
   "kind": "mortgaged",
   "player": "p0",
   "data": {
-   "square": "u02",
-   "amount": 75,
+   "square": "s04",
+   "amount": 55,
+   "forced": true
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgaged",
+  "player": "p2",
+  "data": {
+   "square": "s05",
+   "amount": 65,
+   "forced": true
+  },
+  "board": "default"
+ },
+ {
+  "kind": "mortgaged",
+  "player": "p2",
+  "data": {
+   "square": "s03",
+   "amount": 55,
    "forced": true
   },
   "board": "default"
@@ -921,10 +985,10 @@
  },
  {
   "kind": "paid",
-  "player": "p2",
+  "player": "p0",
   "data": {
-   "amount": 20,
-   "to": "p1",
+   "amount": 15,
+   "to": null,
    "reason": "card",
    "square": null
   },
@@ -962,6 +1026,39 @@
  },
  {
   "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 58,
+   "to": null,
+   "reason": "mortgage_interest",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 72,
+   "to": null,
+   "reason": "mortgage_interest",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 58,
+   "to": null,
+   "reason": "mortgage_interest",
+   "square": null
+  },
+  "board": "tui"
+ },
+ {
+  "kind": "paid",
   "player": "p3",
   "data": {
    "amount": 9,
@@ -973,10 +1070,10 @@
  },
  {
   "kind": "paid",
-  "player": "p0",
+  "player": "p1",
   "data": {
    "amount": 19,
-   "to": "p1",
+   "to": "p2",
    "reason": "rent",
    "square": "s15"
   },
@@ -984,20 +1081,20 @@
  },
  {
   "kind": "paid",
-  "player": "p3",
+  "player": "p0",
   "data": {
-   "amount": 25,
+   "amount": 11,
    "to": "p2",
    "reason": "rent",
-   "square": "t02"
+   "square": "s07"
   },
   "board": "default"
  },
  {
   "kind": "paid",
-  "player": "p2",
+  "player": "p1",
   "data": {
-   "amount": 40,
+   "amount": 250,
    "to": null,
    "reason": "repairs",
    "square": null
@@ -1006,9 +1103,9 @@
  },
  {
   "kind": "paid",
-  "player": "p2",
+  "player": "p0",
   "data": {
-   "amount": 50,
+   "amount": 40,
    "to": null,
    "reason": "repairs",
    "square": null
@@ -1094,7 +1191,7 @@
  },
  {
   "kind": "rent_waived",
-  "player": "p1",
+  "player": "p0",
   "data": {
    "square": "s15",
    "reason": "mortgaged"
@@ -1103,10 +1200,82 @@
  },
  {
   "kind": "rent_waived",
+  "player": "p3",
+  "data": {
+   "square": "t02",
+   "reason": "mortgaged"
+  },
+  "board": "default"
+ },
+ {
+  "kind": "repairs",
+  "player": "p1",
+  "data": {
+   "houses": 10,
+   "hotels": 0,
+   "per_house": 25,
+   "per_hotel": 100,
+   "amount": 250
+  },
+  "board": "default"
+ },
+ {
+  "kind": "repairs",
   "player": "p0",
   "data": {
-   "square": "s07",
-   "reason": "mortgaged"
+   "houses": 1,
+   "hotels": 0,
+   "per_house": 40,
+   "per_hotel": 115,
+   "amount": 40
+  },
+  "board": "default"
+ },
+ {
+  "kind": "repairs",
+  "player": "p3",
+  "data": {
+   "houses": 1,
+   "hotels": 0,
+   "per_house": 40,
+   "per_hotel": 115,
+   "amount": 40
+  },
+  "board": "default"
+ },
+ {
+  "kind": "repairs",
+  "player": "p2",
+  "data": {
+   "houses": 0,
+   "hotels": 0,
+   "per_house": 25,
+   "per_hotel": 100,
+   "amount": 0
+  },
+  "board": "default"
+ },
+ {
+  "kind": "repairs",
+  "player": "p2",
+  "data": {
+   "houses": 0,
+   "hotels": 0,
+   "per_house": 40,
+   "per_hotel": 115,
+   "amount": 0
+  },
+  "board": "default"
+ },
+ {
+  "kind": "repairs",
+  "player": "p2",
+  "data": {
+   "houses": 0,
+   "hotels": 0,
+   "per_house": 40,
+   "per_hotel": 115,
+   "amount": 0
   },
   "board": "default"
  },
@@ -1162,9 +1331,9 @@
  },
  {
   "kind": "stayed_in_jail",
-  "player": "p2",
+  "player": "p1",
   "data": {
-   "attempt": 2
+   "attempt": 1
   },
   "board": "default"
  },
@@ -1172,7 +1341,7 @@
   "kind": "stayed_in_jail",
   "player": "p1",
   "data": {
-   "attempt": 1
+   "attempt": 2
   },
   "board": "default"
  },
@@ -1347,7 +1516,7 @@
  },
  {
   "kind": "unmortgaged",
-  "player": "p1",
+  "player": "p0",
   "data": {
    "square": "s04",
    "amount": 61
@@ -1356,10 +1525,10 @@
  },
  {
   "kind": "unmortgaged",
-  "player": "p4",
+  "player": "p0",
   "data": {
-   "square": "s05",
-   "amount": 72
+   "square": "s08",
+   "amount": 94
   },
   "board": "default"
  },
@@ -1373,7 +1542,7 @@
  },
  {
   "kind": "went_to_jail",
-  "player": "p2",
+  "player": "p1",
   "data": {
    "reason": "card"
   },
@@ -1421,7 +1590,7 @@
  },
  {
   "kind": "went_to_jail",
-  "player": "p2",
+  "player": "p1",
   "data": {
    "reason": "three_doubles"
   },

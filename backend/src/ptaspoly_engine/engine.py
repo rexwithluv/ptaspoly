@@ -550,6 +550,11 @@ def _apply_card(ctx: _Ctx, player: PlayerState, card: Card, dice_total: int) -> 
             else:
                 houses += level
         amount = houses * e.per_house + hotels * e.per_hotel
+        # the bill, even when it is 0: otherwise "you pay nothing" is only a silence (#160)
+        ctx.emit(
+            "repairs", player.id,
+            houses=houses, hotels=hotels, per_house=e.per_house, per_hotel=e.per_hotel, amount=amount,
+        )
         if amount:
             _charge(ctx, player, amount, None, "repairs")
 

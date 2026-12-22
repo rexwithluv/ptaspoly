@@ -59,6 +59,14 @@ export function describeEvent(
     }
     case 'went_to_jail':
       return say(`ev.went_to_jail.${d.reason}`, p);
+    case 'repairs': {
+      if (!d.amount) return say('ev.repairs.free', p);
+      const parts = [
+        d.houses ? `${t('ev.repairs.houses', { n: d.houses })} × ${ptas(d.per_house)}` : '',
+        d.hotels ? `${t('ev.repairs.hotels', { n: d.hotels })} × ${ptas(d.per_hotel)}` : ''
+      ].filter(Boolean);
+      return say('ev.repairs.billed', { ...p, bill: `${parts.join(' + ')} = ${ptas(d.amount)}` });
+    }
     case 'left_jail':
       return say(`ev.left_jail.${d.method}`, p);
     case 'bankrupt':

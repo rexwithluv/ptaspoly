@@ -300,7 +300,10 @@ await axe(bea.page, 'wall');
 log('wall message posted by Ana, unread for Bea, plain text with a square chip');
 // the box to write is chosen in Ajustes (bar or card); Intro sends and Mayús+Intro starts a new line
 await bea.page.goto(`${BASE}/settings#p-play`);
-await bea.page.getByLabel('Caja para escribir en el chat').selectOption('card');
+// two pictures to choose from, each a radio with its name
+const boxes = bea.page.getByRole('group', { name: 'Caja para escribir en el chat' });
+assert(await boxes.getByRole('radio').count() === 2, 'the chat box is chosen from two pictures');
+await boxes.getByRole('radio', { name: /Carta/ }).check();
 await bea.page.waitForTimeout(400);
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: /Chat/ }).click();

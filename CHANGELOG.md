@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.24.0] — 2026-12-22
+
+- **Elegir la caja del chat, viéndola.** En Ajustes, «Caja para escribir en el chat» enseña un dibujo pequeño de cada una (la barra y la carta) para elegir sin tener que probarlas en una partida.
+
 ### Para quien administra
 
 - CI más rápido: tras fusionar, `main` ya no repite las pruebas si entre medias solo se fijó una versión (`kustomization.yaml`), y las pruebas de la API van en paralelo contra MariaDB, una base de datos por proceso.

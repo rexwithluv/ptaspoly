@@ -1,12 +1,18 @@
 // Tiny synthesised sound effects (WebAudio): no audio files to download.
 import { ui } from './theme.svelte';
+import { localStore, onceAcrossTabs } from './once';
 
 let ctx: AudioContext | null = null;
 
 type Kind = 'dice' | 'step' | 'coin' | 'swish' | 'chime' | 'stamp' | 'error';
 
+/**
+ * Play a sound, only while the page is on screen: a tab in the background stays silent (its
+ * timers are slowed down, so sounds queued there used to come out all at once, or twice, when
+ * you came back).
+ */
 export function play(kind: Kind) {
-  if (!ui.sound) return;
+  if (!ui.sound || document.visibilityState !== 'visible') return;
   try {
     ctx = ctx ?? new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
     const c = ctx;
@@ -46,4 +52,9 @@ export function play(kind: Kind) {
   } catch {
     /* audio unavailable */
   }
+}
+
+/** play a sound once for something several open tabs may notice at the same moment (see once.ts) */
+export function playOnce(kind: Kind, key: string) {
+  onceAcrossTabs(key, () => play(kind), { focused: document.hasFocus(), store: localStore() });
 }

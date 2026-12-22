@@ -33,7 +33,8 @@
   import { liveUpdates } from '$lib/live';
   import { groupThousands, ptas } from '$lib/money';
   import { clearGameNotifications } from '$lib/push';
-  import { play } from '$lib/sound';
+  import { play, playOnce } from '$lib/sound';
+  import { serialQueue } from '$lib/serial';
   import { reducedMotion, setUi, ui } from '$lib/theme.svelte';
   import { toast } from '$lib/toast.svelte';
   import type { Board as BoardT, Game, GameEvent, GameState } from '$lib/types';
@@ -157,6 +158,12 @@
     !!game && game.status === 'active' && game.my_turn && gs?.phase !== 'raising_funds' &&
       (allowed.has('roll') || allowed.has('end_turn') || allowed.has('buy'))
   );
+  // notices (toasts) appear above the bars fixed at the bottom, never over their buttons
+  $effect(() => {
+    const lift = !phone ? 0 : actionBar ? 140 : 68;
+    document.documentElement.style.setProperty('--toast-lift', `${lift}px`);
+    return () => document.documentElement.style.removeProperty('--toast-lift');
+  });
   const pendingSquare = $derived(board && gs?.pending_buy ? board.squares.find((s) => s.id === gs.pending_buy) ?? null : null);
   const highlight = $derived.by(() => {
     if (!board || !game) return null;
@@ -242,22 +249,30 @@
     }
   }
 
+  /** every change to what the screen shows goes through here, one at a time and in order */
+  const updates = serialQueue();
+
   async function poll() {
     if (!game || document.visibilityState !== 'visible') return;
-    if (busy || animating) {
-      pollAgain = true; // check again once the current action or animation ends
+    if (busy || animating || updates.busy) {
+      pollAgain = true; // check again once the current action, update or animation ends
       return;
     }
     try {
-      const g = await api<Game | null>(`${src}/state?since=${game.activity}`);
-      if (!g) return;
-      if (game.status === 'lobby' && g.status !== 'lobby') {
-        await loadAll();
-        return;
-      }
-      await applyUpdate(g);
+      await updates.run(async () => {
+        if (!game) return;
+        const g = await api<Game | null>(`${src}/state?since=${game.activity}`);
+        if (!g) return;
+        if (game.status === 'lobby' && g.status !== 'lobby') {
+          await loadAll();
+          return;
+        }
+        await applyUpdate(g);
+      });
     } catch {
       /* transient: the next poll catches up */
+    } finally {
+      flushPoll();
     }
   }
 
@@ -270,9 +285,25 @@
     const before = game?.state ?? null;
     const fresh = known ?? (g.status !== 'lobby' ? await api<GameEvent[]>(`${src}/events?after=${lastSeq}`) : []);
     const newOnes = fresh.filter((e) => e.seq > lastSeq);
+    // an answer that left the server before one already shown: nothing in it is new
+    if (game && g.activity < game.activity && !newOnes.length) return;
+    const away = cameBack;
+    cameBack = false;
     if (!newOnes.length || !before || !g.state || !board) {
       game = { ...g, board: undefined };
       events = mergeEvents(events, newOnes);
+      if (g.state) positions = statePositions(g.state);
+      markSeen();
+      return;
+    }
+    // back after a while (or a lot happened): a summary instead of replaying every move
+    const others = newOnes.filter((e) => e.player !== myId && !QUIET_KINDS.has(e.kind));
+    if ((away && others.length) || newOnes.length > REPLAY_MAX) {
+      events = mergeEvents(events, newOnes);
+      game = { ...g, board: undefined };
+      positions = statePositions(g.state);
+      lastRoll = g.state.last_roll;
+      if (others.length) catchUp = newOnes;
       markSeen();
       return;
     }
@@ -283,18 +314,36 @@
   }
 
   let pollAgain = false;
+  /** more events than this in one update are summarised, not replayed */
+  const REPLAY_MAX = 24;
+  /** away from the tab for a while: the next update is a summary (set below) */
+  let cameBack = false;
+  const AWAY_MS = 20_000;
   onMount(() => {
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        skipping = true; // whatever is animating ends at once: nothing moves or sounds unseen
+        stepResolve?.();
+      } else if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS) {
+        cameBack = true;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    const stopVisibility = () => document.removeEventListener('visibilitychange', onVisibility);
     loadAll();
     if (spectating) {
       // not in this game's live stream: look again every few seconds
       const every = setInterval(poll, 10_000);
-      return () => clearInterval(every);
+      return () => { clearInterval(every); stopVisibility(); };
     }
     clearGameNotifications(id);
     // live while on screen: the stream says when this game changed; poll() then fetches it
-    return liveUpdates((changed) => {
+    const stopLive = liveUpdates((changed) => {
       if (changed === null || changed.includes(id)) poll();
     }, id);
+    return () => { stopLive(); stopVisibility(); };
   });
 
   // ------------------------------------------------------------------ animations
@@ -324,7 +373,7 @@
   async function playEvents(list: GameEvent[], before: GameState | null, after: GameState | null) {
     if (!board || !after) return;
     animating = true;
-    skipping = false;
+    skipping = document.visibilityState === 'hidden';
     try {
       for (const ev of list) {
         // your own bankruptcy is always explained, even when skipping to the end
@@ -356,7 +405,7 @@
           play('stamp');
         } else if (ev.kind === 'turn_started' && ev.player === myId) {
           flashGameBar();
-          play('chime');
+          playOnce('chime', `turn:${id}:${ev.seq}`); // once, even with the game open in two tabs
         }
         // the history and the board centre only learn about an event once it has been shown
         events = mergeEvents(events, [ev]);
@@ -421,12 +470,12 @@
         await wait(650);
         stamped = null;
       }
-      await applyUpdate(r.game, r.events);
+      await updates.run(() => applyUpdate(r.game, r.events));
     } catch (err) {
       const code = err instanceof ApiError ? err.code : undefined;
       play('error');
       toast(code === 'stale_version' ? t('err.stale_version') : errorMessage(code), 'error');
-      if (code === 'stale_version') await loadAll();
+      if (code === 'stale_version') await updates.run(loadAll);
     } finally {
       busy = false;
       clearGameNotifications(id); // you just played: the "your turn" notice is stale

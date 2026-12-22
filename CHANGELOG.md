@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.12.3] — 2026-12-22
+- **La partida se actualiza en orden, una cosa detrás de otra.** Si un cambio llegaba por dos caminos a la vez (el directo y la vuelta a la pestaña), se animaba dos veces: los dados sonaban doble, las fichas avanzaban de golpe y aparecían botones de un momento al que aún no se había llegado. Ya no pasa.
+- **Con la app en segundo plano no suena nada.** Lo que estaba en marcha termina al momento, y al volver tras un rato te sale el resumen «Mientras no estabas» en lugar de repetir cada jugada.
+- **Si tienes la misma partida abierta en dos pestañas, el aviso de tu turno suena una sola vez.**
+- **En el móvil, los avisos salen por encima de la barra de abajo** y ya no tapan «Tirar los dados» ni las pestañas.
+
 ## [v2.12.2] — 2026-12-22
 
 ### Mejorado

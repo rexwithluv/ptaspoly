@@ -231,9 +231,9 @@ def test_boards_to_choose_from(register, dice):
     boards = a.get(f"{API}/boards").json()
     ids = [b["id"] for b in boards]
     assert ids[0] == "default" and "usc" in ids
-    # Tui is no longer offered, but games on it (and their rematches) still work
+    # Tui is gone (retired in v1.10.0): no new games on it
     assert "tui" not in ids
-    assert a.post(f"{API}/games", json={"name": "En Tui", "board_id": "tui"}).status_code == 201
+    assert a.post(f"{API}/games", json={"name": "En Tui", "board_id": "tui"}).status_code == 400
     usc = next(b for b in boards if b["id"] == "usc")
     assert usc["size"] == 40 and len(usc["squares"]) == 40 and usc["price_min"] < usc["price_max"]
     # a game on another board uses that board's squares and cards

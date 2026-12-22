@@ -13,6 +13,21 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.14.4] — 2026-12-22
+
+### Cambios
+
+- Limpieza por dentro: no cambia nada de lo que se ve.
+- Si alguien pide revancha de una partida antigua del tablero de Tui, la revancha se juega en la Diócesis Tui-Vigo.
+
+### Para quien administra
+- **Migración automática** (`c7d9e1f3a5b8`). Al arrancar, `alembic upgrade head` renombra en las partidas guardadas los iconos de antes de la v1.10.0 (`disco` pasa a `lamp`, `clover` a `star`). No cambia el esquema y no hay que hacer nada.
+- **Fuera el tablero de Tui** (`config/boards/tui.yaml` y sus dos mazos). Llevaba retirado desde la v1.10.0, y sus partidas siguen jugándose con la copia del tablero que guarda cada una. Ya no se pueden crear partidas nuevas en Tui, tampoco por la API.
+- **Fuera el código viejo:**
+  - la traducción de nombres de iconos y de temas antiguos en el navegador (los temas guardados ya se convirtieron en la v1.10.0);
+  - el icono `i-laurel`, que no usaba ningún tablero;
+  - `docs/PHASE2.md`, que estaba desfasado.
+
 ## [v2.14.3] — 2026-12-22
 
 ### Cambios

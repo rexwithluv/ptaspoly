@@ -26,7 +26,6 @@ Documentación:
 - [docs/DEPLOY.md](docs/DEPLOY.md): despliegue en tu K3s paso a paso.
 - [docs/SECURITY.md](docs/SECURITY.md): medidas de seguridad y riesgos aceptados.
 - [docs/PRIVACY-OPS.md](docs/PRIVACY-OPS.md): RGPD en la práctica (registro de tratamientos, brechas).
-- [docs/PHASE2.md](docs/PHASE2.md): qué entró en la fase 2 y qué queda pendiente.
 
 ## Probarlo en local
 

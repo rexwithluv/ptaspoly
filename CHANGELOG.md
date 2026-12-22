@@ -13,6 +13,15 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.14.3] — 2026-12-22
+
+### Cambios
+
+- **Las casiñas caben siempre en la casilla.** En vez de una fila de casiñas, la calle enseña una sola con el número al lado (2, 3 o 4), en la misma línea que el precio. Antes la cuarta se cortaba en las calles de los lados, y en el móvil apenas se veían. La iglesia también va junto al precio.
+
+### Para quien administra
+- Solo cambia cómo se dibuja el tablero. Nada que hacer al desplegar.
+
 ## [v2.14.2] — 2026-12-22
 
 ### Cambios

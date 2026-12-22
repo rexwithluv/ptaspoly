@@ -62,6 +62,8 @@
     const visible = [shortName(sq)];
     if (sq.price && i % SIDE !== 0) visible.push(String(sq.price));
     if (i === 0) visible.push(`+${state.rules.salary}`);
+    // 2 to 4 casiñas: one is drawn with the number beside it
+    if (prop && prop.level > 1 && prop.level < 5) visible.push(String(prop.level));
     const extra: string[] = [];
     if (loc(sq.name) !== visible[0]) extra.push(loc(sq.name));
     const group = board.groups.find((g) => g.id === sq.group);
@@ -131,10 +133,15 @@
           <span class="body">
             {#if !square.group}<Icon name={iconOf(square)} size={corner ? '2.9em' : c.side === 'left' || c.side === 'right' ? '1.5em' : '2.1em'} />{/if}
             <span class="name" class:long={shortName(square).length > 8} class:xlong={shortName(square).length > 11}>{shortName(square)}</span>
-            {#if square.price && !corner}<span class="price">{square.price}</span>{/if}
-            {#if prop?.level}
-              <span class="levels">
-                {#if prop.level === 5}<Icon name={board.voice === 'usc' ? 'hotel' : 'church'} size="1.7em" />{:else}{#each Array(prop.level) as _, k (k)}<Icon name="house" size="1.2em" />{/each}{/if}
+            {#if square.price && !corner}
+              <!-- the buildings share the price's line: one casiña and the number, so a street never needs a row more -->
+              <span class="price-row">
+                <span class="price">{square.price}</span>
+                {#if prop?.level}
+                  <span class="levels" class:top={prop.level === 5} aria-hidden="true">
+                    {#if prop.level === 5}<Icon name={board.voice === 'usc' ? 'hotel' : 'church'} size="1.3em" />{:else}<Icon name="house" size="1.05em" />{#if prop.level > 1}<span class="count">{prop.level}</span>{/if}{/if}
+                  </span>
+                {/if}
               </span>
             {/if}
             {#if corner && i === 0}<span class="price plus">+{state.rules.salary}</span>{/if}
@@ -212,8 +219,10 @@
   :global(:root[data-skin='tradicional']) .name.xlong { font-size: 0.72em; }
   .price { font-family: var(--f-num); font-size: 0.9em; color: var(--muted); font-variant-numeric: tabular-nums; }
   .price.plus { color: var(--good); font-weight: 800; }
-  .levels { display: flex; gap: 1px; justify-content: center; color: var(--good); }
-  .levels :global(svg:only-child) { color: var(--bad); }
+  .price-row { display: flex; align-items: center; justify-content: center; gap: 0.25em; max-width: 100%; }
+  .levels { display: flex; gap: 1px; justify-content: center; align-items: center; color: var(--good); }
+  .levels.top { color: var(--bad); }
+  .count { font-family: var(--f-num); font-weight: 800; font-size: 0.95em; line-height: 1; font-variant-numeric: tabular-nums; }
   .mortgaged::after { content: ''; position: absolute; inset: 0; background: var(--mortgage-stripes); pointer-events: none; }
   .owner { position: absolute; pointer-events: none; }
   :global(:root[data-skin='casina']) .owner, :global(:root[data-skin='burbuja']) .owner { inset: 0; border: 2.5px solid var(--oc); border-radius: 2px; }

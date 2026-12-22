@@ -88,6 +88,12 @@ await api(me.page, 'POST', `/test/games/${gid}/state`, {
     s13: { owner: eid[me.name], mortgaged: true }, s14: { owner: eid[me.name] } }
 });
 await api(them.page, 'POST', `/games/${gid}/messages`, { text: 'Hola, ¿alguien me vende una calle? Pago bien, de verdad, palabra.' });
+// a report about that message, for the administration's queue (#130), with long details
+{
+  const [said] = await api(me.page, 'GET', `/games/${gid}/messages`);
+  await api(me.page, 'POST', '/reports', { kind: 'wall_message', id: said.id, reason: 'spam',
+    details: 'Lleva toda la partida mandando lo mismo una y otra vez, con enlaces que no sé adónde llevan.' });
+}
 const { id: lobbyId } = await api(ana.page, 'POST', '/games', { name: 'Sala de espera', board_id: 'usc' });
 // friends (#26): Ana and Bea are friends; someone with a long name asked Ana and is waiting; Ana asked someone else
 {
@@ -197,6 +203,10 @@ const SCREENS = [
   }, bea],
   ['admin-usuarias', '/admin?tab=users', null, ana],
   ['admin-solicitudes', '/admin?tab=requests', null, ana],
+  // reports (#130): the administration's queue, and the sheet to report a message in the chat
+  ['admin-denuncias', '/admin?tab=reports', async (page) => {
+    await page.locator('li.report').first().waitFor({ timeout: 5000 }).catch(() => {});
+  }, ana],
   ['pedir-acceso', '/join', null, guest],
   ['buscar-partida', '/games/public', null, bea],
   ['menu-cuenta', '/', async (page) => {
@@ -241,6 +251,11 @@ const SCREENS = [
     await page.waitForTimeout(300);
   }],
   ['partida-chat', `/games/${gid}`, tabTo('Chat')],
+  ['partida-denunciar', `/games/${gid}`, async (page) => {
+    await tabTo('Chat')(page);
+    await page.getByRole('button', { name: /^Denunciar el mensaje/ }).first().click({ timeout: 3000 }).catch(() => {});
+    await page.getByRole('dialog', { name: /^Denunciar/ }).waitFor({ timeout: 3000 }).catch(() => {});
+  }],
   ['partida-historial', `/games/${gid}`, tabTo('Historial')],
   ['partida-3d', `/games/${gid}`, view3d],
   ['partida-otra', `/games/${gid}`, null, them],
@@ -299,7 +314,11 @@ function inspect() {
       if (getComputedStyle(slider).overflowX !== 'auto' && getComputedStyle(slider).overflowX !== 'scroll' && slider.scrollWidth > slider.clientWidth + 1) out.push(`a sliding row cannot slide: ${where(slider)}`);
     }
     if (!slider && (r.left < -1 || r.right > W + 1)) out.push(`off the screen sideways: «${label}»`);
+    // a dialog fixed to the screen is not clipped by the boxes it is written inside: stop there
+    let fixedAt = null;
+    for (let f = el; f && f !== document.body; f = f.parentElement) if (getComputedStyle(f).position === 'fixed') { fixedAt = f; break; }
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (fixedAt && !fixedAt.contains(a)) break;
       const cs = getComputedStyle(a);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
       if (a.hasAttribute('data-slides')) continue; // reached by sliding the row
@@ -365,7 +384,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-mas', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-mas', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'admin-denuncias', 'partida-denunciar', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
 /** screens that change something saved on the account (the 3D board): one size at a time, at the end */
 const SHARED = new Set(['partida-3d']);
 
@@ -396,6 +415,8 @@ async function check([size, width, height], screens) {
       if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); }
     }
     if (prepare) await prepare(page);
+    // a sheet still sliding in is measured where it will not stay, and reads as low contrast to axe
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
     const found = await page.evaluate(inspect);
     // the screens new in this suite (auction, debt) also get the accessibility check, on a phone and a desktop
     if (AXE_SCREENS.has(screen) && (size === 'phone-375' || size === 'desktop-1280')) {

@@ -1,17 +1,22 @@
 """Admin panel (issue #33): look after the platform without touching the database by hand.
 
 Only for accounts with ``is_admin``. Minimal, respectful metrics (counts, no tracking). Every
-action is written to ``security_events``. No reports or moderation queue for now.
+action is written to ``security_events``.
 
 Games (#116): every game can be looked at as a spectator (board, money, history) and the stuck
 ones can be passed, ended or archived. The chat is never shown: it belongs to the players.
+
+Reports (#130): the queue of reports. Only a reported message is shown (as it was when reported);
+it can be hidden for everyone, and a reported account disabled.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
+from pydantic import BaseModel
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
@@ -32,6 +37,7 @@ from ..models import (
 from ..security import get_current_user, log_security_event, revoke_sessions
 from ..services import access
 from ..services import games as svc
+from ..services import reports as reports_svc
 from ..services import two_factor as tf
 from ..services.games import error
 from ..settings import get_settings
@@ -76,6 +82,7 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
         },
         "games": {k: int(games.get(k, 0)) for k in ("lobby", "active", "finished", "abandoned")},
         "access_requests": {"pending": access.pending_count(db)},
+        "reports": {"open": reports_svc.open_count(db)},
         # the worker plays expired turns and sends notifications: if these pile up, it is not running
         "worker": {
             "overdue_turns": _count(db, select(func.count()).select_from(Game).where(
@@ -129,11 +136,12 @@ def _target(db: Session, admin: User, user_id: int) -> User:
 @router.post("/users/{user_id}/disable", status_code=status.HTTP_204_NO_CONTENT)
 def disable(user_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     """Extreme cases only: the account cannot sign in and every session is closed. Its games go on
-    (its turns play themselves when they time out)."""
+    (its turns play themselves when they time out). Open reports about it are resolved."""
     target = _target(db, admin, user_id)
     target.disabled_at = utcnow()
     revoke_sessions(db, target.id)
-    log_security_event(db, request, "admin_disabled_user", target.id)
+    reports_svc.close_open_about(db, admin, "account_disabled", user_id=target.id)
+    log_security_event(db, request, "admin_disabled_user", target.id, detail=f"by:{admin.id}")
     db.commit()
 
 
@@ -141,7 +149,7 @@ def disable(user_id: int, request: Request, admin: User = Depends(require_admin)
 def enable(user_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     target = _target(db, admin, user_id)
     target.disabled_at = None
-    log_security_event(db, request, "admin_enabled_user", target.id)
+    log_security_event(db, request, "admin_enabled_user", target.id, detail=f"by:{admin.id}")
     db.commit()
 
 
@@ -163,6 +171,64 @@ def invitations(admin: User = Depends(require_admin), db: Session = Depends(get_
         User.id.in_([i.created_by for i in rows if i.created_by]))).all()) if rows else {}
     return [{**serialize_invitation(i, db), "created_by": names.get(i.created_by), "created_at": i.created_at.isoformat()}
             for i in rows]
+
+
+# ------------------------------------------------------------------ reports (#130)
+
+
+@router.get("/reports")
+def reports(
+    which: str = Query(default="open", alias="status", pattern="^(open|resolved|dismissed|all)$"),
+    offset: int = Query(default=0, ge=0),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """The reports with that status (open ones oldest first) and how many there are of each."""
+    return reports_svc.listing(db, admin, which, offset)
+
+
+class ResolveIn(BaseModel):
+    action: Literal["none", "message_hidden", "account_disabled", "warned", "other"] = "none"
+
+
+@router.post("/reports/{report_id}/resolve")
+def resolve_report(report_id: int, request: Request, body: ResolveIn | None = None,
+                   admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Done: say what was done about it (hiding a message or disabling an account resolve it too)."""
+    report = reports_svc.get_report(db, report_id)
+    action = (body or ResolveIn()).action
+    reports_svc.close(report, admin, "resolved", action)
+    log_security_event(db, request, "admin_resolved_report", admin.id, detail=f"report:{report.id}:{action}")
+    db.commit()
+    return reports_svc.serialize(db, report, admin)
+
+
+@router.post("/reports/{report_id}/dismiss")
+def dismiss_report(report_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Nothing to do about it. Nobody is told."""
+    report = reports_svc.get_report(db, report_id)
+    reports_svc.close(report, admin, "dismissed", None)
+    log_security_event(db, request, "admin_dismissed_report", admin.id, detail=f"report:{report.id}")
+    db.commit()
+    return reports_svc.serialize(db, report, admin)
+
+
+@router.post("/messages/{message_id}/hide", status_code=status.HTTP_204_NO_CONTENT)
+def hide_message(message_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """A wall message nobody sees any more (it shows as removed). Its open reports are resolved."""
+    message = reports_svc.get_message(db, message_id)
+    reports_svc.hide_message(db, admin, message)
+    log_security_event(db, request, "admin_hid_message", admin.id, detail=f"message:{message.id}")
+    db.commit()
+
+
+@router.post("/messages/{message_id}/unhide", status_code=status.HTTP_204_NO_CONTENT)
+def unhide_message(message_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Undo a hide made by mistake."""
+    message = reports_svc.get_message(db, message_id)
+    reports_svc.unhide_message(db, message)
+    log_security_event(db, request, "admin_unhid_message", admin.id, detail=f"message:{message.id}")
+    db.commit()
 
 
 # ------------------------------------------------------------------ waiting list (#27)

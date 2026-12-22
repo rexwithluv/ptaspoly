@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+### Para quien administra
+
+- CI más rápido: tras fusionar, `main` ya no repite las pruebas si entre medias solo se fijó una versión (`kustomization.yaml`), y las pruebas de la API van en paralelo contra MariaDB, una base de datos por proceso.
+
 ## [v2.23.0] — 2026-12-22
 
 - **Las partidas que ya estaban en marcha también pueden ponerse en automático al pasarse el turno.** Lo activa la administración, partida a partida o en todas a la vez, y el historial de la partida lo cuenta para que todo el mundo lo sepa.

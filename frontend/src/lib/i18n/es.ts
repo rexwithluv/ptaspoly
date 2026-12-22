@@ -521,7 +521,6 @@ export const es = {
   'game.props_count': (p: P) => (p.n === 1 ? '1 propiedad' : `${p.n} propiedades`),
   'game.rematch': '¡Revancha!',
   'game.cards_held': (p: P) => (p.n === 1 ? '1 carta para salir de Cruising' : `${p.n} cartas para salir de Cruising`),
-  'mine.title': 'Lo tuyo',
   'mine.complete': 'completo',
   'mine.mortgaged': (p: P) => (p.n === 1 ? '1 hipotecada' : `${p.n} hipotecadas`),
   'mine.none': 'Aún sin calles',

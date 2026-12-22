@@ -13,8 +13,8 @@
   import { ptas } from '$lib/money';
   import type { Board, GameState } from '$lib/types';
 
-  let { board, state, player, piece, color, cash, cards }: {
-    board: Board; state: GameState; player: string; piece: string; color: string; cash: number; cards: number;
+  let { board, state, player, name, piece, color, cash, cards }: {
+    board: Board; state: GameState; player: string; name: string; piece: string; color: string; cash: number; cards: number;
   } = $props();
 
   const tally = $derived(groupTally(board, state, player));
@@ -23,7 +23,7 @@
 <span class="mine">
   <span class="top">
     <Piece {piece} {color} size={26} />
-    <span class="vh">{t('mine.title')}:</span>
+    <span class="name">{name}</span><span class="vh">{` (${t('common.you')})`}</span>
     <span class="cash num">{ptas(cash)}</span>
     {#if cards}
       <span class="cards"><Icon name="ticket" /><span aria-hidden="true">{cards}</span><span class="vh">{t('game.cards_held', { n: cards })}</span></span>
@@ -52,8 +52,10 @@
     background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius-sm, 6px); color: var(--text);
   }
   .top { display: flex; align-items: center; gap: 8px; }
-  .cash { font-family: var(--f-num); font-weight: 800; font-size: 1.25rem; line-height: 1.1; }
-  .cards { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; font-family: var(--f-num); font-weight: 800; }
+  .name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .cash { margin-left: auto; font-family: var(--f-num); font-weight: 800; font-size: 1.25rem; line-height: 1.1; white-space: nowrap; }
+  .cards { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; font-family: var(--f-num); font-weight: 800; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .chip {
     display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 5px; border: 1px solid var(--line); border-radius: 999px;

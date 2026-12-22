@@ -14,6 +14,8 @@ export type GameRow = {
   my_cash: number | null; my_rank: number | null; players_in: number | null;
   /** the board's group colours, for the little board drawn on each card */
   board_colors: string[];
+  /** the board's picture for the middle of the little board (an icon of the sprite) */
+  board_emblem?: string | null;
 };
 
 /** Your games, kept fresh while the app is open (issue #53). */

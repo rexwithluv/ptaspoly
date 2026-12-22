@@ -1,9 +1,10 @@
 <script lang="ts">
   import { loc } from '$lib/i18n/index.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
 
   type PreviewSquare = { type: string; group: string | null; name: Record<string, string> };
   /** Small picture of a board: its squares around the edge, coloured by group. Decorative. */
-  let { squares, groups }: { squares: PreviewSquare[]; groups: { id: string; color: string }[] } = $props();
+  let { squares, groups, emblem = null }: { squares: PreviewSquare[]; groups: { id: string; color: string }[]; emblem?: string | null } = $props();
   const side = $derived(squares.length / 4);
   const color = (sq: PreviewSquare) => {
     const i = groups.findIndex((g) => g.id === sq.group);
@@ -23,6 +24,8 @@
     {@const c = cell(i)}
     <i style="grid-row:{c.row};grid-column:{c.col};{color(sq) ? `background:${color(sq)}` : ''}" class:corner={i % side === 0} title={loc(sq.name)}></i>
   {/each}
+  <!-- the middle of the board, paper like the real one, with the board's emblem -->
+  <span class="centre" style="grid-row:2 / {side + 1};grid-column:2 / {side + 1}">{#if emblem}<Icon name={emblem} />{/if}</span>
 </div>
 
 <style>
@@ -32,4 +35,6 @@
   }
   i { background: var(--sq-bg); }
   i.corner { background: var(--corner-bg); }
+  .centre { background: var(--center-bg, var(--surface-2)); display: grid; place-items: center; }
+  .centre :global(svg) { width: 55%; height: 55%; }
 </style>

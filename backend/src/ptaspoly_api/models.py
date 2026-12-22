@@ -215,6 +215,8 @@ class Game(Base):
     turn_started_at: Mapped[datetime | None] = mapped_column(DateTime)
     turn_deadline: Mapped[datetime | None] = mapped_column(DateTime)
     reminder_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    # «Perdón divino»: when God answers the prayer under way (a copy of state.prayer.until, for the worker)
+    prayer_until: Mapped[datetime | None] = mapped_column(DateTime, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     started_at: Mapped[datetime | None] = mapped_column(DateTime)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime)

@@ -37,6 +37,7 @@ GAME_KINDS = (
     "trade_offer", "trade_result", "auction_opened", "auction_won", "game_invite",
     *("friend_request", "friend_accepted", "friend_invite"),  # friends (#26)
 )
+STILL_ON_AUTOPILOT = ("game_finished",)  # the only news from a game you left to the bank
 FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
 ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
 # for the administration: «there are N requests waiting» (#27) and «N reports waiting» (#130),
@@ -87,7 +88,14 @@ def enqueue(
     dedup_key: str,
     game_id: int | None = None,
 ) -> Notification | None:
-    """Add a notification to the outbox in the caller's transaction (deduplicated)."""
+    """Add a notification to the outbox in the caller's transaction (deduplicated).
+
+    Nothing about a game where the bank plays for you («Jugar en automático»): no «your turn»,
+    no auctions, no trades. Only its end, so you find out how it went."""
+    if game_id is not None and kind in GAME_KINDS and kind not in STILL_ON_AUTOPILOT and db.scalar(
+        select(GameParticipant.autopilot).where(GameParticipant.game_id == game_id, GameParticipant.user_id == user_id)
+    ):
+        return None
     existing = db.scalar(select(Notification.id).where(Notification.dedup_key == dedup_key))
     if existing:
         return None

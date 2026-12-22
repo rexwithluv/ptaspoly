@@ -1,4 +1,5 @@
 {
+  "streetlights_anytime": false,
   "rules_version": 1,
   "starting_cash": 1500,
   "salary": 200,
@@ -15,5 +16,6 @@
   "off_turn_management": true,
   "manual_debts": true,
   "streetlights": false,
-  "divine_pardon": false
+  "divine_pardon": false,
+  "two_sided_trades": false
 }

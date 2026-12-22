@@ -16,7 +16,7 @@
   import UpdateNotice from '$lib/components/UpdateNotice.svelte';
   import IconSprite from '$lib/icons/IconSprite.svelte';
   import { adoptServerPrefs, applyTheme } from '$lib/theme.svelte';
-  import { turns, watchTurns } from '$lib/turns.svelte';
+  import { turns, waitsForYou, watchTurns } from '$lib/turns.svelte';
   import { watchFriends } from '$lib/friends.svelte';
   import { gameBar } from '$lib/gamebar.svelte';
   import TurnStrip from '$lib/components/TurnStrip.svelte';
@@ -60,7 +60,7 @@
   $effect(() => {
     if (userId) return watchFriends();
   });
-  const waiting = $derived(turns.games.filter((g) => g.my_turn && g.id !== page.params.id));
+  const waiting = $derived(turns.games.filter((g) => waitsForYou(g) && g.id !== page.params.id));
   const onHome = $derived(page.url.pathname === base + '/' || page.url.pathname === base);
   const onList = $derived(page.url.pathname === base + '/games' || page.url.pathname === base + '/games/');
   // inside a game the header is the game's (proposal A): back, name, round and the turn strip

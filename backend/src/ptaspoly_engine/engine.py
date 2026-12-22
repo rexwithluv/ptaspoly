@@ -173,6 +173,8 @@ def allowed_actions(board: Board, state: GameState, player_id: str) -> list[str]
         result += [ActionType.BUY.value, ActionType.DECLINE.value]
     if phase == Phase.MANAGE:
         result.append(ActionType.END_TURN.value)
+    if _can_go_streetlights(state, player):
+        result.append(ActionType.GO_STREETLIGHTS.value)
     if phase in _MANAGEMENT_PHASES:
         result += [a.value for a in SQUARE_ACTIONS]
     result.append(ActionType.RESIGN.value)
@@ -387,6 +389,7 @@ _HANDLERS: dict[ActionType, Callable[[_Ctx, Action], None]] = {
     ActionType.PAY_DEBT: lambda ctx, action: _pay_debt(ctx, action),
     ActionType.AUTO_LIQUIDATE: lambda ctx, action: _auto_liquidate(ctx, action),
     ActionType.PICK_STREETLIGHT: lambda ctx, action: _pick_streetlight(ctx, action),
+    ActionType.GO_STREETLIGHTS: lambda ctx, action: _go_streetlights(ctx, action),
     ActionType.PRAY: lambda ctx, action: _pray(ctx, action),
     ActionType.DECLINE_PRAYER: lambda ctx, action: _decline_prayer(ctx, action),
 }
@@ -886,15 +889,81 @@ STREETLIGHT_OUTCOMES = ("generous", "fair", "beaten")
 STREETLIGHT_TIPS = (100,) * 10 + (500,) * 25 + (1000,) * 10 + (1500,) * 4 + (2500,) * 1
 
 
+# going by choice: a beating can, as rarely as a VIP client, come with a robbery (1 in 50 beatings)
+STREETLIGHT_ROBBERY = ("robbed",) + ("beaten",) * 49
+
+
+def _can_go_streetlights(s: GameState, player: PlayerState) -> bool:
+    return (
+        s.rules.streetlights
+        and s.rules.streetlights_anytime
+        and player.id not in s.streetlights_used
+        and s.phase in (Phase.AWAITING_ROLL, Phase.MANAGE)
+        and s.debt is None
+        and not s.finished
+        and not player.bankrupt
+    )
+
+
+def _go_streetlights(ctx: _Ctx, action: Action) -> None:
+    """A night out by choice, on your own turn: no debt, the same three streetlights."""
+    s = ctx.state
+    player = s.current_player
+    if not (s.rules.streetlights and s.rules.streetlights_anytime):
+        raise InvalidAction("rule_disabled")
+    if player.id in s.streetlights_used:
+        raise InvalidAction("streetlights_used")
+    if not _can_go_streetlights(s, player):
+        raise InvalidAction("wrong_phase", phase=s.phase.value)
+    s.streetlights_used.append(player.id)
+    s.streetlights_return = s.phase
+    s.phase = Phase.STREETLIGHTS
+    ctx.emit("streetlights_visited", player.id)
+
+
+def _pick_free_streetlight(ctx: _Ctx, player: PlayerState, choice: int, outcome: str) -> None:
+    s = ctx.state
+    had = player.cash
+    if outcome == "beaten":
+        outcome = ctx.dice.shuffle(list(STREETLIGHT_ROBBERY))[0]
+    if outcome in ("beaten", "robbed"):
+        player.cash = 0
+        mortgaged: list[str] = []
+        if outcome == "robbed":
+            # they take everything: the buildings go back to the bank and every street ends up mortgaged
+            for sid in s.owned_by(player.id):
+                prop = s.properties[sid]
+                if prop.level:
+                    if prop.level == HOTEL_LEVEL:
+                        s.hotels_left += 1
+                    else:
+                        s.houses_left += prop.level
+                    prop.level = 0
+                if not prop.mortgaged:
+                    prop.mortgaged = True
+                    mortgaged.append(sid)
+        ctx.emit("streetlights_picked", player.id, choice=choice, outcome=outcome, amount=0, tip=0, free=True,
+                 lost=had, mortgaged=mortgaged)
+    else:
+        tip = int(ctx.dice.shuffle([str(t) for t in STREETLIGHT_TIPS])[0]) if outcome == "generous" else 0
+        paid = tip if outcome == "generous" else s.rules.salary
+        player.cash += paid
+        ctx.emit("streetlights_picked", player.id, choice=choice, outcome=outcome, amount=paid, tip=tip, free=True)
+    s.phase = s.streetlights_return or Phase.MANAGE
+    s.streetlights_return = None
+
+
 def _pick_streetlight(ctx: _Ctx, action: Action) -> None:
     s = ctx.state
     _require_phase(s, Phase.STREETLIGHTS)
     if action.choice is None:
         raise InvalidAction("choose_streetlight")
-    debt = s.debt
-    assert debt is not None
     player = s.current_player
     outcome = ctx.dice.shuffle(list(STREETLIGHT_OUTCOMES))[action.choice]
+    debt = s.debt
+    if debt is None:  # by choice
+        _pick_free_streetlight(ctx, player, action.choice, outcome)
+        return
     if outcome == "beaten":
         ctx.emit("streetlights_picked", player.id, choice=action.choice, outcome=outcome, amount=0, tip=0)
         s.debt = None

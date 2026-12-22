@@ -105,7 +105,7 @@
   const TAB_LABEL = { board: 'game.tab_board', players: 'game.players', props: 'game.tab_props', trades: 'game.tab_trades', wall: 'wall.title', history: 'game.history' } as const;
   /** the big moments get an icon in the history (#105: icons, not emoji) */
   const EVENT_ICON: Record<string, string> = {
-    bankrupt: 'broke', resigned: 'broke', streetlights_offered: 'night', streetlights_picked: 'night', prayer_offered: 'pray', prayer_started: 'pray', prayer_declined: 'pray', prayer_answered: 'pray', prayer_unanswered: 'pray', game_finished: 'trophy', auction_opened: 'gavel', auction_won: 'gavel',
+    bankrupt: 'broke', resigned: 'broke', streetlights_offered: 'night', streetlights_visited: 'night', streetlights_picked: 'night', prayer_offered: 'pray', prayer_started: 'pray', prayer_declined: 'pray', prayer_answered: 'pray', prayer_unanswered: 'pray', game_finished: 'trophy', auction_opened: 'gavel', auction_won: 'gavel',
     auction_no_sale: 'gavel', trade_executed: 'swap', turn_timed_out: 'clock'
   };
   const TAB_ICON = { board: 'board', players: 'people', props: 'house', trades: 'swap', wall: 'chat', history: 'list' } as const;
@@ -142,7 +142,7 @@
   /** your bankruptcy, explained with its figures (BankruptNotice) */
   let bankruptcy = $state<{ owed: number; had: number; to: string | null; transferred: number; hospital: boolean } | null>(null);
   /** «Noche de farolas»: a client paid your debt (StreetlightsResult) */
-  let nightOut = $state<{ outcome: 'generous' | 'vip' | 'fair'; tip: number } | null>(null);
+  let nightOut = $state<{ outcome: 'generous' | 'vip' | 'fair' | 'beaten' | 'robbed'; tip: number; free?: boolean; amount?: number; lost?: number; mortgaged?: number } | null>(null);
   /** «Perdón divino»: what God answered (PrayerResult) */
   let prayed = $state<{ heard: boolean; amount: number; find: string; to: string | null } | null>(null);
   let stamped = $state<string | null>(null);
@@ -397,8 +397,9 @@
           prayed = { heard: ev.kind === 'prayer_answered', amount: ev.data.amount ?? 0, find: found(ev.player ?? '', ev.data.amount ?? 0, true),
             to: ev.data.to ? game?.participants.find((p) => p.engine_id === ev.data.to)?.name ?? null : null };
         }
-        if (ev.kind === 'streetlights_picked' && ev.player === myId && ev.data.outcome !== 'beaten') {
-          nightOut = { outcome: ev.data.tip >= 2500 ? 'vip' : ev.data.outcome, tip: ev.data.tip ?? 0 };
+        if (ev.kind === 'streetlights_picked' && ev.player === myId && (ev.data.free || ev.data.outcome !== 'beaten')) {
+          nightOut = { outcome: ev.data.tip >= 2500 ? 'vip' : ev.data.outcome, tip: ev.data.tip ?? 0, free: !!ev.data.free,
+            amount: ev.data.amount ?? 0, lost: ev.data.lost ?? 0, mortgaged: (ev.data.mortgaged ?? []).length };
         }
         if (skipping) {
           events = mergeEvents(events, [ev]);
@@ -474,6 +475,13 @@
 
   // ------------------------------------------------------------------ actions
 
+  /** «Noche de farolas» by choice (streetlights_anytime): once per game, on your turn */
+  async function goStreetlights() {
+    cancelAutoEnd();
+    const ok = await askConfirm({ title: t('lamps.go_title'), body: t('lamps.go_body', { salary: gs?.rules.salary ?? 200 }), confirm: t('lamps.go_confirm') });
+    if (ok) await act('go_streetlights');
+  }
+
   async function act(type: string, square: string | null = null, choice: number | null = null, extra: Record<string, unknown> = {}) {
     if (!game || busy) return;
     cancelAutoEnd();
@@ -535,13 +543,9 @@
     }
   }
 
-  async function rematch() {
-    try {
-      const g = await api<Game>(`/games/${id}/rematch`, { method: 'POST' });
-      goto(`${base}/games/${g.id}`);
-    } catch (err) {
-      toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
-    }
+  // the rematch is set up in «Nueva partida», filled in with this game: rules and who comes can change
+  function rematch() {
+    goto(`${base}/games/new?revancha=${encodeURIComponent(id)}`);
   }
 
   async function setAutopilot(on: boolean) {
@@ -572,13 +576,14 @@
   // ------------------------------------------------------------------ the administration (#116)
 
   let adminBusy = $state(false);
-  async function adminAction(kind: 'pass-turn' | 'end' | 'archive' | 'unarchive') {
+  async function adminAction(kind: 'pass-turn' | 'end' | 'archive' | 'unarchive' | 'autopilot-after-timeout') {
     if (!game) return;
     const ask = {
       'pass-turn': { title: t('admin.spec.pass_title', { who: current?.name ?? '' }), body: t('admin.spec.pass_body'), confirm: t('admin.spec.pass') },
       end: { title: t('admin.spec.end_title', { name: game.name }), body: t('admin.spec.end_body'), confirm: t('admin.spec.end'), danger: true },
       archive: { title: t('admin.spec.archive_title', { name: game.name }), body: t('admin.spec.archive_body'), confirm: t('admin.spec.archive') },
-      unarchive: null
+      unarchive: null,
+      'autopilot-after-timeout': { title: t('admin.spec.autopilot_title', { name: game.name }), body: t('admin.spec.autopilot_body'), confirm: t('admin.spec.autopilot') }
     }[kind];
     if (ask && !(await askConfirm(ask))) return;
     adminBusy = true;
@@ -586,7 +591,7 @@
       const g = await api<Game>(`${src}/${kind}`, { method: 'POST' });
       if (g.board) board = g.board;
       await applyUpdate(g);
-      const done = { 'pass-turn': 'admin.spec.done_pass', end: 'admin.spec.done_end', archive: 'admin.spec.done_archive', unarchive: 'admin.spec.done_unarchive' }[kind];
+      const done = { 'pass-turn': 'admin.spec.done_pass', end: 'admin.spec.done_end', archive: 'admin.spec.done_archive', unarchive: 'admin.spec.done_unarchive', 'autopilot-after-timeout': 'admin.spec.done_autopilot' }[kind];
       toast(t(done), 'good');
     } catch (err) {
       toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
@@ -651,7 +656,7 @@
   {/if}
 {/snippet}
 
-<svelte:head><title>{game ? `${game.my_turn ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
+<svelte:head><title>{game ? `${game.my_turn && !me?.autopilot ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
 
 {#if spectating && game}
   <div class="container">
@@ -662,6 +667,9 @@
         <a class="btn small secondary" href="{base}/admin?tab=games">{t('admin.spec.back')}</a>
         {#if game.status === 'active'}
           <button class="small" disabled={adminBusy || animating} onclick={() => adminAction('pass-turn')}>{t('admin.spec.pass')}</button>
+          {#if !game.settings.autopilot_after_timeout}
+            <button class="small secondary" disabled={adminBusy || animating} onclick={() => adminAction('autopilot-after-timeout')}>{t('admin.spec.autopilot')}</button>
+          {/if}
           <button class="small danger" disabled={adminBusy || animating} onclick={() => adminAction('end')}>{t('admin.spec.end')}</button>
         {:else if game.archived_at}
           <button class="small secondary" disabled={adminBusy} onclick={() => adminAction('unarchive')}>{t('admin.spec.unarchive')}</button>
@@ -750,7 +758,12 @@
       {/if}
 
       {#if game.my_turn && gs.phase === 'streetlights' && gs.debt}
-        <StreetlightsCard amount={gs.debt.amount} missing={Math.max(0, gs.debt.amount - (myPlayer?.cash ?? 0))} to={debtTo ?? null}
+        <StreetlightsCard amount={gs.debt.amount} free={false} missing={Math.max(0, gs.debt.amount - (myPlayer?.cash ?? 0))} to={debtTo ?? null}
+          busy={busy || animating} onpick={(n) => act('pick_streetlight', null, n)} />
+      {/if}
+
+      {#if game.my_turn && gs.phase === 'streetlights' && !gs.debt}
+        <StreetlightsCard amount={0} missing={0} to={null} free salary={gs.rules.salary}
           busy={busy || animating} onpick={(n) => act('pick_streetlight', null, n)} />
       {/if}
 
@@ -842,6 +855,9 @@
             </p>
           {/if}
           {#if allowed.has('end_turn')}<button class="ria cta" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} <Icon name="next" /></button>{/if}
+          {#if allowed.has('go_streetlights')}
+            <button class="secondary lamps-go" disabled={busy || animating} onclick={goStreetlights}><Icon name="night" /> {t('lamps.go')}</button>
+          {/if}
           <p class="muted small">{t('game.auto_soon')}</p>
         </div>
       {/if}

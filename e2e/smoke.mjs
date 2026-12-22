@@ -247,6 +247,16 @@ const tradeBox = ana.page.locator('.trades');
 await axe(ana.page, 'trade form: who');
 await tradeBox.getByRole('radio', { name: /Bea/ }).click();
 for (let i = 0; i < 5; i++) await tradeBox.getByRole('button', { name: 'Añadir 10' }).first().click();
+// new games want something from each side: 50 ptas for nothing is a gift, so she asks 10 back
+const add10 = tradeBox.getByRole('button', { name: 'Añadir 10' });
+if (await add10.count() > 1) {
+  await tradeBox.getByText(/es un regalo, no un trato/).waitFor();
+  assert(await tradeBox.getByRole('button', { name: /Enviar oferta/ }).isDisabled(), 'a one-sided trade cannot be sent');
+  await add10.nth(1).click();
+} else {
+  await tradeBox.getByRole('button', { name: 'Siguiente' }).click();
+  await add10.first().click();
+}
 await axe(ana.page, 'trade form');
 for (let i = 0; i < 3 && await tradeBox.getByRole('button', { name: 'Siguiente' }).isVisible(); i++) {
   await tradeBox.getByRole('button', { name: 'Siguiente' }).click();
@@ -298,6 +308,27 @@ assert((await firstMessage.innerText()).includes('<b>no es html</b>'), 'messages
 assert(await firstMessage.locator('button.chip', { hasText: 'Teis' }).count() === 1, '#Teis becomes a square chip');
 await axe(bea.page, 'wall');
 log('wall message posted by Ana, unread for Bea, plain text with a square chip');
+// the box to write is chosen in Ajustes (bar or card); Intro sends and Mayús+Intro starts a new line
+await bea.page.goto(`${BASE}/settings#p-play`);
+// two pictures to choose from, each a radio with its name
+const boxes = bea.page.getByRole('group', { name: 'Caja para escribir en el chat' });
+await boxes.getByRole('radio').first().waitFor();
+assert(await boxes.getByRole('radio').count() === 2, 'the chat box is chosen from two pictures');
+await boxes.getByRole('radio', { name: /Carta/ }).check();
+await bea.page.waitForTimeout(400);
+await open(bea, gameUrl);
+await bea.page.getByRole('tab', { name: /Chat/ }).click();
+await bea.page.locator('form.compose.cardbox').waitFor();
+const write = bea.page.getByLabel('Escribe en el chat');
+await write.fill('Yo no');
+await write.press('Shift+Enter');
+await write.pressSequentially('la vendo');
+assert((await write.inputValue()) === 'Yo no\nla vendo', 'Mayús+Intro is a new line in the box');
+await write.press('Enter');
+await bea.page.locator('.wall li', { hasText: 'la vendo' }).waitFor();
+assert((await write.inputValue()) === '', 'Intro sends and empties the box');
+await axe(bea.page, 'wall: card box');
+log('chat: the card box from Ajustes; Intro sends, Mayús+Intro starts a new line');
 
 // personalised, past-tense history
 await open(ana, gameUrl);
@@ -364,7 +395,13 @@ await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
 await axe(bea.page, 'home: O Xornal');
 await bea.page.getByRole('button', { name: 'Ir a mi resumen' }).click();
 await bea.page.getByRole('heading', { name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
-assert(await bea.page.getByText(/^Has jugado \d+ partida/).count() === 1, 'her numbers on the summary');
+// her numbers come with the summary, a moment later. Only «partidas jugadas» is always there: rent, best street and
+// streak depend on the dice (and an expired turn resets the streak), so they are not counted on
+await bea.page.locator('.tile').first().waitFor({ timeout: 10000 });
+assert(await bea.page.locator('.tile', { hasText: /partidas? (jugadas?|ganadas)/ }).count() === 1, 'her numbers on the summary, as tiles');
+// the scene of the moment: the date, and a line for the time of day (#home C)
+assert(await bea.page.locator('header.scene .line').innerText() !== '', 'a line for the moment');
+assert(await bea.page.getByRole('navigation', { name: 'Atajos' }).getByRole('link').count() === 4, 'four shortcuts');
 await axe(bea.page, 'home: summary');
 await bea.page.reload();
 await bea.page.getByRole('heading', { name: /, Bea$/ }).waitFor();
@@ -500,7 +537,10 @@ if (await chip.count()) {
 await bea.page.getByRole('tab', { name: 'Jugadoras' }).click();
 await bea.page.getByLabel('Jugar en automático').check();
 await bea.page.getByText('En automático').first().waitFor();
-assert(sql("SELECT autopilot FROM game_participants p JOIN users u ON u.id = p.user_id WHERE u.display_name = 'Bea' ORDER BY p.id DESC LIMIT 1").trim() === '1', 'autopilot stored');
+// the screen answers at once; the row may land a moment later
+const beaAutopilot = () => sql("SELECT autopilot FROM game_participants p JOIN users u ON u.id = p.user_id WHERE u.display_name = 'Bea' ORDER BY p.id DESC LIMIT 1").trim();
+for (let i = 0; i < 20 && beaAutopilot() !== '1'; i++) await bea.page.waitForTimeout(250);
+assert(beaAutopilot() === '1', 'autopilot stored');
 await bea.page.getByLabel('Jugar en automático').uncheck();
 log('autopilot switched on and off without leaving the game');
 
@@ -575,6 +615,14 @@ await ana.page.goto(`${BASE}/games/new`);
 await ana.page.getByLabel('Nombre de la partida').waitFor();
 await ana.page.getByRole('radio', { name: /Campus USC/ }).check();
 await axe(ana.page, 'new game: board picker');
+// the pace fills the time per turn and the rounds; «Así queda» says what was chosen
+await ana.page.getByRole('radio', { name: /^Rápida/ }).check();
+await ana.page.getByRole('checkbox', { name: /Noche de farolas/ }).check();
+const sumText = await ana.page.getByRole('region', { name: 'Así queda' }).innerText();
+assert(/1 h por turno, 20 rondas/.test(sumText) && /Noche de farolas/.test(sumText), `the summary follows the choices: ${sumText}`);
+await ana.page.getByRole('radio', { name: /^Normal/ }).check();
+await ana.page.getByRole('checkbox', { name: /Noche de farolas/ }).uncheck();
+log('new game: pace presets and house rules switches, with the summary');
 await ana.page.getByLabel('Nombre de la partida').fill('Na USC');
 await ana.page.getByRole('button', { name: 'Crear partida' }).click();
 await ana.page.waitForURL(/\/games\/(?!new$)[\w-]+$/);
@@ -602,6 +650,22 @@ log('game created on the USC board');
   await bea.page.getByRole('heading', { name: 'Buscar partida' }).waitFor();
   await bea.page.getByRole('heading', { name: room }).waitFor();
   await axe(bea.page, 'find a game');
+  // filters (PC layout): another board hides the room, «Todas» brings it back
+  const filters = bea.page.getByRole('group', { name: 'Filtrar salas' });
+  await filters.getByRole('button', { name: 'Con plazas' }).click();
+  assert(await filters.getByRole('button', { name: 'Con plazas' }).getAttribute('aria-pressed') === 'true', 'the «with seats» filter is on');
+  await bea.page.getByRole('heading', { name: room }).waitFor();
+  const card = bea.page.getByRole('listitem').filter({ has: bea.page.getByRole('heading', { name: room }) });
+  const itsBoard = (await card.getByRole('link').first().innerText()).trim();
+  const names = (await filters.getByRole('button').allInnerTexts()).map((s) => s.trim());
+  const other = names.find((n) => !['Todas', 'Con plazas', itsBoard].includes(n));
+  if (other) {
+    await filters.getByRole('button', { name: other, exact: true }).click();
+    await bea.page.getByRole('heading', { name: room }).waitFor({ state: 'detached' });
+    await filters.getByRole('button', { name: 'Todas' }).click();
+    await bea.page.getByRole('heading', { name: room }).waitFor();
+  }
+  await filters.getByRole('button', { name: 'Con plazas' }).click();
   await bea.page.getByRole('button', { name: `Unirme a ${room}` }).click();
   await bea.page.getByText('Esperando a que quien creó').waitFor();
   await ana.page.getByText('Bea', { exact: true }).waitFor({ timeout: 8000 });
@@ -788,7 +852,7 @@ await axe(cris.page, 'news (gl)');
   const beaMenu = bea.page.getByRole('button', { name: /1 sin responder, menú de tu cuenta$/ });
   await beaMenu.waitFor({ timeout: 70000 }); // the watcher refreshes /me now and then
   await beaMenu.click();
-  await bea.page.getByRole('link', { name: /^Amigas/ }).click();
+  await bea.page.locator('#account-menu').getByRole('link', { name: /^Amigas/ }).click();
   await bea.page.getByRole('button', { name: 'Aceptar a Ana' }).click();
   await bea.page.getByRole('heading', { name: /Tus amistades/ }).waitFor();
   await bea.page.locator('.people').getByText('Ana', { exact: true }).first().waitFor();
@@ -796,7 +860,7 @@ await axe(cris.page, 'news (gl)');
   // Ana starts a room with Bea in it straight away
   await ana.page.goto(`${BASE}/games/new`);
   await ana.page.getByLabel('Nombre de la partida').fill('Os xoves');
-  const seat = ana.page.getByRole('group', { name: /Invitar amistades/ }).getByRole('checkbox', { name: /Bea/ });
+  const seat = ana.page.getByRole('group', { name: /^Invitar \(/ }).getByRole('checkbox', { name: /Bea/ });
   await seat.check();
   await axe(ana.page, 'new game with friends');
   await ana.page.getByRole('button', { name: 'Crear partida' }).click();

@@ -28,6 +28,7 @@ class ActionType(StrEnum):
     AUTO_LIQUIDATE = "auto_liquidate"  # let the bank sell/mortgage automatically to pay the debt
     END_GAME = "end_game"  # system: the administration ends the game now; the richest wins
     PICK_STREETLIGHT = "pick_streetlight"  # «Noche de farolas»: choice 0, 1 or 2
+    GO_STREETLIGHTS = "go_streetlights"  # «Noche de farolas» by choice, on your turn (streetlights_anytime)
     PRAY = "pray"  # «Perdón divino»: confess (answers) and start praying
     DECLINE_PRAYER = "decline_prayer"  # «Perdón divino»: not now; the debt goes on as usual
     RESOLVE_PRAYER = "resolve_prayer"  # system: time is up, God answers (or not)

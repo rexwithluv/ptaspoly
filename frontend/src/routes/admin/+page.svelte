@@ -31,7 +31,7 @@
     players: { name: string; piece: string | null; status: string; color: string }[];
     round: number | null; current_player: string | null; turn_deadline: string | null; created_at: string;
     finished_at: string | null; last_activity_at: string; archived_at: string | null; winner: string | null;
-    stuck: 'overdue' | 'idle' | null };
+    stuck: 'overdue' | 'idle' | null; autopilot_after_timeout: boolean };
   const FILTERS = ['active', 'stuck', 'lobby', 'finished', 'abandoned', 'archived'] as const;
   type Filter = (typeof FILTERS)[number];
 
@@ -195,6 +195,16 @@
       counts = r.counts;
       gameRows = append ? [...gameRows, ...r.games] : r.games;
       more = r.more;
+    } catch {
+      error = t('err.generic');
+    }
+  }
+  async function autopilotEverywhere() {
+    if (!(await askConfirm({ title: t('admin.g.autopilot_all_title'), body: t('admin.g.autopilot_all_body'), confirm: t('admin.g.autopilot_all') }))) return;
+    try {
+      const r = await api<{ changed: number }>('/admin/games/autopilot-after-timeout', { method: 'POST' });
+      toast(t('admin.g.autopilot_all_done', { n: r.changed }), 'good');
+      await loadGames(filter);
     } catch {
       error = t('err.generic');
     }
@@ -399,6 +409,9 @@
             </button>
           {/each}
         </div>
+        {#if filter === 'active' && gameRows.some((g) => !g.autopilot_after_timeout)}
+          <p><button class="small secondary" onclick={autopilotEverywhere}>{t('admin.g.autopilot_all')}</button></p>
+        {/if}
         {#if counts && gameRows.length === 0 && counts[filter] === 0}
           <p class="muted">{t('admin.g.empty')}</p>
         {/if}
@@ -415,6 +428,7 @@
                   {g.players.map((p) => p.name).join(' · ')}{#if g.round && g.status === 'active'} · {t('admin.g.round', { n: g.round })}{/if}
                 </span>
                 {#if gameLine(g)}<span class="small" class:warn={g.stuck === 'overdue'}>{gameLine(g)}</span>{/if}
+                {#if g.status === 'active' && !g.autopilot_after_timeout}<span class="small">{t('admin.g.autopilot_missing')}</span>{/if}
                 {#if g.status === 'active'}
                   <span class="small" class:warn={g.stuck === 'idle'}>{g.stuck === 'idle' ? t('admin.g.idle') : t('admin.g.last', { when: formatDateTime(g.last_activity_at) })}</span>
                 {/if}

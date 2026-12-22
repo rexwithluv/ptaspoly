@@ -39,9 +39,10 @@ export type PropertyState = { owner: string | null; level: number; mortgaged: bo
 
 export type GameState = {
   rules: {
+    streetlights_anytime?: boolean;
     starting_cash: number; salary: number; jail_fine: number; max_rounds: number | null; unmortgage_interest_pct: number;
     auction_mode?: 'off' | 'sealed'; auction_min_bid?: number; off_turn_management?: boolean; manual_debts?: boolean;
-    mortgaged_transfer_interest?: boolean; streetlights?: boolean; divine_pardon?: boolean;
+    mortgaged_transfer_interest?: boolean; streetlights?: boolean; divine_pardon?: boolean; two_sided_trades?: boolean;
     limited_buildings?: boolean; house_supply?: number; hotel_supply?: number;
   };
   players: PlayerState[];
@@ -101,6 +102,8 @@ export type Participant = {
   address?: 'f' | 'm' | 'n';
   pronouns?: string | null;
   username?: string | null;
+  /** in a finished game, the user id of a player who is already a friend of yours (for «Revancha») */
+  friend_id?: number;
   piece: string;
   color: string;
   seat: number | null;
@@ -111,6 +114,8 @@ export type Participant = {
   autopilot_reason?: 'asked' | 'timeout' | null;
   is_me: boolean;
   is_creator: boolean;
+  /** the account was deleted (nobody to invite to a rematch) */
+  gone?: boolean;
 };
 
 export type LiquidationPreview = {
@@ -133,7 +138,7 @@ export type Game = {
   status: 'lobby' | 'active' | 'finished' | 'abandoned';
   version: number;
   board_id: string;
-  settings: { turn_timeout_minutes: number; max_players?: number; auction_hours?: number; trade_offer_hours?: number; rules: { starting_cash: number; max_rounds: number | null } };
+  settings: { turn_timeout_minutes: number; max_players?: number; auction_hours?: number; trade_offer_hours?: number; rules: { starting_cash: number; max_rounds: number | null }; autopilot_after_timeout?: boolean };
   turn_number: number;
   turn_deadline: string | null;
   current_participant_id: number | null;

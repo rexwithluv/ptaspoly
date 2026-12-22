@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from ptaspoly_api.db import utcnow
 from ptaspoly_api.models import Game, GameParticipant, Notification
@@ -243,6 +243,52 @@ def test_a_turn_that_runs_out_turns_autopilot_on(register, db, dice):
     who.post(f"{API}/games/{gid}/autopilot", json={"on": False})
     r = who.post(f"{API}/games/{gid}/autopilot", json={"on": True})
     assert next(p for p in r.json()["participants"] if p["is_me"])["autopilot_reason"] == "asked"
+
+
+def test_gifts_when_the_room_allows_them(register):
+    gid, (a, _b, _c), game = setup_game(register, {"rules": {"two_sided_trades": False}})
+    assert game["state"]["rules"]["two_sided_trades"] is False
+    bea = next(p for p in game["participants"] if p["name"] == "Bea")
+    r = a.post(f"{API}/games/{gid}/trades", json={"to": bea["id"], "give": {"cash": 50}})
+    assert r.status_code == 201, r.text
+
+
+def test_new_games_want_trades_from_both_sides(register):
+    gid, (a, b, _c), game = setup_game(register)
+    assert game["state"]["rules"]["two_sided_trades"] is True
+    bea = next(p for p in game["participants"] if p["name"] == "Bea")
+    r = a.post(f"{API}/games/{gid}/trades", json={"to": bea["id"], "give": {"cash": 50}})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "trade_one_sided"
+    r = a.post(f"{API}/games/{gid}/trades", json={"to": bea["id"], "give": {"cash": 50}, "receive": {"cash": 10}})
+    assert r.status_code == 201, r.text
+
+
+def test_nothing_reaches_you_from_a_game_on_autopilot_but_its_end(register, db, dice):
+    from ptaspoly_api.notifications.dispatcher import enqueue
+
+    gid, (a, _b, _c), _ = setup_game(register)
+    a.post(f"{API}/games/{gid}/autopilot", json={"on": True})
+    db.rollback()
+    g = db.scalar(select(Game).where(Game.public_id == gid))
+    ana = next(p for p in g.participants if p.user and p.user.display_name == "Ana")
+    before = db.scalar(select(func.max(Notification.id))) or 0
+    # her turns come and go without a «your turn», and auctions or trades say nothing either
+    for _ in range(4):
+        run_timeouts(db, dice, now=utcnow() + timedelta(seconds=1))
+        db.commit()
+    for kind in ("auction_opened", "trade_offer"):
+        assert enqueue(db, ana.user_id, kind, {}, f"{kind}:test:{ana.id}", g.id) is None
+    db.commit()
+    kinds = set(db.scalars(select(Notification.kind).where(
+        Notification.user_id == ana.user_id, Notification.game_id == g.id, Notification.id > before)))
+    assert not kinds & {"your_turn", "turn_reminder", "auction_opened", "trade_offer"}
+    # the end of the game does reach her, and everything does again once she plays herself
+    assert enqueue(db, ana.user_id, "game_finished", {}, f"game_finished:test:{ana.id}", g.id) is not None
+    db.rollback()  # let go of the rows before the API touches them (MariaDB would wait on the lock)
+    assert a.post(f"{API}/games/{gid}/autopilot", json={"on": False}).status_code == 200
+    db.rollback()
+    assert enqueue(db, ana.user_id, "trade_offer", {}, f"trade_offer:test2:{ana.id}", g.id) is not None
+    db.rollback()
 
 
 def test_old_games_keep_their_timeouts(register, db):

@@ -326,15 +326,18 @@ await api(X, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 0 -> 3: a street, no
 await play('roll');
 await play('decline');
 await play('end_turn');
-// a toast that opens the game, and the header says it is your turn somewhere else
-const note = Y.page.locator(`.toast[href$="/games/${C.gid}"]`);
+// a notice that opens the game, and the header says it is your turn somewhere else
+const card = Y.page.locator('.toasts .lead');
+const note = card.locator(`a[href$="/games/${C.gid}"]`);
 await note.waitFor({ timeout: 15000 });
-assert((await note.innerText()).includes('¡Te toca en «Escenario default»!'), 'the toast names the game');
+assert((await note.innerText()).includes('Escenario default'), 'the notice names the game');
 await Y.page.locator('header a.turns').getByText(/Te toca en/).waitFor();
 await Y.page.screenshot({ path: `${SHOTS}/scenario-turn-elsewhere.png` });
+assert(await card.getByRole('button', { name: 'Cerrar aviso' }).isVisible(), 'the notice can be closed with its X');
 await note.click();
 await Y.page.waitForURL((url) => url.pathname.endsWith(C.gid));
-log(`${Y.name} heard it was their turn in another game and went there from the toast`);
+assert(await until(async () => (await card.count()) === 0, 3000), 'opening the game takes the notice away');
+log(`${Y.name} heard it was their turn in another game and went there from the notice, which then went away`);
 
 // ================================================================ game D: the USC board talks its own way (#109)
 const D = await startGame([ana, bea], 'usc');

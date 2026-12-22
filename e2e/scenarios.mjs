@@ -388,6 +388,14 @@ log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital
 // ================================================================ game F: updates shown once and in order
 // The live stream and coming back to the tab can ask for the same change at the same time: it
 // must be animated once (one roll of the dice heard, the piece walking its steps once).
+// an earlier scenario left one of them playing step by step and ending turns by itself: back to normal
+for (const p of [ana, bea]) {
+  await p.page.goto(`${BASE}/settings#p-play`);
+  await p.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
+  await p.page.getByLabel('Velocidad de las animaciones').selectOption('normal');
+  await p.page.getByLabel(/Terminar el turno solo/).uncheck();
+  await until(async () => { const u = (await api(p, 'GET', '/me')).ui_prefs; return u.speed === 'normal' && !u.auto_end; }, 5000);
+}
 const F = await startGame([ana, bea]);
 const mover = F.first, watcher = F.second;
 // count the sounds the page really makes: dice are 7 bursts of noise, each step of a piece one tone

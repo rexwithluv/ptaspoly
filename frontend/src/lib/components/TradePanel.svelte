@@ -53,6 +53,9 @@
   const sqName = (id: string) => loc(board.squares.find((s) => s.id === id)?.name);
   const cashOf = (p: Participant | null) => (p ? player(p.engine_id)?.cash ?? 0 : 0);
   const cardsOf = (p: Participant | null) => (p ? player(p.engine_id)?.jail_cards.length ?? 0 : 0);
+  const hasSomething = (s: TradeSide) => s.squares.length > 0 || s.cash > 0 || s.jail_cards > 0;
+  /** this game asks for something from each side (new games): with one side empty it is a gift */
+  const oneSided = $derived(!!st.rules.two_sided_trades && (!hasSomething(give) || !hasSomething(receive)));
 
   async function load() {
     offers = await api<TradeOffer[]>(`/games/${game.id}/trades`).catch(() => offers);
@@ -228,8 +231,9 @@
     {@render hintList(draftHints, targetP?.name ?? '')}
     <label>{t('trade.note')}<input maxlength="140" bind:value={note} /></label>
     {#if receivesMortgaged}<p class="muted small">{t('trade.interest_note')}</p>{/if}
+    {#if oneSided}<p class="small warn-line" id="one-sided"><Icon name="alert" size="1.1em" /> {t('trade.one_sided')}</p>{/if}
     <div class="row">
-      <button disabled={busy || target == null} onclick={send}><Icon name="swap" />{targetP ? t('trade.send_to', { name: targetP.name }) : t('trade.send')}</button>
+      <button disabled={busy || target == null || oneSided} aria-describedby={oneSided ? 'one-sided' : undefined} onclick={send}><Icon name="swap" />{targetP ? t('trade.send_to', { name: targetP.name }) : t('trade.send')}</button>
       <button class="secondary" onclick={() => (composing = false)}>{t('common.cancel')}</button>
     </div>
   </section>
@@ -389,4 +393,5 @@
   .mini { margin: 0; font-size: 0.85rem; padding: 8px 10px; border-radius: var(--radius-sm, 6px); background: var(--surface-2); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .nav { gap: 8px; }
   .nav .grow { flex: 1; }
+  .warn-line { display: flex; gap: 6px; align-items: flex-start; font-weight: 700; margin: 0; }
 </style>

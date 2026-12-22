@@ -13,6 +13,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Sin regalos en los tratos.** En un trato cada parte tiene que dar algo: dinero, una calle o una carta. Si una no da nada, es un regalo, y el botón de enviar lo explica en vez de mandarlo. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes. En «Reglas de esta partida» sale como «Tratos de ida y vuelta».
+
+### Para quien administra
+- Regla nueva del motor `two_sided_trades`: activa en las partidas nuevas y apagada en las guardadas antes. Con ella, una oferta con un lado vacío devuelve `422 trade_one_sided`.
+
 ## [v2.21.1] — 2026-12-22
 
 - **Las notas de la v2.19.2 ya se ven en «Novedades».** Salían vacías porque solo hablaban del servidor.

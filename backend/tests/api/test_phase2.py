@@ -119,10 +119,10 @@ def test_trade_offer_accept_flow(register, db):
 def test_invalid_trade_rejected_at_creation_and_at_acceptance(register, db):
     gid, (a, b, c), game = setup_game(register)
     p = ids(game)
-    r = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"squares": ["s01"]}})
+    r = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"squares": ["s01"]}, "receive": {"cash": 1}})
     assert r.json()["detail"]["code"] == "trade_not_owner"
     give_square(db, gid, "s01", "Ana")
-    offer = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"squares": ["s01"]}}).json()
+    offer = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"squares": ["s01"]}, "receive": {"cash": 1}}).json()
     give_square(db, gid, "s01", "Cris")  # Ana no longer owns it
     r = b.post(f"{API}/trades/{offer['id']}/accept")
     assert r.status_code == 422
@@ -133,17 +133,17 @@ def test_invalid_trade_rejected_at_creation_and_at_acceptance(register, db):
 def test_reject_cancel_counter_and_expire(register, db):
     gid, (a, b, c), game = setup_game(register)
     p = ids(game)
-    o1 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 10}}).json()
+    o1 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 10}, "receive": {"cash": 1}}).json()
     assert c.post(f"{API}/trades/{o1['id']}/reject").status_code == 404  # not hers
     assert b.post(f"{API}/trades/{o1['id']}/reject").json()["status"] == "rejected"
-    o2 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 20}}).json()
+    o2 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 20}, "receive": {"cash": 1}}).json()
     counter = b.post(f"{API}/games/{gid}/trades", json={
-        "to": p["Ana"]["id"], "receive": {"cash": 40}, "counter_of": o2["id"]})
+        "to": p["Ana"]["id"], "give": {"cash": 1}, "receive": {"cash": 40}, "counter_of": o2["id"]})
     assert counter.status_code == 201
     statuses = {o["id"]: o["status"] for o in a.get(f"{API}/games/{gid}/trades").json()}
     assert statuses[o2["id"]] == "countered"
     assert b.post(f"{API}/trades/{counter.json()['id']}/cancel").json()["status"] == "cancelled"
-    o3 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 5}}).json()
+    o3 = a.post(f"{API}/games/{gid}/trades", json={"to": p["Bea"]["id"], "give": {"cash": 5}, "receive": {"cash": 1}}).json()
     row = db.scalar(select(TradeOfferRow).where(TradeOfferRow.public_id == o3["id"]))
     row.expires_at = utcnow() - timedelta(minutes=1)
     db.commit()

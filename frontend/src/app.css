@@ -47,6 +47,16 @@ h3 { font-size: 1.05rem; }
 :root[data-skin='rua'] .card { border: 1px solid var(--line); }
 :root[data-skin='tradicional'] .card { border: 2px solid var(--board-line); }
 
+/* dialogs: a veil that makes the page recede, and a card that stands out
+   from it. In the dark the veil is deeper and the card lighter, with an edge you can see. */
+:root { --scrim: rgb(0 0 0 / 0.5); --dialog-bg: var(--surface); --dialog-edge: var(--line); --dialog-shadow: 0 18px 48px rgb(0 0 0 / 0.3); }
+:root[data-mode='dark'] {
+  --scrim: rgb(0 0 0 / 0.74); --dialog-bg: var(--surface-2);
+  --dialog-edge: color-mix(in srgb, var(--text) 40%, transparent); --dialog-shadow: 0 24px 64px rgb(0 0 0 / 0.75);
+}
+:root[data-mode] .card.dialog { box-shadow: var(--dialog-shadow); }
+:root[data-mode='dark'] .card.dialog { background: var(--dialog-bg); border: 2px solid var(--dialog-edge); }
+
 .stack > * + * { margin-top: 12px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .spread { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }

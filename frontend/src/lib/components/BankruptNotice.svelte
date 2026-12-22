@@ -20,7 +20,7 @@
 </script>
 
 <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="bankrupt-title">
-  <div class="card stack broke">
+  <div class="card dialog stack broke">
     {#if hospital}<Icon name="beaten" size="5em" />{/if}
     <h2 id="bankrupt-title" class="row">{#if !hospital}<Icon name="broke" size="1.3em" />{/if}{t('bankrupt.title')}</h2>
     <!-- «Noche de farolas»: it was the wrong streetlight -->
@@ -37,7 +37,7 @@
 </div>
 
 <style>
-  .overlay { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.45); display: grid; place-items: center; padding: 16px; }
+  .overlay { position: fixed; inset: 0; z-index: 60; background: var(--scrim); display: grid; place-items: center; padding: 16px; }
   .broke { max-width: 420px; width: 100%; border-left: 6px solid var(--bad); }
   .broke h2 { margin: 0; gap: 8px; color: var(--bad); }
   .broke p { margin: 0; }

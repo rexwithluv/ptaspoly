@@ -13,6 +13,15 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.16.3] — 2026-12-22
+
+- **Diálogos más claros en modo oscuro**: la carta de la Noche de farolas, la bancarrota, la ficha de una calle, las confirmaciones...
+  - lo de detrás se oscurece más y no se queda a medias, borroso;
+  - la tarjeta es algo más clara y lleva un borde que se ve, así ya no se confunde con el fondo.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
 ## [v2.16.2] — 2026-12-22
 
 - **Aviso nuevo de «Te toca en otra partida»** (y de las solicitudes de amistad): una tarjeta abajo con el color del tema, el nombre de la partida y un botón «Ir».

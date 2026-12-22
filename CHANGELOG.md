@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.25.0] — 2026-12-22
+
 - **Sin regalos en los tratos.** En un trato cada parte tiene que dar algo: dinero, una calle o una carta. Si una no da nada, es un regalo, y el botón de enviar lo explica en vez de mandarlo. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes. En «Reglas de esta partida» sale como «Tratos de ida y vuelta».
 
 ### Para quien administra

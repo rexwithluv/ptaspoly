@@ -13,6 +13,9 @@ html, body {
 }
 
 html { font-size: 16px; }
+/* no double-tap zoom on the phone (a quick second tap used to zoom the page): taps act at once.
+   Pinch-zoom stays, for whoever needs it bigger. */
+html, body, button, a, input, select, textarea, label, summary, [role='button'], [role='tab'] { touch-action: manipulation; }
 /* text size preference (#79): everything in rem grows with it */
 :root { --mortgage-stripes: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklab, var(--text) 16%, transparent) 4px 6px); }
 :root[data-text='large'] { font-size: 18px; }

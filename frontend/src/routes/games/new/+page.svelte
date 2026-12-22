@@ -11,6 +11,7 @@
   import { play } from '$lib/sound';
   import Piece from '$lib/components/Piece.svelte';
   import type { FriendRow, Overview } from '$lib/friends.svelte';
+  import type { Game, Participant } from '$lib/types';
 
   type BoardOption = {
     id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number; emblem?: string | null;
@@ -37,6 +38,40 @@
   let error = $state<string | null>(null);
   let busy = $state(false);
   const TIMEOUTS = [60, 240, 720, 1440, 2880, 4320];
+  const ROUNDS = [10, 15, 20, 30, 50];
+
+  // «¡Revancha!» arrives with ?revancha=<game>: the form starts as that game was, and instead of
+  // friends it offers the people who played it (all ticked; untick whoever should not come)
+  const rematchOf = page.url.searchParams.get('revancha');
+  let old = $state<Game | null>(null);
+  let comers = $state<number[]>([]);
+  const others = $derived((old?.participants ?? []).filter((p: Participant & { gone?: boolean }) => !p.is_me && !p.gone));
+  // a value that is not among the usual ones (set through the API) is still offered, so it shows
+  const timeouts = $derived(TIMEOUTS.includes(timeout) ? TIMEOUTS : [...TIMEOUTS, timeout].sort((a, b) => a - b));
+  const roundsList = $derived(maxRounds == null || ROUNDS.includes(maxRounds) ? ROUNDS : [...ROUNDS, maxRounds].sort((a, b) => a - b));
+
+  async function loadRematch(id: string) {
+    try {
+      const g = await api<Game>(`/games/${id}`);
+      const s = g.settings as Game['settings'] & { rules: Record<string, unknown> };
+      const r = s.rules;
+      old = g;
+      name = g.name.endsWith('(revancha)') ? g.name : `${g.name.slice(0, 48)} (revancha)`;
+      if (boards.some((b) => b.id === g.board_id)) boardId = g.board_id;
+      timeout = s.turn_timeout_minutes ?? 1440;
+      cash = (r.starting_cash as number) ?? 1500;
+      maxRounds = (r.max_rounds as number | null) ?? null;
+      auctions = r.auction_mode !== 'off';
+      offTurn = r.off_turn_management !== false;
+      streetlights = !!r.streetlights;
+      lampsAnytime = !!r.streetlights_anytime;
+      divinePardon = !!r.divine_pardon;
+      isPublic = !!g.public;
+      comers = others.map((p) => p.id);
+    } catch (err) {
+      error = errorMessage(err instanceof ApiError ? err.code : undefined);
+    }
+  }
 
   onMount(async () => {
     api<Overview>('/friends').then((o) => (friends = o.friends)).catch(() => {});
@@ -44,6 +79,7 @@
     // «Crear partida con este tablero» from «Tableros» arrives with ?board=
     const asked = page.url.searchParams.get('board');
     boardId = boards.find((b) => b.id === asked)?.id ?? boards.find((b) => b.default)?.id ?? boards[0]?.id ?? 'default';
+    if (rematchOf) await loadRematch(rematchOf);
   });
   const streets = (b: BoardOption) => b.squares.filter((s) => s.group).map((s) => loc(s.name));
 
@@ -51,20 +87,21 @@
     e.preventDefault();
     busy = true;
     error = null;
+    const rules = {
+      starting_cash: cash, max_rounds: maxRounds || null, auction_mode: auctions ? 'sealed' : 'off',
+      off_turn_management: offTurn, manual_debts: offTurn, streetlights, streetlights_anytime: streetlights && lampsAnytime,
+      divine_pardon: divinePardon
+    };
     try {
-      const g = await api('/games', {
+      // a rematch keeps every other setting of the old game (salary, fines, houses…); a rule the old
+      // game did not have yet is left out, so the server gives it the value of any new game
+      const prev = (old?.settings ?? null) as (Record<string, unknown> & { rules: Record<string, unknown> }) | null;
+      const g = await api<Game>(prev ? `/games/${rematchOf}/rematch` : '/games', {
         method: 'POST',
-        body: {
-          name, board_id: boardId, public: isPublic, friends: picked,
-          settings: {
-            turn_timeout_minutes: timeout,
-            rules: {
-              starting_cash: cash, max_rounds: maxRounds || null, auction_mode: auctions ? 'sealed' : 'off',
-              off_turn_management: offTurn, manual_debts: offTurn, streetlights, streetlights_anytime: streetlights && lampsAnytime,
-              divine_pardon: divinePardon
-            }
-          }
-        }
+        body: prev
+          ? { name, board_id: boardId, public: isPublic, invite: comers,
+              settings: { ...prev, turn_timeout_minutes: timeout, rules: { ...prev.rules, ...rules } } }
+          : { name, board_id: boardId, public: isPublic, friends: picked, settings: { turn_timeout_minutes: timeout, rules } }
       });
       goto(`${base}/games/${g.id}`);
     } catch (err) {
@@ -95,7 +132,8 @@
     auctions && t('new.auctions_short'), offTurn && t('new.off_turn_short'),
     streetlights && (lampsAnytime ? t('new.streetlights_anytime_short') : t('new.streetlights')), divinePardon && t('new.divine_pardon')
   ].filter(Boolean) as string[]);
-  const invited = $derived(friends.filter((f) => picked.includes(f.id)).map((f) => f.name));
+  const invited = $derived(old ? others.filter((p) => comers.includes(p.id)).map((p) => p.name)
+    : friends.filter((f) => picked.includes(f.id)).map((f) => f.name));
   /** «Así queda»: what was chosen, in a few lines */
   const summary = $derived([
     chosenBoard ? t('new.sum_board', { board: loc(chosenBoard.name), cash }) : '',
@@ -106,7 +144,8 @@
 </script>
 
 <div class="container np-page">
-  <h1>{t('new.title')}</h1>
+  <h1>{old ? t('new.rematch_title') : t('new.title')}</h1>
+  {#if old}<p class="muted lead">{t('new.rematch_lead', { name: old.name })}</p>{/if}
   <form class="np" onsubmit={submit}>
     <div class="col main">
       <div class="card stack table">
@@ -176,7 +215,27 @@
               <span><strong>{t('new.who_anyone')}</strong><span class="small muted block">{t('new.who_anyone_help')}</span></span></label>
           </div>
         </fieldset>
-        {#if friends.length}
+        {#if old}
+          <fieldset class="friends rematch">
+            <legend>{t('new.rematch_with')} <span class="muted small">{t('friends.room_count', { n: comers.length, max: others.length })}</span></legend>
+            {#if others.length}
+              <div class="chips">
+                {#each others as p (p.id)}
+                  {@const on = comers.includes(p.id)}
+                  <label class="chip" class:on>
+                    <input type="checkbox" value={p.id} bind:group={comers} />
+                    <span aria-hidden="true" class="token"><Piece piece={p.piece} color={p.color} size={28} /></span>
+                    <span class="names"><strong>{p.name}</strong>{#if p.username}<span class="small muted">@{p.username}</span>{/if}</span>
+                    {#if on}<span class="tick" aria-hidden="true"><Icon name="check" size="1em" /></span>{/if}
+                  </label>
+                {/each}
+              </div>
+              <p class="small muted">{t('new.rematch_help')}</p>
+            {:else}
+              <p class="small muted">{t('new.rematch_nobody')}</p>
+            {/if}
+          </fieldset>
+        {:else if friends.length}
           <fieldset class="friends">
             <legend>{t('friends.room_legend')} <span class="muted small">{t('friends.room_count', { n: picked.length, max: MAX_FRIENDS })}</span></legend>
             <div class="chips">
@@ -210,12 +269,12 @@
         <details bind:open={byHand}>
           <summary>{t('new.by_hand')} <span class="muted small">{t('new.by_hand_hint')}</span></summary>
           <div class="hand">
-            <label>{t('new.timeout')}<select bind:value={timeout}>{#each TIMEOUTS as m}<option value={m}>{label(m)}</option>{/each}</select></label>
+            <label>{t('new.timeout')}<select bind:value={timeout}>{#each timeouts as m}<option value={m}>{label(m)}</option>{/each}</select></label>
             <label>{t('new.starting_cash')}<input type="number" min="500" max="10000" step="100" bind:value={cash} /></label>
             <label>{t('new.max_rounds')}
               <select bind:value={maxRounds}>
                 <option value={null}>{t('new.no_limit')}</option>
-                {#each [10, 15, 20, 30, 50] as n}<option value={n}>{n}</option>{/each}
+                {#each roundsList as n}<option value={n}>{n}</option>{/each}
               </select>
             </label>
           </div>
@@ -227,7 +286,7 @@
         <h2 id="sum-title">{t('new.summary')}</h2>
         <ul class="small">{#each summary as line}<li>{line}</li>{/each}</ul>
         <p class="small muted line">{summary.join(' · ')}</p>
-        <button type="submit" class="big" disabled={busy}>{t('new.create')}</button>
+        <button type="submit" class="big" disabled={busy}>{old ? t('new.rematch_create') : t('new.create')}</button>
       </section>
     </div>
   </form>
@@ -235,6 +294,7 @@
 
 <style>
   .np-page h1 { margin-bottom: 12px; }
+  .np-page .lead { margin: -6px 0 14px; max-width: 70ch; }
   .np { display: flex; flex-direction: column; gap: 14px; }
   .col { display: contents; }
   /* phone order: the table, the pace, the rules, who, and «Así queda» stuck at the bottom */

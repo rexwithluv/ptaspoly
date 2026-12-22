@@ -112,6 +112,8 @@ export type Participant = {
   autopilot_reason?: 'asked' | 'timeout' | null;
   is_me: boolean;
   is_creator: boolean;
+  /** the account was deleted (nobody to invite to a rematch) */
+  gone?: boolean;
 };
 
 export type LiquidationPreview = {

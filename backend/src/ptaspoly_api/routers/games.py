@@ -445,21 +445,39 @@ def set_autopilot(
     return svc.serialize_game(game, user, db=db)
 
 
+class RematchIn(BaseModel):
+    """A rematch chosen in «Nueva partida»: name, board, rules and who comes along can change."""
+
+    name: str = Field(min_length=1, max_length=60)
+    board_id: str | None = Field(default=None, max_length=40)
+    settings: svc.GameSettings = Field(default_factory=svc.GameSettings)
+    public: bool = False
+    invite: list[int] = Field(default_factory=list, max_length=5)  # participant ids of the old game
+
+
 @router.post("/games/{public_id}/rematch", status_code=status.HTTP_201_CREATED)
-def rematch(public_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """New lobby with the same settings and the same players (they can leave if they don't want to)."""
+def rematch(public_id: str, body: RematchIn | None = None, user: User = Depends(get_current_user),
+            db: Session = Depends(get_db)):
+    """New lobby with the same players. Without a body, with the same settings too (they can leave if
+    they don't want to); with one, as chosen in «Nueva partida», inviting only the players picked."""
     old = _visible_game(db, public_id, user)
     if old.status != "finished" or svc.participant_of(old, user) is None:
         raise svc.error("game_not_finished", status.HTTP_409_CONFLICT)
     check_rate_limit(db, f"game:create:{user.id}", 20, 86400)
     me = svc.participant_of(old, user)
-    name = old.name if old.name.endswith("(revancha)") else f"{old.name[:48]} (revancha)"
-    # a board that is gone (Tui, retired in v1.10.0) gives way to the default one
-    board_id = old.board_id if old.board_id in list_boards(get_settings().config_dir) else None
-    game = svc.create_game(db, user, name, board_id, svc.GameSettings.model_validate(old.settings),
-                           me.piece if me else None, public=bool(old.public))
+    if body is None:
+        name = old.name if old.name.endswith("(revancha)") else f"{old.name[:48]} (revancha)"
+        # a board that is gone (Tui, retired in v1.10.0) gives way to the default one
+        board_id = old.board_id if old.board_id in list_boards(get_settings().config_dir) else None
+        settings, public = svc.GameSettings.model_validate(old.settings), bool(old.public)
+        invite = None
+    else:
+        # rules the old game did not have yet are not in the settings sent back: create_game gives
+        # them their value for new games, as for any other new game
+        name, board_id, settings, public, invite = body.name, body.board_id, body.settings, body.public, set(body.invite)
+    game = svc.create_game(db, user, name, board_id, settings, me.piece if me else None, public=public)
     for p in old.participants:
-        if p.user and p.user_id != user.id:
+        if p.user and p.user_id != user.id and (invite is None or p.id in invite):
             game.participants.append(GameParticipant(game_id=game.id, user_id=p.user_id, piece=p.piece))
             enqueue(db, p.user_id, "game_invite",
                     {"game_public_id": game.public_id, "game_name": game.name, "from_name": user.display_name},

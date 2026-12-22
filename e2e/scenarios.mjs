@@ -307,10 +307,24 @@ await dismiss(P2.page);
 await P2.page.getByText(`¡Ganó ${Q2.name}!`).first().waitFor({ timeout: 15000 });
 await P2.page.screenshot({ path: `${SHOTS}/scenario-finished.png` });
 log(`${P2.name} went bankrupt and ${Q2.name} won`);
+// «¡Revancha!» opens «Nueva partida» filled in with this game: same rules, the same people ticked
 await P2.page.getByRole('button', { name: '¡Revancha!' }).click();
-await P2.page.waitForURL((url) => !url.pathname.endsWith(B.gid), { timeout: 10000 });
+await P2.page.waitForURL(/\/games\/new\?revancha=/, { timeout: 10000 });
+await P2.page.getByRole('heading', { name: 'Revancha', level: 1 }).waitFor();
+const rematchName = P2.page.getByLabel('Nombre de la partida');
+await P2.page.waitForFunction(() => /\(revancha\)$/.test(document.querySelector('form input[maxlength="60"]')?.value ?? ''), null, { timeout: 10000 });
+const comer = P2.page.getByRole('checkbox', { name: new RegExp(Q2.name) });
+assert(await comer.isChecked(), 'the other player comes along by default');
+await rematchName.fill('La vuelta');
+await comer.uncheck();
+await P2.page.getByRole('button', { name: 'Crear la revancha' }).click();
+await P2.page.waitForURL((url) => !url.pathname.endsWith('/games/new') && !url.pathname.endsWith(B.gid), { timeout: 10000 });
 await P2.page.getByRole('button', { name: /Empezar partida|Unirme/ }).first().waitFor();
-log('rematch created a new room');
+const rematchId = P2.page.url().split('/').pop();
+const again = await api(P2, 'GET', `/games/${rematchId}`);
+assert(again.name === 'La vuelta' && again.participants.length === 1 && again.participants[0].name === P2.name,
+  `only who was left ticked is in the rematch: ${again.participants.map((p) => p.name)}`);
+log('rematch set up in «Nueva partida», without the player unticked');
 
 // ================================================================ game C: your turn in another game (issue #53)
 const C = await startGame([ana, bea]);

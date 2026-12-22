@@ -47,5 +47,7 @@
   "access_approved.body": "Buenas noticias: ya tienes sitio en {app}. Crea tu cuenta con este enlace, que solo sirve una vez y dura {days} días:\n\n{link}",
   "access_approved.button": "Crear mi cuenta",
   "access_requests.title": "Solicitudes de acceso",
-  "access_requests.body": "Solicitudes de acceso esperando respuesta en el panel: {n}."
+  "access_requests.body": "Solicitudes de acceso esperando respuesta en el panel: {n}.",
+  "reports.title": "Denuncias",
+  "reports.body": "Denuncias sin revisar en el panel: {n}."
 }

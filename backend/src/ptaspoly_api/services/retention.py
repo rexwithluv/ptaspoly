@@ -30,6 +30,7 @@ from ..models import (
     NotificationPreference,
     PushSubscription,
     RateLimitHit,
+    Report,
     SecurityEvent,
     TradeOfferRow,
     User,
@@ -63,6 +64,7 @@ def delete_games(db: Session, game_ids: list[int]) -> None:
     db.execute(delete(AuctionRow).where(AuctionRow.game_id.in_(game_ids)))
     db.execute(update(TradeOfferRow).where(TradeOfferRow.game_id.in_(game_ids)).values(counter_of_id=None))
     db.execute(delete(TradeOfferRow).where(TradeOfferRow.game_id.in_(game_ids)))
+    db.execute(update(Report).where(Report.game_id.in_(game_ids)).values(game_id=None))
     db.execute(delete(GameMessage).where(GameMessage.participant_id.in_(seats)))
     db.execute(delete(GameEvent).where(GameEvent.game_id.in_(game_ids)))
     db.execute(delete(Notification).where(Notification.game_id.in_(game_ids)))
@@ -99,6 +101,8 @@ def delete_users(db: Session, user_ids: list[int]) -> None:
     db.execute(update(InvitationUse).where(InvitationUse.user_id.in_(user_ids)).values(user_id=None))
     db.execute(update(Invitation).where(Invitation.created_by.in_(user_ids)).values(created_by=None))
     db.execute(update(Game).where(Game.created_by.in_(user_ids)).values(created_by=None))
+    db.execute(update(Report).where(Report.reporter_id.in_(user_ids)).values(reporter_id=None))
+    db.execute(update(Report).where(Report.target_user_id.in_(user_ids)).values(target_user_id=None, excerpt=None))
     db.execute(delete(User).where(User.id.in_(user_ids)))
 
 
@@ -129,6 +133,10 @@ def purge(db: Session, settings: Settings | None = None) -> dict[str, int]:
     done["access_decided"] = _rowcount(db.execute(delete(AccessRequest).where(
         AccessRequest.status.in_(("approved", "declined")),
         AccessRequest.decided_at < now - timedelta(days=s.retention_access_decided_days),
+    )))
+    # reports (#130) already resolved or dismissed
+    done["reports_closed"] = _rowcount(db.execute(delete(Report).where(
+        Report.status != "open", Report.resolved_at < now - timedelta(days=s.retention_report_days),
     )))
     lobbies = abandoned_lobbies(db, s.retention_lobby_days)
     delete_games(db, lobbies)

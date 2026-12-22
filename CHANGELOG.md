@@ -13,6 +13,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **«Lo tuyo» enseña también el transporte y los servicios.** Antes solo salían las calles de color; ahora, detrás, van el tren, el bus o el barco y la luz y el agua que tengas, con su icono y cuántos de cuántos.
+- **En el móvil, tocar dos veces rápido ya no amplía la página.** Los botones responden al momento. Ampliar con dos dedos sigue funcionando.
+
 ## [v2.16.5] — 2026-12-22
 
 - **Novedades: ves qué es nuevo.** Si han salido varias versiones desde tu última visita:

@@ -572,13 +572,14 @@
   // ------------------------------------------------------------------ the administration (#116)
 
   let adminBusy = $state(false);
-  async function adminAction(kind: 'pass-turn' | 'end' | 'archive' | 'unarchive') {
+  async function adminAction(kind: 'pass-turn' | 'end' | 'archive' | 'unarchive' | 'autopilot-after-timeout') {
     if (!game) return;
     const ask = {
       'pass-turn': { title: t('admin.spec.pass_title', { who: current?.name ?? '' }), body: t('admin.spec.pass_body'), confirm: t('admin.spec.pass') },
       end: { title: t('admin.spec.end_title', { name: game.name }), body: t('admin.spec.end_body'), confirm: t('admin.spec.end'), danger: true },
       archive: { title: t('admin.spec.archive_title', { name: game.name }), body: t('admin.spec.archive_body'), confirm: t('admin.spec.archive') },
-      unarchive: null
+      unarchive: null,
+      'autopilot-after-timeout': { title: t('admin.spec.autopilot_title', { name: game.name }), body: t('admin.spec.autopilot_body'), confirm: t('admin.spec.autopilot') }
     }[kind];
     if (ask && !(await askConfirm(ask))) return;
     adminBusy = true;
@@ -586,7 +587,7 @@
       const g = await api<Game>(`${src}/${kind}`, { method: 'POST' });
       if (g.board) board = g.board;
       await applyUpdate(g);
-      const done = { 'pass-turn': 'admin.spec.done_pass', end: 'admin.spec.done_end', archive: 'admin.spec.done_archive', unarchive: 'admin.spec.done_unarchive' }[kind];
+      const done = { 'pass-turn': 'admin.spec.done_pass', end: 'admin.spec.done_end', archive: 'admin.spec.done_archive', unarchive: 'admin.spec.done_unarchive', 'autopilot-after-timeout': 'admin.spec.done_autopilot' }[kind];
       toast(t(done), 'good');
     } catch (err) {
       toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
@@ -662,6 +663,9 @@
         <a class="btn small secondary" href="{base}/admin?tab=games">{t('admin.spec.back')}</a>
         {#if game.status === 'active'}
           <button class="small" disabled={adminBusy || animating} onclick={() => adminAction('pass-turn')}>{t('admin.spec.pass')}</button>
+          {#if !game.settings.autopilot_after_timeout}
+            <button class="small secondary" disabled={adminBusy || animating} onclick={() => adminAction('autopilot-after-timeout')}>{t('admin.spec.autopilot')}</button>
+          {/if}
           <button class="small danger" disabled={adminBusy || animating} onclick={() => adminAction('end')}>{t('admin.spec.end')}</button>
         {:else if game.archived_at}
           <button class="small secondary" disabled={adminBusy} onclick={() => adminAction('unarchive')}>{t('admin.spec.unarchive')}</button>

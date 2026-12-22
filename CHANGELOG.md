@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Las partidas que ya estaban en marcha también pueden ponerse en automático al pasarse el turno.** Lo activa la administración, partida a partida o en todas a la vez, y el historial de la partida lo cuenta para que todo el mundo lo sepa.
+
+### Para quien administra
+- En el panel, pestaña Partidas, filtro «En curso»: botón «Automático al pasarse el turno en todas». Cada partida que no lo tenía lo dice en la fila, y en su vista de espectador hay un botón para activarlo solo en ella. No se puede desactivar después.
+- API: `POST /api/admin/games/autopilot-after-timeout` (todas las partidas en marcha; devuelve `{changed}`) y `POST /api/admin/games/{id}/autopilot-after-timeout`. Las dos quedan en el registro de seguridad (`admin_autopilot_rule`) y añaden al historial el evento `rule_changed`, que no viene del motor. `GET /api/admin/games` añade `autopilot_after_timeout` a cada fila.
+
 ## [v2.20.0] — 2026-12-22
 
 - **Si se te pasa el turno, se pone «Jugar en automático».** Así la partida no espera un día entero cada vez que alguien no está: la banca juega tus turnos al momento hasta que lo quites. En la partida se explica por qué está puesto. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes.

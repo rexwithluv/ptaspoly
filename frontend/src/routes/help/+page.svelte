@@ -3,6 +3,7 @@
   import { base } from '$app/paths';
   import { api } from '$lib/api';
   import Markdown from '$lib/components/Markdown.svelte';
+  import ReadingLayout from '$lib/components/ReadingLayout.svelte';
   import { i18n, t } from '$lib/i18n/index.svelte';
 
   let markdown = $state<string | null>(null);
@@ -15,8 +16,10 @@
 </script>
 
 <svelte:head><title>{t('nav.help')} · {APP_NAME}</title></svelte:head>
-<article class="container card" style="margin-top:16px; max-width: 760px">
+<ReadingLayout figures width={900}>
+<article class="card" style="margin-top:16px">
   {#if markdown}<Markdown source={withBase(markdown)} />{:else}<p class="muted">{t('common.loading')}</p>{/if}
   <p><a href="{base}/boards">{t('boards.title')}</a>: {t('boards.help_link')}</p>
   <p><a href="{base}/news">{t('news.title')}</a>: {t('news.help_link')}</p>
 </article>
+</ReadingLayout>

@@ -64,6 +64,15 @@
   let more = $state(false);
   let overview = $state<Overview | null>(null);
   let users = $state<UserRow[]>([]);
+  // a table of accounts on a wide screen, the list on a phone (#100)
+  let wide = $state(false);
+  $effect(() => {
+    const mq = matchMedia('(min-width: 1000px)');
+    const set = () => (wide = mq.matches);
+    set();
+    mq.addEventListener('change', set);
+    return () => mq.removeEventListener('change', set);
+  });
   let invites = $state<Invite[]>([]);
   let q = $state('');
   let error = $state<string | null>(null);
@@ -222,7 +231,7 @@
 
 <svelte:head><title>{t('admin.title')} · {APP_NAME}</title></svelte:head>
 
-<div class="container stack" style="max-width: 900px">
+<div class="container stack" style="max-width: {wide && tab === 'users' ? 1140 : 900}px">
   <h1>{t('admin.title')}</h1>
   {#if !session.me?.is_admin}
     <p class="card">{t('admin.only')}</p>
@@ -422,22 +431,52 @@
           <label class="grow">{t('admin.search')}<input type="search" bind:value={q} /></label>
           <button type="submit" class="secondary">{t('admin.search_btn')}</button>
         </form>
+        {#snippet userActions(u: UserRow)}
+          {#if u.id !== session.me?.id && (!u.is_admin || u.two_factor)}
+            <div class="row user-actions">
+              {#if u.two_factor}<button class="small secondary" onclick={() => resetTwoFactor(u)}>{t('admin.tfa_reset')}</button>{/if}
+              {#if !u.is_admin}<button class="small secondary" onclick={() => toggle(u)}>{u.disabled ? t('admin.enable') : t('admin.disable')}</button>{/if}
+            </div>
+          {/if}
+        {/snippet}
+        {#if wide}
+          <!-- on a wide screen, one line per account in columns (on a phone, the list below) -->
+          <div class="table-wrap">
+            <table class="users">
+              <thead>
+                <tr>
+                  <th scope="col">{t('admin.col.name')}</th><th scope="col">{t('admin.col.email')}</th>
+                  <th scope="col" class="num">{t('admin.col.games')}</th><th scope="col">{t('admin.col.seen')}</th>
+                  <th scope="col">{t('admin.col.state')}</th><th scope="col">{t('admin.col.actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each users as u (u.id)}
+                  <tr data-user-row>
+                    <th scope="row"><strong>{u.display_name}</strong>{#if u.is_admin} <span class="badge">{t('admin.admin')}</span>{/if}{#if u.two_factor} <span class="badge">{t('admin.tfa_badge')}</span>{/if}</th>
+                    <td class="mail">{u.email}{#if !u.verified}<br /><span class="muted small">{t('admin.unverified')}</span>{/if}</td>
+                    <td class="num">{u.games}</td>
+                    <td>{u.last_seen_at ? formatDateTime(u.last_seen_at) : t('admin.never')}</td>
+                    <td>{#if u.disabled}<span class="badge">{t('admin.disabled')}</span>{:else}{t('admin.active')}{/if}</td>
+                    <td>{@render userActions(u)}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {:else}
         <ul class="rows">
           {#each users as u (u.id)}
-            <li>
+            <li data-user-row>
               <div class="who">
                 <span><strong>{u.display_name}</strong>{#if u.is_admin} <span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled} <span class="badge">{t('admin.disabled')}</span>{/if}{#if u.two_factor} <span class="badge">{t('admin.tfa_badge')}</span>{/if}</span>
                 <span class="muted small">{u.email} · {t('admin.user_meta', { games: u.games, when: u.last_seen_at ? formatDateTime(u.last_seen_at) : t('admin.never') })}{u.verified ? '' : ` · ${t('admin.unverified')}`}</span>
               </div>
-              {#if u.id !== session.me?.id && (!u.is_admin || u.two_factor)}
-                <div class="row user-actions">
-                  {#if u.two_factor}<button class="small secondary" onclick={() => resetTwoFactor(u)}>{t('admin.tfa_reset')}</button>{/if}
-                  {#if !u.is_admin}<button class="small secondary" onclick={() => toggle(u)}>{u.disabled ? t('admin.enable') : t('admin.disable')}</button>{/if}
-                </div>
-              {/if}
+              {@render userActions(u)}
             </li>
           {/each}
         </ul>
+        {/if}
       </section>
     {:else if tab === 'invites'}
       <section class="card stack" aria-label={t('admin.tab.invites')}>
@@ -469,6 +508,14 @@
   .rows li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
   .user-actions { gap: 6px; justify-content: flex-end; }
+  .table-wrap { overflow-x: auto; }
+  .users { width: 100%; border-collapse: collapse; }
+  .users th, .users td { text-align: left; vertical-align: middle; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .users thead th { background: var(--surface-2); font-size: 0.88rem; }
+  .users tbody th { font-weight: 400; }
+  .users .mail { overflow-wrap: anywhere; max-width: 28ch; }
+  .users .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .users .user-actions { margin: 0; flex-wrap: nowrap; }
   .tfa-needed h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
   .tfa-needed .btn { justify-self: start; }
   .grow { flex: 1; }

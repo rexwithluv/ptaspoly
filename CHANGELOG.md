@@ -13,6 +13,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **En el ordenador, la ayuda, las novedades y los textos legales tienen un índice a la izquierda** que se queda fijo y marca por dónde vas. El texto sigue a un ancho cómodo de leer, y en «Cómo se juega» los dibujos van al lado de lo que explican. En el móvil se ven como siempre.
+
+### Para quien administra
+- En el ordenador, la pestaña Usuarias del panel es una tabla: nombre, correo, partidas, última vez, estado y acciones. En el móvil sigue siendo una lista.
+
 ## [v2.20.0] — 2026-12-22
 
 - **Si se te pasa el turno, se pone «Jugar en automático».** Así la partida no espera un día entero cada vez que alguien no está: la banca juega tus turnos al momento hasta que lo quites. En la partida se explica por qué está puesto. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes.

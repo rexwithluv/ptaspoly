@@ -266,7 +266,8 @@ def test_nothing_reaches_you_from_a_game_on_autopilot_but_its_end(register, db, 
     assert not kinds & {"your_turn", "turn_reminder", "auction_opened", "trade_offer"}
     # the end of the game does reach her, and everything does again once she plays herself
     assert enqueue(db, ana.user_id, "game_finished", {}, f"game_finished:test:{ana.id}", g.id) is not None
-    a.post(f"{API}/games/{gid}/autopilot", json={"on": False})
+    db.rollback()  # let go of the rows before the API touches them (MariaDB would wait on the lock)
+    assert a.post(f"{API}/games/{gid}/autopilot", json={"on": False}).status_code == 200
     db.rollback()
     assert enqueue(db, ana.user_id, "trade_offer", {}, f"trade_offer:test2:{ana.id}", g.id) is not None
     db.rollback()

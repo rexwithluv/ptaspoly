@@ -13,7 +13,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-### Cambios
+## [v2.17.0] — 2026-12-22
 
 - **Ya puedes denunciar un mensaje o a una persona.** En el chat de una partida, pasa por encima de un mensaje de otra persona (o enfócalo con el teclado; en el móvil está siempre a la vista) y pulsa «Denunciar». En «Amigos», «Denunciar» está en el menú «…» de cada persona, junto a «Bloquear», también en la gente con la que ya jugaste. Eliges el motivo (spam, insultos, acoso, contenido sexual u otro), puedes añadir unas palabras y, si quieres, bloquearla a la vez. A la persona denunciada no se le avisa ni se le dice quién fue; la administración lo revisa.
 - **Bloquear a alguien ahora también esconde sus mensajes.** En el mural de las partidas que compartís ya no ves lo que escribe esa persona (las demás sí lo siguen viendo), y no cuenta para los mensajes sin leer.

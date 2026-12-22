@@ -325,7 +325,8 @@ async function savedPrefs(page, want) {
 await Promise.all([ana, bea].map(async (p) => {
   for (const [label, key] of themes) {
     for (const mode of ['light', 'dark']) {
-      await p.page.goto(`${BASE}/settings`);
+      // on a phone the sections are tabs (#151): the address opens the one we need
+      await p.page.goto(`${BASE}/settings#p-appearance`);
       await p.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
       await p.page.getByRole('radio', { name: new RegExp(label) }).click();
       await p.page.getByLabel('Modo oscuro').selectOption(mode);
@@ -431,19 +432,19 @@ await ana.page.keyboard.press('Escape');
 await playersSheet.waitFor({ state: 'detached' });
 log('@nick, pronouns and form of address saved and shown to the others');
 // very large text on a phone: the game still fits the width and passes axe (#79)
-await ana.page.goto(`${BASE}/settings`);
+await ana.page.goto(`${BASE}/settings#p-appearance`);
 await ana.page.getByLabel('Tamaño de letra').selectOption('xlarge');
 await open(ana, gameUrl);
 const sideways = await ana.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 assert(sideways <= 1, `no sideways scrolling with very large text (${sideways}px)`);
 await ana.page.screenshot({ path: `${SHOTS}/game-xlarge-text-phone.png` });
 await axe(ana.page, 'game with very large text (phone)');
-await ana.page.goto(`${BASE}/settings`);
+await ana.page.goto(`${BASE}/settings#p-appearance`);
 await ana.page.getByLabel('Tamaño de letra').selectOption('normal');
 log('very large text: game fits a phone and passes axe');
 // high contrast (#79), in light and dark: applied, and the game still passes axe
 for (const mode of ['light', 'dark']) {
-  await bea.page.goto(`${BASE}/settings`);
+  await bea.page.goto(`${BASE}/settings#p-appearance`);
   await bea.page.getByLabel('Modo oscuro').selectOption(mode);
   const box = bea.page.getByLabel(/Alto contraste/);
   if (!(await box.isChecked())) await box.check();
@@ -452,7 +453,7 @@ for (const mode of ['light', 'dark']) {
   await bea.page.screenshot({ path: `${SHOTS}/game-high-contrast-${mode}.png` });
   await axe(bea.page, `game in high contrast (${mode})`);
 }
-await bea.page.goto(`${BASE}/settings`);
+await bea.page.goto(`${BASE}/settings#p-appearance`);
 await bea.page.getByLabel(/Alto contraste/).uncheck();
 await bea.page.getByLabel('Modo oscuro').selectOption('light');
 log('high contrast in light and dark: applied and passes axe');
@@ -477,7 +478,7 @@ assert(sql("SELECT autopilot FROM game_participants p JOIN users u ON u.id = p.u
 await bea.page.getByLabel('Jugar en automático').uncheck();
 log('autopilot switched on and off without leaving the game');
 
-await bea.page.goto(`${BASE}/settings`);
+await bea.page.goto(`${BASE}/settings#p-appearance`);
 await bea.page.getByRole('radio', { name: /Duro/ }).click();
 await bea.page.getByLabel('Tablero en 3D').check();
 await open(bea, gameUrl);
@@ -488,6 +489,23 @@ log('3D board view');
 await cris.page.goto(`${BASE}/settings`);
 await cris.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
 await axe(cris.page, 'settings');
+// on a phone the sections are tabs (#151): one visible at a time, arrows move between them, the address follows
+{
+  const tabs = cris.page.getByRole('tablist', { name: /Secciones/ });
+  await tabs.getByRole('tab', { name: 'Idioma' }).waitFor();
+  assert(await cris.page.locator('#p-security').isHidden(), 'only the chosen section is shown');
+  await tabs.getByRole('tab', { name: 'Seguridad' }).click();
+  await cris.page.locator('#p-security').getByRole('heading', { name: 'Seguridad' }).waitFor();
+  assert(await cris.page.locator('#p-language').isHidden(), 'the other sections hide');
+  assert(cris.page.url().endsWith('#p-security'), 'the address keeps the section');
+  await axe(cris.page, 'settings: security tab (phone)');
+  await cris.page.keyboard.press('ArrowRight');
+  await cris.page.locator('#p-data').waitFor();
+  assert(await cris.page.getByRole('tab', { name: 'Tus datos' }).evaluate((b) => b === document.activeElement), 'arrows move the focus along the tabs');
+  await cris.page.keyboard.press('Home');
+  await cris.page.locator('#p-language').waitFor();
+  log('settings on a phone: tabs, one section at a time, the address follows');
+}
 await cris.page.waitForTimeout(800);
 await cris.page.getByLabel('Idioma').selectOption('gl');
 await cris.page.waitForFunction(() => document.querySelector('select')?.value === 'gl');

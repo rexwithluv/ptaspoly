@@ -153,6 +153,7 @@ const SCREENS = [
   ['tableros', '/boards/default', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
   ['perfil', '/profile'],
   ['ajustes', '/settings'],
+  ['ajustes-avisos', '/settings#p-notifications'],
   // two-step verification (#129): the QR step, for someone who does not have it yet
   ['ajustes-2fa', '/settings#p-security', async (page) => {
     const box = page.locator('#p-security');
@@ -275,7 +276,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-jugadoras', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+const AXE_SCREENS = new Set(['partida-jugadoras', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
 /** screens that change something saved on the account (the 3D board): one size at a time, at the end */
 const SHARED = new Set(['partida-3d']);
 

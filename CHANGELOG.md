@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.13.0] — 2026-12-22
+
+### Nuevo
+
+- **Ajustes en el móvil, por pestañas:** las secciones (Idioma, Apariencia, Al jugar, Vacaciones, Horas de silencio, Avisos, Invitar, Seguridad y Tus datos) están en una fila de pestañas que se desliza de lado, y se ve una cada vez. Antes era una página de más de ocho pantallas. En el ordenador sigue siendo una sola página con su índice.
+
 ## [v2.12.3] — 2026-12-22
 - **La partida se actualiza en orden, una cosa detrás de otra.** Si un cambio llegaba por dos caminos a la vez (el directo y la vuelta a la pestaña), se animaba dos veces: los dados sonaban doble, las fichas avanzaban de golpe y aparecían botones de un momento al que aún no se había llegado. Ya no pasa.
 - **Con la app en segundo plano no suena nada.** Lo que estaba en marcha termina al momento, y al volver tras un rato te sale el resumen «Mientras no estabas» en lugar de repetir cada jugada.

@@ -5,7 +5,8 @@
   } = $props();
   let el: HTMLDivElement;
 
-  const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  // a[href], not [href]: the icons' <use href> would match and cannot take the focus
+  const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
   // move focus inside, keep it there (Tab wraps) and give it back when the dialog closes
   onMount(() => {

@@ -147,8 +147,8 @@ Columnas nuevas de la fase 2: `games.activity`, `game_participants.last_seen_seq
   - Cada tema es un conjunto de variables CSS (`data-skin` y `data-mode` en `<html>`) más unos pocos ajustes por componente; añadir uno es copiar un bloque.
   - Pueden traer su propia paleta de grupos (`--g1…--g8`), con el color del YAML como respaldo.
   - El Tradicional evoca los juegos de mesa clásicos con colores y orden propios: no imita ningún tablero comercial.
-- **Vista 3D** con perspectiva CSS (sin WebGL). El tablero gira hacia el lado de la jugadora activa y las fichas se ponen de pie.
-- **Animaciones**: dado 3D, fichas que avanzan casilla a casilla, carta que se gira, pesetas flotantes, sello de compra y aviso de «¡Te toca!». Se desactivan con «Reducir animaciones» o con `prefers-reduced-motion`. Los sonidos son opcionales y se sintetizan con WebAudio, sin ficheros.
+- **Reglas a mano**: el botón «Reglas» abre lo que tiene de especial cada partida (tiempo por turno, dinero, reglas opcionales) y lleva al manual. La vista 3D y la lupa se quitaron en la v2.18.0: casi nadie las usaba.
+- **Animaciones**: dados que se barajan, fichas que avanzan casilla a casilla, carta que se gira, pesetas flotantes, sello de compra y aviso de «¡Te toca!». Se desactivan con «Reducir animaciones» o con `prefers-reduced-motion`. Los sonidos son opcionales y se sintetizan con WebAudio, sin ficheros.
 - Las preferencias de apariencia se guardan en la cuenta (`users.ui_prefs`) y en el navegador, para aplicarlas sin parpadeo.
 - La galería interactiva para elegir temas está en `design/theme-gallery.html`.
 

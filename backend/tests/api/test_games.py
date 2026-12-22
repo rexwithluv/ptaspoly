@@ -204,12 +204,12 @@ def test_autopilot_plays_my_turns_without_leaving(register, db, dice):
     assert r.status_code == 200, r.text
     me = next(p for p in r.json()["participants"] if p["is_me"])
     assert me["autopilot"]
-    # Ana's running turn now ends within minutes
+    # Ana's running turn is due right away
     db.rollback()
     g = db.scalar(select(Game).where(Game.public_id == gid))
-    assert g.turn_deadline <= utcnow() + timedelta(minutes=3)
-    # the worker plays it: Ana is not marked dormant, and her next turns are short too
-    assert run_timeouts(db, dice, now=utcnow() + timedelta(minutes=3)) == 1
+    assert g.turn_deadline <= utcnow() + timedelta(seconds=1)
+    # the worker plays it at once: Ana is not marked dormant, and her next turns are due at once too
+    assert run_timeouts(db, dice, now=utcnow() + timedelta(seconds=1)) == 1
     ana = next(p for p in g.participants if p.user and p.user.display_name == "Ana")
     db.refresh(ana)
     assert ana.status == "active" and ana.consecutive_timeouts == 0

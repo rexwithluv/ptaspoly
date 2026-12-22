@@ -115,6 +115,8 @@ export function describeEvent(
     case 'auction_no_sale':
     case 'square_in_auction':
       return say(`ev.${ev.kind}`, { ...p, sq: sq(d.square) });
+    case 'rule_changed':
+      return t(`ev.rule_changed.${d.rule}`);
     case 'turn_started':
     case 'game_started':
     case 'passed_go':
@@ -134,7 +136,8 @@ export function describeEvent(
 export const HIGHLIGHT_KINDS = new Set([
   'card_drawn', 'bought', 'paid', 'went_to_jail', 'bankrupt', 'built', 'game_finished', 'auction_won',
   'auction_opened', 'trade_executed', 'turn_timed_out', 'passed_go', 'collected', 'mortgaged', 'resigned',
-  'streetlights_offered', 'streetlights_picked', 'prayer_started', 'prayer_answered', 'prayer_unanswered'
+  'streetlights_offered', 'streetlights_picked', 'prayer_started', 'prayer_answered', 'prayer_unanswered',
+  'rule_changed'
 ]);
 
 /** Noise that is not worth showing in summaries. */

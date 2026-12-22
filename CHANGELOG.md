@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.13.2] — 2026-12-22
+
+### Mejorado
+
+- **«Cómo se juega» reescrito:** ahora va en el orden en que te encuentras las cosas al jugar (tu primer turno, comprar y subastas, alquileres, casiñas, hipotecas, deudas...), con cinco dibujos que lo explican de un vistazo y las cifras revisadas una a una.
+
 ## [v2.12.0] — 2026-12-22
 
 ### Nuevo

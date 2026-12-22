@@ -651,7 +651,7 @@
   {/if}
 {/snippet}
 
-<svelte:head><title>{game ? `${game.my_turn ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
+<svelte:head><title>{game ? `${game.my_turn && !me?.autopilot ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
 
 {#if spectating && game}
   <div class="container">

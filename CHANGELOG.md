@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Si estás en automático en una partida, esa partida ya no te avisa.** Ni «te toca», ni el aviso de abajo con su sonido, ni subastas, ni tratos: la banca juega por ti. Solo te avisa cuando termina. En el Inicio y en la lista de partidas tampoco cuenta como que te toca. En cuanto quitas el automático, todo vuelve a llegarte.
+
 ## [v2.20.0] — 2026-12-22
 
 - **Si se te pasa el turno, se pone «Jugar en automático».** Así la partida no espera un día entero cada vez que alguien no está: la banca juega tus turnos al momento hasta que lo quites. En la partida se explica por qué está puesto. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes.

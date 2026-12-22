@@ -20,6 +20,9 @@ export type GameRow = {
   board_emblem?: string | null;
 };
 
+/** It is your turn and you play it yourself: on autopilot the bank plays it, nothing to tell you. */
+export const waitsForYou = (g: Pick<GameRow, 'my_turn' | 'autopilot'>) => g.my_turn && !g.autopilot;
+
 /** Your games, kept fresh while the app is open (issue #53). */
 export const turns = $state<{ games: GameRow[]; loaded: boolean }>({ games: [], loaded: false });
 
@@ -59,7 +62,7 @@ export function watchTurns(onScreen: () => string | null): () => void {
     if (!rows || stopped) return;
     turns.games = rows;
     turns.loaded = true;
-    const mine = rows.filter((g) => g.my_turn);
+    const mine = rows.filter(waitsForYou);
     if (known) {
       for (const g of mine) if (!known.has(key(g)) && g.id !== onScreen()) announce(g);
     }

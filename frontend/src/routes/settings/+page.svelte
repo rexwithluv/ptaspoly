@@ -88,18 +88,25 @@
   onMount(() => {
     const mq = matchMedia(PHONE_QUERY);
     const onMedia = () => (phone = mq.matches);
-    const onHash = () => { const id = fromHash(); if (id) current = id; };
+    const onHash = () => { const id = fromHash(); if (id) { current = id; if (mq.matches) reveal(id); } };
     mq.addEventListener('change', onMedia);
     addEventListener('hashchange', onHash);
+    // arriving from a link (#p-security): the browser scrolls to the section; on a phone, show it from its top
+    if (mq.matches && fromHash()) requestAnimationFrame(() => reveal(current));
     return () => { mq.removeEventListener('change', onMedia); removeEventListener('hashchange', onHash); };
   });
+  /** a phone: the page from its top, and the chosen tab in sight in its row */
+  function reveal(id: SectionId) {
+    scrollTo({ top: 0 });
+    const tab = document.getElementById(`t-${id}`);
+    const row = tab?.parentElement;
+    if (tab && row) row.scrollLeft = Math.max(0, tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2);
+  }
   function choose(id: SectionId, focus = false) {
     current = id;
     replaceState(`#p-${id}`, {});
-    scrollTo({ top: 0 });
-    const tab = document.getElementById(`t-${id}`);
-    tab?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    if (focus) tab?.focus();
+    reveal(id);
+    if (focus) document.getElementById(`t-${id}`)?.focus({ preventScroll: true });
   }
   function tabKeys(e: KeyboardEvent) {
     const i = SECTIONS.findIndex(([id]) => id === current);

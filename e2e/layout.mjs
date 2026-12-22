@@ -297,7 +297,8 @@ async function check([size, width, height], screens) {
     // not "networkidle": a game keeps a live connection open, so the network is never idle. A visible
     // heading (a game's name is in the bar above <main>), and in a game its tabs
     const late = (what) => (e) => console.error(`  (${size} ${screen}: ${what} not there: ${e.message.split('\n')[0]})`);
-    if (/^\/games\/\d/.test(path)) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
+    // a game (/games/<public id>), not the new-game form nor the list of open rooms
+    if (/^\/games\/(?!new$|public$)[^/?]+/.test(path)) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
     else await page.locator('h1, main h2').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(late('heading'));
     await page.waitForTimeout(400);
     for (const label of ['Vale', 'Entendido', 'Ver el final', 'Ir a mi resumen']) {

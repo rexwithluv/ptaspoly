@@ -382,7 +382,7 @@ kubectl -n ptaspoly logs deploy/backend -c api --since=1h | grep -E '"level": "(
 | Pod | requests | limits |
 |---|---|---|
 | backend | 50m / 128Mi | 500m / 256Mi |
-| worker | 20m / 96Mi | 300m / 192Mi |
+| worker | 20m / 96Mi | 300m / 256Mi |
 | frontend | 10m / 16Mi | 100m / 64Mi |
 | mariadb | 50m / 192Mi | — / 512Mi |
 | backup (unos segundos al día) | 20m / 64Mi | 500m / 256Mi |

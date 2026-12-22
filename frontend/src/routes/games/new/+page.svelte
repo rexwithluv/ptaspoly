@@ -71,95 +71,243 @@
     }
   }
   const label = (m: number) => (m < 1440 ? t('new.hours', { n: m / 60 }) : t('new.days', { n: m / 1440 }));
+
+  // «Ritmo»: three presets for the time per turn and the rounds; «by hand» keeps every value
+  const PACES = [
+    { id: 'fast', timeout: 60, rounds: 20 },
+    { id: 'normal', timeout: 1440, rounds: null },
+    { id: 'calm', timeout: 2880, rounds: null }
+  ] as const;
+  const pace = $derived(PACES.find((p) => p.timeout === timeout && p.rounds === maxRounds)?.id ?? null);
+  function choosePace(id: string) {
+    const p = PACES.find((x) => x.id === id);
+    if (p) { timeout = p.timeout; maxRounds = p.rounds; }
+  }
+  const paceHelp = (p: (typeof PACES)[number]) => t('new.pace_help', { time: label(p.timeout), rounds: p.rounds });
+  // on a computer the values by hand are in sight; on a phone they fold away
+  let byHand = $state(typeof window !== 'undefined' && window.matchMedia('(min-width: 1000px)').matches);
+
+  const chosenBoard = $derived(boards.find((b) => b.id === boardId));
+  const ruleNames = $derived([
+    auctions && t('new.auctions_short'), offTurn && t('new.off_turn_short'),
+    streetlights && t('new.streetlights'), divinePardon && t('new.divine_pardon')
+  ].filter(Boolean) as string[]);
+  const invited = $derived(friends.filter((f) => picked.includes(f.id)).map((f) => f.name));
+  /** «Así queda»: what was chosen, in a few lines */
+  const summary = $derived([
+    chosenBoard ? t('new.sum_board', { board: loc(chosenBoard.name), cash }) : '',
+    t('new.sum_pace', { time: label(timeout), rounds: maxRounds }),
+    ruleNames.length ? t('new.sum_rules', { list: ruleNames.join(', ') }) : t('new.sum_no_rules'),
+    (isPublic ? t('new.who_anyone') : t('new.who_link')) + (invited.length ? ' · ' + t('new.sum_invites', { names: invited.join(', ') }) : '')
+  ].filter(Boolean));
 </script>
 
-<div class="narrow stack">
+<div class="container np-page">
   <h1>{t('new.title')}</h1>
-  <form class="card stack" onsubmit={submit}>
-    <ErrorBox message={error} />
-    <label>{t('new.name')}<input required maxlength="60" placeholder={t('new.name_placeholder')} bind:value={name} /></label>
-    <fieldset class="boards">
-      <legend>{t('new.board')}</legend>
-      {#each boards as b (b.id)}
-        <label class="board-option" class:on={boardId === b.id}>
-          <input type="radio" name="board" value={b.id} bind:group={boardId} />
-          <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} emblem={b.emblem} /></span>
-          <span class="info">
-            <strong>{loc(b.name)}</strong>
-            <span class="muted small">{t('new.board_info', { n: b.size, min: b.price_min, max: b.price_max })}</span>
-            <span class="muted small sample">{streets(b).slice(0, 4).join(' · ')}…</span>
-          </span>
-        </label>
-      {/each}
-      {#if boards.length}
-        {@const chosen = boards.find((b) => b.id === boardId)}
-        <a class="see small" href="{base}/boards/{boardId}">{chosen ? t('boards.see_named', { name: loc(chosen.name) }) : t('boards.see')}</a>
-      {/if}
-    </fieldset>
-    <label>{t('new.timeout')}<select bind:value={timeout}>{#each TIMEOUTS as m}<option value={m}>{label(m)}</option>{/each}</select></label>
-    <label>{t('new.starting_cash')}<input type="number" min="500" max="10000" step="100" bind:value={cash} /></label>
-    <label>{t('new.max_rounds')}
-      <select bind:value={maxRounds}>
-        <option value={null}>{t('new.no_limit')}</option>
-        {#each [10, 15, 20, 30, 50] as n}<option value={n}>{n}</option>{/each}
-      </select>
-      <span class="muted small">{t('new.max_rounds_hint')}</span>
-    </label>
-    <label class="check"><input type="checkbox" bind:checked={auctions} /> {t('new.auctions')}</label>
-    <label class="check"><input type="checkbox" bind:checked={offTurn} /> {t('new.off_turn')}</label>
-    <label class="check streetlights"><input type="checkbox" bind:checked={streetlights} aria-describedby="streetlights-help"
-        onchange={() => streetlights && play('night')} />
-      <span><span class="rule-ico night" class:on={streetlights}><Icon name="night" /></span> {t('new.streetlights')}<span class="small muted block" id="streetlights-help">{t('new.streetlights_help')}</span></span></label>
-    <label class="check streetlights"><input type="checkbox" bind:checked={divinePardon} aria-describedby="pardon-help"
-        onchange={() => divinePardon && play('pray')} />
-      <span><span class="rule-ico pray" class:on={divinePardon}><Icon name="pray" /></span> {t('new.divine_pardon')}<span class="small muted block" id="pardon-help">{t('new.divine_pardon_help')}</span></span></label>
-    <fieldset class="who">
-      <legend>{t('new.who')}</legend>
-      <label class="opt" class:on={!isPublic}><input type="radio" name="who" value={false} bind:group={isPublic} />
-        <span><strong>{t('new.who_link')}</strong><span class="small muted block">{t('new.who_link_help')}</span></span></label>
-      <label class="opt" class:on={isPublic}><input type="radio" name="who" value={true} bind:group={isPublic} />
-        <span><strong>{t('new.who_anyone')}</strong><span class="small muted block">{t('new.who_anyone_help')}</span></span></label>
-    </fieldset>
-    {#if friends.length}
-      <fieldset class="friends">
-        <legend>{t('friends.room_legend')} <span class="muted small">{t('friends.room_count', { n: picked.length, max: MAX_FRIENDS })}</span></legend>
-        {#each friends as f (f.id)}
-          <label class="friend">
-            <input type="checkbox" value={f.id} bind:group={picked} disabled={!picked.includes(f.id) && picked.length >= MAX_FRIENDS} />
-            <span aria-hidden="true" class="token"><Piece piece={f.piece} color={f.color} size={30} /></span>
-            <span class="names"><strong>{f.name}</strong>{#if f.username}<span class="small muted">@{f.username}{f.pronouns ? ` · ${f.pronouns}` : ''}</span>{/if}</span>
-          </label>
-        {/each}
-        <p class="small muted">{t('friends.room_help')}</p>
-      </fieldset>
-    {/if}
-    <button type="submit" disabled={busy}>{t('new.create')}</button>
+  <form class="np" onsubmit={submit}>
+    <div class="col main">
+      <div class="card stack table">
+        <ErrorBox message={error} />
+        <label>{t('new.name')}<input required maxlength="60" placeholder={t('new.name_placeholder')} bind:value={name} /></label>
+        <fieldset class="boards">
+          <legend>{t('new.board')}</legend>
+          <div class="board-row">
+            {#each boards as b (b.id)}
+              <label class="board-option" class:on={boardId === b.id}>
+                <input type="radio" name="board" value={b.id} bind:group={boardId} />
+                <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} emblem={b.emblem} /></span>
+                <span class="info">
+                  <strong>{loc(b.name)}</strong>
+                  <span class="muted small">{t('new.board_info', { n: b.size, min: b.price_min, max: b.price_max })}</span>
+                  <span class="muted small sample">{streets(b).slice(0, 4).join(' · ')}…</span>
+                </span>
+                {#if boardId === b.id}<span class="picked" aria-hidden="true"><Icon name="check" size="1.1em" /></span>{/if}
+              </label>
+            {/each}
+          </div>
+          {#if chosenBoard}
+            <a class="see small" href="{base}/boards/{boardId}">{t('boards.see_named', { name: loc(chosenBoard.name) })}</a>
+          {/if}
+        </fieldset>
+      </div>
+
+      <div class="card rules">
+        <fieldset>
+        <legend><h2>{t('new.house_rules')}</h2></legend>
+        <div class="tiles">
+          <label class="tile" class:on={auctions}><input type="checkbox" role="switch" bind:checked={auctions} />
+            <span class="sw" aria-hidden="true"></span>
+            <span class="txt"><strong>{t('new.auctions_short')}</strong><span class="small muted">{t('new.auctions_help')}</span></span></label>
+          <label class="tile" class:on={offTurn}><input type="checkbox" role="switch" bind:checked={offTurn} />
+            <span class="sw" aria-hidden="true"></span>
+            <span class="txt"><strong>{t('new.off_turn_short')}</strong><span class="small muted">{t('new.off_turn_help')}</span></span></label>
+          <label class="tile" class:on={streetlights}><input type="checkbox" role="switch" bind:checked={streetlights} onchange={() => streetlights && play('night')} />
+            <span class="sw" aria-hidden="true"></span>
+            <span class="txt"><strong><span class="rule-ico night" class:on={streetlights}><Icon name="night" /></span> {t('new.streetlights')}</strong><span class="small muted">{t('new.streetlights_help')}</span></span></label>
+          <label class="tile" class:on={divinePardon}><input type="checkbox" role="switch" bind:checked={divinePardon} onchange={() => divinePardon && play('pray')} />
+            <span class="sw" aria-hidden="true"></span>
+            <span class="txt"><strong><span class="rule-ico pray" class:on={divinePardon}><Icon name="pray" /></span> {t('new.divine_pardon')}</strong><span class="small muted">{t('new.divine_pardon_help')}</span></span></label>
+        </div>
+        </fieldset>
+      </div>
+
+      <div class="card stack whobox">
+        <fieldset class="who">
+          <legend><h2>{t('new.who')}</h2></legend>
+          <div class="who-row">
+            <label class="opt" class:on={!isPublic}><input type="radio" name="who" value={false} bind:group={isPublic} />
+              <span><strong>{t('new.who_link')}</strong><span class="small muted block">{t('new.who_link_help')}</span></span></label>
+            <label class="opt" class:on={isPublic}><input type="radio" name="who" value={true} bind:group={isPublic} />
+              <span><strong>{t('new.who_anyone')}</strong><span class="small muted block">{t('new.who_anyone_help')}</span></span></label>
+          </div>
+        </fieldset>
+        {#if friends.length}
+          <fieldset class="friends">
+            <legend>{t('friends.room_legend')} <span class="muted small">{t('friends.room_count', { n: picked.length, max: MAX_FRIENDS })}</span></legend>
+            <div class="chips">
+              {#each friends as f (f.id)}
+                {@const on = picked.includes(f.id)}
+                <label class="chip" class:on class:off={!on && picked.length >= MAX_FRIENDS}>
+                  <input type="checkbox" value={f.id} bind:group={picked} disabled={!on && picked.length >= MAX_FRIENDS} />
+                  <span aria-hidden="true" class="token"><Piece piece={f.piece} color={f.color} size={28} /></span>
+                  <span class="names"><strong>{f.name}</strong>{#if f.username}<span class="small muted">@{f.username}</span>{/if}</span>
+                  {#if on}<span class="tick" aria-hidden="true"><Icon name="check" size="1em" /></span>{/if}
+                </label>
+              {/each}
+            </div>
+            <p class="small muted">{t('friends.room_help')}</p>
+          </fieldset>
+        {/if}
+      </div>
+    </div>
+
+    <div class="col side">
+      <div class="card stack pace">
+        <fieldset class="paces">
+          <legend><h2>{t('new.pace')}</h2></legend>
+          <div class="seg">
+            {#each PACES as p (p.id)}
+              <label class:on={pace === p.id}><input type="radio" name="pace" checked={pace === p.id} onchange={() => choosePace(p.id)} />
+                <strong>{t(`new.pace.${p.id}`)}</strong><span class="small">{paceHelp(p)}</span></label>
+            {/each}
+          </div>
+        </fieldset>
+        <details bind:open={byHand}>
+          <summary>{t('new.by_hand')} <span class="muted small">{t('new.by_hand_hint')}</span></summary>
+          <div class="hand">
+            <label>{t('new.timeout')}<select bind:value={timeout}>{#each TIMEOUTS as m}<option value={m}>{label(m)}</option>{/each}</select></label>
+            <label>{t('new.starting_cash')}<input type="number" min="500" max="10000" step="100" bind:value={cash} /></label>
+            <label>{t('new.max_rounds')}
+              <select bind:value={maxRounds}>
+                <option value={null}>{t('new.no_limit')}</option>
+                {#each [10, 15, 20, 30, 50] as n}<option value={n}>{n}</option>{/each}
+              </select>
+            </label>
+          </div>
+          <p class="muted small">{t('new.max_rounds_hint')}</p>
+        </details>
+      </div>
+
+      <section class="card sum" aria-labelledby="sum-title">
+        <h2 id="sum-title">{t('new.summary')}</h2>
+        <ul class="small">{#each summary as line}<li>{line}</li>{/each}</ul>
+        <p class="small muted line">{summary.join(' · ')}</p>
+        <button type="submit" class="big" disabled={busy}>{t('new.create')}</button>
+      </section>
+    </div>
   </form>
 </div>
 
 <style>
-  .streetlights .block, .opt .block { display: block; font-weight: 400; margin-top: 2px; }
-  .who { border: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-  .who legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
-  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1.5px solid var(--control); border-radius: var(--radius-sm); font-weight: 400; cursor: pointer; }
-  .opt.on { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
-  .opt input { margin-top: 3px; }
-  .boards { border: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-  .boards legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
+  .np-page h1 { margin-bottom: 12px; }
+  .np { display: flex; flex-direction: column; gap: 14px; }
+  .col { display: contents; }
+  /* phone order: the table, the pace, the rules, who, and «Así queda» stuck at the bottom */
+  .table { order: 1; } .pace { order: 2; } .rules { order: 3; } .whobox { order: 4; } .sum { order: 5; }
+  fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
+  legend { padding: 0; font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; }
+  legend h2 { font-size: 1.15rem; margin: 0; }
+  .block { display: block; font-weight: 400; margin-top: 2px; }
+
+  .boards { display: grid; gap: 8px; }
+  .board-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 6px; margin: 0 -2px; }
   .board-option {
-    display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; padding: 10px;
-    border: 1.5px solid var(--control); border-radius: var(--radius-sm); cursor: pointer; font-weight: 400;
+    position: relative; flex: 0 0 min(82%, 300px); scroll-snap-align: start;
+    display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; padding: 10px;
+    border: 1.5px solid var(--control); border-radius: var(--radius-sm); cursor: pointer; font-weight: 400; background: var(--surface);
   }
   .board-option.on { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
   .board-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .board-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .board-option input, .chip input, .tile input, .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .picked { position: absolute; top: 6px; right: 8px; color: var(--focus); }
   .info { display: grid; gap: 2px; min-width: 0; }
-  .see { justify-self: start; padding: 4px 0; }
-  .friends { border: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-  .friends legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
-  .friend { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; cursor: pointer; }
-  .friend .token { display: inline-flex; flex: none; }
-  .friend .names { display: grid; min-width: 0; }
-  .friend .names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sample { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .see { justify-self: start; padding: 4px 0; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; }
+  .tile {
+    position: relative; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px;
+    border: 1.5px solid var(--control); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; font-weight: 400;
+  }
+  .tile.on { border: 2px solid var(--board-line); background: var(--surface-2); }
+  .tile:has(input:focus-visible), .chip:has(input:focus-visible), .seg label:has(input:focus-visible), .opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .sw { width: 42px; height: 24px; border-radius: 12px; border: 2px solid var(--board-line); background: var(--surface); position: relative; margin-top: 2px; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--board-line); transition: left 0.15s; }
+  .tile.on .sw { background: var(--good); }
+  .tile.on .sw::after { left: 20px; background: var(--good-ink, #fff); }
+  .txt { display: grid; gap: 2px; min-width: 0; }
+  .txt strong { display: inline-flex; align-items: center; gap: 6px; }
+
+  .who-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 8px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1.5px solid var(--control); border-radius: var(--radius-sm); font-weight: 400; cursor: pointer; }
+  .opt.on { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+  .opt input { margin-top: 3px; }
+  .friends { display: grid; gap: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 4px;
+    border: 1.5px solid var(--control); border-radius: 999px; background: var(--surface); cursor: pointer; font-weight: 400; max-width: 100%;
+  }
+  .chip.on { border: 2px solid var(--board-line); background: var(--surface-2); }
+  .chip.off { opacity: 0.6; cursor: not-allowed; }
+  .chip .token { display: inline-flex; flex: none; }
+  .chip .names { display: grid; min-width: 0; line-height: 1.15; }
+  .chip .names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tick { color: var(--good); display: inline-flex; }
+
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid var(--board-line); border-radius: var(--radius-sm); overflow: hidden; }
+  .seg label { position: relative; display: grid; justify-items: center; text-align: center; gap: 0; padding: 8px 4px; min-height: 48px; cursor: pointer; font-weight: 400; background: var(--surface); }
+  .seg label + label { border-left: 2px solid var(--board-line); }
+  .seg label.on { background: var(--accent); color: var(--accent-ink); }
+  .seg label .small { line-height: 1.2; }
+  details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: ''; border: 6px solid transparent; border-left: 8px solid currentColor; margin-right: -2px; transition: transform 0.15s; transform-origin: 4px 6px; }
+  details[open] summary::before { transform: rotate(90deg); }
+  .hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .hand label { font-weight: 700; font-size: 0.9rem; }
+
+  .sum { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 2; padding: 10px 14px; }
+  .sum h2, .sum ul { display: none; }
+  .sum .line { margin: 0 0 8px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* phones: the rules and who in two columns, titles only (the summary says the rest) */
+  @media (max-width: 599px) {
+    .tiles, .who-row { grid-template-columns: 1fr 1fr; }
+    .tile { grid-template-columns: 1fr; justify-items: start; gap: 6px; }
+    .tile .txt .small, .opt .block { display: none; }
+    .opt { align-items: center; min-height: 48px; }
+  }
+  .sum ul { margin: 6px 0 12px; padding-left: 20px; }
+  .big { width: 100%; min-height: 52px; font-size: 1.1rem; }
+
+  @media (min-width: 1000px) {
+    .np { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; align-items: start; }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .col.side { position: sticky; top: calc(var(--top-chrome, 60px) + 16px); }
+    .board-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); overflow: visible; }
+    .sum { position: static; padding: 16px; }
+    .sum h2 { display: block; }
+    .sum ul { display: block; }
+    .sum .line { display: none; }
+  }
 </style>

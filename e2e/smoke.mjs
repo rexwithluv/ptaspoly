@@ -608,6 +608,14 @@ await ana.page.goto(`${BASE}/games/new`);
 await ana.page.getByLabel('Nombre de la partida').waitFor();
 await ana.page.getByRole('radio', { name: /Campus USC/ }).check();
 await axe(ana.page, 'new game: board picker');
+// the pace fills the time per turn and the rounds; «Así queda» says what was chosen
+await ana.page.getByRole('radio', { name: /^Rápida/ }).check();
+await ana.page.getByRole('switch', { name: /Noche de farolas/ }).check();
+const sumText = await ana.page.getByRole('region', { name: 'Así queda' }).innerText();
+assert(/1 h por turno, 20 rondas/.test(sumText) && /Noche de farolas/.test(sumText), `the summary follows the choices: ${sumText}`);
+await ana.page.getByRole('radio', { name: /^Normal/ }).check();
+await ana.page.getByRole('switch', { name: /Noche de farolas/ }).uncheck();
+log('new game: pace presets and house rules switches, with the summary');
 await ana.page.getByLabel('Nombre de la partida').fill('Na USC');
 await ana.page.getByRole('button', { name: 'Crear partida' }).click();
 await ana.page.waitForURL(/\/games\/(?!new$)[\w-]+$/);

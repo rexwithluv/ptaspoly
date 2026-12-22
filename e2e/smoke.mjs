@@ -312,6 +312,7 @@ log('wall message posted by Ana, unread for Bea, plain text with a square chip')
 await bea.page.goto(`${BASE}/settings#p-play`);
 // two pictures to choose from, each a radio with its name
 const boxes = bea.page.getByRole('group', { name: 'Caja para escribir en el chat' });
+await boxes.getByRole('radio').first().waitFor();
 assert(await boxes.getByRole('radio').count() === 2, 'the chat box is chosen from two pictures');
 await boxes.getByRole('radio', { name: /Carta/ }).check();
 await bea.page.waitForTimeout(400);

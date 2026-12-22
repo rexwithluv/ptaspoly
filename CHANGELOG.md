@@ -21,7 +21,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Ficha nueva: la nécora.** Ya hay 14 para elegir en tu perfil.
 - **El percebe pasa a ser un mejillón** y **el hórreo se llama ahora canizo**. Si llevabas alguna de las dos, la conservas con el dibujo y el nombre nuevos.
 - **Se ven mejor en los colores claros:** sobre amarillo, naranja, azul cielo o rosa, el dibujo se pinta oscuro para que contraste.
-- **Seis colores más para tu ficha:** rojo, azul marino, morado, arena, verde oscuro y menta. Como los ocho de antes, se distinguen entre sí también con daltonismo.
+- **Seis colores más para tu ficha:** rojo, azul marino, morado, arena, verde oscuro y menta. Como los ocho de antes, se distinguen entre sí también con daltonismo. En el perfil salen ordenados, de cálidos a fríos, y cada uno dice su nombre («Rojo», «Azul marino»…) a quien usa lector de pantalla.
 
 ### Arreglado
 

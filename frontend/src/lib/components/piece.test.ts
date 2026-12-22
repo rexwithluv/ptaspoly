@@ -29,3 +29,14 @@ describe('fichas', () => {
     for (const c of ['#f0e442', '#e69f00', '#56b4e9', '#cc79a7', '#c9b27c', '#b8f0d8']) expect(pieceInk(c), c).toBe(DARK);
   });
 });
+
+import { PALETTE_SHOWN, PLAYER_PALETTE } from '$lib/colors';
+describe('colores', () => {
+  it('el selector enseña los mismos colores que reparte la partida, cada uno con su nombre', () => {
+    expect([...PALETTE_SHOWN.map((c) => c.color)].sort()).toEqual([...PLAYER_PALETTE].sort());
+    for (const { name } of PALETTE_SHOWN) {
+      expect((es as Record<string, unknown>)[name], name).toBeTruthy();
+      expect((gl as Record<string, unknown>)[name], name).toBeTruthy();
+    }
+  });
+});

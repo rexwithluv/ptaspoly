@@ -8,7 +8,7 @@
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { APP_NAME } from '$lib/brand';
-  import { PLAYER_PALETTE } from '$lib/colors';
+  import { PALETTE_SHOWN, PLAYER_PALETTE } from '$lib/colors';
   import { api, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import NickField from '$lib/components/NickField.svelte';
@@ -86,9 +86,9 @@
     <fieldset class="colors">
       <legend>{t('profile.color')}</legend>
       <div class="swatches">
-        {#each PLAYER_PALETTE as c, i (c)}
-          <label class="swatch" style="--c: {c}" title={t('profile.color_n', { n: i + 1 })}>
-            <input type="radio" name="color" value={c} bind:group={profile.avatar_color} aria-label={t('profile.color_n', { n: i + 1 })} />
+        {#each PALETTE_SHOWN as { color: c, name } (c)}
+          <label class="swatch" style="--c: {c}" title={t(name)}>
+            <input type="radio" name="color" value={c} bind:group={profile.avatar_color} aria-label={t(name)} />
           </label>
         {/each}
         <label class="swatch other" class:chosen={!(PLAYER_PALETTE as readonly string[]).includes(profile.avatar_color)}>{t('profile.color_other')}<input type="color" bind:value={profile.avatar_color} /></label>

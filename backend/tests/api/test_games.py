@@ -6,7 +6,7 @@ from ptaspoly_api.db import utcnow
 from ptaspoly_api.models import Game, GameParticipant, Notification
 from ptaspoly_api.notifications.base import Delivery
 from ptaspoly_api.notifications.dispatcher import Dispatcher
-from ptaspoly_api.services.games import run_timeouts, send_reminders
+from ptaspoly_api.services.games import GameSettings, run_timeouts, send_reminders
 
 from .conftest import API, PASSWORD, FakeNotifier, ScriptedDice
 
@@ -77,7 +77,10 @@ def test_outsider_cannot_see_running_game(register, app):
 
 
 def test_timeout_autoplays_and_marks_dormant(register, db):
-    gid, (a, b, c), _ = setup_game(register, {"dormant_after_timeouts": 1, "dormant_timeout_minutes": 30})
+    # games from before «automático al pasarse el turno» (it is off for them): dormant, as always
+    gid, (a, b, c), _ = setup_game(
+        register, {"dormant_after_timeouts": 1, "dormant_timeout_minutes": 30, "autopilot_after_timeout": False}
+    )
     game = db.scalar(select(Game).where(Game.public_id == gid))
     game.turn_deadline = utcnow() - timedelta(minutes=1)
     db.commit()
@@ -216,6 +219,39 @@ def test_autopilot_plays_my_turns_without_leaving(register, db, dice):
     # turning it off restores the normal timeout on her turn
     r = a.post(f"{API}/games/{gid}/autopilot", json={"on": False})
     assert not next(p for p in r.json()["participants"] if p["is_me"])["autopilot"]
+
+
+def test_a_turn_that_runs_out_turns_autopilot_on(register, db, dice):
+    # new games: once a turn runs out, the bank keeps playing for that player, quickly
+    gid, (a, b, c), game = setup_game(register)
+    assert game["settings"]["autopilot_after_timeout"] is True
+    g = db.scalar(select(Game).where(Game.public_id == gid))
+    first = g.current_participant_id
+    g.turn_deadline = utcnow() - timedelta(minutes=1)
+    db.commit()
+    assert run_timeouts(db, dice) == 1
+    db.expire_all()
+    g = db.scalar(select(Game).where(Game.public_id == gid))
+    late = next(p for p in g.participants if p.id == first)
+    assert late.autopilot and late.status == "active" and late.consecutive_timeouts == 1
+    who = {"Ana": a, "Bea": b, "Cris": c}[late.user.display_name]
+    # the page says why, and the games list shows it at a glance
+    me = next(p for p in who.get(f"{API}/games/{gid}").json()["participants"] if p["is_me"])
+    assert me["autopilot"] and me["autopilot_reason"] == "timeout"
+    assert next(r for r in who.get(f"{API}/games").json() if r["id"] == gid)["autopilot"] is True
+    # turned off by hand, and on again by hand: now it is because they asked
+    who.post(f"{API}/games/{gid}/autopilot", json={"on": False})
+    r = who.post(f"{API}/games/{gid}/autopilot", json={"on": True})
+    assert next(p for p in r.json()["participants"] if p["is_me"])["autopilot_reason"] == "asked"
+
+
+def test_old_games_keep_their_timeouts(register, db):
+    # a game stored before the setting existed reads it as off
+    gid, _, _ = setup_game(register)
+    g = db.scalar(select(Game).where(Game.public_id == gid))
+    g.settings = {k: v for k, v in g.settings.items() if k != "autopilot_after_timeout"}
+    db.commit()
+    assert GameSettings.model_validate(g.settings).autopilot_after_timeout is False
 
 
 def test_autopilot_needs_a_running_game(register):

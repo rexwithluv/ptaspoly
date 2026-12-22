@@ -13,7 +13,29 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.21.0] — 2026-12-22
+
 - **Inicio nuevo, con algo del momento.** Arriba, una escena según la hora (de noche se encienden las farolas) con la fecha y una frase que cambia con el momento del día y con las fechas señaladas, como Navidad, San Xoán o el verano. Debajo, tus turnos con la miniatura de cada tablero, y la más urgente avisa con «Corre prisa» si quedan menos de tres horas. «Lo último» se lee como una línea de tiempo con un icono por cosa, tus números van en fichas y hay atajos para crear o buscar partida, tus amistades y «Cómo se juega». En el ordenador, lo último y tus números van uno al lado del otro.
+
+## [v2.20.0] — 2026-12-22
+
+- **Si se te pasa el turno, se pone «Jugar en automático».** Así la partida no espera un día entero cada vez que alguien no está: la banca juega tus turnos al momento hasta que lo quites. En la partida se explica por qué está puesto. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes.
+- **En la lista de partidas se ve dónde estás en automático**, con la etiqueta «En automático».
+
+### Para quien administra
+- Ajuste nuevo de partida `autopilot_after_timeout`: activo en las partidas nuevas y apagado en las guardadas antes, que no cambian. Con él, un turno vencido pone al jugador en automático en vez de contar para la pausa.
+- `GET /api/games` añade `autopilot`, y cada participante, `autopilot_reason` (`asked` o `timeout`).
+
+## [v2.19.2] — 2026-12-22
+
+### Para quien administra
+- **El worker ya no se reinicia por falta de memoria.** La sonda de vida (`livenessProbe`) ejecutaba `python -m ptaspoly_api.cli check-worker` dentro del mismo contenedor, y eso cargaba todo el backend (unos 160 MiB más). Sumada al worker, superaba el límite de 192 Mi y Kubernetes lo mataba (`OOMKilled`) cada dos minutos: los turnos vencidos, las subastas y los avisos se quedaban parados a ratos. Ahora la sonda mira la antigüedad del latido con Python sin importar la aplicación (unos 9 MiB), con el mismo margen de 180 s.
+- **Límite de memoria del worker: de 192 Mi a 256 Mi**, para tener holgura cuando recupera muchos turnos vencidos de golpe.
+- Solo cambia `deploy/k8s/worker.yaml`; basta con `kubectl apply -k .`.
+
+## [v2.19.1] — 2026-12-22
+
+- **El sonido vuelve también en iPhone y iPad.** Al salir de la app y volver, iOS dejaba el audio mudo aunque pareciera encendido. Ahora se prepara de nuevo con el primer toque al volver.
 
 ## [v2.19.0] — 2026-12-22
 

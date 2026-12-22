@@ -107,6 +107,8 @@ export type Participant = {
   status: 'active' | 'dormant' | 'bankrupt' | 'left';
   /** the server plays this player's turns (they asked for it; they are still in the game) */
   autopilot: boolean;
+  /** why: they turned it on, or a turn of theirs ran out (null when it is off) */
+  autopilot_reason?: 'asked' | 'timeout' | null;
   is_me: boolean;
   is_creator: boolean;
 };

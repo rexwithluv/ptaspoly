@@ -61,6 +61,10 @@ class GameSettings(BaseModel):
     auction_hours: int = Field(default=12, ge=1, le=7 * 24)
     trade_offer_hours: int = Field(default=48, ge=1, le=14 * 24)
     debt_minutes: int = Field(default=120, ge=5, le=24 * 60)
+    # a turn that runs out puts that player on «play for me»: their next turns go by in seconds
+    # instead of waiting a whole day each. Off for games created before it existed (their rules
+    # do not change); create_game turns it on for new ones.
+    autopilot_after_timeout: bool = False
     # «Perdón divino»: how long a prayer takes before God answers
     prayer_minutes: int = Field(default=10, ge=1, le=24 * 60)
 
@@ -151,6 +155,8 @@ def create_game(
     if board_id not in list_boards(cfg.config_dir):
         raise error("unknown_board")
     board = load_board(cfg.config_dir, board_id)
+    if "autopilot_after_timeout" not in settings.model_fields_set:
+        settings = settings.model_copy(update={"autopilot_after_timeout": True})
     game = Game(
         public_id=secrets.token_urlsafe(9),
         name=name.strip()[:60],
@@ -355,7 +361,13 @@ def timeout_turn(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
     )
     if not current.autopilot:  # asked for it: not a sign of having left
         current.consecutive_timeouts += 1
-        if current.consecutive_timeouts >= settings.dormant_after_timeouts and current.status == "active":
+        if settings.autopilot_after_timeout and current.status in ("active", "dormant"):
+            # the bank keeps playing for them, quickly, until they turn it off; the count of
+            # timeouts above stays, so the page can say why it is on (autopilot_reason)
+            current.autopilot = True
+            if current.status == "dormant":
+                current.status = "active"
+        elif current.consecutive_timeouts >= settings.dormant_after_timeouts and current.status == "active":
             current.status = "dormant"
     return _persist(db, game, result.state, result.events, auto=True, previous_turn=state.turn_number)
 
@@ -377,6 +389,7 @@ def set_autopilot(db: Session, game: Game, user: User, on: bool) -> None:
     if me.autopilot == on:
         return
     me.autopilot = on
+    me.consecutive_timeouts = 0  # asked for (or taken back) by hand: not because a turn ran out
     if on and me.status == "dormant":
         me.status = "active"
     if game.current_participant_id == me.id:
@@ -635,6 +648,8 @@ def serialize_participant(
         "seat": p.seat,
         "status": p.status,
         "autopilot": p.autopilot,
+        # why the bank plays for them: they asked, or a turn of theirs ran out
+        "autopilot_reason": ("timeout" if p.consecutive_timeouts else "asked") if p.autopilot else None,
         "is_me": p.user_id == viewer.id,
         "is_creator": p.user_id is not None and p.user_id == game.created_by,
     }

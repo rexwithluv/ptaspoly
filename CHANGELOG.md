@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **El sonido vuelve también en iPhone y iPad.** Al salir de la app y volver, iOS dejaba el audio mudo aunque pareciera encendido. Ahora se prepara de nuevo con el primer toque al volver.
+
 ## [v2.18.0] — 2026-12-22
 
 - **Botón «Reglas» en la partida.** Encima del tablero (en el móvil, el libro de arriba) abre las reglas de esa partida: cuánto tiempo hay por turno, con cuánto dinero se empieza, si hay subastas y qué reglas opcionales están puestas, como la Noche de farolas o el límite de rondas. Desde ahí se llega al manual completo.

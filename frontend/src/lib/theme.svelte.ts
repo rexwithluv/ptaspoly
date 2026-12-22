@@ -4,7 +4,6 @@ import { coinMark, svgDoc } from './brand-mark';
 export type Skin = 'tradicional' | 'casina' | 'duro' | 'burbuja' | 'rua';
 export type UiPrefs = {
   theme: Skin;
-  view: '2d' | '3d';
   sound: boolean;
   motion: 'full' | 'reduced';
   dark: 'auto' | 'light' | 'dark';
@@ -29,7 +28,7 @@ export function knownSkin(name: unknown): Skin {
   if ((SKINS as string[]).includes(name)) return name as Skin;
   return 'tradicional';
 }
-const DEFAULTS: UiPrefs = { theme: 'tradicional', view: '2d', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false };
 const KEY = 'ptaspoly.ui';
 
 function load(): UiPrefs {
@@ -69,7 +68,6 @@ export function applyTheme() {
   const root = document.documentElement;
   root.dataset.skin = ui.theme;
   root.dataset.mode = resolvedMode();
-  root.dataset.view = ui.view;
   root.dataset.motion = ui.motion;
   root.dataset.text = ui.text;
   root.dataset.contrast = highContrast() ? 'more' : 'normal';

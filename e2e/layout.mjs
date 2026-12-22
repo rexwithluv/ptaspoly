@@ -4,8 +4,7 @@
 //   PTASPOLY_TEST_MODE=true docker compose up -d && node e2e/layout.mjs
 // Fails listing every problem; pictures of the screens with problems go to $SHOTS_DIR.
 // LAYOUT_SIZES=phone-375,desktop-1280 limits the sizes; LAYOUT_SHOTS=1 saves every screen, LAYOUT_DARK=1 in dark mode.
-// The sizes run side by side (LAYOUT_CONCURRENCY, 3 by default): every visit only reads, except the 3D
-// board, a preference saved on the account, which is checked afterwards, one size at a time.
+// The sizes run side by side (LAYOUT_CONCURRENCY, 3 by default): every visit only reads.
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { totp } from './totp.mjs';
@@ -157,20 +156,6 @@ const tabTo = (label) => async (page) => {
   await page.getByRole('tab', { name: new RegExp(label) }).first().click().catch(() => {});
   await page.waitForTimeout(300);
 };
-/** switch the board to 3D or back, and fail if the button cannot be used */
-const setView = (want) => async (page) => {
-  if ((await page.evaluate(() => document.documentElement.dataset.view)) === want) return;
-  // below 380 px the header tools live in the «Más» menu
-  const button = page.getByRole('button', { name: 'Tablero en 3D' });
-  if (await button.isVisible().catch(() => false)) await button.click({ timeout: 5000 });
-  else {
-    await page.getByRole('button', { name: 'Más', exact: true }).first().click({ timeout: 5000 });
-    await page.getByRole('menuitemcheckbox', { name: /Tablero en 3D/ }).click({ timeout: 5000 });
-  }
-  await page.waitForFunction((v) => document.documentElement.dataset.view === v, want, { timeout: 5000 });
-  await page.waitForTimeout(900); // the board turns
-};
-const view3d = setView('3d');
 const SCREENS = [
   ['inicio', '/'],
   // friends (#26): on a phone three tabs, on a wide screen two columns
@@ -218,7 +203,7 @@ const SCREENS = [
   ['ayuda', '/help'],
   ['novedades', '/news'],
   ['privacidad', '/privacy'],
-  ['partida', `/games/${gid}`, setView('2d')],
+  ['partida', `/games/${gid}`],
   ['partida-jugadoras', `/games/${gid}`, async (page) => {
     // a phone opens the detail from the money under the board; a desktop has the tab (#151)
     const strip = page.locator('button.strip');
@@ -226,11 +211,10 @@ const SCREENS = [
     else await page.getByRole('tab', { name: /Jugadoras/ }).click();
     await page.waitForTimeout(300);
   }],
-  ['partida-mas', `/games/${gid}`, async (page) => {
-    // narrow phones (H1): the header tools in one «Más» menu; elsewhere the screen as it is
-    const more = page.getByRole('button', { name: 'Más', exact: true });
-    if (await more.isVisible()) await more.click();
-    await page.waitForTimeout(300);
+  ['partida-reglas', `/games/${gid}`, async (page) => {
+    // «Reglas»: above the board on a desktop, a book in the header on a phone
+    await page.getByRole('button', { name: 'Reglas', exact: true }).filter({ visible: true }).first().click({ timeout: 5000 });
+    await page.getByRole('dialog', { name: 'Reglas de esta partida' }).waitFor({ timeout: 3000 });
   }],
   ['partida-propiedades', `/games/${gid}`, tabTo('Propiedades')],
   ['partida-tratos', `/games/${gid}`, tabTo('Tratos')],
@@ -259,7 +243,6 @@ const SCREENS = [
     await page.getByRole('dialog', { name: /^Denunciar/ }).waitFor({ timeout: 3000 }).catch(() => {});
   }],
   ['partida-historial', `/games/${gid}`, tabTo('Historial')],
-  ['partida-3d', `/games/${gid}`, view3d],
   ['partida-otra', `/games/${gid}`, null, them],
   ['subasta', `/games/${auctionGame.id}`, async (page) => {
     await page.locator('.auction').first().getByRole('button', { name: /Tu puja|Cambiar mi puja/ }).click().catch(() => {});
@@ -397,9 +380,9 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-mas', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'admin-denuncias', 'partida-denunciar', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
-/** screens that change something saved on the account (the 3D board): one size at a time, at the end */
-const SHARED = new Set(['partida-3d']);
+const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros']);
+/** screens that change something saved on the account: one size at a time, at the end (none today) */
+const SHARED = new Set([]);
 
 /** checks some screens at one size; returns what is wrong, in the order of SCREENS */
 async function check([size, width, height], screens) {
@@ -442,8 +425,6 @@ async function check([size, width, height], screens) {
       problems.push(...found.map((f) => `${size} ${screen}: ${f}`));
       await page.screenshot({ path: `${SHOTS}/layout-${screen}-${size}.png`, fullPage: true }).catch(() => {});
     }
-    // back to the flat board for the next screens (the button has to work at every size)
-    if (screen === 'partida-3d') await setView('2d')(page);
     slow.push([Date.now() - t0, screen]);
   }
   for (const page of pages.values()) await page.close();

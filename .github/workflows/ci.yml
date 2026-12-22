@@ -55,12 +55,16 @@ jobs:
             done
             [[ -n "$head" ]] || echo "no merged pull request found for $SHA: testing everything"
             if [[ -n "$head" ]]; then
-              mine=$(gh api "repos/$REPO/commits/$SHA" --jq .commit.tree.sha)
-              theirs=$(gh api "repos/$REPO/commits/$head" --jq .commit.tree.sha)
+              # every file but kustomization.yaml: a release pinned while the pull request was being
+              # tested only moves image tags, so the code tested is still the code merged
+              files() { gh api "repos/$REPO/git/trees/$(gh api "repos/$REPO/commits/$1" --jq .commit.tree.sha)?recursive=1" \
+                --jq '[.tree[] | select(.type == "blob" and .path != "kustomization.yaml") | "\(.path) \(.sha)"] | sort | join(" ")' | sha256sum; }
+              mine=$(files "$SHA")
+              theirs=$(files "$head")
               # every test job of the pull request's last commit passed
               ok=$(gh api "repos/$REPO/commits/$head/check-runs?per_page=100" --jq \
                 '[.check_runs[] | select(.name | test("^(backend|frontend|manifests|e2e \\((game|screens|layout-phones|layout-tablets|layout-desktops)\\))$")) | .conclusion] | (length == 8 and all(. == "success"))')
-              echo "pull request head $head: tree $theirs, tests passed: $ok; main tree $mine"
+              echo "pull request head $head: files $theirs, tests passed: $ok; main files $mine"
               [[ "$mine" == "$theirs" && "$ok" == true ]] && tested=true
             fi
           fi
@@ -104,8 +108,9 @@ jobs:
         run: pytest tests/compat -q -n auto --cov --cov-append --cov-report=
       - name: API tests (MariaDB)
         env:
-          TEST_DATABASE_URL: mysql+pymysql://ptaspoly:ptaspoly@127.0.0.1:3306/ptaspoly_test?charset=utf8mb4
-        run: pytest tests/api tests/test_*.py -q --cov --cov-append --cov-report=
+          # root: with -n each worker creates and uses a database of its own (tests/api/conftest.py)
+          TEST_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/ptaspoly_test?charset=utf8mb4
+        run: pytest tests/api tests/test_*.py -q -n 4 --cov --cov-append --cov-report=
       - name: Migrations keep running games intact and match the models
         env:
           PTASPOLY_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/ptaspoly_test?charset=utf8mb4

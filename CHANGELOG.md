@@ -13,6 +13,22 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.16.0] — 2026-12-22
+
+### Novedades
+
+- **Tratos renovados.** Para proponer un intercambio:
+  - eliges a la otra persona por su ficha;
+  - las calles salen como tarjetas agrupadas por color, igual que en el tablero, y se marcan al tocarlas;
+  - el dinero se pone con los botones − y +.
+- **Resumen antes de enviar.** Ves lo que das y lo que recibes, y si el trato te completa un grupo, se lo completa a la otra persona o te deja sin uno que tenías completo.
+- **En el móvil, por pasos:** con quién, qué das, qué pides y enviar. Así cada paso cabe en la pantalla. En el ordenador se ve todo a la vez.
+- **Ofertas más claras.** Cada una es una tarjeta con lo que recibes y lo que das, las mismas pistas de grupo y su estado con icono y texto. Las anteriores también enseñan cómo terminaron.
+- **Contraoferta:** se abre ya rellena, lista para revisar y enviar.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
 ## [v2.15.1] — 2026-12-22
 
 ### Cambios

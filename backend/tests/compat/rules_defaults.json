@@ -1,4 +1,5 @@
 {
+  "streetlights_anytime": false,
   "rules_version": 1,
   "starting_cash": 1500,
   "salary": 200,

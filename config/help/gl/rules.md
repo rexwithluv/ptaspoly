@@ -91,6 +91,11 @@ Se quen crea a partida a activa, **unha vez por partida** unha débeda que non p
 - Na outra agárdate unha **malleira**: acabas no hospital e en bancarrota.
 - Que hai detrás de cada farola decídese ao escoller. Se non escolles a tempo, escóllese unha ao chou.
 
+**Cando queira.** Ao crear a partida pódese escoller que ás farolas se vaia tamén **por gusto**: unha vez por partida, na túa quenda, aínda que non debas nada (o botón «Ir ás farolas»). É a mesma noite, así que se a gastas así xa non che queda para a ruína.
+- O **cliente xeneroso** déixache a súa propina; o **cliente xusto**, o mesmo que cobras por dar a volta (200 ptas no taboleiro clásico).
+- A **malleira** non te arruína: quítanche o que levas e quedas a **0 ptas**, pero segues xogando coas túas rúas.
+- Moi de cando en vez, tan raro coma o cliente VIP, a malleira vén con **roubo**: ademais, as casas volven ao banco e **todas as túas rúas quedan hipotecadas**.
+
 ## Perdón divino (regra opcional)
 Se quen crea a partida a activa, **unha vez por partida**, ante unha débeda que non poderías pagar nin vendéndoo todo, podes confesarte e rezar antes de renderte.
 - **A confesión:** tres situacións ao chou e, en cada unha, que farías. Unha das dúas respostas é unha boa obra; cada boa obra fai máis doado que Deus te escoite.

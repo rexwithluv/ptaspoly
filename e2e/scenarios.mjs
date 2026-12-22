@@ -443,6 +443,42 @@ const axeResult = await new AxeBuilder({ page: night.page }).include('[role="dia
 assert(!axeResult.violations.length, `the result passes axe: ${axeResult.violations.map((v) => v.id).join(', ')}`);
 log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital and bankruptcy' : `a client paid (${out.cash} ptas left)`}`);
 
+// ---------------------------------------------------------------- «Noche de farolas» by choice (streetlights_anytime)
+{
+  const F = await startGame([ana, bea], 'default', { rules: { streetlights: true, streetlights_anytime: true } });
+  const owl = F.first, oid = F.eid[F.first.name];
+  await api(owl, 'POST', `/test/games/${F.gid}/state`, { players: { [oid]: { cash: 700 } } });
+  await open(owl, F.gid);
+  const go = owl.page.getByRole('button', { name: 'Ir a las farolas' });
+  await go.waitFor({ timeout: 10000 });
+  assert(!(await F.second.page.getByRole('button', { name: 'Ir a las farolas' }).isVisible().catch(() => false)), 'only on your own turn');
+  await go.click();
+  const ask = owl.page.getByRole('alertdialog');
+  await ask.waitFor({ timeout: 5000 });
+  assert(/200 ptas/.test(await ask.innerText()), 'the confirmation says what the fair client pays');
+  await owl.page.screenshot({ path: `${SHOTS}/scenario-streetlights-go.png` });
+  await ask.getByRole('button', { name: 'Salir a la calle' }).click();
+  const card = owl.page.getByRole('region', { name: 'Noche de farolas' });
+  await card.waitFor({ timeout: 10000 });
+  assert((await card.innerText()).includes('No debes nada'), 'the card says you owe nothing');
+  await owl.page.screenshot({ path: `${SHOTS}/scenario-streetlights-free.png` });
+  const axeFree = await new AxeBuilder({ page: owl.page }).include('[role="region"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert(!axeFree.violations.length, `the free streetlights card passes axe: ${axeFree.violations.map((v) => v.id).join(', ')}`);
+  await card.getByRole('button', { name: 'Farola 3' }).click();
+  const back = await until(async () => { const st = await stateOf(owl, F.gid); return st.phase !== 'streetlights' ? st : null; }, 10000);
+  const me = playerIn(back, oid);
+  assert(back.phase === 'awaiting_roll' && !me.bankrupt, 'back to the turn, never bankrupt');
+  const result = owl.page.getByRole('dialog');
+  await result.waitFor({ timeout: 10000 });
+  const told = await result.innerText();
+  if (me.cash === 0) assert(/Paliza/.test(told), 'a beating leaves you at 0');
+  else assert(/[Cc]liente/.test(told) && me.cash > 700, 'a client paid');
+  await owl.page.screenshot({ path: `${SHOTS}/scenario-streetlights-free-result.png` });
+  await result.getByRole('button', { name: 'Vale' }).click().catch(() => {});
+  assert(!(await go.isVisible().catch(() => false)), 'only once per game');
+  log(`${owl.name} went out to the streetlights by choice: ${me.cash === 0 ? 'a beating, 0 ptas, still playing' : `a client paid (${me.cash} ptas)`}`);
+}
+
 // ---------------------------------------------------------------- «Perdón divino» (optional rule)
 {
   const D = await startGame([ana, bea], 'default', { rules: { divine_pardon: true } });

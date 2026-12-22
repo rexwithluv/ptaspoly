@@ -26,6 +26,8 @@
   let auctions = $state(true);
   let offTurn = $state(true);
   let streetlights = $state(false);
+  // with the streetlights on: only when broke (as always) or, once, whenever you like
+  let lampsAnytime = $state(false);
   let divinePardon = $state(false);
   let isPublic = $state(false);
   // friends seated straight away (#26): at most the free seats of a new room
@@ -58,7 +60,8 @@
             turn_timeout_minutes: timeout,
             rules: {
               starting_cash: cash, max_rounds: maxRounds || null, auction_mode: auctions ? 'sealed' : 'off',
-              off_turn_management: offTurn, manual_debts: offTurn, streetlights, divine_pardon: divinePardon
+              off_turn_management: offTurn, manual_debts: offTurn, streetlights, streetlights_anytime: streetlights && lampsAnytime,
+              divine_pardon: divinePardon
             }
           }
         }
@@ -90,7 +93,7 @@
   const chosenBoard = $derived(boards.find((b) => b.id === boardId));
   const ruleNames = $derived([
     auctions && t('new.auctions_short'), offTurn && t('new.off_turn_short'),
-    streetlights && t('new.streetlights'), divinePardon && t('new.divine_pardon')
+    streetlights && (lampsAnytime ? t('new.streetlights_anytime_short') : t('new.streetlights')), divinePardon && t('new.divine_pardon')
   ].filter(Boolean) as string[]);
   const invited = $derived(friends.filter((f) => picked.includes(f.id)).map((f) => f.name));
   /** «Así queda»: what was chosen, in a few lines */
@@ -148,6 +151,18 @@
             <span class="sw" aria-hidden="true"></span>
             <span class="txt"><strong><span class="rule-ico pray" class:on={divinePardon}><Icon name="pray" /></span> {t('new.divine_pardon')}</strong><span class="small muted">{t('new.divine_pardon_help')}</span></span></label>
         </div>
+        {#if streetlights}
+          <fieldset class="when">
+            <legend><Icon name="night" /> {t('new.streetlights_when')}</legend>
+            <div class="seg two">
+              <label class:on={!lampsAnytime}><input type="radio" name="lamps-when" value={false} bind:group={lampsAnytime} />
+                <strong>{t('new.streetlights_broke')}</strong></label>
+              <label class:on={lampsAnytime}><input type="radio" name="lamps-when" value={true} bind:group={lampsAnytime} />
+                <strong>{t('new.streetlights_anytime')}</strong></label>
+            </div>
+            <p class="small muted">{t(lampsAnytime ? 'new.streetlights_anytime_help' : 'new.streetlights_broke_help')}</p>
+          </fieldset>
+        {/if}
         </fieldset>
       </div>
 
@@ -280,6 +295,10 @@
   .seg label + label { border-left: 2px solid var(--board-line); }
   .seg label.on { background: var(--accent); color: var(--accent-ink); }
   .seg label .small { line-height: 1.2; }
+  .seg.two { grid-template-columns: 1fr 1fr; }
+  .when { margin-top: 12px; display: grid; gap: 6px; }
+  .when legend { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 6px; }
+  .when p { margin: 0; }
   details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; list-style: none; }
   details summary::-webkit-details-marker { display: none; }
   details summary::before { content: ''; border: 6px solid transparent; border-left: 8px solid currentColor; margin-right: -2px; transition: transform 0.15s; transform-origin: 4px 6px; }

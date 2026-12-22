@@ -3,19 +3,27 @@
    * «Noche de farolas» (optional rule): a debt you cannot cover even selling everything, once
    * per game. Three streetlights: two hide a client who pays it, one a beating. The server
    * decides which is which when you pick, so there is nothing to peek at here.
+   * With «cuando quiera» (streetlights_anytime) you may also go by choice, with no debt: then
+   * the fair client pays the salary and a beating leaves you at 0 (rarely, robbed as well).
    */
   import { t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
 
-  let { amount, missing, to, busy, onpick }: {
+  let { amount, missing, to, busy, onpick, free = false, salary = 200 }: {
     amount: number; missing: number; to: string | null; busy: boolean; onpick: (choice: number) => void;
+    free?: boolean; salary?: number;
   } = $props();
 </script>
 
 <div class="card stack lamps" role="region" aria-labelledby="lamps-title">
   <h2 id="lamps-title" class="row"><Icon name="night" size="1.8em" />{t('lamps.title')}</h2>
-  <p>{t('lamps.owe', { amount, missing, to })}</p>
-  <p class="small">{t('lamps.how')}</p>
+  {#if free}
+    <p>{t('lamps.free_owe')}</p>
+    <p class="small">{t('lamps.free_how', { salary })}</p>
+  {:else}
+    <p>{t('lamps.owe', { amount, missing, to })}</p>
+    <p class="small">{t('lamps.how')}</p>
+  {/if}
   <div class="three">
     {#each [0, 1, 2] as n (n)}
       <button class="lamp secondary" disabled={busy} onclick={() => onpick(n)}>

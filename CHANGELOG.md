@@ -13,6 +13,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.27.0] — 2026-12-22
+
+- **Noche de farolas, cuando quieras.** Al crear la partida, si activas la Noche de farolas, puedes elegir que se vaya solo en la ruina (como hasta ahora) o también cuando quiera cada una: una vez por partida, en tu turno, aunque no debas nada. Así, el cliente justo te paga lo mismo que por dar la vuelta, el generoso su propina, y la paliza te deja a 0 ptas pero sigues jugando. Y muy de vez en cuando, tan raro como el cliente VIP, la paliza viene con robo: todas tus calles hipotecadas. Las partidas que ya estaban en marcha siguen como estaban.
+
+### Para quien administra
+
+- Regla nueva `streetlights_anytime` (falsa por defecto) y acción `go_streetlights`; eventos nuevos `streetlights_visited` y, con `free`, `streetlights_picked` (con `outcome` `robbed`).
+
 ## [v2.26.0] — 2026-12-22
 
 - **Nueva partida, más clara y más corta.** Los tableros van en tarjetas (en el móvil, en una fila que se desliza); el ritmo se elige con tres botones (Rápida, Normal y Tranquila), y «Ajustar a mano» sigue teniendo el tiempo por turno, las pesetas y las rondas; las reglas de la casa son interruptores; las amistades se marcan como fichas. «Así queda» resume lo elegido junto al botón de crear, que en el ordenador está siempre a la vista a la derecha y en el móvil abajo.

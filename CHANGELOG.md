@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.33.0] — 2026-12-22
+
+- **Ajustes y Perfil aprovechan la pantalla del ordenador.** Ajustes lleva el índice fijo a la izquierda, que marca dónde estás, y las tarjetas en dos columnas. Perfil pone a un lado lo que editas y al otro cómo te ven y tus números. En el móvil siguen igual.
+
 ## [v2.32.0] — 2026-12-22
 
 - **Regalos, si quien crea la partida quiere.** En «Reglas de la casa» hay una casilla nueva, «Regalos en los tratos»: marcada, se puede dar algo sin pedir nada a cambio. Sin marcar, como hasta ahora, cada parte tiene que dar algo.

@@ -17,7 +17,7 @@ Juego de mesa web de compra-venta de propiedades, **por turnos y asíncrono**, p
 | Despliegue | Docker Compose (local), Kustomize + K3s/Traefik (producción) | `docker-compose.yml`, `kustomization.yaml`, `deploy/k8s/` |
 | CI/CD | GitHub Actions → GHCR | `.github/workflows/ci.yml` |
 
-Temas: Tradicional, Casiña, Duro, Burbuja y Rúa, con modo oscuro, alto contraste y vista 3D opcional. Cada jugadora elige el suyo en Ajustes → Apariencia. Para comparar los temas está la galería `design/theme-gallery.html`: se abre directamente en el navegador.
+Temas: Tradicional, Casiña, Duro, Burbuja y Rúa, con modo oscuro y alto contraste. Cada jugadora elige el suyo en Ajustes → Apariencia. Para comparar los temas está la galería `design/theme-gallery.html`: se abre directamente en el navegador.
 
 Documentación:
 

@@ -1,0 +1,23 @@
+import type { GameState } from './types';
+
+/** One line of «Reglas de esta partida»: an icon, what the rule is and, in a few words, what it means. */
+export type RuleLine = { icon: string; key: string; params?: Record<string, number> };
+
+/**
+ * The rules of one game, in the order a newcomer needs them: the clock, the money, and then the
+ * optional rules that make this game different. The usual ones (jail, rent, houses) stay in the manual.
+ */
+export function ruleLines(rules: GameState['rules'], turnMinutes: number): RuleLine[] {
+  const m = Math.max(1, Math.round(turnMinutes));
+  const turn: RuleLine = m % 1440 === 0 ? { icon: 'clock', key: 'rules.turn_days', params: { n: m / 1440 } }
+    : m % 60 === 0 ? { icon: 'clock', key: 'rules.turn_hours', params: { n: m / 60 } }
+    : { icon: 'clock', key: 'rules.turn_minutes', params: { n: m } };
+  const lines: RuleLine[] = [turn, { icon: 'coins', key: 'rules.cash', params: { cash: rules.starting_cash, salary: rules.salary } }];
+  lines.push(rules.auction_mode === 'off' ? { icon: 'gavel', key: 'rules.no_auctions' } : { icon: 'gavel', key: 'rules.auctions' });
+  if (rules.limited_buildings) lines.push({ icon: 'house', key: 'rules.limited', params: { houses: rules.house_supply ?? 32, hotels: rules.hotel_supply ?? 12 } });
+  if (rules.off_turn_management !== false) lines.push({ icon: 'swap', key: 'rules.off_turn' });
+  if (rules.streetlights) lines.push({ icon: 'night', key: 'rules.streetlights' });
+  if (rules.divine_pardon) lines.push({ icon: 'pray', key: 'rules.divine_pardon' });
+  if (rules.max_rounds) lines.push({ icon: 'trophy', key: 'rules.max_rounds', params: { n: rules.max_rounds } });
+  return lines;
+}

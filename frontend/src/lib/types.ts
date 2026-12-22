@@ -42,6 +42,7 @@ export type GameState = {
     starting_cash: number; salary: number; jail_fine: number; max_rounds: number | null; unmortgage_interest_pct: number;
     auction_mode?: 'off' | 'sealed'; auction_min_bid?: number; off_turn_management?: boolean; manual_debts?: boolean;
     mortgaged_transfer_interest?: boolean; streetlights?: boolean; divine_pardon?: boolean;
+    limited_buildings?: boolean; house_supply?: number; hotel_supply?: number;
   };
   players: PlayerState[];
   current: number;

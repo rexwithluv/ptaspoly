@@ -3,7 +3,6 @@
   import { loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { iconOf } from '$lib/icons/square-icon';
-  import { ui } from '$lib/theme.svelte';
   import type { Board, GameState, Participant, Square } from '$lib/types';
   import Piece from './Piece.svelte';
 
@@ -15,7 +14,6 @@
     activeId = null,
     hopping = null,
     flash = null,
-    zoom = false,
     onselect,
     center
   }: {
@@ -27,7 +25,6 @@
     activeId?: string | null;
     hopping?: string | null;
     flash?: string | null;
-    zoom?: boolean;
     onselect: (index: number) => void;
     center?: Snippet;
   } = $props();
@@ -85,11 +82,6 @@
   };
   const byEngineId = $derived(new Map(participants.map((p) => [p.engine_id, p])));
   const auctioned = $derived(new Set(Object.values(state.auctions ?? {}).map((a) => a.square)));
-  const rotation = $derived.by(() => {
-    if (ui.view !== '3d') return '0deg';
-    const pos = activeId != null ? positions[activeId] : undefined;
-    return pos == null ? '0deg' : SIDE_ROT[cell(pos).side];
-  });
 
   function tokenStyle(engineId: string): string {
     const index = positions[engineId] ?? 0;
@@ -112,8 +104,8 @@
 </script>
 
 {#if board.squares.length === 4 * SIDE}
-  <div class="board-wrap" class:zoom>
-    <div class="board paper" role="group" aria-label={loc(board.name)} style="--rot: {rotation}">
+  <div class="board-wrap">
+    <div class="board paper" role="group" aria-label={loc(board.name)}>
       {#each board.squares as square, i (square.id)}
         {@const c = cell(i)}
         {@const prop = state.properties[square.id]}
@@ -169,8 +161,6 @@
 
 <style>
   .board-wrap { position: relative; perspective: 1300px; container-type: inline-size; width: 100%; max-width: 720px; margin: 0 auto; }
-  .board-wrap.zoom { overflow: auto; max-width: none; aspect-ratio: 1; touch-action: pan-x pan-y; border-radius: var(--board-radius); }
-  .board-wrap.zoom .board { width: 190%; font-size: clamp(8px, 3.2cqw, 17px); }
   .board {
     display: grid; position: relative; aspect-ratio: 1; width: 100%;
     grid-template-columns: 1.45fr repeat(9, 1fr) 1.45fr; grid-template-rows: 1.45fr repeat(9, 1fr) 1.45fr;
@@ -180,9 +170,6 @@
     transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   /* tilted, the near edge comes closer and looks wider: at 0.8 the board still fits its column (e2e/layout.mjs) */
-  :global(:root[data-view='3d']) .board { transform: rotateX(44deg) rotateZ(var(--rot)) scale(0.8); transform-style: preserve-3d; overflow: visible; }
-  :global(:root[data-view='3d']) .tokens, :global(:root[data-view='3d']) .token { transform-style: preserve-3d; }
-  :global(:root[data-view='3d']) .board-wrap { margin-block: -10% -8%; }
 
   .sq {
     all: unset; box-sizing: border-box; position: relative; cursor: pointer; min-width: 0; overflow: hidden;
@@ -249,6 +236,4 @@
   @keyframes pulse { 50% { filter: drop-shadow(0 0 6px var(--tc)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); } }
   .token.hop .stand :global(svg) { animation: hop 0.22s ease-out; }
   @keyframes hop { 50% { transform: translateY(-55%) scale(1.12); } }
-  :global(:root[data-view='3d']) .stand { transform: translateZ(10px) rotateZ(calc(-1 * var(--rot))) rotateX(-44deg) translateY(-35%) scale(1.35); }
-  :global(:root[data-view='3d']) .stand :global(svg) { filter: none; }
 </style>

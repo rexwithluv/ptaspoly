@@ -164,7 +164,8 @@
   );
   // notices (toasts) appear above the bars fixed at the bottom, never over their buttons
   $effect(() => {
-    const lift = !phone ? 0 : actionBar ? 140 : 68;
+    // on the chat tab the box for writing sits above the bars too
+    const lift = !phone ? 0 : (actionBar ? 140 : 68) + (tab === 'wall' ? 96 : 0);
     document.documentElement.style.setProperty('--toast-lift', `${lift}px`);
     return () => document.documentElement.style.removeProperty('--toast-lift');
   });

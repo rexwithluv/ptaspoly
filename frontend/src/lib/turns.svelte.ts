@@ -3,7 +3,7 @@ import { api } from './api';
 import { t } from './i18n/index.svelte';
 import { liveUpdates } from './live';
 import { play } from './sound';
-import { toast } from './toast.svelte';
+import { notice } from './toast.svelte';
 
 /** A row of `GET /games`: one of your games, as the list and the header show it. */
 export type GameRow = {
@@ -36,7 +36,7 @@ function announce(game: GameRow) {
     /* storage unavailable: say it anyway */
   }
   play('chime');
-  toast(t('turns.toast', { game: game.name }), 'good', 7000, `${base}/games/${game.id}`);
+  notice({ label: t('turns.label', { n: 1 }), title: game.name, href: `${base}/games/${game.id}`, icon: 'dice' });
 }
 
 function badge(n: number) {

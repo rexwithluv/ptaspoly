@@ -7,7 +7,7 @@ import { api } from './api';
 import { t } from './i18n/index.svelte';
 import { localStore, onceAcrossTabs } from './once';
 import { session, setMe, type Me } from './session.svelte';
-import { toast } from './toast.svelte';
+import { notice } from './toast.svelte';
 
 /** someone as a friend (or someone you look up) sees them: never the e-mail */
 export type Person = {
@@ -56,7 +56,7 @@ export function watchFriends(): () => void {
     const newest = data?.received.at(-1);
     if (!newest) return;
     onceAcrossTabs(`friend:${newest.friendship_id}`, () =>
-      toast(t('friends.request_toast', { name: newest.name }), 'good', 7000, `${base}/friends#solicitudes`),
+      notice({ label: t('friends.request_label'), title: newest.name, href: `${base}/friends#solicitudes`, icon: 'people', action: t('friends.request_see') }),
       { focused: document.hasFocus(), store: localStore() });
   };
   const every = setInterval(check, CHECK_MS);

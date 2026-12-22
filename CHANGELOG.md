@@ -13,6 +13,17 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.16.2] — 2026-12-22
+
+- **Aviso nuevo de «Te toca en otra partida»** (y de las solicitudes de amistad): una tarjeta abajo con el color del tema, el nombre de la partida y un botón «Ir».
+  - Se cierra con su X o deslizándola hacia un lado.
+  - Desaparece sola al entrar en esa partida, así ya no tapa las novedades al llegar.
+  - Una barrita enseña cuánto le queda antes de irse.
+- **En el chat del móvil**, los avisos suben por encima del cuadro de escribir.
+
+### Para quien administra
+- Solo cambia el frontend. Nada que hacer al desplegar.
+
 ## [v2.16.1] — 2026-12-22
 
 - **Las calles llevan su color** en el chat, el historial y los tratos: una franja a la izquierda del nombre.

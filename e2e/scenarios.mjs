@@ -465,12 +465,14 @@ log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital
   // three answers (whatever comes first), then «Rezar»
   for (let n = 0; n < 3; n++) await confession.locator('button.option').first().click();
   await confession.getByRole('heading', { name: 'Lo que confesaste' }).waitFor();
-  await confession.getByRole('button', { name: 'Rezar' }).click();
+  await confession.getByRole('button', { name: 'Rezar', exact: true }).click();
   const praying = await until(async () => { const st = await stateOf(sinner, D.gid); return st.prayer?.status === 'praying' ? st : null; }, 10000);
   assert(praying && praying.prayer.answers.length === 3 && praying.prayer.until, 'praying, with the three answers and the time God answers');
   assert(praying.players[praying.current].id !== sid, 'the turn went on to the others');
   await sinner.page.getByRole('heading', { name: 'Estás rezando' }).waitFor({ timeout: 10000 });
   await sinner.page.screenshot({ path: `${SHOTS}/scenario-pardon-praying.png` });
+  const axePray = await new AxeBuilder({ page: sinner.page }).include('.praying').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert(!axePray.violations.length, `the praying card passes axe: ${axePray.violations.map((v) => v.id).join(', ')}`);
   // the others see who is praying, with the time left
   await open(other, D.gid);
   await other.page.getByRole('heading', { name: `${sinner.name} está rezando` }).waitFor({ timeout: 10000 });

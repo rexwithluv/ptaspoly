@@ -8,7 +8,7 @@
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { APP_NAME } from '$lib/brand';
-  import { PLAYER_PALETTE } from '$lib/colors';
+  import { PALETTE_SHOWN, PLAYER_PALETTE } from '$lib/colors';
   import { api, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import NickField from '$lib/components/NickField.svelte';
@@ -86,12 +86,12 @@
     <fieldset class="colors">
       <legend>{t('profile.color')}</legend>
       <div class="swatches">
-        {#each PLAYER_PALETTE as c, i (c)}
-          <label class="swatch" style="--c: {c}" title={t('profile.color_n', { n: i + 1 })}>
-            <input type="radio" name="color" value={c} bind:group={profile.avatar_color} aria-label={t('profile.color_n', { n: i + 1 })} />
+        {#each PALETTE_SHOWN as { color: c, name } (c)}
+          <label class="swatch" style="--c: {c}" title={t(name)}>
+            <input type="radio" name="color" value={c} bind:group={profile.avatar_color} aria-label={t(name)} />
           </label>
         {/each}
-        <label class="swatch other">{t('profile.color_other')}<input type="color" bind:value={profile.avatar_color} /></label>
+        <label class="swatch other" class:chosen={!(PLAYER_PALETTE as readonly string[]).includes(profile.avatar_color)}>{t('profile.color_other')}<input type="color" bind:value={profile.avatar_color} /></label>
       </div>
       <span class="small muted">{t('profile.color_help')}</span>
     </fieldset>
@@ -141,8 +141,18 @@
   .swatch input[type='radio'] { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
   .swatch:has(input:checked) { box-shadow: 0 0 0 2px var(--text), 0 0 0 5px var(--primary); }
   .swatch:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 4px; }
-  .swatch.other { width: auto; border-radius: 999px; padding: 0 6px 0 12px; display: flex; align-items: center; gap: 6px; background: var(--surface); font-weight: 700; font-size: 0.9rem; }
-  .swatch.other input { width: 32px; height: 32px; border: 0; padding: 0; background: none; }
+  .swatch.other { width: auto; border-radius: 14px; padding: 0 5px 0 14px; display: flex; align-items: center; gap: 8px; background: var(--surface); font-weight: 700; font-size: 0.9rem; }
+  /* the native colour input, drawn as one more round swatch that fits inside the pill */
+  .swatch.other input {
+    appearance: none; -webkit-appearance: none; box-sizing: border-box;
+    flex: none; width: 30px; height: 30px; min-width: 0; min-height: 0; margin: 0; padding: 0;
+    border: 2px solid var(--text); border-radius: 8px; background: none; overflow: hidden; cursor: pointer;
+  }
+  .swatch.other input::-webkit-color-swatch-wrapper { padding: 0; }
+  .swatch.other input::-webkit-color-swatch { border: 0; border-radius: 6px; }
+  .swatch.other input::-moz-color-swatch { border: 0; border-radius: 6px; }
+  .swatch.other.chosen { box-shadow: 0 0 0 2px var(--text), 0 0 0 5px var(--primary); }
+  .swatch.other:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 4px; }
   label > .small.muted { font-weight: 400; display: block; margin-top: 4px; }
   .seen { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); overflow-wrap: anywhere; }
   .facts { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 1.05rem; line-height: 1.4; }

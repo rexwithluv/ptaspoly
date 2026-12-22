@@ -24,6 +24,7 @@ from .db import Base, BigId, utcnow
 PIECES = (
     "octopus", "empanada", "bagpipe", "scallop", "umbrella", "granary", "cow", "witch", "lighthouse", "barnacle",
     "queimada", "sardine", "censer",  # v2.4.0 (#111); same order as PIECE_GLYPHS in frontend Piece.svelte
+    "crab",  # v2.11.0 (#151): the nécora. "barnacle" is drawn as a mussel and "granary" named canizo now
 )
 LOCALES = ("es", "gl")
 

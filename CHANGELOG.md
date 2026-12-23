@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Arreglado: crear la cuenta a la vez que otra persona con el mismo nombre.** A una de las dos le salía un error. Ahora las dos entran, cada una con su `@nick`.
+
 ## [v2.45.0] — 2026-12-23
 
 - **Música también en los menús.** Si tienes puesta la música de fondo, ahora suena también en el inicio, Partidas, Amistades, la sala de espera y los Ajustes, con una pieza tranquila. Al entrar en una partida se va fundiendo con la de su tablero. Sigue viniendo apagada, y se pone y se le cambia el volumen donde siempre: en Ajustes.

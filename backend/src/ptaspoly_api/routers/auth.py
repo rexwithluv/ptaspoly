@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db import get_db, utcnow
@@ -28,7 +29,7 @@ from ..services.accounts import TOKEN_LIFETIMES, accept_legal, consume_token, se
 from ..services.changelog import parse_version
 from ..services.games import error
 from ..settings import get_settings
-from .me import serialize_me, suggest_username, username_problem
+from .me import claim_suggested_username, claim_username, serialize_me, username_problem, username_taken
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -80,6 +81,24 @@ def valid_invitation(db: Session, code: str, lock: bool = False) -> Invitation |
     return inv
 
 
+def _email_taken(db: Session, email: str) -> bool:
+    return db.scalar(select(User.id).where(User.email == email)) is not None
+
+
+def _add_account(db: Session, user: User, username: str | None) -> None:
+    """Save the new account and its @nick. Two people may register at the same moment with the same
+    email or name: the second one gets the usual answer, or the next free @nick, not an error 500."""
+    try:
+        with db.begin_nested():
+            db.add(user)
+    except IntegrityError:
+        raise error("email_taken", status.HTTP_409_CONFLICT) from None
+    if username is None:
+        claim_suggested_username(db, user)
+    elif not claim_username(db, user, username):
+        raise error("username_taken", status.HTTP_409_CONFLICT)
+
+
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(body: RegisterIn, request: Request, response: Response, db: Session = Depends(get_db)):
     check_rate_limit(db, f"register:ip:{client_ip(request)}", 10, 3600)
@@ -95,7 +114,7 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
     if problem := password_problem(body.password, email):
         db.commit()
         raise error(problem)
-    if db.scalar(select(User.id).where(User.email == email)):
+    if _email_taken(db, email):
         db.commit()
         raise error("email_taken", status.HTTP_409_CONFLICT)
     username = (body.username or "").strip().lstrip("@").lower() or None
@@ -103,7 +122,7 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
         if problem := username_problem(username):
             db.commit()
             raise error(problem)
-        if db.scalar(select(User.id).where(User.username == username)):
+        if username_taken(db, username):
             db.commit()
             raise error("username_taken", status.HTTP_409_CONFLICT)
     user = User(
@@ -115,14 +134,15 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
         is_admin=inv.grants_admin,
         address=body.address,
         pronouns=(body.pronouns or "").strip() or None,
-        username=username,
         # a new account has nothing "new" to be told about
         last_seen_version=get_settings().version if parse_version(get_settings().version) else None,
     )
-    db.add(user)
-    db.flush()
-    if user.username is None:
-        user.username = suggest_username(db, user)
+    try:
+        with db.begin_nested():  # all or nothing: no account left behind without its @nick
+            _add_account(db, user, username)
+    except HTTPException:
+        db.commit()
+        raise
     inv.uses += 1
     db.add(InvitationUse(invitation_id=inv.id, user_id=user.id))
     accept_legal(db, user)

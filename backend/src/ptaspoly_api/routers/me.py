@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo, available_timezones
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ptaspoly_engine import Dice
@@ -84,10 +85,41 @@ def free_nicks(db: Session, base: str, how_many: int, extra: tuple[str, ...] = (
     return found
 
 
+def _suggestions(db: Session, user: User, how_many: int) -> list[str]:
+    base = nick_base(user.display_name)
+    return [*free_nicks(db, base, how_many), f"{base[:12]}{user.id}"]
+
+
 def suggest_username(db: Session, user: User) -> str:
     """A free @nick made from the display name: "Ana María" -> "anamaria", "anamaria2"..."""
-    free = free_nicks(db, nick_base(user.display_name), 1)
-    return free[0] if free else f"{nick_base(user.display_name)[:12]}{user.id}"
+    return _suggestions(db, user, 1)[0]
+
+
+def username_taken(db: Session, name: str, user: User | None = None) -> bool:
+    others = select(User.id).where(User.username == name)
+    if user is not None:
+        others = others.where(User.id != user.id)
+    return db.scalar(others) is not None
+
+
+def claim_username(db: Session, user: User, name: str) -> bool:
+    """Save the @nick, or say False if someone else took it at this very moment: looking first is
+    not enough, only the unique key of the database knows."""
+    try:
+        with db.begin_nested():
+            user.username = name
+    except IntegrityError:
+        return False
+    return True
+
+
+def claim_suggested_username(db: Session, user: User) -> None:
+    """The first suggested @nick nobody takes meanwhile. The list is made once, because this
+    transaction may go on seeing the accounts as they were when it began."""
+    for name in _suggestions(db, user, 8):
+        if claim_username(db, user, name):
+            return
+    raise error("username_taken", status.HTTP_409_CONFLICT)
 
 
 def serialize_me(db: Session, user: User) -> dict:
@@ -284,9 +316,8 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
         if name != user.username:
             if problem := username_problem(name):
                 raise error(problem)
-            if db.scalar(select(User.id).where(User.username == name, User.id != user.id)):
+            if username_taken(db, name, user) or not claim_username(db, user, name):
                 raise error("username_taken", status.HTTP_409_CONFLICT)
-            user.username = name
     db.commit()
     return serialize_me(db, user)
 

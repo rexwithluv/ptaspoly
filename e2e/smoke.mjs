@@ -523,7 +523,7 @@ await bea.page.getByRole('radio', { name: /Tradicional/ }).click();
 await bea.page.getByLabel('Modo oscuro').selectOption('auto');
 // the bar (#299): the coin is Home, a section says where you are, and «Volver» always leads to the same place
 {
-  const bar = bea.page.getByRole('navigation', { name: 'Secciones' });
+  const bar = bea.page.getByRole('banner').getByRole('navigation', { name: 'Secciones' });  // Ajustes has its own
   const back = (name) => bea.page.locator('main').getByRole('link', { name, exact: true });
   await bar.getByRole('link', { name: 'Partidas', exact: true }).waitFor();
   assert(await bar.getByRole('link').count() === 3, 'Inicio, Partidas and the friends: boards are seen while creating a game');

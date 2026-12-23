@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.50.0] — 2026-12-23
+
+- **Bots desde el principio.** Al crear una partida o una revancha ya puedes elegir cuántos bots se sientan, igual en el móvil, en la tableta y en el ordenador. En la revancha se suman a los que ya jugaron. En la sala sigue estando «Añadir bot».
+
 ## [v2.49.0] — 2026-12-23
 
 - **El Perfil del móvil cabe casi en una pantalla.** Tu ficha y tus números arriba y, debajo, una fila para cada cosa. Tocas la que quieras cambiar y se abre su panel. El color libre sigue ahí: «El color que quieras».

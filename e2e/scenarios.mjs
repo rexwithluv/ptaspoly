@@ -408,14 +408,17 @@ const comer = P2.page.getByRole('checkbox', { name: new RegExp(Q2.name) });
 assert(await comer.isChecked(), 'the other player comes along by default');
 await rematchName.fill('La vuelta');
 await comer.uncheck();
+// and a bot who was not in that game (#336)
+await P2.page.getByRole('button', { name: 'Añadir un bot' }).click();
+await P2.page.getByText('con 1 bot').first().waitFor();
 await P2.page.getByRole('button', { name: 'Crear la revancha' }).click();
 await P2.page.waitForURL((url) => !url.pathname.endsWith('/games/new') && !url.pathname.endsWith(B.gid), { timeout: 10000 });
 await P2.page.getByRole('button', { name: /Empezar partida|Unirme/ }).first().waitFor();
 const rematchId = P2.page.url().split('/').pop();
 const again = await api(P2, 'GET', `/games/${rematchId}`);
-assert(again.name === 'La vuelta' && again.participants.length === 1 && again.participants[0].name === P2.name,
-  `only who was left ticked is in the rematch: ${again.participants.map((p) => p.name)}`);
-log('rematch set up in «Nueva partida», without the player unticked');
+assert(again.name === 'La vuelta' && again.participants.length === 2 && again.participants[0].name === P2.name && again.participants[1].is_bot,
+  `only who was left ticked, and the bot, is in the rematch: ${again.participants.map((p) => p.name)}`);
+log('rematch set up in «Nueva partida», without the player unticked and with a bot');
 
 // ================================================================ game C: your turn in another game (issue #53)
 const C = await startGame([ana, bea]);

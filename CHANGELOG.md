@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.47.0] — 2026-12-23
+
 - **Los temas, repasados.** Quedan cuatro: Tradicional, Casiña, Burbuja y Rúa. En cada uno, los botones y las tarjetas tienen ahora la misma forma en todas las pantallas, y los botones secundarios se distinguen mejor del fondo.
 - **Duro se retira.** Si lo tenías puesto, verás Tradicional. Puedes elegir otro en Ajustes, en «Apariencia».
 - **Los botones delicados se reconocen sin fijarse en el color.** Abandonar una partida o borrar la cuenta llevan borde y un icono de aviso, y ya no se confunden con el botón principal.

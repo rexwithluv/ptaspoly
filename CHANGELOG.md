@@ -17,6 +17,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Duro se retira.** Si lo tenías puesto, verás Tradicional. Puedes elegir otro en Ajustes, en «Apariencia».
 - **Los botones delicados se reconocen sin fijarse en el color.** Abandonar una partida o borrar la cuenta llevan borde y un icono de aviso, y ya no se confunden con el botón principal.
 - **Arreglado: Tradicional en modo oscuro.** En las tarjetas de «Propiedades» casi no se leían los nombres ni los alquileres, y en los tableros pequeños no se veía el dibujo del centro.
+- **Arreglado: el texto de ejemplo de los campos vacíos** se lee también en modo oscuro.
 
 ### Para quien administra
 

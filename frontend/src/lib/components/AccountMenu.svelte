@@ -8,6 +8,7 @@
   import { page } from '$app/state';
   import { t } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
+  import Icon from './Icon.svelte';
   import Piece from './Piece.svelte';
 
   let { onlogout }: { onlogout: () => void } = $props();
@@ -55,7 +56,7 @@
       {#if me.is_admin}
         <li><a href="{base}/admin" aria-current={here('/admin') ? 'page' : undefined}>{t('admin.title')}</a></li>
       {/if}
-      <li class="sep"><button class="plain out" onclick={() => { open = false; onlogout(); }}>{t('nav.logout')}</button></li>
+      <li class="sep"><button class="quiet danger out" onclick={() => { open = false; onlogout(); }}><Icon name="alert" />{t('nav.logout')}</button></li>
     </ul>
   </div>
 {/if}
@@ -71,11 +72,13 @@
     list-style: none; margin: 0; padding: 6px; display: grid; gap: 2px; box-shadow: var(--shadow, 0 8px 24px rgb(0 0 0 / 0.18));
   }
   .menu[hidden] { display: none; }
-  .menu a, .menu .out {
+  .menu a {
     display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm);
     color: var(--text); text-decoration: none; font-weight: 700; text-align: left; background: transparent; box-shadow: none;
   }
-  .menu a:hover, .menu .out:hover { background: var(--surface-2); }
+  .menu a:hover { background: var(--surface-2); }
+  /* signing out: a red quiet button across the menu, set apart from the pages above */
+  .out { width: 100%; justify-content: flex-start; }
   .menu a[aria-current='page'] { color: var(--primary); }
   .new { margin-left: 8px; padding: 0 8px; border-radius: var(--radius-tag); background: var(--accent); color: var(--accent-ink); font-size: 0.75rem; font-weight: 800; }
   .sep { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }

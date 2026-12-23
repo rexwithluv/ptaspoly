@@ -13,6 +13,15 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.38.0] — 2026-12-23
+
+- **Lo que es un botón, parece un botón.** Lo que antes era un texto suelto con aspecto de enlace ahora tiene forma de botón: «Cambiar código», «Ver las terminadas», «Ver el tablero», «Volver» o los accesos del resumen de Administración. Lo que te saca o borra algo («Abandonar partida», «Salir de la sala», «Borrar» en el chat, «Salir» de tu cuenta, «Desactivar» los avisos) va con borde rojo y un icono de aviso, y «Cerrar» en la subasta, con borde y sin relleno. En Tableros y en Propiedades, cada casilla es una fila con una flecha: se abre su ficha tocando en cualquier parte de la fila. Los enlaces que van dentro de una frase siguen siendo enlaces.
+
+### Para quien administra
+
+- `e2e/contrast.mjs` comprueba también el rojo de peligro como texto sobre la página, las tarjetas y el chat, y el borde de los botones discretos en el chat.
+- `smoke.mjs` comprueba en los cinco temas, en claro y oscuro, que «Abandonar partida» tiene borde rojo, sin relleno y con su icono, y que en Tableros una casilla se abre tocando la flecha de su fila.
+
 ## [v2.37.0] — 2026-12-23
 
 - **Música de fondo, si la quieres.** En Ajustes, junto a «Sonidos», puedes activar la música de fondo y elegir su volumen. Cada tablero tiene la suya, y cambia mientras dura algo especial: si estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta abierta y al final de la partida. Viene apagada, solo suena con la partida delante y baja un momento cuando suenan los dados o las cartas.

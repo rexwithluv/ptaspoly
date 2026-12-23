@@ -147,6 +147,11 @@ Columnas nuevas de la fase 2: `games.activity`, `game_participants.last_seen_seq
   - Cada tema es un conjunto de variables CSS (`data-skin` y `data-mode` en `<html>`) más unos pocos ajustes por componente; añadir uno es copiar un bloque.
   - Pueden traer su propia paleta de grupos (`--g1…--g8`), con el color del YAML como respaldo.
   - El Tradicional evoca los juegos de mesa clásicos con colores y orden propios: no imita ningún tablero comercial.
+- **Lo que es un botón, parece un botón** (`frontend/src/app.css`):
+  - solo los enlaces dentro de una frase tienen aspecto de enlace; lo que lleva a otra página puede ser `<a class="btn …">`, y lo que hace algo es siempre `<button>`;
+  - principal (`button`), secundario (`.secondary`) y discreto (`.quiet`: borde sin relleno, para cerrar junto a un botón principal);
+  - lo que hace perder algo (abandonar, salir de la sala, borrar, cerrar sesión, desactivar avisos) es `.quiet.danger`, en el color de peligro y siempre con el icono `alert`; `lib/buttons.test.ts` lo comprueba. «Denunciar» se queda discreto, sin rojo;
+  - una casilla que abre su ficha es una fila entera con una flecha al final, no un nombre subrayado.
 - **Reglas a mano**: el botón «Reglas» abre lo que tiene de especial cada partida (tiempo por turno, dinero, reglas opcionales) y lleva al manual. La vista 3D y la lupa se quitaron en la v2.18.0: casi nadie las usaba.
 - **Animaciones**: dados que se barajan, fichas que avanzan casilla a casilla, carta que se gira, pesetas flotantes, sello de compra y aviso de «¡Te toca!». Se desactivan con «Reducir animaciones» o con `prefers-reduced-motion`. Los sonidos son opcionales y se sintetizan con WebAudio, sin ficheros.
 - Las preferencias de apariencia se guardan en la cuenta (`users.ui_prefs`) y en el navegador, para aplicarlas sin parpadeo.

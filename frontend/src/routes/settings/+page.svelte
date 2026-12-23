@@ -310,7 +310,7 @@
         <li class="row" style="justify-content:space-between">
           <span class="small">{describeAgent(s.user_agent)} · {formatDateTime(s.last_used_at)}
             {#if s.current}<span class="badge">{t('profile.current_session')}</span>{/if}</span>
-          {#if !s.current}<button class="link small" onclick={() => closeSession(s.id)}>{t('profile.close_session')}</button>{/if}
+          {#if !s.current}<button class="quiet danger small" onclick={() => closeSession(s.id)}><Icon name="alert" />{t('profile.close_session')}</button>{/if}
         </li>
       {/each}
     </ul>

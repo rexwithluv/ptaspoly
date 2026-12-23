@@ -177,7 +177,7 @@
             {/each}
           </div>
           {#if chosenBoard}
-            <a class="see small" href="{base}/boards/{boardId}">{t('boards.see_named', { name: loc(chosenBoard.name) })}</a>
+            <a class="btn secondary see" href="{base}/boards/{boardId}"><Icon name="board" />{t('boards.see_named', { name: loc(chosenBoard.name) })}</a>
           {/if}
         </fieldset>
       </div>
@@ -311,7 +311,7 @@
   .picked { position: absolute; top: 6px; right: 8px; color: var(--focus); }
   .info { display: grid; gap: 2px; min-width: 0; }
   .sample { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .see { justify-self: start; padding: 4px 0; }
+  .see { justify-self: start; text-align: left; }
 
   .rule-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px 20px; }
   .rule { gap: 10px; }

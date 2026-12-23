@@ -325,7 +325,7 @@ export const gl: Dict = {
   'games.title': 'As túas partidas',
   'games.new': 'Nova partida',
   'games.empty': (p: P) => `Aínda non tes partidas. ¡Crea unha e invita ${gm(p, 'ás túas amigas', 'aos teus amigos', 'á túa xente')}!`,
-  'games.empty_find': 'Ou busca unha sala aberta',
+  'games.empty_find': 'Buscar unha sala aberta',
   'games.your_turn': '¡Tócache!',
   'games.waiting_for': (p: P) => `Quenda de ${p.name}`,
   'games.lobby': 'Na sala de espera',

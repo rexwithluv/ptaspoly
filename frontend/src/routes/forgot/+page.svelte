@@ -2,6 +2,7 @@
   import { base } from '$app/paths';
   import { api, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import { errorMessage, t } from '$lib/i18n/index.svelte';
 
   let email = $state('');
@@ -31,5 +32,5 @@
       <button type="submit">{t('auth.send_link')}</button>
     </form>
   {/if}
-  <a href="{base}/login">{t('common.back')}</a>
+  <a class="btn secondary" href="{base}/login"><Icon name="back" />{t('common.back')}</a>
 </div>

@@ -477,6 +477,14 @@ await Promise.all([ana, bea].map(async (p) => {
       await p.page.screenshot({ path: `${SHOTS}/theme-${key}-${mode}-${device}.png`, fullPage: p === ana });
       await axe(p.page, `game ${key}/${mode} ${device}`);
       if (p === bea) {
+        // what is a button looks like one: «Abandonar partida» is outlined in the danger colour, with its warning icon
+        await p.page.getByRole('tab', { name: 'Jugadoras' }).click();
+        const look = await p.page.getByRole('button', { name: 'Abandonar partida' }).evaluate((b) => {
+          const s = getComputedStyle(b);
+          return { bg: s.backgroundColor, width: parseFloat(s.borderTopWidth), edge: s.borderTopColor, ink: s.color, icon: !!b.querySelector('svg') };
+        });
+        assert(look.width >= 2 && look.edge === look.ink && look.icon && look.bg === 'rgba(0, 0, 0, 0)',
+          `«Abandonar partida» is a red outlined button with its icon in ${key}/${mode}: ${JSON.stringify(look)}`);
         await p.page.getByRole('tab', { name: 'Propiedades' }).click();
         await axe(p.page, `properties ${key}/${mode}`);
         await p.page.getByRole('tab', { name: 'Historial' }).click();
@@ -702,7 +710,13 @@ log('language switched to Galician');
   log('«Tableros»: the USC board with its deeds and cards, and back to create a game on it');
   // after four casiñas: a church in the Diócesis, a piso universitario on the campus (each board's voice)
   await ana.page.goto(`${BASE}/boards/default`);
-  await ana.page.getByRole('button', { name: /^Rúa das Monxas/ }).first().click();
+  // the whole row opens the deed, not only the name: a tap on its arrow will do
+  await ana.page.getByRole('button', { name: /^Rúa das Monxas/ }).first().waitFor();
+  // (a tap at that spot: the name's button stretches over the row, so it is what gets the tap)
+  const go = ana.page.locator('tr.opens', { hasText: 'Rúa das Monxas' }).first().locator('td.go');
+  await go.scrollIntoViewIfNeeded();
+  const arrow = await go.boundingBox();
+  await ana.page.mouse.click(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2);
   await ana.page.getByRole('dialog').getByText('Con iglesia').waitFor();
   await ana.page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
   log('«Tableros»: the Diócesis builds churches, the campus pisos universitarios');

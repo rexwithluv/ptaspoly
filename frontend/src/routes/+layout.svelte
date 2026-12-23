@@ -152,8 +152,8 @@
       <aside class="news card row" aria-label={t('news.title')}>
         <Icon name="spark" />
         <span class="grow">{t('news.notice', { app: APP_NAME, v: session.me.news[0], n: session.me.news.length })}</span>
-        <a href="{base}/news">{t('news.see')}</a>
-        <button class="secondary small" onclick={dismissNews}>{t('news.dismiss')}</button>
+        <a class="btn secondary small" href="{base}/news">{t('news.see')}</a>
+        <button class="quiet small" onclick={dismissNews}>{t('news.dismiss')}</button>
       </aside>
     {/if}
     <!-- only on the games list: inside a game it would push the board down -->

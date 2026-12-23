@@ -40,6 +40,11 @@ const PAIRS = [
   ['--focus', '--surface', UI, 'focus ring on cards'],
   ['--good', '--surface', UI, 'money gained'],
   ['--bad', '--surface', UI, 'money lost / errors border'],
+  // quiet buttons (#97): the outline in --control, and red words for what leaves or deletes
+  ['--control', '--surface-2', UI, 'quiet button outline in the chat'],
+  ['--bad', '--bg', TEXT, 'red quiet buttons on the page'],
+  ['--bad', '--surface', TEXT, 'red quiet buttons on cards'],
+  ['--bad', '--surface-2', TEXT, 'red quiet buttons in the chat'],
 ];
 
 const browser = await chromium.launch();

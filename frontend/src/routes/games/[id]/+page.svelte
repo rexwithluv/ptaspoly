@@ -661,7 +661,7 @@
       {/each}
     </ul>
     {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
-      <button class="link small" onclick={resign}>{t('game.resign')}</button>
+      <button class="quiet danger resign" onclick={resign}><Icon name="alert" />{t('game.resign')}</button>
     {/if}
   {/if}
 {/snippet}
@@ -920,9 +920,10 @@
               {#each myProperties as sq (sq.id)}
                 {@const prop = gs.properties[sq.id]}
                 <div class="prop-row" class:mortgaged-row={prop.mortgaged}>
-                  <button class="plain row name" onclick={() => (selected = board!.squares.indexOf(sq))}>
-                    <i class="dot" class:hollow={prop.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}
-                    {#if prop.mortgaged}<span class="mort-tag"><Icon name="coins" size="1em" />{t('game.mortgaged')}</span>{:else if prop.level}<span class="muted small">{t('game.level', { n: prop.level })}</span>{/if}
+                  <button class="plain sq-row" onclick={() => (selected = board!.squares.indexOf(sq))}>
+                    <span class="sq-text"><i class="dot" class:hollow={prop.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}
+                    {#if prop.mortgaged}<span class="mort-tag"><Icon name="coins" size="1em" />{t('game.mortgaged')}</span>{:else if prop.level}<span class="muted small">{t('game.level', { n: prop.level })}</span>{/if}</span>
+                    <Icon name="next" />
                   </button>
                   {#if (game.square_actions[sq.id] ?? []).length}
                     <SquareActions {board} state={gs} squareId={sq.id} actions={game.square_actions[sq.id]} busy={busy || animating} onact={(a, s) => act(a, s)} />
@@ -939,13 +940,14 @@
                 {@const prop = gs.properties[sq.id]}
                 {@const owner = game.participants.find((p) => p.engine_id === prop?.owner)}
                 <li class:mortgaged-row={prop?.mortgaged}>
-                  <button class="plain row name" onclick={() => (selected = board!.squares.indexOf(sq))}>
-                    <i class="dot" class:hollow={prop?.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}
+                  <button class="plain sq-row" onclick={() => (selected = board!.squares.indexOf(sq))}>
+                    <span class="sq-text"><i class="dot" class:hollow={prop?.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}
                     <span class="muted small">
                       {#if propFilter === 'free'}{t('game.price', { n: sq.price ?? 0 })}{:else}{owner?.name ?? '—'}{#if prop?.level && !prop.mortgaged} · {t('game.level', { n: prop.level })}{/if}{/if}
                     </span>
                     {#if prop?.mortgaged}<span class="mort-tag"><Icon name="coins" size="1em" />{t('game.mortgaged')}</span>{/if}
-                    {#if auctioned.has(sq.id)}<span class="badge warn">{t('auction.title')}</span>{/if}
+                    {#if auctioned.has(sq.id)}<span class="badge warn">{t('auction.title')}</span>{/if}</span>
+                    <Icon name="next" />
                   </button>
                 </li>
               {/each}
@@ -1203,7 +1205,14 @@
   .float.neg { color: var(--bad); }
   @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-36px); opacity: 0; } }
   .prop-row { display: grid; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
-  .prop-row .name { justify-content: flex-start; font-weight: 700; gap: 6px; text-align: left; }
+  /* a square that opens its title deed: the whole row, with an arrow at the end */
+  .sq-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 6px; border-radius: var(--radius-sm, 6px);
+    color: var(--text); font-weight: 700; text-align: left; }
+  .sq-row:hover { background: var(--surface-2); }
+  .sq-row > :global(svg) { margin-left: auto; color: var(--muted); }
+  .sq-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .mortgaged-row .sq-row:hover { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+  .resign { margin-top: 12px; }
   .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex-shrink: 0; background: var(--c); }
   .dot.hollow { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
   /* a mortgaged property: the same stripes as its square on the board, a hollow dot and a tag */

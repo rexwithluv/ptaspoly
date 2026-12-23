@@ -104,19 +104,19 @@ button, .btn {
   gap: 6px;
   transition: transform 0.08s ease, filter 0.15s, background-color 0.2s;
 }
-:root[data-skin='tradicional'] :is(button, .btn):not(.link):not(.plain) {
+:root[data-skin='tradicional'] :is(button, .btn):not(.plain) {
   border-radius: 6px; border: 2px solid var(--board-line); box-shadow: 2px 2px 0 var(--board-line);
   font-family: var(--f-label); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600;
 }
-:root[data-skin='duro'] :is(button, .btn):not(.link):not(.plain) {
+:root[data-skin='duro'] :is(button, .btn):not(.plain) {
   border-radius: 8px; border: 2px solid var(--board-line); box-shadow: 0 3px 0 var(--board-line);
   font-family: var(--f-label); font-weight: 700;
 }
-:root[data-skin='burbuja'] :is(button, .btn):not(.link):not(.plain) {
+:root[data-skin='burbuja'] :is(button, .btn):not(.plain) {
   border-radius: 999px; border: 3px solid var(--board-line); box-shadow: 0 3px 0 var(--board-line);
   font-family: var(--f-label); font-weight: 800;
 }
-:root[data-skin='rua'] :is(button, .btn):not(.link):not(.plain) {
+:root[data-skin='rua'] :is(button, .btn):not(.plain) {
   border-radius: 6px; font-family: var(--f-label); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
 }
 button:hover:not(:disabled), .btn:hover { filter: brightness(1.06); }
@@ -125,10 +125,25 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.secondary, .btn.secondary { background: var(--surface-2); color: var(--text); }
 button.ria { background: var(--accent-2); color: var(--accent-2-ink); }
 button.danger { background: var(--bad); color: var(--bad-ink); }
-button.link { background: none; color: var(--link); padding: 4px; min-height: auto; box-shadow: none; }
 button.small, .btn.small { padding: 6px 12px; min-height: 34px; font-size: 0.85rem; }
 button.big { width: 100%; min-height: 54px; font-size: 1.1rem; }
 button.plain { background: none; color: inherit; padding: 0; min-height: 0; border-radius: 0; }
+/* Whatever does something looks like a button, and only links inside a sentence look like links.
+   A quiet button is the theme's own button with its outline and no fill: to close next to a main
+   button, or a step that matters less. In red (.quiet.danger) for what leaves or loses something,
+   always with a clear word and its warning icon, so it never hangs on the colour alone. The themes
+   style buttons with a strong selector, hence the second one. */
+:root :is(button, .btn).quiet,
+:root[data-skin] :is(button, .btn).quiet:not(.plain) {
+  background: transparent; color: var(--text); border: 2px solid var(--control); box-shadow: none;
+}
+:root[data-skin='burbuja'] :is(button, .btn).quiet:not(.plain) { border-width: 3px; }
+:root :is(button, .btn).quiet:hover:not(:disabled),
+:root[data-skin] :is(button, .btn).quiet:not(.plain):hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 9%, transparent); filter: none;
+}
+:root :is(button, .btn).quiet.danger,
+:root[data-skin] :is(button, .btn).quiet.danger:not(.plain) { color: var(--bad); border-color: var(--bad); }
 
 label { display: block; font-weight: 700; font-size: 0.9rem; }
 input, select, textarea {

@@ -327,7 +327,7 @@ export const es = {
   'games.title': 'Tus partidas',
   'games.new': 'Nueva partida',
   'games.empty': (p: P) => `Aún no tienes partidas. ¡Crea una e invita a ${gm(p, 'tus amigas', 'tus amigos', 'tu gente')}!`,
-  'games.empty_find': 'O busca una sala abierta',
+  'games.empty_find': 'Buscar una sala abierta',
   'games.your_turn': '¡Te toca!',
   'games.waiting_for': (p: P) => `Turno de ${p.name}`,
   'games.lobby': 'En la sala de espera',

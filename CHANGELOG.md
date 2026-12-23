@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Tus tarjetas, en una fila.** En la vista «Tarjetas con botones», los grupos de los que tienes tres o cuatro ya no ocupan toda la pantalla del móvil: van en una sola fila, que se desliza hacia el lado si no cabe, como en «Escrituras por grupo».
+
 ## [v2.41.0] — 2026-12-23
 
 - **Una barra más clara.** Arriba tienes siempre Inicio (la moneda), Partidas, Amistades y Tableros a un toque: con su nombre en el ordenador y solo con el icono en el móvil. Una raya marca dónde estás. El número de solicitudes de amistad sale en el icono de Amistades, y «Cómo se juega» está en el menú de tu cuenta. Dentro de la partida la barra no cambia.

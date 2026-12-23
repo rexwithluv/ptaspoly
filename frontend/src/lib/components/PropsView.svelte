@@ -2,7 +2,7 @@
   /*
    * Your properties, to look at (#184). Chosen in Ajustes; the list stays as the default.
    *  - deeds: each group is a row of small title deeds (it slides on a phone), with a gap for what you lack.
-   *  - cards: a grid of your deeds with what you can do now on each one.
+   *  - cards: your deeds with what you can do now on each one; three or more of a group are a row that slides.
    *  - table: a pile per group, as on a real table; a tap on a pile opens its deeds.
    * Not by colour alone: names, counts, «Hipotecada» and «Grupo completo» are always written.
    */
@@ -130,7 +130,9 @@
         {#if view === 'deeds'}
           <div class="slide" data-slides>{#each g.items as i (i.square.id)}{@render deed(g, i, false)}{/each}</div>
         {:else}
-          <div class="grid">{#each g.items.filter((i) => i.mine) as i (i.square.id)}{@render deed(g, i, true)}{/each}</div>
+          {@const mine = g.items.filter((i) => i.mine)}
+          <!-- three or four stay in one row, which slides if it does not fit: in rows of two a single group filled a phone -->
+          <div class={mine.length > 2 ? 'slide one-row' : 'grid'} data-slides={mine.length > 2 ? '' : undefined}>{#each mine as i (i.square.id)}{@render deed(g, i, true)}{/each}</div>
         {/if}
       </section>
     {/each}
@@ -160,6 +162,9 @@
     .slide { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); overflow: visible; padding: 0; }
     .slide > .deed { width: auto; }
   }
+  /* with their buttons: one row at any width, wider when there is room for all of them */
+  .slide.one-row { display: flex; overflow-x: auto; margin: 0 -4px; padding: 4px 4px 8px; }
+  .slide.one-row > .deed { flex: 1 0 132px; width: auto; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 10px; }
   .deed { display: flex; flex-direction: column; min-width: 0; border: 2px solid var(--text); border-radius: var(--radius-sm); overflow: hidden; background: var(--sq-bg); color: var(--text); }
   .open { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-height: 120px; padding: 0; text-align: left; font-weight: 400; color: var(--text); white-space: normal; }

@@ -210,6 +210,18 @@ await seeAs('Tarjetas con botones');
 const cardOf = (name) => P.page.locator('.view .deed', { hasText: name });
 await cardOf('Paseo da Corredoira').getByRole('button', { name: /^Hipotecar/ }).waitFor();
 assert(/Hipotecada/.test(await cardOf('Rúa Tide').innerText().then((x) => x.replace(/HIPOTECADA/, 'Hipotecada'))), 'cards: the mortgaged one says so');
+// three of a group: one row, which slides on a phone instead of filling it (a group of two stays as it was)
+await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s05: { owner: pid, mortgaged: false } } });
+await P.page.setViewportSize({ width: 375, height: 800 });
+await open(P, A.gid);
+await P.page.getByRole('tab', { name: 'Propiedades' }).click();
+const strip = P.page.locator('.view .one-row').first();
+await strip.waitFor();
+const inRow = await strip.evaluate((e) => ({ tops: new Set([...e.children].map((c) => Math.round(c.getBoundingClientRect().top))).size, n: e.children.length, slides: e.scrollWidth > e.clientWidth }));
+assert(inRow.n >= 3 && inRow.tops === 1 && inRow.slides, `cards: ${inRow.n} of a group in one row that slides (${JSON.stringify(inRow)})`);
+await P.page.screenshot({ path: `${SHOTS}/scenario-props-cards-row.png` });
+await P.page.setViewportSize({ width: 1280, height: 900 });
+await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s05: { owner: qid, mortgaged: true } } });
 await seeAs('La mesa, un montón por grupo');
 const pile = P.page.locator('.pile', { hasText: '2 de 3' });
 await pile.click();

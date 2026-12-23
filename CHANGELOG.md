@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.39.1] — 2026-12-23
+
+- **O Xornal ya no se repite.** El titular decía «quedan Quedan 23 h»; ahora dice «quedan 23 h».
+
 ## [v2.39.0] — 2026-12-23
 
 - **Tus propiedades, como más te guste verlas.** En Ajustes, en «Al jugar», eliges entre la lista de siempre y tres vistas nuevas. **Escrituras por grupo:** cada grupo con sus escrituras, lo que cobra cada una ahora mismo y un hueco para lo que te falta. **Tarjetas con botones:** cada propiedad con lo que puedes hacer con ella (construir, vender, hipotecar) en la propia tarjeta. **La mesa:** un montón por grupo, que se abre al tocarlo. Las hipotecadas salen boca abajo, y tus cartas guardadas se ven debajo.

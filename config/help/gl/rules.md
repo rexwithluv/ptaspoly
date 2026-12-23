@@ -80,7 +80,7 @@ Ao **terceiro intento** sen dobres pagas o taxi e saes igualmente. Mentres está
 Podes propoñer un trato **cando queiras**, aínda que non sexa a túa quenda, na lapela **Tratos**:
 - pódense cambiar cartos, rúas e cartas de Cruising, e **cada parte ten que dar algo**: dar sen recibir nada é un agasallo, non un trato (agás se ao crear a partida se marcou «Agasallos nos tratos», ou en partidas antigas, creadas antes desta regra);
 - a outra persoa pode **aceptar**, **rexeitar** ou facer unha **contraoferta**;
-- desde o oco dunha propiedade que che falta (en **Propiedades**, se as ves como escrituras ou tarxetas), **Propoñer trato** prepárache un xusto para as dúas partes: revísalo, cámbialo se queres e envíalo ti;
+- desde o oco dunha propiedade que che falta (en **Propiedades**, se as ves como escrituras ou tarxetas), **Propoñer trato** prepárache un xusto para as dúas partes. Mírao, cámbiao se queres e envíao ti;
 - as ofertas caducan aos **dous días**;
 - non se poden cambiar rúas dun grupo que teña casiñas: véndeas primeiro.
 

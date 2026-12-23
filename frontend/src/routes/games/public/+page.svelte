@@ -14,7 +14,7 @@
     id: string; name: string; board_id: string; board_name: Record<string, string> | null; board_colors: string[];
     turn_timeout_minutes: number; max_players: number; max_rounds: number | null; creator: string | null;
     locale: 'es' | 'gl' | null; rules: string[]; created_at: string;
-    players: { name: string; piece: string; color: string }[];
+    players: { name: string; piece: string; color: string; bot?: boolean }[];
   };
   let rooms = $state<Room[] | null>(null);
   let more = $state(false);
@@ -123,7 +123,7 @@
                 {#each Array(free) as _, i (i)}<span class="seat-free" aria-hidden="true"></span>{/each}
               </p>
               <p class="small">
-                {t('public.seats', { n: r.players.length, max: r.max_players })} · {r.players.map((p) => p.name).join(', ')}
+                {t('public.seats', { n: r.players.length, max: r.max_players })} · {r.players.map((p) => (p.bot ? `${p.name} (${t('bot.badge')})` : p.name)).join(', ')}
               </p>
               <p class="small muted">{r.rules.length ? r.rules.map((k) => ruleText(r, k)).join(' · ') : t('public.rule.classic')}</p>
             </div>

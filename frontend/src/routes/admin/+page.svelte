@@ -28,7 +28,7 @@
   type Invite = { code: string; link: string; uses: number; max_uses: number; expires_at: string; created_by: string | null; created_at: string };
 
   type GameRow = { id: string; name: string; status: string; board_colors: string[];
-    players: { name: string; piece: string | null; status: string; color: string }[];
+    players: { name: string; piece: string | null; status: string; color: string; bot?: boolean }[];
     round: number | null; current_player: string | null; turn_deadline: string | null; created_at: string;
     finished_at: string | null; last_activity_at: string; archived_at: string | null; winner: string | null;
     stuck: 'overdue' | 'idle' | null; autopilot_after_timeout: boolean };
@@ -425,7 +425,7 @@
                   {#if g.stuck}<span class="badge bad"><Icon name="alert" /> {t('admin.g.stuck')}</span>{/if}
                 </span>
                 <span class="muted small">
-                  {g.players.map((p) => p.name).join(' · ')}{#if g.round && g.status === 'active'} · {t('admin.g.round', { n: g.round })}{/if}
+                  {g.players.map((p) => (p.bot ? `${p.name} (${t('bot.badge')})` : p.name)).join(' · ')}{#if g.round && g.status === 'active'} · {t('admin.g.round', { n: g.round })}{/if}
                 </span>
                 {#if gameLine(g)}<span class="small" class:warn={g.stuck === 'overdue'}>{gameLine(g)}</span>{/if}
                 {#if g.status === 'active' && !g.autopilot_after_timeout}<span class="small">{t('admin.g.autopilot_missing')}</span>{/if}

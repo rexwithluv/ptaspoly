@@ -5,7 +5,7 @@
 
 import type { Snippet } from 'svelte';
 
-export type GameBarWho = { name: string; piece: string; color: string };
+export type GameBarWho = { name: string; piece: string; color: string; bot?: boolean };
 
 export type GameBar = {
   /** null outside a game: the layout draws the usual header */

@@ -42,7 +42,10 @@
     {#if bar.who}<Piece piece={bar.who.piece} color={bar.who.color} size={24} />{/if}
     <strong>{bar.mine ? t('game.your_turn_named', { name: bar.who?.name ?? '' }) : t('game.turn_of', { name: bar.who?.name ?? '' })}</strong>
   </span>
-  {#if end !== null}
+  {#if bar.who?.bot}
+    <!-- a bot (#250) plays at once: no clock to count down -->
+    <span class="time"><Icon name="bot" size="1em" /> <span>{t('bot.playing')}</span></span>
+  {:else if end !== null}
     <span class="time" class:urgent={remaining < 3600_000}>
       <Icon name="clock" size="1em" />
       <span>{formatDuration(remaining)}</span>

@@ -356,22 +356,30 @@ def _timeout(ctx: _Ctx, action: Action) -> None:
     for _ in range(MAX_TIMEOUT_STEPS):
         if s.finished or s.turn_number != starting_turn:
             return
-        player = s.current_player
-        if s.phase in (Phase.AWAITING_ROLL, Phase.IN_JAIL):
-            _roll(ctx, Action(type=ActionType.ROLL, player=player.id))
-        elif s.phase == Phase.AWAITING_BUY:
-            _decline(ctx, Action(type=ActionType.DECLINE, player=player.id))
-        elif s.phase == Phase.MANAGE:
-            _end_turn(ctx, Action(type=ActionType.END_TURN, player=player.id))
-        elif s.phase == Phase.RAISING_FUNDS:
-            _auto_liquidate(ctx, Action(type=ActionType.AUTO_LIQUIDATE, player=player.id))
-        elif s.phase == Phase.STREETLIGHTS:
-            choice = int(ctx.dice.shuffle(["0", "1", "2"])[0])
-            _pick_streetlight(ctx, Action(type=ActionType.PICK_STREETLIGHT, player=player.id, choice=choice))
-        elif s.phase == Phase.PRAYER:
-            _decline_prayer(ctx, Action(type=ActionType.DECLINE_PRAYER, player=player.id))
+        step = prudent_action(s, ctx.dice)
+        _HANDLERS[step.type](ctx, step)
         _settle(ctx)
     raise AssertionError("timeout did not finish the turn")  # pragma: no cover
+
+
+def prudent_action(state: GameState, dice: Dice) -> Action:
+    """The safest next step for the active player: what «play for me» does, and what the bots do
+    (ptaspoly_engine.bots) except when they choose to buy. Roll, never buy, end the turn, let the
+    bank pay a debt, a streetlight at random, no prayer."""
+    player = state.current_player
+    phase = state.phase
+    if phase in (Phase.AWAITING_ROLL, Phase.IN_JAIL):
+        return Action(type=ActionType.ROLL, player=player.id)
+    if phase == Phase.AWAITING_BUY:
+        return Action(type=ActionType.DECLINE, player=player.id)
+    if phase == Phase.RAISING_FUNDS:
+        return Action(type=ActionType.AUTO_LIQUIDATE, player=player.id)
+    if phase == Phase.STREETLIGHTS:
+        choice = int(dice.shuffle(["0", "1", "2"])[0])
+        return Action(type=ActionType.PICK_STREETLIGHT, player=player.id, choice=choice)
+    if phase == Phase.PRAYER:
+        return Action(type=ActionType.DECLINE_PRAYER, player=player.id)
+    return Action(type=ActionType.END_TURN, player=player.id)
 
 
 _HANDLERS: dict[ActionType, Callable[[_Ctx, Action], None]] = {

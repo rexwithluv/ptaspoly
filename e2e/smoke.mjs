@@ -793,6 +793,25 @@ log('game created on the USC board');
   log('public room: found in «Buscar partida», joined, and the creator took her out for good');
 }
 
+// bots (#250): the creator seats one in a free seat, takes it out (no question asked) and seats another
+{
+  await bea.page.goto(`${BASE}/games/new`);
+  await bea.page.getByLabel('Nombre de la partida').fill('Con un bot');
+  await bea.page.getByRole('button', { name: 'Crear partida' }).click();
+  await bea.page.waitForURL(/\/games\/(?!new$)[\w-]+$/);
+  const badge = bea.page.locator('.players .badge', { hasText: 'bot' });
+  await bea.page.getByRole('button', { name: 'Añadir bot' }).click();
+  await badge.waitFor();
+  await axe(bea.page, 'lobby: with a bot');
+  await bea.page.screenshot({ path: `${SHOTS}/lobby-bot.png`, fullPage: true });
+  await bea.page.getByRole('button', { name: /^Quitar a / }).click();
+  await badge.waitFor({ state: 'detached' });
+  await bea.page.getByRole('button', { name: 'Añadir bot' }).click();
+  await badge.waitFor();
+  assert(await bea.page.getByRole('button', { name: 'Empezar partida' }).isEnabled(), 'a person and a bot can start');
+  log('lobby: a bot added, taken out and added again');
+}
+
 await cris.page.goto(`${BASE}/help`);
 await cris.page.waitForTimeout(500);
 await axe(cris.page, 'help (gl)');

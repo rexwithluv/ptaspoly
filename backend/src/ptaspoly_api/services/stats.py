@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Game, GameEvent, GameParticipant, User
-from .games import display_name, serialize_event
+from .games import address_of, display_name, serialize_event
 
 
 def player_stats(db: Session, user: User, now: datetime) -> dict[str, Any]:
@@ -129,7 +129,7 @@ def home_feed(db: Session, user: User, now: datetime, limit: int = 8) -> dict[st
                 "board": {"squares": [{"id": s.get("id"), "name": s.get("name")}
                                       for s in (g.board_snapshot or {}).get("squares", [])]},
                 "participants": [{"engine_id": p.engine_id, "name": display_name(p, user.locale),
-                                  "address": p.user.address if p.user else "n"} for p in g.participants],
+                                  "address": address_of(p)} for p in g.participants],
                 "me": next((p.engine_id for p in g.participants if p.user_id == user.id), None),
             }
             for g in games.values() if g.public_id in used

@@ -1,4 +1,4 @@
-"""Background worker: expires turns, sends reminders, delivers the notification outbox, purges data.
+"""Background worker: expires turns, plays the bots, sends reminders, delivers the notification outbox, purges data.
 
 Run with ``python -m ptaspoly_api.worker``. Every step is idempotent and uses row locks with
 SKIP LOCKED, so an accidental second worker (e.g. during a rolling update) is harmless.
@@ -18,7 +18,7 @@ from ptaspoly_engine import SecureDice
 from .db import get_sessionmaker, utcnow
 from .logs import setup_logging
 from .notifications.dispatcher import Dispatcher
-from .services import access, prayers, retention
+from .services import access, bots, prayers, retention
 from .services.auctions import resolve_due
 from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
@@ -63,6 +63,10 @@ class Worker:
             n = run_timeouts(db, self.dice)
             if n:
                 log.info("auto-played %d expired turn(s)", n)
+        with self.sessions() as db:
+            n = bots.bid_open_auctions(db, self.dice)
+            if n:
+                log.info("bots answered %d auction(s)", n)
         with self.sessions() as db:
             n = resolve_due(db, self.dice)
             if n:

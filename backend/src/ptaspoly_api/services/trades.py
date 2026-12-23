@@ -4,6 +4,7 @@ comes back. Nothing waits for them; the engine re-validates everything at accept
 from __future__ import annotations
 
 import secrets
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -12,7 +13,18 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ptaspoly_engine import Action, ActionType, Dice, InvalidAction, TradeOffer, apply_action, check_trade
+from ptaspoly_engine import (
+    Action,
+    ActionType,
+    Dice,
+    InvalidAction,
+    TradeOffer,
+    apply_action,
+    bot_accepts,
+    bot_counter,
+    bot_proposal,
+    check_trade,
+)
 
 from ..db import utcnow
 from ..models import Game, GameParticipant, TradeOfferRow, User
@@ -32,6 +44,7 @@ from .games import (
 )
 
 MAX_PENDING_PER_PLAYER = 5
+BOT_INSISTS = 2  # times a bot asks the same person for the same squares
 
 
 class TradeSide(BaseModel):
@@ -69,8 +82,14 @@ def _active(p: GameParticipant | None) -> bool:
     return p is not None and p.status in ("active", "dormant")
 
 
-def create_offer(db: Session, public_id: str, user: User, body: TradeIn) -> TradeOfferRow:
+def _expires(game: Game) -> datetime:
+    return utcnow() + timedelta(hours=GameSettings.model_validate(game.settings).trade_offer_hours)
+
+
+def create_offer(db: Session, public_id: str, user: User, body: TradeIn, dice: Dice) -> TradeOfferRow:
     game = get_game(db, public_id)
+    if any(p.id == body.to and p.is_bot for p in game.participants):
+        game = get_game(db, public_id, lock=True)  # a bot answers now, and its yes changes the game
     if game.status != "active":
         raise error("game_not_active", status.HTTP_409_CONFLICT)
     me = participant_of(game, user)
@@ -88,7 +107,7 @@ def create_offer(db: Session, public_id: str, user: User, body: TradeIn) -> Trad
         to_participant_id=target.id,
         payload=_payload(body),
         note=(body.note or "").strip() or None,
-        expires_at=utcnow() + timedelta(hours=GameSettings.model_validate(game.settings).trade_offer_hours),
+        expires_at=_expires(game),
     )
     try:
         check_trade(game_board(game), game_state(game), _engine_offer(game, row))
@@ -101,11 +120,79 @@ def create_offer(db: Session, public_id: str, user: User, body: TradeIn) -> Trad
         original.status, original.status_reason, original.resolved_at = "countered", None, utcnow()
         row.counter_of_id = original.id
     db.add(row)
+    if target.is_bot:
+        _bot_answers(db, game, row, dice)
     bump_activity(db, game)
     if target.user_id:
         enqueue(db, target.user_id, "trade_offer",
                 _note_payload(game, from_name=display_name(me)),
                 f"trade_offer:{row.public_id}", game.id)
+    refresh_side_tables(db, game)
+    return row
+
+
+def _bot_answers(db: Session, game: Game, row: TradeOfferRow, dice: Dice) -> None:
+    """A bot (#250) answers at once, so nobody waits for the worker: yes and the trade is done, the
+    same trade for the money it would take, or no. The caller holds the game's lock."""
+    board, state, offer = game_board(game), game_state(game), _engine_offer(game, row)
+    row.resolved_at = utcnow()
+    if bot_accepts(board, state, offer, offer.to_player):
+        result = apply_action(board, state, Action(type=ActionType.EXECUTE_TRADE, player=offer.to_player, trade=offer),
+                              dice)
+        row.status = "accepted"
+        _persist(db, game, result.state, result.events, auto=False, previous_turn=state.turn_number)
+        return
+    counter = bot_counter(board, state, offer)
+    if counter is None:
+        row.status, row.status_reason = "rejected", "bot"
+        return
+    row.status = "countered"
+    db.flush()  # the counter-offer points to it
+    db.add(_bot_offer(game, counter, counter_of_id=row.id))
+
+
+def _bot_offer(game: Game, offer: TradeOffer, counter_of_id: int | None = None) -> TradeOfferRow:
+    seat = {p.engine_id: p.id for p in game.participants}
+    return TradeOfferRow(
+        public_id=secrets.token_urlsafe(9), game_id=game.id,
+        from_participant_id=seat[offer.from_player], to_participant_id=seat[offer.to_player],
+        payload=offer.model_dump(exclude={"from_player", "to_player"}), expires_at=_expires(game),
+        counter_of_id=counter_of_id,
+    )
+
+
+def bot_offers(db: Session, game: Game, bot: GameParticipant) -> TradeOfferRow | None:
+    """After its turn, a bot takes back the offers that no longer suit it and may propose a trade to
+    someone who plays: one open offer per person, and the same squares at most ``BOT_INSISTS`` times.
+
+    The caller holds the game's lock."""
+    if game.status != "active":
+        return None
+    board, state, now = game_board(game), game_state(game), utcnow()
+    sent = list(db.scalars(
+        select(TradeOfferRow).where(TradeOfferRow.game_id == game.id, TradeOfferRow.from_participant_id == bot.id)
+        # whoever is answering one right now holds it: that offer is left alone
+        .with_for_update(skip_locked=True)
+    ))
+    for row in sent:
+        if row.status == "pending" and not bot_accepts(board, state, _engine_offer(game, row), bot.engine_id):
+            row.status, row.resolved_at = "cancelled", now
+    busy = {o.to_participant_id for o in sent if o.status == "pending"}
+    people = {p.engine_id: p for p in game.participants if not p.is_bot and _active(p) and p.id not in busy}
+    asked = Counter((o.to_participant_id, frozenset(o.payload["receive_squares"])) for o in sent
+                    if o.status != "accepted")
+    engine_id = {p.id: p.engine_id for p in game.participants}
+    offer = bot_proposal(board, state, bot.engine_id, set(people),
+                         {(engine_id[to], squares) for (to, squares), n in asked.items() if n >= BOT_INSISTS})
+    row = None
+    if offer is not None:
+        row = _bot_offer(game, offer)
+        db.add(row)
+        target = people[offer.to_player]
+        if target.user_id:
+            enqueue(db, target.user_id, "trade_offer", _note_payload(game, from_name=display_name(bot)),
+                    f"trade_offer:{row.public_id}", game.id)
+        bump_activity(db, game)
     refresh_side_tables(db, game)
     return row
 

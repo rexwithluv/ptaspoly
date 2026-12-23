@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '$lib/components/Icon.svelte';
+  import BotBadge from '$lib/components/BotBadge.svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -34,7 +35,8 @@
   const leave = () => run(async () => { await api(`/games/${game.id}/leave`, { method: 'POST' }); goto(`${base}/games`); });
   /* the creator takes someone out of the room before it starts (#34): they cannot come back */
   async function remove(p: Game['participants'][number]) {
-    if (!(await askConfirm({ title: t('lobby.remove_title', { name: p.name }), body: t('lobby.remove_body'),
+    // a bot (#250) can be added again at any time: no question
+    if (!p.is_bot && !(await askConfirm({ title: t('lobby.remove_title', { name: p.name }), body: t('lobby.remove_body'),
       confirm: t('lobby.remove'), danger: true }))) return;
     await run(async () => {
       await api(`/games/${game.id}/participants/${p.id}/remove`, { method: 'POST' });
@@ -46,6 +48,13 @@
   let friends = $state<FriendRow[] | null>(null);
   let picked = $state<number[]>([]);
   const seatsLeft = $derived((game.settings.max_players ?? 6) - game.participants.length);
+  /* bots (#250): the creator fills a free seat with one; the server plays it */
+  const addBot = () => run(async () => {
+    const g = await api<Game>(`/games/${game.id}/bots`, { method: 'POST' });
+    onchange(g);
+    const bot = g.participants.filter((p) => p.is_bot).at(-1);
+    if (bot) toast(t('lobby.bot_added', { name: bot.name }), 'good');
+  });
   const inRoom = (f: FriendRow) => game.participants.some((p) => (f.username && p.username === f.username) || (!f.username && p.name === f.name));
   const openFriends = () => run(async () => {
     picked = [];
@@ -73,10 +82,16 @@
   <ErrorBox message={error} />
   <ul class="card players">
     {#each game.participants as p (p.id)}
-      <li class="row"><Piece piece={p.piece} color={p.color} /> <strong>{p.name}</strong> {#if p.is_creator}<Icon name="crown" label={t('lobby.creator')} />{/if}
+      <li class="row"><Piece piece={p.piece} color={p.color} /> <strong>{p.name}</strong> {#if p.is_bot}<BotBadge />{/if} {#if p.is_creator}<Icon name="crown" label={t('lobby.creator')} />{/if}
         {#if me?.is_creator && !p.is_me}<button class="small secondary remove" onclick={() => remove(p)} aria-label={t('lobby.remove_named', { name: p.name })}>{t('lobby.remove')}</button>{/if}</li>
     {/each}
   </ul>
+  {#if me?.is_creator && seatsLeft > 0}
+    <div class="add-bot">
+      <button class="secondary" onclick={addBot} aria-describedby="add-bot-help"><Icon name="bot" /> {t('lobby.add_bot')}</button>
+      <p class="small muted" id="add-bot-help">{t('lobby.add_bot_help')}</p>
+    </div>
+  {/if}
   {#if !me}
     <button onclick={join}>{t('lobby.join')}</button>
   {:else}
@@ -136,8 +151,10 @@
   .friend .names { display: grid; min-width: 0; }
   .friend .names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .center { text-align: center; }
-  .players { list-style: none; margin: 0; display: grid; gap: 8px; }
+  .players { list-style: none; margin: 12px 0 0; display: grid; gap: 8px; }
   .remove { margin-left: auto; }
   /* buttons on their own line keep their width, not the column's */
   .see, .leave { display: flex; width: fit-content; max-width: 100%; text-align: left; }
+  .add-bot { display: grid; gap: 4px; justify-items: start; }
+  .add-bot p { margin: 0; }
 </style>

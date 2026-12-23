@@ -1170,7 +1170,7 @@ await axe(cris.page, 'news (gl)');
   for (let k = 0; k < 4; k++) await moreBots.click();
   assert(await moreBots.isDisabled(), 'no more bots than free seats');
   for (let k = 0; k < 3; k++) await lessBots.click();
-  await ana.page.getByText('invitas a Bea · con 1 bot').first().waitFor();
+  await ana.page.getByText('invitas a Bea · con 1 bot').locator('visible=true').first().waitFor(); // a list or one line, by width
   await axe(ana.page, 'new game with friends');
   await ana.page.getByRole('button', { name: 'Crear partida' }).click();
   await ana.page.getByRole('button', { name: 'Invitar amistades' }).click();

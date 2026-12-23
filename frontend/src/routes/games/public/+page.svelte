@@ -91,13 +91,13 @@
     </div>
   {:else}
     <div class="filters" role="group" aria-label={t('public.filters')}>
-      <button class="chip" class:on={!boardFilter} class:ticked={!boardFilter} aria-pressed={!boardFilter}
+      <button class="chip choice" class:on={!boardFilter} aria-pressed={!boardFilter}
         onclick={() => (boardFilter = null)}>{t('public.filter_all')}</button>
       {#each boards as b (b.id)}
-        <button class="chip" class:on={boardFilter === b.id} class:ticked={boardFilter === b.id} aria-pressed={boardFilter === b.id}
+        <button class="chip choice" class:on={boardFilter === b.id} aria-pressed={boardFilter === b.id}
           onclick={() => (boardFilter = boardFilter === b.id ? null : b.id)}>{loc(b.name)}</button>
       {/each}
-      <button class="chip" class:on={freeOnly} class:ticked={freeOnly} aria-pressed={freeOnly}
+      <button class="chip choice" class:on={freeOnly} aria-pressed={freeOnly}
         onclick={() => (freeOnly = !freeOnly)}>{t('public.filter_free')}</button>
     </div>
     {#if shown.length === 0}
@@ -146,13 +146,9 @@
     grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); align-items: stretch;
   }
   .room { display: grid; gap: 12px; grid-template-rows: 1fr auto; min-width: 0; }
-  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
-  /* pills in every theme, as in the games list (the themes style buttons with a stronger selector) */
-  :global(:root[data-skin]) .filters button.chip.chip {
-    min-height: 40px; padding: 6px 14px; background: var(--surface); color: var(--text);
-    border: 1.5px solid var(--text); box-shadow: none; font-size: 0.85rem; border-radius: var(--radius-choice);
-  }
-  :global(:root[data-skin]) .filters button.chip.chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px 8px; margin-bottom: 14px; }
+  /* the look of a filter is in app.css (.choice); here only its size, as in the games list */
+  :global(:root[data-skin]) .filters button.chip.chip { min-height: 40px; padding: 6px 14px; font-size: 0.85rem; }
   .top { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: start; }
   .info { display: grid; gap: 4px; min-width: 0; }
   .info h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }

@@ -161,7 +161,7 @@
   {#if phone}
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <!-- a row that slides sideways on purpose (the layout check reaches its tabs by sliding it) -->
-    <div class="tabs" role="tablist" data-slides aria-label={t('settings.sections')} onkeydown={tabKeys}>
+    <div class="tabs tabline" role="tablist" data-slides aria-label={t('settings.sections')} onkeydown={tabKeys}>
       {#each SECTIONS as [id, label] (id)}
         <button type="button" class="tab" role="tab" id="t-{id}" aria-controls="p-{id}" aria-selected={current === id}
           tabindex={current === id ? 0 : -1} onclick={() => choose(id)}>{t(label)}</button>
@@ -246,7 +246,7 @@
       <legend>{t('appearance.chat_box')}</legend>
       <div class="box-opts">
         {#each ['bar', 'card'] as const as kind (kind)}
-          <label class="box-opt" class:on={(ui.chat_box ?? 'bar') === kind}>
+          <label class="box-opt choice" class:on={(ui.chat_box ?? 'bar') === kind}>
             <input type="radio" name="chat-box" value={kind} checked={(ui.chat_box ?? 'bar') === kind} onchange={() => setUi({ chat_box: kind })} />
             <ChatBoxPreview {kind} />
             <span class="box-name">{t(`chat_box.${kind}`)}</span>
@@ -258,7 +258,7 @@
       <legend>{t('appearance.props_view')}</legend>
       <div class="box-opts">
         {#each PROPS_VIEWS as kind (kind)}
-          <label class="box-opt" class:on={(ui.props_view ?? 'list') === kind}>
+          <label class="box-opt choice" class:on={(ui.props_view ?? 'list') === kind}>
             <input type="radio" name="props-view" value={kind} checked={(ui.props_view ?? 'list') === kind} onchange={() => setUi({ props_view: kind })} />
             <PropsViewPreview {kind} />
             <span class="box-name">{t(`props_view.${kind}`)}</span>
@@ -397,16 +397,9 @@
   }
   /* phones: the sections as a row of tabs that slides sideways, held under the header */
   .tabs {
-    position: sticky; top: var(--top-chrome, 64px); z-index: 5; display: flex; overflow-x: auto; scrollbar-width: none;
-    margin-inline: -16px; padding-inline: 8px; background: var(--bg); border-bottom: 2px solid var(--line);
+    position: sticky; top: var(--top-chrome, 64px); z-index: 5;
+    margin-inline: -16px; padding-inline: 8px; background: var(--bg);
   }
-  .tabs::-webkit-scrollbar { display: none; }
-  /* flat in every theme (themes style buttons with a strong selector) */
-  :global(:root[data-skin]) .tabs button.tab.tab {
-    flex: none; white-space: nowrap; min-height: 44px; padding: 10px 12px; margin: 0; border: 0; border-radius: 0;
-    background: transparent; box-shadow: none; color: var(--muted); font: inherit; font-size: 0.95rem; text-transform: none; letter-spacing: 0;
-  }
-  :global(:root[data-skin]) .tabs button.tab.tab[aria-selected='true'] { color: var(--text); font-weight: 800; box-shadow: inset 0 -3px 0 var(--accent); }
   .prefs { width: 100%; border-collapse: collapse; }
   .prefs td, .prefs th { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: center; }
   .prefs td:first-child, .prefs th:first-child { text-align: left; }
@@ -426,10 +419,6 @@
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .boxes { display: grid; gap: 6px; border: 0; padding: 0; margin: 8px 0 0; }
   .boxes legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
-  .box-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 8px; }
-  .box-opt { position: relative; display: grid; gap: 6px; padding: 8px; border: 1.5px solid var(--control); border-radius: var(--radius-sm); cursor: pointer; font-weight: 400; background: var(--surface); }
-  .box-opt input { position: absolute; top: 12px; right: 12px; margin: 0; }
-  .box-opt.on { border: 2px solid var(--focus); box-shadow: 0 0 0 2px var(--focus); }
-  .box-opt.on .box-name { font-weight: 700; }
-  .box-opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .box-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 12px 10px; }
+  .box-opt { position: relative; display: grid; gap: 6px; padding: 8px; cursor: pointer; }
 </style>

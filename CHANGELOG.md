@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.46.1] — 2026-12-23
+
+- **Arreglado: crear la cuenta a la vez que otra persona con el mismo nombre.** A una de las dos le salía un error. Ahora las dos entran, cada una con su `@nick`.
+
 ## [v2.46.0] — 2026-12-23
 
 - **Muchas subastas a la vez, en una lista.** Si hay varias abiertas, salen juntas, con una línea cada una, y ya no llenan la pantalla. Arriba están las que te falta contestar y debajo las demás, en el orden del tablero. «Tu puja» abre la suya ahí mismo. Con una sola subasta, todo sigue igual.

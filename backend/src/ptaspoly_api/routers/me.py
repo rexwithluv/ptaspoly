@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 from datetime import datetime, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo, available_timezones
@@ -9,6 +10,7 @@ from zoneinfo import ZoneInfo, available_timezones
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ptaspoly_engine import Dice
@@ -88,6 +90,18 @@ def suggest_username(db: Session, user: User) -> str:
     """A free @nick made from the display name: "Ana María" -> "anamaria", "anamaria2"..."""
     free = free_nicks(db, nick_base(user.display_name), 1)
     return free[0] if free else f"{nick_base(user.display_name)[:12]}{user.id}"
+
+
+def random_username(user: User) -> str:
+    """For when many people with the same name arrive at once and the next number is always taken."""
+    return f"{nick_base(user.display_name)[:14]}{100_000 + secrets.randbelow(900_000)}"
+
+
+def username_taken(db: Session, name: str, user: User | None = None) -> bool:
+    others = select(User.id).where(User.username == name)
+    if user is not None:
+        others = others.where(User.id != user.id)
+    return db.scalar(others) is not None
 
 
 def serialize_me(db: Session, user: User) -> dict:
@@ -284,9 +298,13 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
         if name != user.username:
             if problem := username_problem(name):
                 raise error(problem)
-            if db.scalar(select(User.id).where(User.username == name, User.id != user.id)):
+            if username_taken(db, name, user):
                 raise error("username_taken", status.HTTP_409_CONFLICT)
             user.username = name
+            try:
+                db.flush()
+            except IntegrityError:  # someone else took it at this very moment
+                raise error("username_taken", status.HTTP_409_CONFLICT) from None
     db.commit()
     return serialize_me(db, user)
 

@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.44.1] — 2026-12-23
+
+- **Pujar con Intro.** En una subasta, escribe la cantidad y pulsa Intro: puja eso, igual que el botón «Pujar». Si la cantidad no vale, no se envía nada y te sigue diciendo por qué.
+
 ## [v2.44.0] — 2026-12-23
 
 - **Tu dinero, siempre a la vista.** Arriba, estés en el tablero, el chat, el historial, los tratos o las propiedades: en el ordenador y la tableta, en la franja del turno; en el móvil, debajo del nombre de la partida. Cuando cambia, enseña un momento cuánto ha subido o bajado.

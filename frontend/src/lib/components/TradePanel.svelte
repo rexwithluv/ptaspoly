@@ -18,6 +18,7 @@
   import { toast } from '$lib/toast.svelte';
   import type { Board, Game, Participant, TradeOffer, TradeSide } from '$lib/types';
   import Piece from './Piece.svelte';
+  import BotBadge from './BotBadge.svelte';
 
   let { game, board, onchanged, propose = null, onproposed }: {
     game: Game; board: Board; onchanged: (g?: Game) => void;
@@ -111,9 +112,13 @@
     }
   }
   const send = () => run(async () => {
-    await api(`/games/${game.id}/trades`, { method: 'POST', body: { to: target, give, receive, note: note || null, counter_of: counterOf } });
+    const sent = await api<TradeOffer>(`/games/${game.id}/trades`, { method: 'POST', body: { to: target, give, receive, note: note || null, counter_of: counterOf } });
     composing = false;
-    toast(t('trade.sent'), 'good');
+    // a bot (#250) answers at once: yes, no, or the same trade for another sum
+    if (sent.status === 'accepted') toast(t('trade.done'), 'good');
+    else if (sent.status === 'countered') toast(t('trade.bot_countered', { name: nameOf(sent.to) }), 'info', 6000);
+    else if (sent.status === 'rejected') toast(t('trade.bot_rejected', { name: nameOf(sent.to) }), 'info', 6000);
+    else toast(t('trade.sent'), 'good');
     onchanged();
   });
   const accept = async (o: TradeOffer) => {
@@ -173,7 +178,7 @@
   <div class="who" role="radiogroup" aria-label={t('trade.with')}>
     {#each others as p (p.id)}
       <button type="button" class="plain opt" role="radio" aria-checked={target === p.id} onclick={() => choose(p.id)}>
-        <Piece piece={p.piece} color={p.color} size={26} />{p.name}{#if target === p.id}<Icon name="check" />{/if}
+        <Piece piece={p.piece} color={p.color} size={26} />{p.name}{#if p.is_bot}<BotBadge />{/if}{#if target === p.id}<Icon name="check" />{/if}
       </button>
     {/each}
   </div>
@@ -244,6 +249,7 @@
     {@render hintList(draftHints, targetP?.name ?? '')}
     <label>{t('trade.note')}<input maxlength="140" bind:value={note} /></label>
     {#if receivesMortgaged}<p class="muted small">{t('trade.interest_note')}</p>{/if}
+    {#if targetP?.is_bot}<p class="small muted"><Icon name="bot" /> {t('trade.bot_note', { name: targetP.name })}</p>{/if}
     {#if oneSided}<p class="small warn-line" id="one-sided"><Icon name="alert" size="1.1em" /> {t('trade.one_sided')}</p>{/if}
     <div class="row">
       <button disabled={busy || target == null || oneSided} aria-describedby={oneSided ? 'one-sided' : undefined} onclick={send}><Icon name="swap" />{targetP ? t('trade.send_to', { name: targetP.name }) : t('trade.send')}</button>

@@ -9,6 +9,7 @@
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { play } from '$lib/sound';
+  import BotBadge from '$lib/components/BotBadge.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import type { FriendRow, Overview } from '$lib/friends.svelte';
   import type { Game, Participant } from '$lib/types';
@@ -223,7 +224,7 @@
                   <label class="chip" class:on class:off={!on && full}>
                     <input type="checkbox" value={p.id} bind:group={comers} disabled={!on && full} />
                     <span aria-hidden="true" class="token"><Piece piece={p.piece} color={p.color} size={28} /></span>
-                    <span class="names"><strong>{p.name}</strong>{#if p.username}<span class="small muted">@{p.username}</span>{/if}</span>
+                    <span class="names"><strong>{p.name}</strong>{#if p.is_bot}<BotBadge />{:else if p.username}<span class="small muted">@{p.username}</span>{/if}</span>
                     {#if on}<span class="tick" aria-hidden="true"><Icon name="check" size="1em" /></span>{/if}
                   </label>
                 {/each}

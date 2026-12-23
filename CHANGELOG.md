@@ -13,6 +13,18 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.40.0] — 2026-12-23
+
+- **Bots para completar la mesa.** En la sala de espera, quien creó la partida puede pulsar «Añadir bot» mientras quede sitio, y quitarlo antes de empezar. Cada bot tiene nombre propio, su ficha y la marca «bot». Juega su turno en cuanto le toca: compra si le sobra dinero (y hasta hipoteca otra cosa si la calle le completa un grupo), puja en las subastas según lo que le valga la calle y no siempre lo mismo, paga para salir de Cruising mientras quede bastante por comprar, reza antes de ir a la ruina si hay Perdón divino, construye casiñas en sus grupos completos, levanta sus hipotecas y paga sus deudas, siempre guardando un colchón. No escribe en el chat ni recibe avisos. Si en una partida solo quedan bots, termina y gana quien tenga más patrimonio. En la revancha eliges cuáles vuelven a sentarse a la mesa.
+- **Los bots hacen tratos.** Contestan a tu oferta al momento: aceptan, dicen que no o te proponen el mismo trato por otra cantidad. También te ofrecen cambios para completar sus grupos (sin insistir más de dos veces con lo mismo) y hacen tratos entre ellos, que salen en el historial. Si lo que pides te completa un grupo, te lo cobran más caro.
+
+### Para quien administra
+
+- Migración de Alembic `f0a2b4c6d8e1`: `game_participants.is_bot` (por defecto falso) y `game_participants.bot_name`. Un bot es un asiento con `user_id` nulo; las partidas que ya estaban en marcha no cambian.
+- API: `POST /api/games/{id}/bots` (solo quien creó la sala, con sitio libre; `403 only_creator_can_add_bots`, `409 game_full`, `409 game_already_started`). Se quita con el `POST /api/games/{id}/participants/{pid}/remove` de siempre, sin bloqueo. Cada participante lleva `is_bot`; las filas de «Buscar partida» y del panel de partidas, `bot`. Una oferta de trato a un bot vuelve ya contestada: `status` es `accepted`, `countered` (con la contraoferta pendiente en la lista) o `rejected` (`reason: bot`).
+- El worker juega el turno de cada bot en su siguiente vuelta (su plazo es «ya», como el del automático) y responde por los bots a las subastas abiertas; una subasta que ya han contestado todas se cierra al momento. En el log: `bots answered N auction(s)`.
+- Motor: `bot_action`, `bot_bid`, `bot_accepts`, `bot_counter`, `bot_proposal` y `prudent_action` (lo que juega el automático, compartido con los bots). No hay eventos nuevos ni campos nuevos en `Rules`.
+
 ## [v2.39.2] — 2026-12-23
 
 - **La barra de abajo ya no baila.** En el móvil, el icono de «Tablero» subía y bajaba según la pestaña, porque lo empujaba un punto de aviso que ni siquiera se veía. Ahora el punto se ve, en la esquina del icono, y avisa de que algo te espera en el tablero. Los números de «Tratos» y «Chat» van en el mismo sitio.

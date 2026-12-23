@@ -334,7 +334,7 @@ def _admin_row(g: Game, last_at: datetime | None, admin: User, now: datetime) ->
         "board_emblem": svc.board_emblem(g),
         "players": [
             {"name": svc.display_name(p, admin.locale), "piece": p.piece, "status": p.status,
-             "color": colors.get(p.id) or "#8a8178"}
+             "color": colors.get(p.id) or "#8a8178", "bot": p.is_bot}
             for p in g.participants
         ],
         "round": (g.state or {}).get("round"),

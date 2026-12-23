@@ -116,6 +116,8 @@ export type Participant = {
   is_creator: boolean;
   /** the account was deleted (nobody to invite to a rematch) */
   gone?: boolean;
+  /** a seat the server plays (#250): no account, a name of its own */
+  is_bot?: boolean;
 };
 
 export type LiquidationPreview = {

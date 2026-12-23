@@ -105,6 +105,10 @@ await api(ana.page, 'POST', '/games', { name: 'Partida abierta para quien quiera
   settings: { rules: { streetlights: true, auction_mode: 'off', limited_buildings: true, max_rounds: 30 } } });
 await api(ana.page, 'POST', '/games', { name: 'Sala abierta', board_id: 'default', public: true });
 
+// a room with a bot (#250): its mark, and the «Añadir bot» button with its help
+const botLobby = await api(ana.page, 'POST', '/games', { name: 'Con un bot', board_id: 'default' });
+await api(ana.page, 'POST', `/games/${botLobby.id}/bots`);
+
 /** another started game between the two, and who plays first in it */
 async function another(name, settings = undefined) {
   const { id } = await api(ana.page, 'POST', '/games', { name, board_id: 'default', settings });
@@ -185,6 +189,7 @@ const SCREENS = [
     // the sheet fades in: axe must not measure contrast halfway through
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
   }, ana],
+  ['sala-con-bot', `/games/${botLobby.id}`, null, ana],
   ['partidas', '/games'],
   ['nueva-partida', '/games/new'],
   ['revancha', `/games/new?revancha=${doneGame.id}`, async (page) => { await page.getByRole('checkbox', { name: /Bea/ }).waitFor({ timeout: 8000 }); }, ana],
@@ -387,7 +392,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'ajustes-musica']);
+const AXE_SCREENS = new Set(['sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'ajustes-musica']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

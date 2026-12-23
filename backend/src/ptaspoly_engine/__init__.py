@@ -2,9 +2,19 @@
 
 from .actions import SYSTEM_PLAYER, Action, ActionType, Bid, Event, InvalidAction, TradeOffer
 from .board import Board, SquareType
+from .bot_trades import bot_accepts, bot_counter, bot_proposal
+from .bots import bot_action, bot_bid
 from .config_loader import list_boards, load_board
 from .dice import Dice, FixedDice, SecureDice, SeededDice
-from .engine import ActionResult, allowed_actions, apply_action, max_raisable, new_game, square_actions
+from .engine import (
+    ActionResult,
+    allowed_actions,
+    apply_action,
+    max_raisable,
+    new_game,
+    prudent_action,
+    square_actions,
+)
 from .invariants import check_invariants
 from .rent import compute_rent, net_worth
 from .state import RULES_VERSION, GameState, Phase, Rules
@@ -31,6 +41,11 @@ __all__ = [
     "TradeOffer",
     "allowed_actions",
     "apply_action",
+    "bot_accepts",
+    "bot_action",
+    "bot_bid",
+    "bot_counter",
+    "bot_proposal",
     "check_invariants",
     "check_trade",
     "compute_rent",
@@ -40,5 +55,6 @@ __all__ = [
     "mortgage_interest",
     "net_worth",
     "new_game",
+    "prudent_action",
     "square_actions",
 ]

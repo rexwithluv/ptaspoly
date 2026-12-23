@@ -47,6 +47,7 @@ from ..i18n import t
 from ..models import PIECES, AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, User
 from ..notifications.dispatcher import enqueue
 from ..settings import get_settings
+from .bot_names import bot_address
 from .colors import pick_distinct, too_close
 
 
@@ -150,7 +151,16 @@ def _participant_by_engine_id(game: Game, engine_id: str | None) -> GameParticip
 def display_name(p: GameParticipant | None, locale: str = "es") -> str:
     if p is None:
         return "—"
+    if p.is_bot:
+        return p.bot_name or "bot"
     return p.user.display_name if p.user else t(locale, "retired_player")
+
+
+def address_of(p: GameParticipant) -> str:
+    """How texts about this player are worded (#74): their choice, or the bot's (#250)."""
+    if p.is_bot:
+        return bot_address(p.bot_name)
+    return p.user.address if p.user else "n"
 
 
 def get_game(db: Session, public_id: str, lock: bool = False) -> Game:
@@ -265,10 +275,11 @@ def leave_lobby(db: Session, game: Game, user: User) -> None:
     game.participants.remove(participant)
     game.version += 1
     game.activity = (game.activity or 0) + 1
-    if not game.participants:
+    people = [p for p in game.participants if not p.is_bot]
+    if not people:  # bots do not wait in a room on their own
         db.delete(game)
     elif game.created_by == user.id:
-        game.created_by = game.participants[0].user_id
+        game.created_by = people[0].user_id
 
 
 def start_game(db: Session, game: Game, user: User, dice: Dice) -> list[GameEvent]:
@@ -377,6 +388,10 @@ def timeout_turn(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
     current = _participant_by_engine_id(game, state.current_player.id)
     if current is None:  # pragma: no cover - defensive
         return []
+    if current.is_bot:  # a bot's turn (#250) is never a timeout: it plays it, at once
+        from .bots import play_turn  # noqa: PLC0415 - bots imports this module
+
+        return play_turn(db, game, dice)
     settings = GameSettings.model_validate(game.settings)
     result = apply_action(
         game_board(game), state, Action(type=ActionType.TIMEOUT, player=current.engine_id), dice
@@ -555,8 +570,8 @@ def _persist(
     current = _participant_by_engine_id(game, state.current_player.id)
     assert current is not None
     if state.turn_number != previous_turn or game.current_participant_id != current.id:
-        away = is_away(current.user, now) or current.autopilot
-        if current.autopilot:
+        away = is_away(current.user, now) or current.autopilot or current.is_bot
+        if current.autopilot or current.is_bot:  # bots play at the worker's next round
             minutes = AUTOPILOT_TURN_MINUTES
         elif away:
             minutes = AWAY_TURN_MINUTES
@@ -648,7 +663,7 @@ def player_colors(game: Game) -> dict[int, str]:
     ordered = sorted(game.participants, key=lambda p: (p.seat if p.seat is not None else 99, p.id))
     for p in ordered:
         wanted = (p.user.avatar_color if p.user else "#8a8178").lower()
-        if wanted in DEFAULT_AVATARS or too_close(wanted, used):  # default colour = not chosen
+        if p.is_bot or wanted in DEFAULT_AVATARS or too_close(wanted, used):  # default colour = not chosen
             wanted = pick_distinct(used)
         used.append(wanted)
         colors[p.id] = wanted
@@ -662,7 +677,7 @@ def serialize_participant(
         "id": p.id,
         "engine_id": p.engine_id,
         "name": display_name(p, viewer.locale),
-        "address": p.user.address if p.user else "n",
+        "address": address_of(p),
         "pronouns": p.user.pronouns if p.user else None,
         "username": p.user.username if p.user else None,
         "piece": p.piece,
@@ -674,7 +689,8 @@ def serialize_participant(
         "autopilot_reason": ("timeout" if p.consecutive_timeouts else "asked") if p.autopilot else None,
         "is_me": p.user_id == viewer.id,
         "is_creator": p.user_id is not None and p.user_id == game.created_by,
-        "gone": p.user is None,  # the account was deleted: nobody to invite to a rematch
+        "gone": p.user is None and not p.is_bot,  # the account was deleted: nobody to invite to a rematch
+        "is_bot": p.is_bot,
     }
 
 

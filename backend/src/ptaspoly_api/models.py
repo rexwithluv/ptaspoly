@@ -264,6 +264,9 @@ class GameParticipant(Base):
     # "play for me": the worker plays this player's turns without removing them from the game
     autopilot: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     last_read_message_id: Mapped[int] = mapped_column(BigId, default=0, server_default="0")  # game wall
+    # a bot (#250): a seat the server plays, with no account (user_id stays NULL) and a name of its own
+    is_bot: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    bot_name: Mapped[str | None] = mapped_column(String(40))
 
     game: Mapped[Game] = relationship(back_populates="participants")
     user: Mapped[User | None] = relationship()

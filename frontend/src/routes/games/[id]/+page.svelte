@@ -7,6 +7,7 @@
   import { api, ApiError } from '$lib/api';
   import AuctionCard from '$lib/components/AuctionCard.svelte';
   import Board from '$lib/components/Board.svelte';
+  import BotBadge from '$lib/components/BotBadge.svelte';
   import BankruptNotice from '$lib/components/BankruptNotice.svelte';
   import StreetlightsCard from '$lib/components/StreetlightsCard.svelte';
   import StreetlightsResult from '$lib/components/StreetlightsResult.svelte';
@@ -75,7 +76,7 @@
       sub: t('game.bar_sub', { n: gs.round, board: loc(board.name) }),
       active: game.status === 'active',
       mine: game.my_turn,
-      who: who ? { name: who.name, piece: who.piece, color: who.color } : null,
+      who: who ? { name: who.name, piece: who.piece, color: who.color, bot: !!who.is_bot } : null,
       deadline: game.turn_deadline,
       timeoutMs: (game.settings.turn_timeout_minutes ?? 0) * 60_000,
       tools
@@ -648,6 +649,7 @@
             <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}{#if p.pronouns}<span class="muted small"> · {p.pronouns}</span>{/if}{#if p.username}<span class="muted small"> · @{p.username}</span>{/if}</span>
             <span class="tags">
               {#if p.status === 'dormant'}<span class="badge"><Icon name="moon" /> {t('game.dormant', { g: p.address })}</span>{/if}
+              {#if p.is_bot}<BotBadge />{/if}
               {#if p.autopilot}<span class="badge">{t('game.autopilot_badge')}</span>{/if}
               {#if pl?.bankrupt}<span class="badge">{p.status === 'left' ? t('game.left') : t('game.bankrupt')}</span>{/if}
               {#if pl?.in_jail}<span class="badge">{t('game.in_jail')}</span>{/if}

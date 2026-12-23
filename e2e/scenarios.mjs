@@ -877,5 +877,47 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   log(`${late.name}'s turn ran out: on «automático» by itself, shown in the list and in the game, and back by hand`);
 }
 
+// ---------------------------------------------------------------- bots (#250): the worker plays them at once, and they trade
+{
+  const { id } = await api(ana, 'POST', '/games', { name: 'Con un bot' });
+  let g = await api(ana, 'POST', `/games/${id}/bots`);
+  const bot = g.participants.find((x) => x.is_bot);
+  assert(bot && !bot.is_me && !bot.username, 'a bot sits at the table, with no account');
+  g = await api(ana, 'POST', `/games/${id}/start`);
+  if (g.current_participant_id !== bot.id) { // Ana starts: a quick turn, to the tax
+    await api(ana, 'POST', '/test/dice', { rolls: [[1, 3]] });
+    g = (await api(ana, 'POST', `/games/${id}/actions`, { type: 'roll', version: g.version })).game;
+    await api(ana, 'POST', `/games/${id}/actions`, { type: 'end_turn', version: g.version });
+  }
+  // the worker plays the bot's whole turn within a few seconds, and it is Ana's turn again
+  const back = await until(async () => { const x = await api(ana, 'GET', `/games/${id}`); return x.my_turn && x.turn_number > 1 ? x : null; }, 30000);
+  assert(back, 'the bot played its turn by itself');
+  const events = await api(ana, 'GET', `/games/${id}/events`);
+  assert(events.some((e) => e.player === bot.engine_id && e.kind === 'dice_rolled'), 'the bot rolled the dice');
+  assert(!events.some((e) => e.player === bot.engine_id && e.kind === 'turn_timed_out'), 'a bot plays: its time never runs out');
+  // in the game, its mark in words and with an icon
+  await open(ana, id);
+  await ana.page.locator('.players .badge', { hasText: 'bot' }).first().waitFor();
+  await ana.page.screenshot({ path: `${SHOTS}/scenario-bot.png`, fullPage: true });
+  // trades: it answers at once. Money for nothing better is a no; too little for its street is a counter-offer
+  const offer = await api(ana, 'POST', `/games/${id}/trades`, { to: bot.id, give: { cash: 10 }, receive: { cash: 10 } });
+  assert(offer.status === 'rejected' && offer.reason === 'bot', 'a bot says no at once to what it does not want');
+  const street = back.board.squares.filter((s) => s.type === 'street').at(-1);
+  await api(ana, 'POST', `/test/games/${id}/state`, { properties: { [street.id]: { owner: bot.engine_id } } });
+  await open(ana, id);
+  await ana.page.getByRole('tab', { name: /Tratos/ }).first().click();
+  const asked = await api(ana, 'POST', `/games/${id}/trades`, { to: bot.id, give: { cash: 10 }, receive: { squares: [street.id] } });
+  assert(asked.status === 'countered', 'a bot asks for more money for its street');
+  const counter = (await api(ana, 'GET', `/games/${id}/trades`)).find((o) => o.incoming && o.status === 'pending');
+  assert(counter.receive.cash > street.price && counter.give.squares[0] === street.id, 'it wants more than the price');
+  await ana.page.getByRole('button', { name: 'Aceptar' }).first().click();
+  await ana.page.getByRole('alertdialog').getByRole('button', { name: 'Aceptar' }).click();
+  const mine = await until(async () => { const x = await api(ana, 'GET', `/games/${id}`); return x.state.properties[street.id].owner === back.participants.find((p) => p.is_me).engine_id; }, 8000);
+  assert(mine, 'accepting the counter-offer closes the trade');
+  const paid = await api(ana, 'POST', `/games/${id}/trades`, { to: bot.id, give: { squares: [street.id] }, receive: { cash: 50 } });
+  assert(paid.status === 'accepted', 'a bot accepts a good deal at once');
+  log(`a game with ${bot.name} (bot): the worker played its turn, it shows its mark, and it answers trades: no, a counter-offer, yes`);
+}
+
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

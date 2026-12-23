@@ -16,6 +16,7 @@ from ..models import Game, GameEvent, GameParticipant, LobbyRemoval, User
 from ..notifications.dispatcher import enqueue
 from ..security import check_rate_limit, get_current_user
 from ..services import auctions as auction_svc
+from ..services import bots as bots_svc
 from ..services import friends as friends_svc
 from ..services import games as svc
 from ..services import messages as messages_svc
@@ -233,8 +234,8 @@ def _public_row(g: Game, user: User) -> dict:
         "turn_timeout_minutes": s.turn_timeout_minutes,
         "max_players": s.max_players,
         "max_rounds": s.rules.max_rounds,
-        "players": [{"name": svc.display_name(p, user.locale), "piece": p.piece, "color": colors.get(p.id) or "#8a8178"}
-                    for p in g.participants],
+        "players": [{"name": svc.display_name(p, user.locale), "piece": p.piece, "color": colors.get(p.id) or "#8a8178",
+                     "bot": p.is_bot} for p in g.participants],
         "creator": svc.display_name(creator, user.locale) if creator else None,
         "locale": creator.user.locale if creator and creator.user else None,
         "rules": _rule_marks(g.settings),
@@ -328,6 +329,16 @@ def remove_participant(
     svc.remove_from_lobby(db, game, user, participant_id)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/games/{public_id}/bots", status_code=status.HTTP_201_CREATED)
+def add_bot(public_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The creator seats a bot (#250) in a free seat of the room; it goes as anyone else does,
+    with «remove» (/participants/{id}/remove)."""
+    game = svc.get_game(db, public_id, lock=True)
+    bots_svc.add_bot(db, game, user)
+    db.commit()
+    return svc.serialize_game(game, user, include_board=True, db=db)
 
 
 @router.post("/games/{public_id}/leave", status_code=status.HTTP_204_NO_CONTENT)
@@ -483,6 +494,7 @@ def rematch(public_id: str, body: RematchIn | None = None, user: User = Depends(
             enqueue(db, p.user_id, "game_invite",
                     {"game_public_id": game.public_id, "game_name": game.name, "from_name": user.display_name},
                     f"game_invite:{game.id}:{p.user_id}", game.id)
+    bots_svc.rematch_bots(game, old, invite)  # the bots come back too (#250), before any friend takes the seat
     if body is not None and body.friends:
         db.flush()
         friends_svc.invite_to_game(db, game, user, body.friends)
@@ -501,10 +513,10 @@ def list_trades(public_id: str, user: User = Depends(get_current_user), db: Sess
 @router.post("/games/{public_id}/trades", status_code=status.HTTP_201_CREATED)
 def create_trade(
     public_id: str, body: trade_svc.TradeIn, background: BackgroundTasks,
-    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    user: User = Depends(get_current_user), db: Session = Depends(get_db), dice: Dice = Depends(get_dice),
 ):
     check_rate_limit(db, f"trade:{user.id}", 30, 3600)
-    offer = trade_svc.create_offer(db, public_id, user, body)
+    offer = trade_svc.create_offer(db, public_id, user, body, dice)
     db.commit()
     background.add_task(dispatch_now)
     game = svc.get_game(db, public_id)

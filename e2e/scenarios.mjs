@@ -470,11 +470,17 @@ await bidCard.getByText('La puja mínima es de 10 ptas.').waitFor();
 assert(await bidCard.getByRole('button', { name: 'Tu puja' }).isDisabled(), 'no bid below the minimum');
 await bidCard.getByLabel('O escribe tu cifra').fill(String(price));
 await S.page.screenshot({ path: `${SHOTS}/scenario-auction-card.png` });
-await bidCard.getByRole('button', { name: `Pujar ${price} ptas` }).click();
+// Intro in the field bids what is written, and does nothing with an amount that is not valid
+await bidCard.getByLabel('O escribe tu cifra').fill('5');
+await bidCard.getByLabel('O escribe tu cifra').press('Enter');
+await bidCard.getByText('La puja mínima es de 10 ptas.').waitFor();
+assert((await api(S, 'GET', `/games/${E.gid}`)).auctions[0]?.my_bid == null, 'Intro does not send a wrong amount');
+await bidCard.getByLabel('O escribe tu cifra').fill(String(price));
+await bidCard.getByLabel('O escribe tu cifra').press('Enter');
 // everyone answered: it closes now, and with a tie the earlier bid wins
 const won = await until(async () => (await stateOf(R, E.gid)).properties[auction.square]?.owner, 10000);
 assert(won === E.eid[R.name], `a tie goes to whoever bid first (${won})`);
-log(`${S.name} matched ${R.name}'s bid on the new card and ${R.name} won the tie by bidding first`);
+log(`${S.name} matched ${R.name}'s bid on the new card, sent it with Intro, and ${R.name} won the tie by bidding first`);
 
 // ---------------------------------------------------------------- «Noche de farolas» (optional rule)
 const N = await startGame([ana, bea], 'default', { rules: { streetlights: true } });

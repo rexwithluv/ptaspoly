@@ -13,8 +13,32 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.45.0] — 2026-12-23
+
 - **Música también en los menús.** Si tienes puesta la música de fondo, ahora suena también en el inicio, Partidas, Amistades, la sala de espera y los Ajustes, con una pieza tranquila. Al entrar en una partida se va fundiendo con la de su tablero. Sigue viniendo apagada, y se pone y se le cambia el volumen donde siempre: en Ajustes.
 - **La música de subasta, solo si te toca pujar.** Suena mientras te quede alguna subasta sin contestar. En cuanto pujas o pasas en todas, vuelve la del tablero, aunque sigan abiertas.
+
+## [v2.44.1] — 2026-12-23
+
+- **Pujar con Intro.** En una subasta, escribe la cantidad y pulsa Intro: puja eso, igual que el botón «Pujar». Si la cantidad no vale, no se envía nada y te sigue diciendo por qué.
+
+## [v2.44.0] — 2026-12-23
+
+- **Tu dinero, siempre a la vista.** Arriba, estés en el tablero, el chat, el historial, los tratos o las propiedades: en el ordenador y la tableta, en la franja del turno; en el móvil, debajo del nombre de la partida. Cuando cambia, enseña un momento cuánto ha subido o bajado.
+
+## [v2.43.0] — 2026-12-23
+
+- **Imágenes en el chat.** Pega una captura con Ctrl+V (Cmd+V en Mac) en la caja del chat, o elige una foto con el botón de la imagen, que en el móvil abre la galería o la cámara. Antes de enviarla ves una miniatura que puedes quitar, y puede ir sola o con un texto. Se ven siempre en el chat y, al tocarlas, en grande. La foto se reduce en tu dispositivo y pierde por el camino los datos ocultos de la cámara, como el lugar donde se hizo. Solo la ven quienes juegan esa partida, y se puede denunciar como cualquier mensaje. Se borran 30 días después de que termine la partida: el mensaje se queda y, en lugar de la imagen, pone «Imagen caducada».
+- **Política de privacidad al día.** Explica las imágenes del chat (cómo se reducen y pierden los datos de la cámara, quién las ve y cuándo se borran) y las denuncias y bloqueos: qué guarda una denuncia, que la administración lee el mensaje denunciado, cuánto se conserva y que ni denunciar ni bloquear avisan a la otra persona. Al entrar te pedirá aceptarla de nuevo, una sola vez.
+
+### Para quien administra
+
+- **Cuánto crece la base de datos.** Las imágenes se guardan en MariaDB, en la tabla nueva `game_message_images` (migración `f2a4c6e8b0d1`), porque el backend no tiene volumen para ficheros. El navegador las deja en 1600 px como mucho, en WebP o JPEG: suelen ocupar entre 100 y 400 KB, y el servidor rechaza las de más de 2 MB.
+- Se borran con su mensaje: al borrarlo quien lo escribió, al borrar la cuenta y cuando la limpieza borra una sala. Salen en «Descargar tus datos» de quien las envió.
+- La política de privacidad sube a la versión 6: imágenes del chat y su plazo (marcador nuevo `{chat_image_days}`), y las denuncias y bloqueos de la v2.17.0, con el plazo de las denuncias revisadas (marcador nuevo `{report_days}`, de `PTASPOLY_RETENTION_REPORT_DAYS`, 365 por defecto). A cada persona se le pedirá aceptarla otra vez al entrar. Las condiciones de uso no cambian.
+- El servidor comprueba la firma del archivo (solo JPEG, PNG y WebP; nunca se fía del tipo que dice el navegador), su tamaño en píxeles (4096 como mucho) y vuelve a quitar los metadatos (EXIF, XMP, textos).
+- API: `POST /api/games/{id}/messages` acepta `image` (base64) con texto o sin él, y cada mensaje trae `image: {width, height, type}`. `GET /api/games/{id}/messages/{mid}/image` sirve el archivo solo a quien tiene plaza en la partida, con `Cache-Control: private`; ni quien mira desde fuera ni la vista de espectador de la administración la reciben. Errores nuevos: `image_invalid` (422), `image_too_big` (413), `image_limit_game` e `image_storage_full` (409), `image_limit_day` (429).
+- Moderación: en «Denuncias», un mensaje con imagen la enseña (`GET /api/admin/messages/{mid}/image`, solo si alguien lo denunció) y tiene el botón «Borrar la imagen» (`DELETE /api/admin/messages/{mid}/image`), que la borra para siempre, oculta el mensaje y resuelve sus denuncias. Queda en el registro de seguridad como `admin_deleted_image`.
 
 ## [v2.42.0] — 2026-12-23
 

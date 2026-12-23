@@ -2,6 +2,7 @@
   import BackLink from '$lib/components/BackLink.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME } from '$lib/brand';
+  import ChatImage from '$lib/components/ChatImage.svelte';
   import CopyLink from '$lib/components/CopyLink.svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -42,7 +43,7 @@
     id: number; kind: 'wall_message' | 'user'; target_id: number; reason: string; details: string | null;
     status: ReportStatus; created_at: string; reporter: ReportPerson; reported: ReportPerson; other_reports_about_them: number;
     message: { id: number; text: string | null; game_id: string | null; game_name: string | null; author: string | null;
-      exists: boolean; deleted: boolean; hidden: boolean } | null;
+      exists: boolean; deleted: boolean; hidden: boolean; image?: { width: number; height: number; type: string; expired: boolean } | null } | null;
     resolved_by: string | null; resolved_at: string | null; action: string | null;
   };
   const REPORT_FILTERS = ['open', 'resolved', 'dismissed', 'all'] as const;
@@ -121,10 +122,10 @@
   }
   const personName = (p: ReportPerson) => p ? `${p.name}${p.username ? ` (@${p.username})` : ''}` : t('admin.rep.gone_account');
   /** one moderation step, then the list again (hiding a message resolves its reports, so it may leave this filter) */
-  async function moderate(r: ReportRow, path: string, body: unknown, done: string) {
+  async function moderate(r: ReportRow, path: string, body: unknown, done: string, method = 'POST') {
     working = r.id;
     try {
-      await api(path, { method: 'POST', body });
+      await api(path, { method, body });
       toast(done, 'good');
     } catch (err) {
       error = errorMessage(err instanceof ApiError ? err.code : undefined);
@@ -138,6 +139,12 @@
     if (m.hidden) return moderate(r, `/admin/messages/${m.id}/unhide`, undefined, t('admin.rep.unhidden_toast'));
     if (!(await askConfirm({ title: t('admin.rep.hide_title'), body: t('admin.rep.hide_body'), confirm: t('admin.rep.hide'), danger: true }))) return;
     await moderate(r, `/admin/messages/${m.id}/hide`, undefined, t('admin.rep.hidden_toast'));
+  }
+  /** a reported picture (#253): erased for good, and its message hidden */
+  async function deleteImage(r: ReportRow) {
+    const m = r.message!;
+    if (!(await askConfirm({ title: t('admin.rep.image_delete_title'), body: t('admin.rep.image_delete_body'), confirm: t('admin.rep.image_delete'), danger: true }))) return;
+    await moderate(r, `/admin/messages/${m.id}/image`, undefined, t('admin.rep.image_deleted_toast'), 'DELETE');
   }
   async function resolve(r: ReportRow) {
     const action = actionFor[r.id] ?? 'none';
@@ -350,7 +357,10 @@
               </div>
               {#if r.message}
                 <figure class="msg">
-                  <blockquote>{r.message.text ?? t('admin.rep.no_text')}</blockquote>
+                  {#if r.message.text || !r.message.image}<blockquote>{r.message.text || t('admin.rep.no_text')}</blockquote>{/if}
+                  {#if r.message.image}
+                    <ChatImage src={`/admin/messages/${r.message.id}/image`} name={r.message.author ?? '—'} width={r.message.image.width} height={r.message.image.height} expired={r.message.image.expired} />
+                  {/if}
                   <figcaption class="small muted">
                     {#if r.message.game_name}{t('admin.rep.in_game', { game: r.message.game_name, author: r.message.author ?? '—' })}{/if}
                     {#if r.message.hidden} <span class="badge bad">{t('admin.rep.msg_hidden')}</span>{/if}
@@ -385,6 +395,9 @@
                 {/if}
                 {#if r.message && r.message.exists && (r.message.hidden || !r.message.deleted)}
                   <button class="small secondary" disabled={working === r.id} onclick={() => toggleHidden(r)}>{r.message.hidden ? t('admin.rep.unhide') : t('admin.rep.hide')}</button>
+                {/if}
+                {#if r.message?.image && !r.message.image.expired}
+                  <button class="small danger" disabled={working === r.id} onclick={() => deleteImage(r)}>{t('admin.rep.image_delete')}</button>
                 {/if}
                 {#if r.status === 'open'}
                   <span class="resolve">

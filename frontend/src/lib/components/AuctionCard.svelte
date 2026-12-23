@@ -14,7 +14,7 @@
   /*
    * A sealed auction (issue: the slider was awkward). What helps to decide first (would it complete
    * a group, rent, your money), then quick bids in big buttons, and always a field for an exact
-   * amount with − / + (10 at a time; hold to go faster; arrow keys too).
+   * amount with − / + (10 at a time; hold to go faster; arrow keys too, and Intro bids).
    */
   let { auction, game, board, onchanged }: { auction: Auction; game: Game; board: Board; onchanged: (g: Game) => void } = $props();
   const square = $derived(board.squares.find((s) => s.id === auction.square));
@@ -58,6 +58,12 @@
     held = false;
   }
   function keys(e: KeyboardEvent) {
+    // Intro bids what is written, like the «Pujar» button (and like it, nothing if it is not valid)
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      if (!e.repeat && !busy && !check.problem) send(check.value);
+      return;
+    }
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
     step((e.key === 'ArrowUp' ? 10 : -10) * (e.shiftKey ? 10 : 1));
@@ -113,7 +119,7 @@
       <div class="stepper">
         <button type="button" class="secondary" aria-label={t('auction.less')} disabled={busy}
           onclick={() => tap(-10)} onpointerdown={() => hold(-10)} onpointerup={release} onpointerleave={release} onpointercancel={release}>−</button>
-        <input {id} class="num" inputmode="numeric" autocomplete="off" bind:value={typed} onkeydown={keys}
+        <input {id} class="num" inputmode="numeric" enterkeyhint="send" autocomplete="off" bind:value={typed} onkeydown={keys}
           aria-invalid={check.problem ? 'true' : undefined} aria-describedby="{id}-err {id}-left" />
         <button type="button" class="secondary" aria-label={t('auction.more')} disabled={busy}
           onclick={() => tap(10)} onpointerdown={() => hold(10)} onpointerup={release} onpointerleave={release} onpointercancel={release}>+</button>

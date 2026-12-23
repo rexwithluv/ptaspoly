@@ -13,10 +13,12 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.mysql import MEDIUMBLOB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base, BigId, utcnow
@@ -291,6 +293,32 @@ class GameMessage(Base):
     # hidden by the administration (#130): nobody sees it any more; the text stays for the record
     hidden_at: Mapped[datetime | None] = mapped_column(DateTime)
     hidden_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+# MEDIUMBLOB on MariaDB (up to 16 MB; a plain BLOB stops at 64 KB), BLOB on SQLite
+ImageBytes = LargeBinary().with_variant(MEDIUMBLOB(), "mysql", "mariadb")
+
+
+class GameMessageImage(Base):
+    """The picture of a wall message (#253), at most one per message, stored in the database.
+
+    In a table of its own so that reading the wall never loads the bytes. Erased with its message
+    (by its author, the administration, account deletion). Retention empties ``data`` some days after
+    the game ends and sets ``expired_at``, so the wall can say «picture expired». See services/images.py.
+    """
+
+    __tablename__ = "game_message_images"
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("game_messages.id", ondelete="CASCADE"), unique=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), index=True)
+    content_type: Mapped[str] = mapped_column(String(20))
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    size: Mapped[int] = mapped_column(Integer)
+    data: Mapped[bytes | None] = mapped_column(ImageBytes)  # None once expired
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    expired_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class GameEvent(Base):

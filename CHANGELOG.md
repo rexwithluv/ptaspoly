@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.39.1] — 2026-12-23
+
 - **O Xornal ya no se repite.** El titular decía «quedan Quedan 23 h»; ahora dice «quedan 23 h».
 
 ## [v2.39.0] — 2026-12-23

@@ -841,16 +841,35 @@ def serialize_game(
     return data
 
 
+def _worth_telling(me_id: Any):
+    """Events that count as news for a seat: not its own, nor the ones that say nothing by themselves."""
+    return (
+        (GameEvent.participant_id.is_(None)) | (GameEvent.participant_id != me_id)
+    ) & GameEvent.kind.notin_(("can_buy", "moved", "turn_started"))
+
+
 def unread_count(db: Session, game: Game, me: GameParticipant) -> int:
     """Events since you last looked, excluding your own."""
     return db.scalar(
         select(func.count()).select_from(GameEvent).where(
-            GameEvent.game_id == game.id,
-            GameEvent.seq > me.last_seen_seq,
-            (GameEvent.participant_id.is_(None)) | (GameEvent.participant_id != me.id),
-            GameEvent.kind.notin_(("can_buy", "moved", "turn_started")),
+            GameEvent.game_id == game.id, GameEvent.seq > me.last_seen_seq, _worth_telling(me.id),
         )
     ) or 0
+
+
+def unread_counts(db: Session, user: User, game_ids: list[int]) -> dict[int, int]:
+    """`unread_count` for many games at once, by game id (a game with nothing new is missing)."""
+    if not game_ids:
+        return {}
+    return {game_id: n for game_id, n in db.execute(
+        select(GameEvent.game_id, func.count())
+        .join(GameParticipant, GameParticipant.game_id == GameEvent.game_id)
+        .where(
+            GameParticipant.user_id == user.id, GameParticipant.game_id.in_(game_ids),
+            GameEvent.seq > GameParticipant.last_seen_seq, _worth_telling(GameParticipant.id),
+        )
+        .group_by(GameEvent.game_id)
+    )}
 
 
 def serialize_event(e: GameEvent) -> dict[str, Any]:

@@ -8,13 +8,13 @@ from typing import Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer, selectinload
 
 from ptaspoly_engine import Dice, list_boards, load_board, net_worth
 
 from ..db import get_db, utcnow
 from ..deps import get_dice
-from ..models import Game, GameEvent, GameParticipant, LobbyRemoval, User
+from ..models import AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, TradeOfferRow, User
 from ..notifications.dispatcher import enqueue
 from ..security import check_rate_limit, get_current_user
 from ..services import auctions as auction_svc
@@ -121,7 +121,27 @@ def _standing(game: Game, me) -> dict:
 FINISHED_PAGE = 20  # finished games come in pages; lobbies and running games always all come
 
 
-def _game_row(db: Session, g: Game, user: User) -> dict:
+def _game_rows(db: Session, games: list[Game], user: User) -> list[dict]:
+    """The games list. What needs counting is counted once for all the games, not game by game."""
+    ids = [g.id for g in games]
+    news = {
+        "unread": svc.unread_counts(db, user, [g.id for g in games if g.status != "lobby"]),
+        "unread_messages": messages_svc.unread_by_game(db, user, ids),
+        "open_auctions": _by_game(db, select(AuctionRow.game_id, func.count()).where(
+            AuctionRow.game_id.in_(ids), AuctionRow.status == "open").group_by(AuctionRow.game_id)),
+        "incoming_trades": _by_game(db, select(TradeOfferRow.game_id, func.count())
+            .join(GameParticipant, GameParticipant.id == TradeOfferRow.to_participant_id).where(
+                TradeOfferRow.game_id.in_(ids), TradeOfferRow.status == "pending",
+                GameParticipant.user_id == user.id).group_by(TradeOfferRow.game_id)),
+    }
+    return [_game_row(g, user, {k: v.get(g.id, 0) for k, v in news.items()}) for g in games]
+
+
+def _by_game(db: Session, stmt) -> dict[int, int]:
+    return {game_id: n for game_id, n in db.execute(stmt)}
+
+
+def _game_row(g: Game, user: User, news: dict[str, int]) -> dict:
     me = svc.participant_of(g, user)
     current = next((p for p in g.participants if p.id == g.current_participant_id), None)
     return {
@@ -135,11 +155,7 @@ def _game_row(db: Session, g: Game, user: User) -> dict:
         "players": [svc.display_name(p, user.locale) for p in g.participants],
         "my_status": me.status if me else None,
         "autopilot": bool(me and me.autopilot and g.status == "active"),
-        "unread": svc.unread_count(db, g, me) if me and g.status != "lobby" else 0,
-        "unread_messages": messages_svc.unread_messages(db, g, me) if me else 0,
-        "open_auctions": sum(1 for a in g.auctions if a.status == "open"),
-        "incoming_trades": sum(1 for o in g.trade_offers
-                               if o.status == "pending" and me and o.to_participant_id == me.id),
+        **news,
         **_standing(g, me),
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
         "board_emblem": svc.board_emblem(g),
@@ -150,12 +166,17 @@ def _game_row(db: Session, g: Game, user: User) -> dict:
     }
 
 
+# everyone's seat and account, loaded once for the whole list
+PEOPLE = selectinload(Game.participants).selectinload(GameParticipant.user)
+
+
 def _mine(user: User):
     # games archived by the administration (#116) leave everyone's lists
     return (
         select(Game)
         .join(GameParticipant, GameParticipant.game_id == Game.id)
         .where(GameParticipant.user_id == user.id, Game.archived_at.is_(None))
+        .options(PEOPLE)
     )
 
 
@@ -163,6 +184,7 @@ def _finished_page(db: Session, user: User, offset: int, limit: int) -> list[Gam
     return list(db.scalars(
         _mine(user).where(Game.status.in_(("finished", "abandoned")))
         .order_by(Game.created_at.desc(), Game.id.desc()).offset(offset).limit(limit)
+        .options(defer(Game.state))  # a finished game's row does not need it
     ))
 
 
@@ -173,7 +195,7 @@ def my_games(user: User = Depends(get_current_user), db: Session = Depends(get_d
     live = db.scalars(
         _mine(user).where(Game.status.in_(("lobby", "active"))).order_by(Game.created_at.desc()).limit(500)
     ).all()
-    result = [_game_row(db, g, user) for g in [*live, *_finished_page(db, user, 0, FINISHED_PAGE)]]
+    result = _game_rows(db, [*live, *_finished_page(db, user, 0, FINISHED_PAGE)], user)
     result.sort(key=lambda r: (not r["my_turn"], r["status"] != "active", r["status"] != "lobby"))
     return result
 
@@ -185,7 +207,7 @@ def my_finished_games(
 ):
     """Older finished games, a page at a time ("show more" on the games list, #21)."""
     rows = _finished_page(db, user, offset, limit + 1)
-    return {"games": [_game_row(db, g, user) for g in rows[:limit]], "more": len(rows) > limit}
+    return {"games": _game_rows(db, rows[:limit], user), "more": len(rows) > limit}
 
 
 @router.post("/games", status_code=status.HTTP_201_CREATED)
@@ -254,7 +276,7 @@ def public_games(
     removed from and with nobody you blocked or who blocked you (#130). Newest first."""
     mine = select(GameParticipant.game_id).where(GameParticipant.user_id == user.id)
     removed = select(LobbyRemoval.game_id).where(LobbyRemoval.user_id == user.id)
-    stmt = select(Game).where(
+    stmt = select(Game).options(PEOPLE).where(
         Game.status == "lobby", Game.public.is_(True), Game.archived_at.is_(None),
         Game.created_at >= utcnow() - PUBLIC_MAX_AGE, Game.id.not_in(mine), Game.id.not_in(removed),
     )

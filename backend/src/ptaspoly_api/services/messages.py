@@ -23,7 +23,7 @@ from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from ..db import utcnow
 from ..models import Game, GameMessage, GameMessageImage, GameParticipant, User, UserBlock
@@ -214,6 +214,27 @@ def blocked_seats(db: Session, game: Game, user: User) -> list[int]:
     blocked = db.scalars(select(UserBlock.blocked_id).where(
         UserBlock.blocker_id == user.id, UserBlock.blocked_id.in_(list(others))))
     return [others[uid] for uid in blocked]
+
+
+def unread_by_game(db: Session, user: User, game_ids: list[int]) -> dict[int, int]:
+    """`unread_messages` for many games at once, by game id (a game with nothing new is missing)."""
+    if not game_ids:
+        return {}
+    author = aliased(GameParticipant)
+    blocked = select(UserBlock.blocked_id).where(UserBlock.blocker_id == user.id)
+    return {game_id: n for game_id, n in db.execute(
+        select(GameMessage.game_id, func.count())
+        .join(GameParticipant, GameParticipant.game_id == GameMessage.game_id)
+        .join(author, author.id == GameMessage.participant_id)
+        .where(
+            GameParticipant.user_id == user.id, GameParticipant.game_id.in_(game_ids),
+            GameMessage.id > GameParticipant.last_read_message_id,
+            GameMessage.participant_id != GameParticipant.id,
+            GameMessage.deleted_at.is_(None), GameMessage.hidden_at.is_(None),
+            author.user_id.is_(None) | author.user_id.not_in(blocked),
+        )
+        .group_by(GameMessage.game_id)
+    )}
 
 
 def unread_messages(db: Session, game: Game, me: GameParticipant) -> int:

@@ -216,25 +216,17 @@ def suggestions(db: Session, me: User, limit: int = SUGGESTIONS) -> list[dict[st
     mine = select(GameParticipant.game_id).where(GameParticipant.user_id == me.id)
     rows = db.execute(
         select(GameParticipant.user_id, func.count(func.distinct(GameParticipant.game_id)).label("n"))
-        .where(GameParticipant.game_id.in_(mine), GameParticipant.user_id.is_not(None),
-               GameParticipant.user_id != me.id)
+        .join(User, User.id == GameParticipant.user_id)
+        .where(GameParticipant.game_id.in_(mine), GameParticipant.user_id != me.id, User.disabled_at.is_(None))
         .group_by(GameParticipant.user_id)
         .order_by(func.count(func.distinct(GameParticipant.game_id)).desc(), GameParticipant.user_id)
     ).all()
     related = {f.other(me.id) for f in db.scalars(select(Friendship).where(_mine(me.id)))}
     blocked = set(db.scalars(select(UserBlock.blocked_id).where(UserBlock.blocker_id == me.id)))
     blocked |= set(db.scalars(select(UserBlock.blocker_id).where(UserBlock.blocked_id == me.id)))
-    out = []
-    for user_id, n in rows:
-        if user_id in related or user_id in blocked:
-            continue
-        u = db.get(User, user_id)
-        if u is None or u.disabled_at is not None:
-            continue
-        out.append({**person(u), "games_together": int(n)})
-        if len(out) >= limit:
-            break
-    return out
+    chosen = [(user_id, n) for user_id, n in rows if user_id not in related and user_id not in blocked][:limit]
+    people = _people(db, {user_id for user_id, _ in chosen})
+    return [{**person(people[user_id]), "games_together": int(n)} for user_id, n in chosen if user_id in people]
 
 
 def requests_waiting(db: Session, me: User) -> int:
@@ -246,12 +238,20 @@ def requests_waiting(db: Session, me: User) -> int:
     )) or 0)
 
 
+def _people(db: Session, ids: set[int]) -> dict[int, User]:
+    """Many accounts at once, by id."""
+    return {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
+
+
 def overview(db: Session, me: User) -> dict[str, Any]:
     """Everything the Friends screen shows."""
     friends, received, sent = [], [], []
-    blocked_by_me = set(db.scalars(select(UserBlock.blocked_id).where(UserBlock.blocker_id == me.id)))
-    for f in db.scalars(select(Friendship).where(_mine(me.id)).order_by(Friendship.id)):
-        other = db.get(User, f.other(me.id))
+    friendships = db.scalars(select(Friendship).where(_mine(me.id)).order_by(Friendship.id)).all()
+    my_blocks = db.scalars(select(UserBlock).where(UserBlock.blocker_id == me.id).order_by(UserBlock.id)).all()
+    blocked_by_me = {b.blocked_id for b in my_blocks}
+    people = _people(db, {f.other(me.id) for f in friendships} | blocked_by_me)
+    for f in friendships:
+        other = people.get(f.other(me.id))
         if other is None:
             continue
         row = {"friendship_id": f.id, "since": (f.accepted_at or f.created_at).isoformat(), **person(other)}
@@ -263,8 +263,8 @@ def overview(db: Session, me: User) -> dict[str, Any]:
             received.append(row)
     friends.sort(key=lambda r: r["name"].lower())
     blocks = []
-    for b in db.scalars(select(UserBlock).where(UserBlock.blocker_id == me.id).order_by(UserBlock.id)):
-        u = db.get(User, b.blocked_id)
+    for b in my_blocks:
+        u = people.get(b.blocked_id)
         if u is not None:
             blocks.append({"block_id": b.id, **person(u)})
     return {
@@ -323,15 +323,18 @@ def forget(db: Session, user: User) -> None:
 
 def export(db: Session, user: User) -> dict[str, Any]:
     out: dict[str, Any] = {"friend_code": user.friend_code, "friends": [], "requests": [], "blocked": []}
-    for f in db.scalars(select(Friendship).where(_mine(user.id)).order_by(Friendship.id)):
-        other = db.get(User, f.other(user.id))
+    friendships = db.scalars(select(Friendship).where(_mine(user.id)).order_by(Friendship.id)).all()
+    blocks = db.scalars(select(UserBlock).where(UserBlock.blocker_id == user.id)).all()
+    people = _people(db, {f.other(user.id) for f in friendships} | {b.blocked_id for b in blocks})
+    for f in friendships:
+        other = people.get(f.other(user.id))
         name = other.display_name if other else None
         if f.accepted_at:
             out["friends"].append({"name": name, "since": f.accepted_at.isoformat()})
         else:
             out["requests"].append({"name": name, "sent_by_me": f.requested_by == user.id,
                                     "at": f.created_at.isoformat()})
-    for b in db.scalars(select(UserBlock).where(UserBlock.blocker_id == user.id)):
-        other = db.get(User, b.blocked_id)
+    for b in blocks:
+        other = people.get(b.blocked_id)
         out["blocked"].append({"name": other.display_name if other else None, "at": b.created_at.isoformat()})
     return out

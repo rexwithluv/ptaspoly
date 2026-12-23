@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.36.0] — 2026-12-22
+
 - **Mencionar con @ en el chat.** Al escribir @ en el chat de una partida sale la lista de quienes juegan; eliges a alguien con el dedo o con las flechas e Intro, y su @nick queda resaltado en el mensaje. A quien mencionas le llega un aviso («Ana te menciona en «partida»»), salvo que lo tenga apagado en Ajustes o juegue esa partida en automático.
 - **Ayuda del chat según el aparato.** Debajo de la caja del chat, «Intro para enviar, Mayús+Intro para cambiar de línea» ya solo sale en el ordenador; en el móvil y la tableta, donde se envía con el botón, queda lo de quién lo lee y cuántos caracteres te quedan.
 

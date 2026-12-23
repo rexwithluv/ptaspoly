@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.39.2] — 2026-12-23
+
 - **La barra de abajo ya no baila.** En el móvil, el icono de «Tablero» subía y bajaba según la pestaña, porque lo empujaba un punto de aviso que ni siquiera se veía. Ahora el punto se ve, en la esquina del icono, y avisa de que algo te espera en el tablero. Los números de «Tratos» y «Chat» van en el mismo sitio.
 
 ## [v2.39.1] — 2026-12-23

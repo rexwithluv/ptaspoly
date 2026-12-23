@@ -87,7 +87,7 @@ def player_stats(
 
 
 # what makes the news on the home screen and in "O Xornal" (#78)
-HOME_KINDS = ("auction_won", "trade_executed", "bankrupt", "resigned", "game_finished", "built", "paid")
+HOME_KINDS = ("auction_won", "trade_executed", "bankrupt", "resigned", "game_finished", "built", "group_built", "paid")
 BIG_RENT = 200
 
 
@@ -104,7 +104,7 @@ def _newsworthy(e: GameEvent) -> bool:
     p = e.payload
     if e.kind == "paid":
         return p.get("reason") == "rent" and int(p.get("amount") or 0) >= BIG_RENT
-    if e.kind == "built":
+    if e.kind in ("built", "group_built"):
         return int(p.get("level") or 0) >= 5  # a "piso universitario"
     return True
 

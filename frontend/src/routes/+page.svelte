@@ -76,7 +76,7 @@
     const pick = [c[0], c[2] ?? c[1], c[4] ?? c[0], c[6] ?? c[3]].map((x) => x ?? 'var(--line)');
     return `conic-gradient(${pick[0]} 0 25%, ${pick[1]} 0 50%, ${pick[2]} 0 75%, ${pick[3]} 0)`;
   };
-  const KIND_ICON: Record<string, string> = { auction_won: 'gavel', trade_executed: 'swap', bankrupt: 'broke', resigned: 'broke', game_finished: 'trophy', built: 'house', paid: 'coins' };
+  const KIND_ICON: Record<string, string> = { auction_won: 'gavel', trade_executed: 'swap', bankrupt: 'broke', resigned: 'broke', game_finished: 'trophy', built: 'house', group_built: 'house', paid: 'coins' };
   const latest = $derived(
     (home?.highlights ?? []).slice(0, 5).flatMap((h) => {
       const g = home!.games[h.game];

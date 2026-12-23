@@ -75,6 +75,7 @@ Todo sigue la regla de oro: **nada espera a nadie** salvo, con plazo, a la jugad
   - Si no decide a tiempo, o pulsa «Que lo haga el banco», se aplica la liquidación automática.
   - Las deudas que surgen fuera de turno (por ejemplo, cartas de «cada jugadora te paga») siguen resolviéndose solas.
 - **Gestión fuera de turno.** Cualquiera puede construir, vender, hipotecar o deshipotecar cuando quiera, como en las reglas clásicas. El motor calcula `square_actions` para que la interfaz solo ofrezca lo que va a funcionar.
+  - Edificar en todo el grupo (`BUILD_GROUP`) es una sola acción, todo o nada: sube un nivel las calles que van por detrás. No cambia ninguna regla, da lo mismo que ir calle por calle. `group_builds` dice qué calles, cuánto cuesta y, si no se puede, por qué.
 - **Interés de hipoteca al recibir una propiedad hipotecada** (por intercambio o bancarrota): el 10 %, como en las reglas clásicas.
 - **Vacaciones y horas de silencio.**
   - De vacaciones, tus turnos tienen un plazo de 10 minutos y no recibes avisos de juego.

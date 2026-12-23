@@ -7,7 +7,7 @@ Used by the random simulations, by the saved-game compatibility tests and by
 from __future__ import annotations
 
 from .board import Board
-from .engine import allowed_actions, square_actions
+from .engine import allowed_actions, group_builds, square_actions
 from .state import HOTEL_LEVEL, GameState, Phase
 
 
@@ -94,6 +94,7 @@ def check_invariants(board: Board, state: GameState) -> list[str]:
         try:
             allowed_actions(board, state, p.id)
             square_actions(board, state, p.id)
+            group_builds(board, state, p.id)
         except Exception as exc:  # noqa: BLE001 - any crash here is the finding
             problems.append(f"{p.id}: cannot list actions ({type(exc).__name__}: {exc})")
     return problems

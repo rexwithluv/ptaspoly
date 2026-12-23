@@ -27,7 +27,7 @@ Si sacas **dobles**, vuelves a tirar. Pero con **tres dobles seguidos** te vas d
 ![Con todo el grupo el alquiler se duplica; con casiñas sube mucho más. Se construye de forma pareja y tras cuatro casiñas llega la iglesia](/help-img/grupo-es.svg)
 
 - Con **todas las calles de un grupo**, el alquiler sin construir se **duplica** y ya puedes construir.
-- Se construye **de forma pareja**: no puedes poner una segunda casiña en una calle si otra del grupo aún no tiene la primera.
+- Se construye **de forma pareja**: no puedes poner una segunda casiña en una calle si otra del grupo aún no tiene la primera. Con el botón **«+1 casiña en cada calle»** construyes en todo el grupo de una vez.
 - Después de **cuatro casiñas** llega la **iglesia**, el alquiler más alto. En el Campus USC es el **piso universitario**.
 - No se puede construir si alguna calle del grupo está hipotecada.
 - Al **vender** una casiña te devuelven la mitad de lo que costó. También se vende de forma pareja.

@@ -20,6 +20,7 @@
   import Dice from '$lib/components/Dice.svelte';
   import RulesSheet from '$lib/components/RulesSheet.svelte';
   import Piece from '$lib/components/Piece.svelte';
+  import GroupBuild from '$lib/components/GroupBuild.svelte';
   import PropsView from '$lib/components/PropsView.svelte';
   import SquareActions from '$lib/components/SquareActions.svelte';
   import SquareHints from '$lib/components/SquareHints.svelte';
@@ -381,7 +382,7 @@
   let skipping = false;
   let stepWaiting = $state(false);
   let stepResolve: (() => void) | null = null;
-  const STEP_KINDS = new Set(['moved', 'card_drawn', 'paid', 'bought', 'went_to_jail', 'auction_opened', 'auction_won', 'built', 'bankrupt']);
+  const STEP_KINDS = new Set(['moved', 'card_drawn', 'paid', 'bought', 'went_to_jail', 'auction_opened', 'auction_won', 'built', 'group_built', 'bankrupt']);
 
   function nextStep() {
     stepResolve?.();
@@ -929,6 +930,8 @@
               {:else}
               {#each myProperties as sq (sq.id)}
                 {@const prop = gs.properties[sq.id]}
+                {@const step = sq.group && myProperties.find((x) => x.group === sq.group) === sq ? game.group_builds?.[sq.group] : undefined}
+                {#if step}<GroupBuild {board} group={sq.group!} {step} busy={busy || animating} onact={(a, s) => act(a, s)} />{/if}
                 <div class="prop-row" class:mortgaged-row={prop.mortgaged}>
                   <button class="plain sq-row" onclick={() => (selected = board!.squares.indexOf(sq))}>
                     <span class="sq-text"><i class="dot" class:hollow={prop.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}
@@ -1026,7 +1029,7 @@
   {/if}
   {#if selected !== null}
     <SquareSheet {board} state={gs} participants={game.participants} index={selected} me={myId} {busy}
-      actions={game.square_actions[board.squares[selected].id] ?? []} onact={(a, s) => act(a, s)} onclose={() => (selected = null)} />
+      actions={game.square_actions[board.squares[selected].id] ?? []} groupBuild={game.group_builds?.[board.squares[selected].group ?? '']} onact={(a, s) => act(a, s)} onclose={() => (selected = null)} />
   {/if}
   {#if card}<CardReveal {...card} onclose={() => (card = null)} />{/if}
   {#if bankruptcy}<BankruptNotice {...bankruptcy} onclose={() => (bankruptcy = null)} />{/if}

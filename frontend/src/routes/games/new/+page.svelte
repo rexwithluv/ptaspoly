@@ -82,7 +82,7 @@
   onMount(async () => {
     api<Overview>('/friends').then((o) => (friends = o.friends)).catch(() => {});
     boards = await api<BoardOption[]>('/boards');
-    // «Crear partida con este tablero» from «Tableros» arrives with ?board=
+    // «Crear partida con este tablero» from a board arrives with ?board=
     const asked = page.url.searchParams.get('board');
     boardId = boards.find((b) => b.id === asked)?.id ?? boards.find((b) => b.default)?.id ?? boards[0]?.id ?? 'default';
     if (rematchOf) await loadRematch(rematchOf);

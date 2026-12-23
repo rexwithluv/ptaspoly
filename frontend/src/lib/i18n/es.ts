@@ -1553,9 +1553,7 @@ export const es = {
   'boards.cards': 'Cartas',
   'boards.cards_help': 'Plegadas, por si prefieres que te pillen por sorpresa. Van por orden alfabético, no en el orden del mazo.',
   'boards.deck': (p: P) => `Cartas de ${p.name} (${p.n})`,
-  'boards.see': 'Ver el tablero',
   'boards.see_named': (p: P) => `Ver el tablero ${p.name}`,
-  'boards.help_link': 'qué hay en cada tablero: casillas, precios, alquileres y cartas. Hace falta cuenta.',
   'err.board_not_found': 'Ese tablero no existe o ya no se ofrece.',
   // the USC board's voice (#109): the jail is «Revisión de exámenes», the fine is the fees, Go is Matrícula.
   // t() picks «key@usc» over «key» when the board says voice: usc

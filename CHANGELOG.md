@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **La barra, sin «Tableros».** Los tableros se ven al crear una partida, que es cuando hacen falta: eliges uno y pulsas «Ver el tablero». Desde ahí, «Volver» te lleva otra vez a la partida nueva con ese tablero elegido. También se quitan sus enlaces de la sala de espera, de Buscar partida y de «Cómo se juega».
+
 ## [v2.41.0] — 2026-12-23
 
 - **Una barra más clara.** Arriba tienes siempre Inicio (la moneda), Partidas, Amistades y Tableros a un toque: con su nombre en el ordenador y solo con el icono en el móvil. Una raya marca dónde estás. El número de solicitudes de amistad sale en el icono de Amistades, y «Cómo se juega» está en el menú de tu cuenta. Dentro de la partida la barra no cambia.

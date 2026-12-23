@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bidCheck, quickBids, squareHints, stepBid } from './auction';
+import { bidCheck, quickBids, sortAuctions, squareHints, stepBid } from './auction';
 import { loadBoards } from './testing/boards';
 import type { GameState } from './types';
 
@@ -56,5 +56,19 @@ describe('bid card', () => {
     expect(stepBid(5, -10, 10, 1240)).toBe(10);
     expect(stepBid(1235, 10, 10, 1240)).toBe(1240);
     expect(stepBid(NaN, 10, 10, 1240)).toBe(10);
+  });
+});
+
+describe('several auctions at once (#311)', () => {
+  const squares = ['go', 's1', 's2', 's3', 's4'].map((id) => ({ id }));
+  const a = (square: string, my_bid: { amount: number | null } | null = null) => ({ square, my_bid });
+  const order = (list: ReturnType<typeof a>[]) => sortAuctions(list, squares).map((x) => x.square);
+
+  it('go in the order of the board, not of arrival', () => {
+    expect(order([a('s4'), a('s1'), a('s3')])).toEqual(['s1', 's3', 's4']);
+  });
+
+  it('the ones waiting for your answer first; passing is an answer', () => {
+    expect(order([a('s2', { amount: null }), a('s4'), a('s1', { amount: 90 }), a('s3')])).toEqual(['s3', 's4', 's1', 's2']);
   });
 });

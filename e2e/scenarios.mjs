@@ -482,6 +482,46 @@ const won = await until(async () => (await stateOf(R, E.gid)).properties[auction
 assert(won === E.eid[R.name], `a tie goes to whoever bid first (${won})`);
 log(`${S.name} matched ${R.name}'s bid on the new card, sent it with Intro, and ${R.name} won the tie by bidding first`);
 
+// ================================================================ two auctions at once: one list, in the board's order (#311)
+const L = await startGame([ana, bea]);
+const playL = async (who, type) => {
+  const g = await api(who, 'GET', `/games/${L.gid}`);
+  return api(who, 'POST', `/games/${L.gid}/actions`, { type, version: g.version });
+};
+for (const [who, roll] of [[L.first, [2, 4]], [L.second, [1, 2]]]) { // the later square goes to auction first
+  await api(who, 'POST', '/test/dice', { rolls: [roll] });
+  for (const type of ['roll', 'decline', 'end_turn']) await playL(who, type);
+}
+await open(L.first, L.gid);
+const lots = L.first.page.getByRole('region', { name: '2 subastas' });
+await lots.getByText('Te faltan 2 pujas').waitFor();
+const names = () => lots.locator('.auction .sq').allInnerTexts();
+const [near, far] = await names();
+const onBoard = (await api(L.first, 'GET', `/games/${L.gid}`)).board.squares.map((s) => s.name.es);
+assert(onBoard.indexOf(near) === 3 && onBoard.indexOf(far) === 6, `the board's order, not the arrival's (${near}, ${far})`);
+await lots.getByRole('button', { name: `Tu puja: ${near}` }).click();
+assert(await lots.locator('input').count() === 1, 'one bid form at a time');
+await L.first.page.screenshot({ path: `${SHOTS}/scenario-auction-list.png` });
+// on the smallest phone the price goes under the name instead of on top of it
+const wide = L.first.page.viewportSize();
+await L.first.page.setViewportSize({ width: 320, height: 640 });
+const clash = await lots.locator('.what').evaluateAll((all) => all.some((el) => {
+  const [a, b] = ['.sq > *, .sq', '.state'].map((q) => el.querySelector(q)?.getBoundingClientRect());
+  const chip = [...el.querySelectorAll('.sq *')].reduce((m, x) => Math.max(m, x.getBoundingClientRect().right), a.right);
+  return b && b.left < chip && b.top < a.bottom - 2 && b.bottom > a.top + 2;
+}));
+assert(!clash, 'the name and the price do not overlap at 320 px');
+await L.first.page.setViewportSize(wide);
+await lots.getByLabel('O escribe tu cifra').fill('40');
+await lots.getByLabel('O escribe tu cifra').press('Enter');
+await lots.getByText('Te falta 1 puja').waitFor();
+assert(JSON.stringify(await names()) === JSON.stringify([far, near]), 'the answered one goes below');
+await lots.getByText('Pujaste 40 ptas').waitFor();
+await L.first.page.waitForFunction((n) => document.activeElement?.getAttribute('aria-label') === `Tu puja: ${n}`, far);
+const axeLots = await new AxeBuilder({ page: L.first.page }).include('.auctions').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+assert(!axeLots.violations.length, `the list passes axe: ${axeLots.violations.map((v) => v.id).join(', ')}`);
+log('two auctions share a list in the order of the board; the answered one goes below and the focus to the next');
+
 // ---------------------------------------------------------------- «Noche de farolas» (optional rule)
 const N = await startGame([ana, bea], 'default', { rules: { streetlights: true } });
 const night = N.first;

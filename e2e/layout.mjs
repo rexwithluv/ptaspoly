@@ -190,6 +190,13 @@ const SCREENS = [
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
   }, ana],
   ['sala-con-bot', `/games/${botLobby.id}`, null, ana],
+  // the same room for someone who has just opened its link, and its sharing sheet
+  ['sala-sin-unirse', `/games/${botLobby.id}`, async (page) => { await page.getByRole('button', { name: 'Unirme' }).waitFor({ timeout: 8000 }); }, bea],
+  ['sala-compartir', `/games/${botLobby.id}`, async (page) => {
+    await page.getByRole('button', { name: 'Compartir enlace' }).click({ timeout: 5000 });
+    await page.getByRole('dialog', { name: 'Compartir enlace' }).waitFor({ timeout: 5000 });
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  }, ana],
   ['partidas', '/games'],
   ['nueva-partida', '/games/new'],
   ['revancha', `/games/new?revancha=${doneGame.id}`, async (page) => { await page.getByRole('checkbox', { name: /Bea/ }).waitFor({ timeout: 8000 }); }, ana],
@@ -222,6 +229,16 @@ const SCREENS = [
     await box.getByRole('button', { name: 'Empezar' }).click({ timeout: 3000 }).catch(() => {});
     await box.getByRole('img', { name: /Código QR/ }).waitFor({ timeout: 5000 }).catch(() => {});
   }, bea],
+  ['admin-resumen', '/admin', async (page) => { await page.getByRole('heading', { name: 'Por hacer' }).waitFor({ timeout: 5000 }); }, ana],
+  // a phone or a tablet opens a sheet from the row of an account; a computer has it all in the table
+  ['admin-cuenta', '/admin?tab=users', async (page) => {
+    await page.locator('[data-user-row]').first().waitFor({ timeout: 5000 });
+    const row = page.locator('[data-user-row] > button').filter({ hasNotText: 'Admin' }).first();
+    if (!(await row.count())) return;
+    await row.click();
+    await page.getByRole('dialog').waitFor({ timeout: 3000 });
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  }, ana],
   ['admin-usuarias', '/admin?tab=users', null, ana],
   ['admin-solicitudes', '/admin?tab=requests', null, ana],
   ['pedir-acceso', '/join', null, guest],
@@ -420,7 +437,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['perfil', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'ajustes-musica', 'partida-no-existe']);
+const AXE_SCREENS = new Set(['ayuda', 'perfil', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

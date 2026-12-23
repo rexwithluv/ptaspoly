@@ -1,0 +1,22 @@
+/* What the administration's API gives (routers/admin.py), shared by the tabs of the panel. */
+export type Overview = {
+  version: string; migration: string | null;
+  users: { total: number; verified: number; active_7d: number; new_7d: number; disabled: number };
+  games: { lobby: number; active: number; finished: number; abandoned: number };
+  worker: { overdue_turns: number; stuck_notifications: number; last_notification_sent_at: string | null };
+  last_24h: { failed_notifications: number; failed_logins: number };
+  access_requests: { pending: number };
+  reports?: { open: number };
+  /** the running games the «Atascadas» filter shows: how many, and the name of the first */
+  stuck_games: { count: number; first: string | null };
+};
+export type UserRow = { id: number; display_name: string; email: string; is_admin: boolean; verified: boolean; disabled: boolean;
+  created_at: string; last_seen_at: string | null; games: number; two_factor: boolean };
+export type GameRow = { id: string; name: string; status: string; board_colors: string[];
+  players: { name: string; piece: string | null; status: string; color: string; bot?: boolean }[];
+  round: number | null; current_player: string | null; turn_deadline: string | null; created_at: string;
+  finished_at: string | null; last_activity_at: string; archived_at: string | null; winner: string | null;
+  stuck: 'overdue' | 'idle' | null; autopilot_after_timeout: boolean };
+export const FILTERS = ['active', 'stuck', 'lobby', 'finished', 'abandoned', 'archived'] as const;
+export type Filter = (typeof FILTERS)[number];
+export type GamesPage = { counts: Record<Filter, number>; games: GameRow[]; more: boolean };

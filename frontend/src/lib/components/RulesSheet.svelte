@@ -3,15 +3,12 @@
   import Icon from '$lib/components/Icon.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import { t } from '$lib/i18n/index.svelte';
-  import { groupThousands } from '$lib/money';
-  import { ruleLines } from '$lib/rules';
+  import { ruleLines, ruleParams } from '$lib/rules';
   import type { GameState } from '$lib/types';
 
   /** «Reglas»: what is special about this game, and the way to the full manual. */
   let { rules, turnMinutes, onclose }: { rules: GameState['rules']; turnMinutes: number; onclose: () => void } = $props();
   const lines = $derived(ruleLines(rules, turnMinutes));
-  const fmt = (params?: Record<string, number>) =>
-    Object.fromEntries(Object.entries(params ?? {}).map(([k, v]) => [k, k === 'n' ? v : groupThousands(v)]));
 </script>
 
 <Sheet label={t('rules.title')} {onclose}>
@@ -20,7 +17,7 @@
     {#each lines as line (line.key)}
       <li>
         <Icon name={line.icon} size="1.4em" />
-        <span><strong>{t(line.key, fmt(line.params))}</strong><span class="muted small">{t(`${line.key}_help`, fmt(line.params))}</span></span>
+        <span><strong>{t(line.key, ruleParams(line.params))}</strong><span class="muted small">{t(`${line.key}_help`, ruleParams(line.params))}</span></span>
       </li>
     {/each}
   </ul>

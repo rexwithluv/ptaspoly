@@ -1,0 +1,155 @@
+<script lang="ts">
+  /* The accounts: a table on a wide screen; on a phone or a tablet, short rows that open a sheet
+     with the rest and the actions. */
+  import Icon from '$lib/components/Icon.svelte';
+  import Sheet from '$lib/components/Sheet.svelte';
+  import { api, ApiError } from '$lib/api';
+  import { askConfirm } from '$lib/confirm.svelte';
+  import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
+  import { session } from '$lib/session.svelte';
+  import type { UserRow } from './types';
+
+  let { wide, onchange }: { wide: boolean; onchange: () => void } = $props();
+  let users = $state<UserRow[] | null>(null);
+  let q = $state('');
+  let error = $state<string | null>(null);
+  let openId = $state<number | null>(null);
+  const open = $derived(users?.find((u) => u.id === openId) ?? null);
+  const close = () => (openId = null);
+
+  async function load() {
+    try {
+      users = await api<UserRow[]>(`/admin/users?q=${encodeURIComponent(q)}`);
+      error = null;
+    } catch {
+      error = t('err.generic');
+    }
+  }
+  load();
+
+  async function act(path: string) {
+    try {
+      await api(path, { method: 'POST' });
+      onchange();
+    } catch (e) {
+      error = errorMessage(e instanceof ApiError ? e.code : undefined);
+      return;
+    }
+    await load();
+  }
+  async function toggle(u: UserRow) {
+    if (!u.disabled && !(await askConfirm({ title: t('admin.disable_title', { name: u.display_name }), body: t('admin.disable_body'), confirm: t('admin.disable') }))) return;
+    await act(`/admin/users/${u.id}/${u.disabled ? 'enable' : 'disable'}`);
+  }
+  async function resetTwoFactor(u: UserRow) {
+    if (!(await askConfirm({ title: t('admin.tfa_reset_title', { name: u.display_name }), body: t('admin.tfa_reset_body'),
+      confirm: t('admin.tfa_reset'), danger: true }))) return;
+    await act(`/admin/users/${u.id}/two-factor-reset`);
+  }
+  const seen = (u: UserRow) => (u.last_seen_at ? formatDateTime(u.last_seen_at) : t('admin.never'));
+</script>
+
+{#snippet actions(u: UserRow, small: boolean)}
+  {#if u.id !== session.me?.id && (!u.is_admin || u.two_factor)}
+    <div class="actions" class:line={small}>
+      {#if u.two_factor}<button class="secondary" class:small onclick={() => resetTwoFactor(u)}>{t('admin.tfa_reset')}</button>{/if}
+      {#if !u.is_admin}<button class={u.disabled || small ? 'secondary' : 'quiet danger'} class:small onclick={() => toggle(u)}>{#if !u.disabled && !small}<Icon name="alert" />{/if}{u.disabled ? t('admin.enable') : t('admin.disable')}</button>{/if}
+    </div>
+  {/if}
+{/snippet}
+
+<section class="card stack" aria-label={t('admin.tab.users')}>
+  {#if error && !open}<p class="error" role="alert">{error}</p>{/if}
+  <form class="find" onsubmit={(e) => { e.preventDefault(); load(); }}>
+    <label>{t('admin.search')}<input type="search" bind:value={q} /></label>
+    <button type="submit" class="secondary">{t('admin.search_btn')}</button>
+  </form>
+  {#if !users}
+    {#if !error}<p class="muted">{t('common.loading')}</p>{/if}
+  {:else if users.length === 0}
+    <p class="muted">{t('admin.no_users')}</p>
+  {:else if wide}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t('admin.col.name')}</th><th scope="col">{t('admin.col.email')}</th>
+            <th scope="col" class="num">{t('admin.col.games')}</th><th scope="col">{t('admin.col.seen')}</th>
+            <th scope="col">{t('admin.col.state')}</th><th scope="col">{t('admin.col.actions')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each users as u (u.id)}
+            <tr data-user-row>
+              <th scope="row"><strong>{u.display_name}</strong>{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}</th>
+              <td class="mail">{u.email.split('@')[0]}<wbr />@{u.email.split('@').slice(1).join('@')}{#if !u.verified}<br /><span class="muted small">{t('admin.unverified')}</span>{/if}</td>
+              <td class="num">{u.games}</td>
+              <td>{seen(u)}</td>
+              <td>{#if u.disabled}<span class="badge">{t('admin.disabled')}</span>{:else}{t('admin.active')}{/if}</td>
+              <td>{@render actions(u, true)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  {:else}
+    <ul class="list">
+      {#each users as u (u.id)}
+        <li data-user-row>
+          <button class="plain r" onclick={() => { error = null; openId = u.id; }}>
+            <span class="t">
+              <span><strong>{u.display_name}</strong>{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled}{' '}<span class="badge bad">{t('admin.disabled')}</span>{/if}{#if !u.verified}{' '}<span class="badge">{t('admin.unverified')}</span>{/if}</span>
+              <span class="muted">{t('admin.user_line', { games: u.games, when: u.last_seen_at ? formatDateTime(u.last_seen_at) : null })}</span>
+            </span>
+            <Icon name="next" />
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</section>
+
+{#if open && !wide}
+  <Sheet label={open.display_name} onclose={close}>
+    <div class="head">
+      <h2>{open.display_name}{#if open.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if open.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}</h2>
+      <button type="button" class="plain x" aria-label={t('common.close')} onclick={close}><Icon name="close" size="1.3em" /></button>
+    </div>
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
+    <dl>
+      <dt>{t('admin.col.email')}</dt><dd>{open.email}{#if !open.verified}<span class="muted small">{t('admin.unverified')}</span>{/if}</dd>
+      <dt>{t('admin.col.games')}</dt><dd>{open.games}</dd>
+      <dt>{t('admin.col.seen')}</dt><dd>{seen(open)}</dd>
+      <dt>{t('admin.col.state')}</dt><dd>{open.disabled ? t('admin.disabled') : t('admin.active')}</dd>
+    </dl>
+    {@render actions(open, false)}
+  </Sheet>
+{/if}
+
+<style>
+  .find { display: flex; align-items: flex-end; gap: 8px; }
+  .find label { flex: 1; min-width: 0; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li + li { border-top: 1px solid var(--line); }
+  .r { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; text-align: left; color: var(--text); font-weight: 400; }
+  .t { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+  .t .muted { font-size: 0.92rem; }
+  .badge.bad { color: var(--bad); border-color: var(--bad); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .head h2 { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+  .x { flex: none; width: 44px; height: 44px; margin: -8px -8px -8px 0; }
+  dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 16px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+  dd .small { display: block; font-weight: 400; }
+  .actions { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .actions.line { display: flex; justify-content: flex-end; border: 0; padding: 0; gap: 6px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: middle; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  thead th { background: var(--surface-2); font-size: 0.88rem; }
+  tbody th { font-weight: 400; max-width: 18ch; overflow-wrap: break-word; }
+  /* a long address breaks after its name, at the @, and only splits further if it still does not fit */
+  .mail { overflow-wrap: break-word; min-width: 22ch; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+</style>

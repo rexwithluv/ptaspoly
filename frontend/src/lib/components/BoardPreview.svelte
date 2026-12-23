@@ -2,7 +2,7 @@
   import { loc } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
 
-  type PreviewSquare = { type: string; group: string | null; name: Record<string, string> };
+  type PreviewSquare = { type: string; group?: string | null; name: Record<string, string> };
   /** Small picture of a board: its squares around the edge, coloured by group. Decorative. */
   let { squares, groups, emblem = null }: { squares: PreviewSquare[]; groups: { id: string; color: string }[]; emblem?: string | null } = $props();
   const side = $derived(squares.length / 4);

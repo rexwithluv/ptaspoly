@@ -1,3 +1,4 @@
+import { groupThousands } from './money';
 import type { GameState } from './types';
 
 /** One line of «Reglas de esta partida»: an icon, what the rule is and, in a few words, what it means. */
@@ -22,3 +23,11 @@ export function ruleLines(rules: GameState['rules'], turnMinutes: number): RuleL
   if (rules.max_rounds) lines.push({ icon: 'trophy', key: 'rules.max_rounds', params: { n: rules.max_rounds } });
   return lines;
 }
+
+/** What makes this game its own, for a short list: not the clock and the money (they go apart) nor what almost every game has. */
+export const houseRules = (rules: GameState['rules'], turnMinutes: number) =>
+  ruleLines(rules, turnMinutes).slice(2).filter((l) => l.key !== 'rules.off_turn' && l.key !== 'rules.two_sided');
+
+/** the figures of a rule as its text wants them: money with its thousands, counts as they are */
+export const ruleParams = (params?: Record<string, number>) =>
+  Object.fromEntries(Object.entries(params ?? {}).map(([k, v]) => [k, k === 'n' ? v : groupThousands(v)]));

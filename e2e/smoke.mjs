@@ -156,13 +156,15 @@ await axe(ana.page, 'lobby');
 for (const p of [bea, cris]) {
   await p.page.goto(gameUrl);
   await p.page.getByRole('button', { name: 'Unirme' }).click();
-  await p.page.getByText('Esperando a que quien creó').waitFor();
+  await p.page.getByText(/^Esperando a que Ana/).waitFor();
 }
 // links copy with a button, and a new invitation copies itself (#154)
 {
   const page = bea.page;
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
   const clip = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.getByRole('button', { name: 'Compartir enlace' }).click();
+  await page.getByRole('dialog', { name: 'Compartir enlace' }).waitFor();
   await page.getByRole('button', { name: 'Copiar' }).first().click();
   await page.getByRole('button', { name: '¡Copiado!' }).waitFor();
   if ((await clip()) !== gameUrl) throw new Error(`room link not copied: ${await clip()}`);
@@ -170,7 +172,13 @@ for (const p of [bea, cris]) {
   await page.getByText('Enlace copiado').waitFor();
   if (!/\/invite\/\w+/.test(await clip())) throw new Error(`invitation not copied: ${await clip()}`);
   if ((await page.getByLabel('Enlace de invitación').inputValue()) !== (await clip())) throw new Error('copied link differs from the box');
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   await axe(page, 'lobby: links');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
+  // the rules of this game, one touch away before it starts
+  await page.getByRole('button', { name: 'Ver todas las reglas' }).click();
+  await page.getByRole('dialog', { name: 'Reglas de esta partida' }).getByText('Manual completo').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
   log('room link and new invitation copied to the clipboard');
 }
 // Ana's lobby updates by itself (live stream): no reload
@@ -1007,7 +1015,7 @@ log('game created on the USC board');
   }
   await filters.getByRole('button', { name: 'Con plazas' }).click();
   await bea.page.getByRole('button', { name: `Unirme a ${room}` }).click();
-  await bea.page.getByText('Esperando a que quien creó').waitFor();
+  await bea.page.getByText(/^Esperando a que Ana/).waitFor();
   await ana.page.getByText('Bea', { exact: true }).waitFor({ timeout: 8000 });
   await axe(ana.page, 'lobby: public room');
   await ana.page.getByRole('button', { name: 'Quitar a Bea de la sala' }).click();
@@ -1026,7 +1034,7 @@ log('game created on the USC board');
   await bea.page.getByLabel('Nombre de la partida').fill('Con un bot');
   await bea.page.getByRole('button', { name: 'Crear partida' }).click();
   await bea.page.waitForURL(/\/games\/(?!new$)[\w-]+$/);
-  const badge = bea.page.locator('.players .badge', { hasText: 'bot' });
+  const badge = bea.page.locator('.players .tag', { hasText: 'bot' });
   await bea.page.getByRole('button', { name: 'Añadir bot' }).click();
   await badge.waitFor();
   await axe(bea.page, 'lobby: with a bot');
@@ -1041,6 +1049,12 @@ log('game created on the USC board');
 
 await cris.page.goto(`${BASE}/help`);
 await cris.page.waitForTimeout(500);
+{
+  // the manual's drawings: one picture each for a screen reader, with a real description
+  const drawings = cris.page.locator('main .md [role="img"][aria-label]:not(.fig *)');
+  await drawings.first().waitFor();
+  assert(await drawings.count() === 9, `nine drawings in the manual: ${await drawings.count()}`);
+}
 await axe(cris.page, 'help (gl)');
 await cris.page.goto(`${BASE}/news`);
 await cris.page.getByRole('heading', { name: /Versión \d/ }).first().waitFor();
@@ -1096,31 +1110,44 @@ await axe(cris.page, 'news (gl)');
     await ctx.close();
   }
   await ana.page.goto(`${BASE}/admin`);
-  await ana.page.getByText(/^Hay \d+ cuentas/).waitFor();
+  await ana.page.getByRole('heading', { name: 'Por hacer' }).waitFor();
   await axe(ana.page, 'admin summary');
   await ana.page.getByRole('tab', { name: 'Usuarias' }).click();
   await ana.page.getByLabel('Buscar por nombre o correo').fill(`cris.${stamp}`);
   await ana.page.getByRole('button', { name: 'Buscar' }).click();
-  const row = ana.page.locator('[data-user-row]', { hasText: `cris.${stamp}@` }); // a list item on a phone, a table row on a wide screen
-  await ana.page.locator('[data-user-row]').nth(1).waitFor({ state: 'detached' }); // only the search hit is left
-  await row.getByRole('button', { name: 'Desactivar' }).click();
+  const row = ana.page.locator('[data-user-row]');
+  await row.nth(1).waitFor({ state: 'detached' }); // only the search hit is left
+  // on a phone the row opens a sheet with the account and what can be done with it
+  await row.getByRole('button').click();
+  const account = ana.page.getByRole('dialog');
+  await account.getByText(`cris.${stamp}@example.com`).waitFor();
+  await account.getByRole('button', { name: 'Desactivar' }).click();
   await ana.page.getByRole('alertdialog').getByRole('button', { name: 'Desactivar' }).click();
+  await account.getByText('Desactivada').waitFor();
+  await axe(ana.page, 'admin account');
+  await account.getByRole('button', { name: 'Cerrar' }).click();
+  await account.waitFor({ state: 'detached' });
   await row.getByText('Desactivada').waitFor();
   await axe(ana.page, 'admin users');
-  await row.getByRole('button', { name: 'Reactivar' }).click();
+  // on a wide screen everything is in the table
+  const phoneSize = ana.page.viewportSize();
+  await ana.page.setViewportSize({ width: 1280, height: 900 });
+  await ana.page.getByRole('row').filter({ hasText: `cris.${stamp}@` }).getByRole('button', { name: 'Reactivar' }).click();
   await row.getByRole('button', { name: 'Desactivar' }).waitFor();
+  await axe(ana.page, 'admin users, table');
+  await ana.page.setViewportSize(phoneSize);
   await ana.page.getByRole('tab', { name: 'Invitaciones' }).click();
   await ana.page.getByRole('button', { name: /invitación/i }).click();
   await ana.page.getByLabel('Enlace de invitación').first().waitFor();
   await axe(ana.page, 'admin invitations');
   // every game, whoever plays it (#116): the list with its filters, and one as a spectator without the chat
   await ana.page.getByRole('tab', { name: 'Partidas' }).click();
-  const watch = ana.page.getByRole('link', { name: /^Mirar la partida/ }).first();
+  const watch = ana.page.locator('[data-game-row]').getByRole('link').first(); // on a phone, the whole row
   await watch.waitFor();
   await axe(ana.page, 'admin games');
   await ana.page.getByRole('button', { name: /^Salas/ }).click();
   await ana.page.getByRole('button', { name: /^En curso/ }).click();
-  await ana.page.getByText(/· Ronda \d+/).first().waitFor(); // the running games are back
+  await ana.page.locator('[data-game-row="active"]').first().waitFor(); // the running games are back
   await watch.click();
   await ana.page.getByText('Estás mirando como administración. El chat no se muestra.').waitFor();
   await ana.page.getByRole('tab', { name: /Historial/ }).waitFor();
@@ -1230,7 +1257,7 @@ await axe(cris.page, 'news (gl)');
   await axe(ana.page, 'new game with friends');
   await ana.page.getByRole('button', { name: 'Crear partida' }).click();
   await ana.page.getByRole('button', { name: 'Invitar amistades' }).click();
-  assert(await ana.page.locator('.players li').count() === 3, 'the bot is already sitting in the room');
+  assert(await ana.page.locator('.players li:not(.free)').count() === 3, 'the bot is already sitting in the room');
   const sheet = ana.page.getByRole('dialog', { name: 'Invitar amistades' });
   await sheet.getByText('ya está en la sala').waitFor();
   await ana.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));

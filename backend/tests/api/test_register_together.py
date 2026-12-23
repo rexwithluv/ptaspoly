@@ -20,25 +20,37 @@ def _post(app, code, email, **extra):
 
 @pytest.fixture
 def blind(monkeypatch):
-    """The checks see what there was before the other account was saved."""
-    monkeypatch.setattr(me, "free_nicks", lambda db, base, how_many, extra=(): ["bea", "bea2", "bea3"][:how_many])
-    for module in (auth, me):
-        monkeypatch.setattr(module, "username_taken", lambda *a: False)
-    monkeypatch.setattr(auth, "_email_taken", lambda *a: False)
+    """The first look sees what there was before the other account was saved; the next ones, the truth."""
+    def first(module, name, answer):
+        real, looks = getattr(module, name), []
+
+        def look(*args):
+            looks.append(args)
+            return answer if len(looks) == 1 else real(*args)
+        monkeypatch.setattr(module, name, look)
+
+    def start():
+        first(me, "free_nicks", ["bea"])
+        first(auth, "username_taken", False)
+        first(me, "username_taken", False)
+        first(auth, "_email_taken", False)
+    return start
 
 
 def test_same_name_gets_the_next_nick(app, register, blind, db):
     register("Bea")
+    blind()
     code = create_invite()
     r = _post(app, code, "otra@example.com")
     assert r.status_code == 201, r.text
     assert r.json()["user"]["username"] == "bea2"
     assert db.scalar(select(Invitation.uses).where(Invitation.code == code)) == 1
+    assert db.scalar(select(func.count()).select_from(User)) == 2
 
 
-def test_no_suggestion_left(app, register, blind, db, monkeypatch):
+def test_a_crowd_with_the_same_name(app, register, monkeypatch):
     register("Bea")
-    monkeypatch.setattr(me, "free_nicks", lambda *a: ["bea"])
+    monkeypatch.setattr(me, "free_nicks", lambda *a: ["bea"])  # always one step behind
     r = _post(app, create_invite(), "otra@example.com")
     assert r.status_code == 201 and re.fullmatch(r"bea\d{6}", r.json()["user"]["username"])
 
@@ -49,6 +61,7 @@ def test_no_suggestion_left(app, register, blind, db, monkeypatch):
 ])
 def test_taken_meanwhile_saves_nothing(app, register, blind, db, email, extra, code):
     register("Bea")
+    blind()
     invite = create_invite()
     r = _post(app, invite, email, **extra)
     assert r.status_code == 409 and r.json()["detail"]["code"] == code
@@ -62,6 +75,7 @@ def test_taken_meanwhile_saves_nothing(app, register, blind, db, email, extra, c
 def test_changing_the_nick(app, register, blind):
     register("Bea")
     ana = register("Ana")
+    blind()
     r = ana.patch(f"{API}/me", json={"username": "bea"})
     assert r.status_code == 409 and r.json()["detail"]["code"] == "username_taken"
-    assert ana.get(f"{API}/me").json()["username"] == "bea2"
+    assert ana.get(f"{API}/me").json()["username"] == "ana"

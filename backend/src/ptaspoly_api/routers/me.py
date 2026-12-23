@@ -92,34 +92,16 @@ def suggest_username(db: Session, user: User) -> str:
     return free[0] if free else f"{nick_base(user.display_name)[:12]}{user.id}"
 
 
+def random_username(user: User) -> str:
+    """For when many people with the same name arrive at once and the next number is always taken."""
+    return f"{nick_base(user.display_name)[:14]}{100_000 + secrets.randbelow(900_000)}"
+
+
 def username_taken(db: Session, name: str, user: User | None = None) -> bool:
     others = select(User.id).where(User.username == name)
     if user is not None:
         others = others.where(User.id != user.id)
     return db.scalar(others) is not None
-
-
-def claim_username(db: Session, user: User, name: str) -> bool:
-    """Save the @nick, or say False if someone else took it at this very moment: looking first is
-    not enough, only the unique key of the database knows."""
-    try:
-        with db.begin_nested():
-            user.username = name
-    except IntegrityError:
-        return False
-    return True
-
-
-def claim_suggested_username(db: Session, user: User) -> None:
-    """The first suggested @nick nobody takes meanwhile. The list is made once, because this
-    transaction may go on seeing the accounts as they were when it began. With a crowd taking them
-    in order, the last ones carry a random number."""
-    base = nick_base(user.display_name)
-    at_random = [f"{base[:14]}{100_000 + secrets.randbelow(900_000)}" for _ in range(3)]
-    for name in [*free_nicks(db, base, 8), *at_random]:
-        if claim_username(db, user, name):
-            return
-    raise error("username_taken", status.HTTP_409_CONFLICT)
 
 
 def serialize_me(db: Session, user: User) -> dict:
@@ -316,8 +298,13 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
         if name != user.username:
             if problem := username_problem(name):
                 raise error(problem)
-            if username_taken(db, name, user) or not claim_username(db, user, name):
+            if username_taken(db, name, user):
                 raise error("username_taken", status.HTTP_409_CONFLICT)
+            user.username = name
+            try:
+                db.flush()
+            except IntegrityError:  # someone else took it at this very moment
+                raise error("username_taken", status.HTTP_409_CONFLICT) from None
     db.commit()
     return serialize_me(db, user)
 

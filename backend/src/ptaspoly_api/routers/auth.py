@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import random
+import time
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from ..db import get_db, utcnow
@@ -29,7 +31,7 @@ from ..services.accounts import TOKEN_LIFETIMES, accept_legal, consume_token, se
 from ..services.changelog import parse_version
 from ..services.games import error
 from ..settings import get_settings
-from .me import claim_suggested_username, claim_username, serialize_me, username_problem, username_taken
+from .me import random_username, serialize_me, suggest_username, username_problem, username_taken
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -81,22 +83,11 @@ def valid_invitation(db: Session, code: str, lock: bool = False) -> Invitation |
     return inv
 
 
+REGISTER_TRIES = 8
+
+
 def _email_taken(db: Session, email: str) -> bool:
     return db.scalar(select(User.id).where(User.email == email)) is not None
-
-
-def _add_account(db: Session, user: User, username: str | None) -> None:
-    """Save the new account and its @nick. Two people may register at the same moment with the same
-    email or name: the second one gets the usual answer, or the next free @nick, not an error 500."""
-    try:
-        with db.begin_nested():
-            db.add(user)
-    except IntegrityError:
-        raise error("email_taken", status.HTTP_409_CONFLICT) from None
-    if username is None:
-        claim_suggested_username(db, user)
-    elif not claim_username(db, user, username):
-        raise error("username_taken", status.HTTP_409_CONFLICT)
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
@@ -106,6 +97,24 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
         raise error("legal_not_accepted")
     if not body.adult:
         raise error("adult_required")
+    db.commit()  # the attempt counts, whatever happens next
+    password_hash = hash_password(body.password)
+    # Two people may register at the same moment with the same name or email, and both see it free
+    # (#312). The database stops the second one: undo everything and look again, now with the other
+    # account in sight. It ends in the next free @nick, or in the usual «taken» answer.
+    for attempt in range(REGISTER_TRIES):
+        try:
+            return _register(body, password_hash, request, response, db, crowded=attempt > 2)
+        except (IntegrityError, OperationalError):
+            db.rollback()
+            if attempt == REGISTER_TRIES - 1:
+                raise
+            time.sleep(random.uniform(0, 0.05 * (attempt + 1)))
+    raise AssertionError("unreachable")
+
+
+def _register(body: RegisterIn, password_hash: str, request: Request, response: Response, db: Session,
+              crowded: bool) -> dict:
     inv = valid_invitation(db, body.code, lock=True)
     if inv is None:
         db.commit()
@@ -127,22 +136,22 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
             raise error("username_taken", status.HTTP_409_CONFLICT)
     user = User(
         email=email,
-        password_hash=hash_password(body.password),
+        password_hash=password_hash,
         display_name=body.display_name.strip(),
         locale=body.locale,
         piece=body.piece if body.piece in PIECES else "octopus",
         is_admin=inv.grants_admin,
         address=body.address,
         pronouns=(body.pronouns or "").strip() or None,
+        username=username,
         # a new account has nothing "new" to be told about
         last_seen_version=get_settings().version if parse_version(get_settings().version) else None,
     )
-    try:
-        with db.begin_nested():  # all or nothing: no account left behind without its @nick
-            _add_account(db, user, username)
-    except HTTPException:
-        db.commit()
-        raise
+    db.add(user)
+    db.flush()
+    if user.username is None:
+        user.username = random_username(user) if crowded else suggest_username(db, user)
+        db.flush()  # before the session cookie: from here on nothing clashes
     inv.uses += 1
     db.add(InvitationUse(invitation_id=inv.id, user_id=user.id))
     accept_legal(db, user)

@@ -1101,31 +1101,44 @@ await axe(cris.page, 'news (gl)');
     await ctx.close();
   }
   await ana.page.goto(`${BASE}/admin`);
-  await ana.page.getByText(/^Hay \d+ cuentas/).waitFor();
+  await ana.page.getByRole('heading', { name: 'Por hacer' }).waitFor();
   await axe(ana.page, 'admin summary');
   await ana.page.getByRole('tab', { name: 'Usuarias' }).click();
   await ana.page.getByLabel('Buscar por nombre o correo').fill(`cris.${stamp}`);
   await ana.page.getByRole('button', { name: 'Buscar' }).click();
-  const row = ana.page.locator('[data-user-row]', { hasText: `cris.${stamp}@` }); // a list item on a phone, a table row on a wide screen
-  await ana.page.locator('[data-user-row]').nth(1).waitFor({ state: 'detached' }); // only the search hit is left
-  await row.getByRole('button', { name: 'Desactivar' }).click();
+  const row = ana.page.locator('[data-user-row]');
+  await row.nth(1).waitFor({ state: 'detached' }); // only the search hit is left
+  // on a phone the row opens a sheet with the account and what can be done with it
+  await row.getByRole('button').click();
+  const account = ana.page.getByRole('dialog');
+  await account.getByText(`cris.${stamp}@example.com`).waitFor();
+  await account.getByRole('button', { name: 'Desactivar' }).click();
   await ana.page.getByRole('alertdialog').getByRole('button', { name: 'Desactivar' }).click();
+  await account.getByText('Desactivada').waitFor();
+  await axe(ana.page, 'admin account');
+  await account.getByRole('button', { name: 'Cerrar' }).click();
+  await account.waitFor({ state: 'detached' });
   await row.getByText('Desactivada').waitFor();
   await axe(ana.page, 'admin users');
-  await row.getByRole('button', { name: 'Reactivar' }).click();
+  // on a wide screen everything is in the table
+  const phoneSize = ana.page.viewportSize();
+  await ana.page.setViewportSize({ width: 1280, height: 900 });
+  await ana.page.getByRole('row').filter({ hasText: `cris.${stamp}@` }).getByRole('button', { name: 'Reactivar' }).click();
   await row.getByRole('button', { name: 'Desactivar' }).waitFor();
+  await axe(ana.page, 'admin users, table');
+  await ana.page.setViewportSize(phoneSize);
   await ana.page.getByRole('tab', { name: 'Invitaciones' }).click();
   await ana.page.getByRole('button', { name: /invitación/i }).click();
   await ana.page.getByLabel('Enlace de invitación').first().waitFor();
   await axe(ana.page, 'admin invitations');
   // every game, whoever plays it (#116): the list with its filters, and one as a spectator without the chat
   await ana.page.getByRole('tab', { name: 'Partidas' }).click();
-  const watch = ana.page.getByRole('link', { name: /^Mirar la partida/ }).first();
+  const watch = ana.page.locator('[data-game-row]').getByRole('link').first(); // on a phone, the whole row
   await watch.waitFor();
   await axe(ana.page, 'admin games');
   await ana.page.getByRole('button', { name: /^Salas/ }).click();
   await ana.page.getByRole('button', { name: /^En curso/ }).click();
-  await ana.page.getByText(/· Ronda \d+/).first().waitFor(); // the running games are back
+  await ana.page.locator('[data-game-row="active"]').first().waitFor(); // the running games are back
   await watch.click();
   await ana.page.getByText('Estás mirando como administración. El chat no se muestra.').waitFor();
   await ana.page.getByRole('tab', { name: /Historial/ }).waitFor();

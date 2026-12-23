@@ -1,5 +1,6 @@
 import { api } from './api';
 import { coinMark, svgDoc } from './brand-mark';
+import type { PropsView } from './propsview';
 
 export type Skin = 'tradicional' | 'casina' | 'duro' | 'burbuja' | 'rua';
 export type UiPrefs = {
@@ -27,6 +28,8 @@ export type UiPrefs = {
   chat_order: 'old_first' | 'new_first';
   /** the box to write in the chat: a tray stuck to its foot, or a card like a Suerte card */
   chat_box: 'bar' | 'card';
+  /** your properties in a game: the list, title deeds by group, cards with buttons, or a pile per group (#184) */
+  props_view: PropsView;
 };
 
 export const SKINS: Skin[] = ['tradicional', 'casina', 'duro', 'burbuja', 'rua'];
@@ -36,7 +39,7 @@ export function knownSkin(name: unknown): Skin {
   if ((SKINS as string[]).includes(name)) return name as Skin;
   return 'tradicional';
 }
-const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, chat_order: 'old_first', chat_box: 'bar' };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, chat_order: 'old_first', chat_box: 'bar', props_view: 'list' };
 const KEY = 'ptaspoly.ui';
 
 function load(): UiPrefs {

@@ -5,7 +5,7 @@
    * Offers: a card each, with what you get and give, what it does to the colour groups and a status
    * that says it in words and with an icon, never by colour alone.
    */
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { askConfirm } from '$lib/confirm.svelte';
   import { ptas } from '$lib/money';
   import { CHIP_RE, CHIP, groupColor } from '$lib/squares';
@@ -19,7 +19,11 @@
   import type { Board, Game, Participant, TradeOffer, TradeSide } from '$lib/types';
   import Piece from './Piece.svelte';
 
-  let { game, board, onchanged }: { game: Game; board: Board; onchanged: (g?: Game) => void } = $props();
+  let { game, board, onchanged, propose = null, onproposed }: {
+    game: Game; board: Board; onchanged: (g?: Game) => void;
+    /** open the form already asking this person for this square (from «Propiedades», #184) */
+    propose?: { to: number; square: string } | null; onproposed?: () => void;
+  } = $props();
 
   const PHONE_QUERY = '(max-width: 899px)';
   let phone = $state(typeof matchMedia === 'function' && matchMedia(PHONE_QUERY).matches);
@@ -75,6 +79,15 @@
     note = '';
     step = counter ? 4 : target == null ? 1 : 2;
   }
+  $effect(() => {
+    if (!propose) return;
+    const { to, square } = propose;
+    untrack(() => {
+      start(to);
+      receive = { ...empty(), squares: [square] };
+      onproposed?.();
+    });
+  });
   function choose(pid: number) {
     if (pid !== target) receive = empty();
     target = pid;
@@ -295,7 +308,7 @@
       <p class="mini">
         <Piece piece={targetP.piece} color={targetP.color} size={18} /><b>{targetP.name}</b>
         · {t('trade.you_give')}: <RichText text={summary(give)} {board} />
-        {#if step === 3}· {t('trade.you_ask')}: <RichText text={summary(receive)} {board} />{/if}
+        {#if step === 3 || receive.squares.length}· {t('trade.you_ask')}: <RichText text={summary(receive)} {board} />{/if}
       </p>
     {/if}
     {#if step === 1}

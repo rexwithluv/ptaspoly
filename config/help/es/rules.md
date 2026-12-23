@@ -120,6 +120,7 @@ En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 - **Horas de silencio** (en Ajustes): los avisos esperan a que acaben.
 - Al volver a una partida, **Mientras no estabas** resume lo que pasó.
 - En Ajustes eliges la **velocidad de las animaciones** (también **paso a paso**) y si quieres **terminar el turno solo** cuando no queda nada que decidir.
+- En Ajustes eliges **cómo ver tus propiedades** en la partida: la lista de siempre, las escrituras por grupo (con lo que te falta y de quién es), tarjetas con sus botones o la mesa, con un montón por grupo.
 - En Ajustes puedes poner **música de fondo** (viene apagada) y elegir su volumen: suena la del tablero y cambia mientras estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta abierta y al final. Solo suena con la partida delante y calla si quitas los sonidos.
 
 ## En el móvil

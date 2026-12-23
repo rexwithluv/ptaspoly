@@ -13,6 +13,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Tus propiedades, como más te guste verlas.** En Ajustes, en «Al jugar», eliges entre la lista de siempre y tres vistas nuevas. **Escrituras por grupo:** cada grupo con sus escrituras, lo que cobra cada una ahora mismo y un hueco para lo que te falta. **Tarjetas con botones:** cada propiedad con lo que puedes hacer con ella (construir, vender, hipotecar) en la propia tarjeta. **La mesa:** un montón por grupo, que se abre al tocarlo. Las hipotecadas salen boca abajo, y tus cartas guardadas se ven debajo.
+- **«Proponer trato» desde tus propiedades.** En las vistas nuevas, si lo que te falta es de otra persona, un botón abre un trato con ella con esa casilla ya pedida.
+
+### Para quien administra
+
+- Sin cambios al desplegar: la vista elegida se guarda con las demás preferencias de cada cuenta (`props_view`), sin migración.
+
 ## [v2.38.0] — 2026-12-23
 
 - **Lo que es un botón, parece un botón.** Lo que antes era un texto suelto con aspecto de enlace ahora tiene forma de botón: «Cambiar código», «Ver las terminadas», «Ver el tablero», «Volver» o los accesos del resumen de Administración. Lo que te saca o borra algo («Abandonar partida», «Salir de la sala», «Borrar» en el chat, «Salir» de tu cuenta, «Desactivar» los avisos) va con borde rojo y un icono de aviso, y «Cerrar» en la subasta, con borde y sin relleno. En Tableros y en Propiedades, cada casilla es una fila con una flecha: se abre su ficha tocando en cualquier parte de la fila. Los enlaces que van dentro de una frase siguen siendo enlaces.

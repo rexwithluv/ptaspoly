@@ -1,5 +1,7 @@
 <script lang="ts">
   import ChatBoxPreview from '$lib/components/ChatBoxPreview.svelte';
+  import PropsViewPreview from '$lib/components/PropsViewPreview.svelte';
+  import { PROPS_VIEWS } from '$lib/propsview';
   /*
    * Settings (#111): how the app works for you. Language, appearance, playing, notices, holidays
    * and quiet hours, invitations, security and your data. Who you are lives in the profile.
@@ -247,6 +249,18 @@
             <input type="radio" name="chat-box" value={kind} checked={(ui.chat_box ?? 'bar') === kind} onchange={() => setUi({ chat_box: kind })} />
             <ChatBoxPreview {kind} />
             <span class="box-name">{t(`chat_box.${kind}`)}</span>
+          </label>
+        {/each}
+      </div>
+    </fieldset>
+    <fieldset class="boxes">
+      <legend>{t('appearance.props_view')}</legend>
+      <div class="box-opts">
+        {#each PROPS_VIEWS as kind (kind)}
+          <label class="box-opt" class:on={(ui.props_view ?? 'list') === kind}>
+            <input type="radio" name="props-view" value={kind} checked={(ui.props_view ?? 'list') === kind} onchange={() => setUi({ props_view: kind })} />
+            <PropsViewPreview {kind} />
+            <span class="box-name">{t(`props_view.${kind}`)}</span>
           </label>
         {/each}
       </div>

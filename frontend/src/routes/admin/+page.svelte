@@ -195,6 +195,12 @@
       ...(next === 'reports' ? { status: nextStatus } : {}) });
     goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
   }
+  // the open tab stays in sight in its row, also when arriving from a link
+  let tabRow = $state<HTMLElement>();
+  $effect(() => {
+    const el = tabRow?.querySelector<HTMLElement>(`#tab-${tab}`);
+    if (tabRow && el) tabRow.scrollLeft = Math.max(0, el.offsetLeft - tabRow.offsetLeft - (tabRow.clientWidth - el.offsetWidth) / 2);
+  });
   async function loadGames(which: Filter, append = false) {
     try {
       const r = await api<{ counts: Record<Filter, number>; games: GameRow[]; more: boolean }>(
@@ -262,9 +268,9 @@
     </div>
   {:else}
     {#if error}<p class="error">{error}</p>{/if}
-    <div class="seg" role="tablist" aria-label={t('admin.title')}>
+    <div class="tabline" role="tablist" data-slides bind:this={tabRow} aria-label={t('admin.title')}>
       {#each TABS as key (key)}
-        <button role="tab" aria-selected={tab === key} class:on={tab === key} class:ticked={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending}{' '}<span class="count alert">{overview.access_requests.pending}</span>{/if}{#if key === 'reports' && openReports}{' '}<span class="count alert">{openReports}</span>{/if}</button>
+        <button role="tab" id="tab-{key}" aria-selected={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending}{' '}<span class="count alert">{overview.access_requests.pending}</span>{/if}{#if key === 'reports' && openReports}{' '}<span class="count alert">{openReports}</span>{/if}</button>
       {/each}
     </div>
 
@@ -338,7 +344,7 @@
         <p class="muted small">{t('admin.rep.help')}</p>
         <div class="seg filters rep-filters" role="group" aria-label={t('admin.rep.filters')}>
           {#each REPORT_FILTERS as f (f)}
-            <button aria-pressed={reportFilter === f} class:on={reportFilter === f} class:ticked={reportFilter === f} onclick={() => show('reports', filter, f)}>
+            <button aria-pressed={reportFilter === f} class="choice" class:on={reportFilter === f} onclick={() => show('reports', filter, f)}>
               {t(`admin.rep.filter.${f}`)}{#if reportCounts}{' '}<span class="count" class:alert={f === 'open' && reportCounts.open > 0}>{reportCount(f)}</span>{/if}
             </button>
           {/each}
@@ -419,7 +425,7 @@
       <section class="card stack" aria-label={t('admin.tab.games')}>
         <div class="seg filters" role="group" aria-label={t('admin.g.filters')}>
           {#each FILTERS as f (f)}
-            <button aria-pressed={filter === f} class:on={filter === f} onclick={() => show('games', f)}>
+            <button aria-pressed={filter === f} class="choice" class:on={filter === f} onclick={() => show('games', f)}>
               {t(`admin.g.filter.${f}`)}{#if counts}{' '}<span class="count" class:alert={f === 'stuck' && counts.stuck > 0}>{counts[f]}</span>{/if}
             </button>
           {/each}
@@ -532,9 +538,9 @@
 <style>
   /* the summary's ways into each tab: buttons with an arrow, the text first */
   .go { text-align: left; }
-  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
-  .seg button { min-height: 44px; padding: 6px 14px; border-radius: var(--radius-choice); background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
-  .seg button.on { background: var(--text); color: var(--bg); }
+  .seg { display: flex; gap: 10px 8px; flex-wrap: wrap; }
+  /* the look is in app.css (.choice); here only the size */
+  .seg button { min-height: 44px; padding: 6px 14px; }
   .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .rows li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
@@ -570,7 +576,6 @@
   .rep-head h3 { margin: 0; font-size: 1rem; }
   .rep-head time { margin-left: auto; }
   .badge.done { border-style: dashed; }
-  .rep-filters button { border-radius: var(--radius-choice, 12px); }
   .msg { margin: 0; display: grid; gap: 4px; }
   .msg blockquote {
     margin: 0; padding: 8px 12px; border-left: 4px solid var(--text); background: var(--surface); border-radius: var(--radius-sm);

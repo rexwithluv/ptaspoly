@@ -167,7 +167,7 @@
           <legend>{t('new.board')}</legend>
           <div class="board-row">
             {#each boards as b (b.id)}
-              <label class="board-option" class:on={boardId === b.id}>
+              <label class="board-option choice" class:on={boardId === b.id}>
                 <input type="radio" name="board" value={b.id} bind:group={boardId} />
                 <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} emblem={b.emblem} /></span>
                 <span class="info">
@@ -175,7 +175,6 @@
                   <span class="muted small">{t('new.board_info', { n: b.size, min: b.price_min, max: b.price_max })}</span>
                   <span class="muted small sample">{streets(b).slice(0, 4).join(' · ')}…</span>
                 </span>
-                {#if boardId === b.id}<span class="picked" aria-hidden="true"><Icon name="check" size="1.1em" /></span>{/if}
               </label>
             {/each}
           </div>
@@ -209,9 +208,9 @@
         <fieldset class="who">
           <legend><h2>{t('new.who')}</h2></legend>
           <div class="who-row">
-            <label class="opt" class:on={!isPublic}><input type="radio" name="who" value={false} bind:group={isPublic} />
+            <label class="opt choice" class:on={!isPublic}><input type="radio" name="who" value={false} bind:group={isPublic} />
               <span><strong>{t('new.who_link')}</strong><span class="small muted block">{t('new.who_link_help')}</span></span></label>
-            <label class="opt" class:on={isPublic}><input type="radio" name="who" value={true} bind:group={isPublic} />
+            <label class="opt choice" class:on={isPublic}><input type="radio" name="who" value={true} bind:group={isPublic} />
               <span><strong>{t('new.who_anyone')}</strong><span class="small muted block">{t('new.who_anyone_help')}</span></span></label>
           </div>
         </fieldset>
@@ -223,11 +222,10 @@
               <div class="chips" role="group" aria-labelledby="inv-played">
                 {#each others as p (p.id)}
                   {@const on = comers.includes(p.id)}
-                  <label class="chip" class:on class:off={!on && full}>
+                  <label class="chip choice" class:on class:off={!on && full}>
                     <input type="checkbox" value={p.id} bind:group={comers} disabled={!on && full} />
                     <span aria-hidden="true" class="token"><Piece piece={p.piece} color={p.color} size={28} /></span>
                     <span class="names"><strong>{p.name}</strong>{#if p.is_bot}<BotBadge />{:else if p.username}<span class="small muted">@{p.username}</span>{/if}</span>
-                    {#if on}<span class="tick" aria-hidden="true"><Icon name="check" size="1em" /></span>{/if}
                   </label>
                 {/each}
               </div>
@@ -237,11 +235,10 @@
               <div class="chips" role={old ? 'group' : undefined} aria-labelledby={old ? 'inv-more' : undefined}>
                 {#each pool as f (f.id)}
                   {@const on = picked.includes(f.id)}
-                  <label class="chip" class:on class:off={!on && full}>
+                  <label class="chip choice" class:on class:off={!on && full}>
                     <input type="checkbox" value={f.id} bind:group={picked} disabled={!on && full} />
                     <span aria-hidden="true" class="token"><Piece piece={f.piece} color={f.color} size={28} /></span>
                     <span class="names"><strong>{f.name}</strong>{#if f.username}<span class="small muted">@{f.username}</span>{/if}</span>
-                    {#if on}<span class="tick" aria-hidden="true"><Icon name="check" size="1em" /></span>{/if}
                   </label>
                 {/each}
               </div>
@@ -258,7 +255,7 @@
           <legend><h2>{t('new.pace')}</h2></legend>
           <div class="seg">
             {#each PACES as p (p.id)}
-              <label class:on={pace === p.id}><input type="radio" name="pace" checked={pace === p.id} onchange={() => choosePace(p.id)} />
+              <label class="choice" class:on={pace === p.id}><input type="radio" name="pace" checked={pace === p.id} onchange={() => choosePace(p.id)} />
                 <strong>{t(`new.pace.${p.id}`)}</strong><span class="small">{paceHelp(p)}</span></label>
             {/each}
           </div>
@@ -302,16 +299,11 @@
   .block { display: block; font-weight: 400; margin-top: 2px; }
 
   .boards { display: grid; gap: 8px; }
-  .board-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 6px; margin: 0 -2px; }
+  .board-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 10px 8px 6px 2px; margin: -8px -2px 0; }
   .board-option {
     position: relative; flex: 0 0 min(82%, 300px); scroll-snap-align: start;
-    display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; padding: 10px;
-    border: 1.5px solid var(--control); border-radius: var(--radius-sm); cursor: pointer; font-weight: 400; background: var(--surface);
+    display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; padding: 10px; cursor: pointer;
   }
-  .board-option.on { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
-  .board-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .board-option input, .chip input, .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .picked { position: absolute; top: 6px; right: 8px; color: var(--focus); }
   .info { display: grid; gap: 2px; min-width: 0; }
   .sample { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .see { justify-self: start; text-align: left; }
@@ -321,31 +313,24 @@
   .rule input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; }
   .rule-wrap { display: grid; gap: 10px; align-content: start; }
   .sub-rule { margin-left: 32px; padding-left: 14px; border-left: 2px solid var(--board-line); }
-  .chip:has(input:focus-visible), .seg label:has(input:focus-visible), .opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
   .txt { display: grid; gap: 2px; min-width: 0; }
   .txt strong { display: inline-flex; align-items: center; gap: 6px; }
 
   .who-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 8px; }
-  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1.5px solid var(--control); border-radius: var(--radius-sm); font-weight: 400; cursor: pointer; }
-  .opt.on { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
-  .opt input { margin-top: 3px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; }
   .friends { display: grid; gap: 6px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px 10px; }
   .chip {
     position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 4px;
-    border: 1.5px solid var(--control); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; font-weight: 400; max-width: 100%;
+    cursor: pointer; max-width: 100%;
   }
-  .chip.on { border: 2px solid var(--board-line); background: var(--surface-2); }
   .chip.off { opacity: 0.6; cursor: not-allowed; }
   .chip .token { display: inline-flex; flex: none; }
   .chip .names { display: grid; min-width: 0; line-height: 1.15; }
   .chip .names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tick { color: var(--good); display: inline-flex; }
 
-  .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid var(--board-line); border-radius: var(--radius-sm); overflow: hidden; }
-  .seg label { position: relative; display: grid; justify-items: center; text-align: center; gap: 0; padding: 8px 4px; min-height: 48px; cursor: pointer; font-weight: 400; background: var(--surface); }
-  .seg label + label { border-left: 2px solid var(--board-line); }
-  .seg label.on { background: var(--accent); color: var(--accent-ink); }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg label { position: relative; display: grid; justify-items: center; text-align: center; gap: 0; padding: 8px 4px; min-height: 48px; cursor: pointer; }
   .seg label .small { line-height: 1.2; }
   details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; list-style: none; }
   details summary::-webkit-details-marker { display: none; }

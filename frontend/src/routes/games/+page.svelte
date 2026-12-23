@@ -119,7 +119,7 @@
     {#if games && games.length}
       <div class="filters" role="group" aria-label={t('games.filters')}>
         {#each FILTERS as f (f)}
-          <button class="chip" class:on={filter === f} class:ticked={filter === f} class:hot={f === 'turn' && counts.turn > 0} aria-pressed={filter === f}
+          <button class="chip choice" class:on={filter === f} class:hot={f === 'turn' && counts.turn > 0} aria-pressed={filter === f}
             onclick={() => choose(f)}>
             {t(`games.filter.${f}`)} <span class="n">{counts[f]}{(f === 'finished' || f === 'all') && mayHaveMore ? '+' : ''}</span>
           </button>
@@ -211,14 +211,13 @@
   .search input { margin: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* filters wrap onto a second line on narrow screens instead of hiding in a sideways scroll */
-  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
-  /* pills in every theme (the themes style buttons with a stronger selector, hence :global) */
+  .filters { display: flex; flex-wrap: wrap; gap: 10px 8px; }
+  /* the look of a filter is in app.css (.choice); here only its size */
   :global(:root[data-skin]) button.chip.chip {
-    min-height: 40px; padding: 6px 14px; white-space: nowrap; background: var(--surface); color: var(--text);
-    border: 1.5px solid var(--text); box-shadow: none; font-size: 0.85rem; border-radius: var(--radius-choice);
+    min-height: 40px; padding: 6px 14px; white-space: nowrap; font-size: 0.85rem;
   }
-  :global(:root[data-skin]) button.chip.chip.hot { color: var(--accent); border-color: var(--accent); }
-  :global(:root[data-skin]) button.chip.chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  /* it is your turn somewhere: in colour and bold, besides its number */
+  :global(:root[data-skin]) button.chip.chip.chip.hot { color: var(--accent); font-weight: 800; }
   .chip .n { opacity: 0.85; font-variant-numeric: tabular-nums; }
   .main { display: grid; gap: 18px; align-content: start; min-width: 0; }
   .section { display: grid; gap: 8px; }
@@ -250,7 +249,7 @@
     .page { grid-template-columns: 240px minmax(0, 1fr); column-gap: 24px; grid-template-areas: 'head head' 'tools main' 'invite main'; grid-template-rows: auto auto 1fr; }
     .tools { position: sticky; top: var(--top-chrome, 72px); }
     .filters { flex-direction: column; overflow: visible; }
-    :global(:root[data-skin]) button.chip.chip { justify-content: space-between; border-radius: var(--radius); }
+    :global(:root[data-skin]) button.chip.chip { justify-content: space-between; }
     .list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .list:not(.wide) { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   }

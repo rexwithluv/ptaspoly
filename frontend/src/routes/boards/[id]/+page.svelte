@@ -66,7 +66,7 @@
     {#if boards.length > 1}
       <nav class="tabs" aria-label={t('boards.title')}>
         {#each boards as b (b.id)}
-          <a href="{base}/boards/{b.id}" class:ticked={b.id === id} aria-current={b.id === id ? 'page' : undefined}>{loc(b.name)}</a>
+          <a href="{base}/boards/{b.id}" class="choice" class:on={b.id === id} aria-current={b.id === id ? 'page' : undefined}>{loc(b.name)}</a>
         {/each}
       </nav>
     {/if}
@@ -171,12 +171,10 @@
 <style>
   .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   .head h1 { margin: 0; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 10px 8px; }
   .tabs a {
-    display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: var(--radius-choice);
-    border: 2px solid var(--line); color: var(--text); text-decoration: none; font-weight: 700;
+    display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; text-decoration: none;
   }
-  .tabs a[aria-current='page'] { background: var(--text); color: var(--bg); border-color: var(--text); }
   .tabs a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }

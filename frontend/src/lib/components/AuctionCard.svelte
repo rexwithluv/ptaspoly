@@ -124,7 +124,7 @@
       {#if quick.length}
         <div class="quick" role="radiogroup" aria-label={t('auction.quick')}>
           {#each quick as q (q.amount)}
-            <button type="button" role="radio" aria-checked={chosen === q.amount} class="secondary" onclick={() => pick(q.amount, q.what)}>
+            <button type="button" role="radio" aria-checked={chosen === q.amount} class="choice" class:on={chosen === q.amount} onclick={() => pick(q.amount, q.what)}>
               <b class="num">{t('common.pesetas', { n: q.amount })}</b><small>{t(`auction.q.${q.what}`)}</small>
             </button>
           {/each}
@@ -168,10 +168,9 @@
   .auction.card.answered { border-left-color: var(--line); }
   .auction p { margin: 0; }
   .title { gap: 6px; }
-  .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 6px; }
+  .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 10px 8px; }
   .quick button { display: grid; justify-items: start; gap: 0; text-align: left; min-height: 52px; padding: 6px 10px; margin: 0; }
   .quick button small { font-family: var(--f-body); font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
-  .quick button[aria-checked='true'] { background: var(--text); color: var(--bg); border-color: var(--text); }
   .exact { font-weight: 700; }
   .stepper { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 6px; }
   .stepper button { margin: 0; padding: 0; min-height: 48px; font-size: 1.4rem; touch-action: manipulation; user-select: none; }

@@ -13,6 +13,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.48.3] — 2026-12-23
+
+- **Lo que has elegido se reconoce igual en toda la app.** Borde del color del tema, letra en negrita y una marca en la esquina. Lo verás en los filtros, al crear una partida, en las pujas rápidas y en Ajustes.
+- «Te toca pagar» y Administración cambian de sección con pestañas subrayadas, como Ajustes y Amistades.
+
 ## [v2.48.2] — 2026-12-23
 
 - **Si debes dinero, lo ves nada más entrar.** En el móvil y en la tableta, un botón abajo dice cuánto te toca pagar y te lleva a la tarjeta. También con la Noche de farolas y el Perdón divino.

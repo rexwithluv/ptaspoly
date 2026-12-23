@@ -75,7 +75,7 @@
     <fieldset class="reasons" role="radiogroup" aria-labelledby="report-reason-legend" aria-required="true">
       <legend id="report-reason-legend">{t('report.reason')}</legend>
       {#each REPORT_REASONS as r, i (r)}
-        <label class="opt" class:on={reason === r}>
+        <label class="opt choice" class:on={reason === r}>
           <!-- svelte-ignore a11y_autofocus -->
           <input type="radio" name="report-reason" value={r} bind:group={reason} required autofocus={i === 0} />
           <span><strong>{t(`report.reason.${r}`)}</strong><span class="small muted block">{t(`report.reason_help.${r}`)}</span></span>
@@ -110,13 +110,7 @@
   .form { display: grid; gap: 12px; }
   .reasons { border: none; padding: 0; margin: 0; display: grid; gap: 6px; }
   .reasons legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
-  /* a choice: the radio says which one is chosen, the frame only helps */
-  .opt {
-    display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1.5px solid var(--control, var(--line));
-    border-radius: var(--radius-choice, 12px); font-weight: 400; cursor: pointer; background: var(--surface);
-  }
-  .opt.on { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
-  .opt input { margin-top: 3px; flex: none; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; cursor: pointer; }
   .block { display: block; font-weight: 400; margin-top: 1px; }
   .details { display: grid; gap: 4px; }
   textarea { resize: vertical; }

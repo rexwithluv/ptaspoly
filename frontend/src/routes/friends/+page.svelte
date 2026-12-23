@@ -370,7 +370,7 @@
   {#if phone}
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <!-- a row that slides sideways if it has to (the layout check reaches its tabs by sliding it) -->
-    <div class="tabs" role="tablist" data-slides aria-label={t('friends.sections')} onkeydown={tabKeys}>
+    <div class="tabs tabline" role="tablist" data-slides aria-label={t('friends.sections')} onkeydown={tabKeys}>
       {#each TABS as [id, label] (id)}
         <button type="button" class="tab" role="tab" id="t-{id}" aria-controls="p-{id}" aria-selected={current === id}
           tabindex={current === id ? 0 : -1} onclick={() => choose(id)}>{t(label)}{#if id === 'solicitudes' && waiting}<span class="count" aria-hidden="true">{waiting}</span><span class="vh">, {t('friends.unanswered', { n: waiting })}</span>{/if}</button>
@@ -464,14 +464,9 @@
   .room { display: grid; gap: 2px; width: 100%; text-align: left; justify-items: start; }
   /* phones: the sections as a row of tabs, held under the header (like Ajustes) */
   .tabs {
-    position: sticky; top: var(--top-chrome, 64px); z-index: 5; display: flex; overflow-x: auto; scrollbar-width: none;
-    margin-inline: -16px; padding-inline: 8px; background: var(--bg); border-bottom: 2px solid var(--line);
+    position: sticky; top: var(--top-chrome, 64px); z-index: 5;
+    margin-inline: -16px; padding-inline: 8px; background: var(--bg);
   }
-  .tabs::-webkit-scrollbar { display: none; }
-  :global(:root[data-skin]) .tabs button.tab.tab {
-    flex: 1 0 auto; white-space: nowrap; min-height: 44px; padding: 10px 12px; margin: 0; border: 0; border-radius: 0;
-    background: transparent; box-shadow: none; color: var(--muted); font: inherit; font-size: 0.95rem; text-transform: none; letter-spacing: 0;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  :global(:root[data-skin]) .tabs button.tab.tab[aria-selected='true'] { color: var(--text); font-weight: 800; box-shadow: inset 0 -3px 0 var(--accent); }
+  /* three tabs share the width; one of them carries a count */
+  :global(:root[data-skin]) .tabs button.tab.tab { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; }
 </style>

@@ -838,9 +838,9 @@
           <h2>{t('debt.title')}</h2>
           <p>{t('debt.head', { amount: gs.debt.amount, to: debtTo, cash })}{#if cash < gs.debt.amount}{' · '}<strong class="short">{t('debt.short_inline', { n: gs.debt.amount - cash })}</strong>{/if}</p>
           <!-- two ways to pay: the bank does it (first, with exactly what it would do) or you choose -->
-          <div class="debt-tabs" role="tablist" aria-label={t('debt.how')}>
+          <div class="debt-tabs tabline" role="tablist" data-slides aria-label={t('debt.how')}>
             {#each ['bank', 'me'] as const as d (d)}
-              <button role="tab" id="debt-tab-{d}" aria-controls="debt-panel" aria-selected={debtTab === d} class:on={debtTab === d} onclick={() => (debtTab = d)}>{t(`debt.tab_${d}`)}</button>
+              <button role="tab" id="debt-tab-{d}" aria-controls="debt-panel" aria-selected={debtTab === d} onclick={() => (debtTab = d)}>{t(`debt.tab_${d}`)}</button>
             {/each}
           </div>
           <div class="debt-panel" id="debt-panel" role="tabpanel" aria-labelledby="debt-tab-{debtTab}">
@@ -957,7 +957,7 @@
         <div class="card stack">
           <div class="seg" role="radiogroup" aria-label={t('props.filter')}>
             {#each PROP_FILTERS as f (f)}
-              <button type="button" role="radio" aria-checked={propFilter === f} class:on={propFilter === f} class:ticked={propFilter === f} onclick={() => (propFilter = f)}>
+              <button type="button" role="radio" aria-checked={propFilter === f} class="choice" class:on={propFilter === f} onclick={() => (propFilter = f)}>
                 {t(`props.${f}`)} <span class="muted">({propLists[f].length})</span>
               </button>
             {/each}
@@ -1113,10 +1113,7 @@
   .debt { border-left: 4px solid var(--bad); }
   .debt h2, .debt p { margin: 0; }
   .debt .short { color: var(--bad); }
-  .debt-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--text); border-radius: var(--radius-sm, 6px) var(--radius-sm, 6px) 0 0; overflow: hidden; }
-  :global(:root[data-skin]) .debt-tabs.debt-tabs button { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--surface); color: var(--text); min-height: 44px; }
-  :global(:root[data-skin]) .debt-tabs.debt-tabs button.on { background: var(--text); color: var(--bg); }
-  .debt-panel { display: grid; gap: 8px; border: 2px solid var(--text); border-top: 0; border-radius: 0 0 var(--radius-sm, 6px) var(--radius-sm, 6px); padding: 10px; margin-top: -12px; }
+  .debt-panel { display: grid; gap: 8px; }
   .debt-panel > button { justify-self: start; }
   .steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
   .steps li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding-bottom: 3px; }
@@ -1146,14 +1143,9 @@
   :global(:root[data-skin='rua']) .deck { background: transparent; color: var(--text); border: 1px solid var(--text); box-shadow: none; transform: none; }
   :global(:root[data-skin='rua']) .deck :global(svg) { color: var(--text); --icon: var(--text); }
   :global(:root[data-skin='tradicional']) .deck { border: 2px solid var(--board-line); box-shadow: 3px 3px 0 var(--board-line); }
-  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
-  /* a choice, not a button: the same look as the filters on the games list, in every theme */
-  :global(:root[data-skin]) .seg button {
-    min-height: 40px; padding: 6px 12px; border-radius: var(--radius-choice); background: var(--surface); color: var(--text);
-    border: 1.5px solid var(--text); box-shadow: none; font-size: 0.85rem;
-  }
-  :global(:root[data-skin]) .seg button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .seg button.on .muted { color: inherit; }
+  .seg { display: flex; flex-wrap: wrap; gap: 10px 8px; }
+  /* the look is in app.css (.choice); here only the size */
+  :global(:root[data-skin]) .seg button { min-height: 40px; padding: 6px 12px; font-size: 0.85rem; }
   .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .admin-bar { display: grid; gap: 8px; margin-top: 12px; border-left: 4px solid var(--accent-2); }
   .admin-bar p { margin: 0; }

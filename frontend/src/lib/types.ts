@@ -186,6 +186,8 @@ export type WallMessage = {
   deleted: boolean;
   /** removed by the administration (#130): also `deleted`, and the text is gone */
   hidden?: boolean;
+  /** its picture (#253), served at /games/{id}/messages/{message id}/image; only for the table */
+  image?: { width: number; height: number; type: string; expired: boolean } | null;
   mine: boolean;
   created_at: string;
 };

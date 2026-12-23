@@ -137,6 +137,7 @@ Na lista de partidas abertas vese cales ten activadas cada sala.
 Cada partida ten un chat para falar entre quen xogades.
 - Escribe `#` e o nome dunha casa (por exemplo `#Teis`) para que apareza como tarxetiña.
 - As mensaxes só se ven dentro da app: non mandan avisos.
+- Para mandar unha imaxe, pégaa con Ctrl+V (Cmd+V en Mac) ou escóllea co botón da imaxe. Redúcese no teu dispositivo, perde os datos da cámara (como o lugar) e só a ve quen xoga a partida. Tócaa para vela en grande. As imaxes bórranse {chat_image_days} días despois de que remate a partida: a mensaxe queda e pon «Imaxe caducada».
 
 ## Taboleiros
 Ao crear unha sala escolles o taboleiro: **Diócese Tui-Vigo** ou **Campus USC (Santiago)**. Os dous teñen os mesmos prezos e alugueres. Cambian os lugares, as cartas e o nome dalgunhas casas. No Campus, por exemplo:

@@ -19,6 +19,7 @@
   import { turns, waitsForYou, watchTurns } from '$lib/turns.svelte';
   import { watchFriends } from '$lib/friends.svelte';
   import { gameBar } from '$lib/gamebar.svelte';
+  import BarCash from '$lib/components/BarCash.svelte';
   import TurnStrip from '$lib/components/TurnStrip.svelte';
 
   let { children } = $props();
@@ -74,6 +75,15 @@
   const current = (section: string) => (path.replace(/\/$/, '') === section ? 'page' : path.startsWith(`${section}/`) || (section === '/games' && path.startsWith('/boards/')) ? 'true' : undefined);
   // inside a game the header is the game's (proposal A): back, name, round and the turn strip
   const inGame = $derived(!!gameBar.name && !!session.me);
+  // your money in a game (#310): in the turn strip, or under the game's name where that has no room
+  const NARROW_QUERY = '(max-width: 599px)';
+  let phone = $state(typeof matchMedia === 'function' && matchMedia(NARROW_QUERY).matches);
+  $effect(() => {
+    const mq = matchMedia(NARROW_QUERY);
+    const change = () => (phone = mq.matches);
+    mq.addEventListener('change', change);
+    return () => mq.removeEventListener('change', change);
+  });
 
   // what the sticky header takes, for whatever sticks or scrolls under it (--top-chrome)
   let headerH = $state(0);
@@ -115,7 +125,9 @@
         <a class="back" href="{base}/games"><Icon name="back" /><span class="back-label">{t('game.back')}</span></a>
         <div class="titles">
           <h1>{gameBar.name}</h1>
-          {#if gameBar.sub}<p class="sub">{gameBar.sub}</p>{/if}
+          {#if phone && gameBar.cash !== null}
+            <p class="sub with-cash"><BarCash cash={gameBar.cash} /><span class="round">{gameBar.round}</span></p>
+          {:else if gameBar.sub}<p class="sub">{gameBar.sub}</p>{/if}
         </div>
       </div>
     {:else if session.me}
@@ -157,7 +169,7 @@
       {/if}
     </div>
   </div>
-  {#if inGame && gameBar.active}<TurnStrip bar={gameBar} />{/if}
+  {#if inGame && gameBar.active}<TurnStrip bar={gameBar} cash={!phone} />{/if}
 </header>
 
 <main>
@@ -232,6 +244,8 @@
   .titles { min-width: 0; }
   .titles h1 { margin: 0; font-size: 1.15rem; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sub { margin: 0; font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .with-cash { display: flex; align-items: center; gap: 8px; }
+  .with-cash .round { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .brand { display: flex; align-items: center; gap: 8px; font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 1.25rem; color: var(--text); text-decoration: none; }
   nav { display: flex; align-items: center; gap: 4px; min-width: 0; }
   nav a {

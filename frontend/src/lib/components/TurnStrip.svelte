@@ -9,9 +9,11 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { reducedMotion } from '$lib/theme.svelte';
   import type { GameBar } from '$lib/gamebar.svelte';
+  import BarCash from './BarCash.svelte';
   import Piece from './Piece.svelte';
 
-  let { bar }: { bar: GameBar } = $props();
+  /** `cash`: show your money here too (where the strip has room for it) */
+  let { bar, cash = false }: { bar: GameBar; cash?: boolean } = $props();
   let now = $state(Date.now());
   const end = $derived(bar.deadline ? new Date(bar.deadline + (bar.deadline.endsWith('Z') ? '' : 'Z')).getTime() : null);
   const remaining = $derived(end === null ? 0 : end - now);
@@ -37,11 +39,13 @@
   });
 </script>
 
-<div class="strip" class:mine={bar.mine} class:lit role="status" aria-live="polite">
-  <span class="who">
+<div class="strip" class:mine={bar.mine} class:lit>
+  <!-- only whose turn it is gets announced: not the clock, nor the money -->
+  <span class="who" role="status" aria-live="polite">
     {#if bar.who}<Piece piece={bar.who.piece} color={bar.who.color} size={24} />{/if}
     <strong>{bar.mine ? t('game.your_turn_named', { name: bar.who?.name ?? '' }) : t('game.turn_of', { name: bar.who?.name ?? '' })}</strong>
   </span>
+  {#if cash && bar.cash !== null}<span class="money"><BarCash cash={bar.cash} label /></span>{/if}
   {#if bar.who?.bot}
     <!-- a bot (#250) plays at once: no clock to count down -->
     <span class="time"><Icon name="bot" size="1em" /> <span>{t('bot.playing')}</span></span>
@@ -67,6 +71,7 @@
   .strip.lit { animation: lit 1.5s ease-out; }
   @keyframes lit { 0%, 40% { background: color-mix(in oklab, var(--accent) 45%, var(--surface)); } }
   .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .money { margin-left: auto; margin-right: 6px; }
   .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .time { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); white-space: nowrap; font-family: var(--f-num); }
   .time.urgent { color: var(--wine, var(--bad)); font-weight: 800; }

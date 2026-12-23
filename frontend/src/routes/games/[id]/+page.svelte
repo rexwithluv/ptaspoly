@@ -74,6 +74,8 @@
     setGameBar({
       name: game.name,
       sub: t('game.bar_sub', { n: gs.round, board: loc(board.name) }),
+      round: t('game.round', { n: gs.round }),
+      cash: game.status === 'active' && myPlayer && !myPlayer.bankrupt ? myPlayer.cash : null,
       active: game.status === 'active',
       mine: game.my_turn,
       who: who ? { name: who.name, piece: who.piece, color: who.color, bot: !!who.is_bot } : null,

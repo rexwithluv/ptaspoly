@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from datetime import timedelta
 from functools import lru_cache
 from typing import Any
@@ -18,6 +19,7 @@ from ..models import (
     EmailToken,
     GameEvent,
     GameMessage,
+    GameMessageImage,
     GameParticipant,
     Invitation,
     LegalAcceptance,
@@ -99,6 +101,15 @@ def consume_token(db: Session, token: str, purposes: tuple[str, ...]) -> EmailTo
     return row
 
 
+def _exported_image(img: GameMessageImage | None) -> dict[str, Any]:
+    """A picture you sent in a chat (#253), in the export as a data URL you can open in a browser."""
+    if img is None:
+        return {}
+    if img.data is None:  # expired with its game (retention)
+        return {"image_expired_at": img.expired_at.isoformat() if img.expired_at else None}
+    return {"image": f"data:{img.content_type};base64,{base64.b64encode(img.data).decode()}"}
+
+
 def export_user_data(db: Session, user: User) -> dict[str, Any]:
     def iso(dt):
         return dt.isoformat() if dt else None
@@ -106,6 +117,10 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
     participations = db.scalars(select(GameParticipant).where(GameParticipant.user_id == user.id)).all()
     games = []
     for p in participations:
+        messages = db.scalars(select(GameMessage).where(GameMessage.participant_id == p.id)
+                              .order_by(GameMessage.id)).all()
+        pictures = {img.message_id: img for img in db.scalars(select(GameMessageImage).where(
+            GameMessageImage.message_id.in_([m.id for m in messages])))} if messages else {}
         events = db.scalars(
             select(GameEvent).where(GameEvent.game_id == p.game_id, GameEvent.participant_id == p.id)
             .order_by(GameEvent.seq)
@@ -121,9 +136,8 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
                               for e in events],
                 "my_wall_messages": [
                     {"text": m.text, "at": iso(m.created_at), "deleted_at": iso(m.deleted_at),
-                     "hidden_at": iso(m.hidden_at)}
-                    for m in db.scalars(select(GameMessage).where(GameMessage.participant_id == p.id)
-                                        .order_by(GameMessage.id))
+                     "hidden_at": iso(m.hidden_at), **_exported_image(pictures.get(m.id))}
+                    for m in messages
                 ],
             }
         )
@@ -186,6 +200,9 @@ def delete_account(db: Session, user: User, request: Request, dice: Dice) -> Non
         GameMessage.__table__.update().where(GameMessage.participant_id.in_(seats))
         .values(text="", deleted_at=utcnow())
     )
+    # and their pictures (#253)
+    db.execute(delete(GameMessageImage).where(GameMessageImage.message_id.in_(
+        select(GameMessage.id).where(GameMessage.participant_id.in_(seats)))))
     db.execute(
         GameParticipant.__table__.update().where(GameParticipant.user_id == user.id).values(user_id=None)
     )

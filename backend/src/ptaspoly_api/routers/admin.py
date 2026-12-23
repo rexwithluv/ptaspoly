@@ -222,6 +222,23 @@ def hide_message(message_id: int, request: Request, admin: User = Depends(requir
     db.commit()
 
 
+@router.get("/messages/{message_id}/image")
+def reported_image(message_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """The picture of a reported message (#253), to judge the report. Only reported ones."""
+    picture = reports_svc.reported_image(db, message_id)
+    return Response(content=picture.data, media_type=picture.content_type,
+                    headers={"Cache-Control": "private, no-store", "Content-Disposition": "inline"})
+
+
+@router.delete("/messages/{message_id}/image", status_code=status.HTTP_204_NO_CONTENT)
+def delete_image(message_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Erase the picture of a message for good; the message is hidden too and its reports resolved."""
+    message = reports_svc.get_message(db, message_id)
+    reports_svc.delete_image(db, admin, message)
+    log_security_event(db, request, "admin_deleted_image", admin.id, detail=f"message:{message.id}")
+    db.commit()
+
+
 @router.post("/messages/{message_id}/unhide", status_code=status.HTTP_204_NO_CONTENT)
 def unhide_message(message_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     """Undo a hide made by mistake."""

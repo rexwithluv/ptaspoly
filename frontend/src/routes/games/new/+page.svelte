@@ -246,7 +246,7 @@
                 {/each}
               </div>
             {/if}
-            <p class="small muted">{t(old && !others.length && !pool.length ? 'new.rematch_nobody' : 'friends.room_help')}</p>
+            {#if !others.length || pool.length || others.some((p) => !p.is_bot)}<p class="small muted">{t(old && !others.length && !pool.length ? 'new.rematch_nobody' : 'friends.room_help')}</p>{/if}
           </fieldset>
         {/if}
         <div class="bots" role="group" aria-labelledby="bots-title" aria-describedby="bots-help">

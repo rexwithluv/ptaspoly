@@ -311,7 +311,7 @@ await axe(bea.page, 'confirm dialog');
 await dialog.getByRole('button', { name: 'Aceptar' }).click();
 await bea.page.getByText('¡Intercambio hecho!').waitFor();
 await bea.page.getByRole('tab', { name: 'Historial' }).click();
-assert((await bea.page.locator('.history').innerText()).includes('Intercambiaste con Ana'), 'personalised trade in history');
+await bea.page.locator('.history').getByText(/Intercambiaste con Ana/).first().waitFor(); // personalised, once the history has it
 log('trade offer proposed by Ana and accepted by Bea');
 
 // ---------------------------------------------------------------- game wall (in-app only)

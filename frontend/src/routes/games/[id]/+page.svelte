@@ -1134,7 +1134,10 @@
   .others { display: none; }
   .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .sheet-head h2 { margin: 0; }
-  .count.dot { display: inline-block; width: 10px; height: 10px; padding: 0; vertical-align: top; }
+  .count.dot { display: inline-block; width: 10px; height: 10px; padding: 0; background: var(--bad); }
+  /* the marks sit on the icon's corner, out of the column: a tab with one keeps its icon level with the rest */
+  .tabs button.tab { position: relative; }
+  .tabs button.tab .count { position: absolute; top: 3px; left: calc(50% + 7px); margin: 0; line-height: 1.4; }
   .actionbar { display: none; }
   /* phones: proposal A (issue #24): sections in a bar at the bottom, the main buttons right above it */
   @media (max-width: 899px) {

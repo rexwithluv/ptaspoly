@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BackLink from '$lib/components/BackLink.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -26,6 +27,7 @@
 </script>
 
 <div class="narrow stack">
+  <BackLink />
   <h1>{t('auth.reset_title')}</h1>
   <form class="card stack" onsubmit={submit}>
     <ErrorBox message={error} />

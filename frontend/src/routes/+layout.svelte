@@ -62,7 +62,17 @@
   });
   const waiting = $derived(turns.games.filter((g) => waitsForYou(g) && g.id !== page.params.id));
   const onHome = $derived(page.url.pathname === base + '/' || page.url.pathname === base);
+  const path = $derived(page.url.pathname.slice(base.length));
   const onList = $derived(page.url.pathname === base + '/games' || page.url.pathname === base + '/games/');
+  // the sections, always in sight outside a game (#299): the coin is Home, then an icon each, with its
+  // name when there is room for it. «Cómo se juega» lives in the account menu and the footer
+  const SECTIONS = [
+    { path: '/games', icon: 'dice', name: 'nav.games' },
+    { path: '/friends', icon: 'people', name: 'nav.friends' },
+    { path: '/boards', icon: 'board', name: 'boards.title' }
+  ] as const;
+  /** the page itself, or one that belongs to the section */
+  const current = (section: string) => (path.replace(/\/$/, '') === section ? 'page' : path.startsWith(`${section}/`) ? 'true' : undefined);
   // inside a game the header is the game's (proposal A): back, name, round and the turn strip
   const inGame = $derived(!!gameBar.name && !!session.me);
 
@@ -109,13 +119,26 @@
           {#if gameBar.sub}<p class="sub">{gameBar.sub}</p>{/if}
         </div>
       </div>
+    {:else if session.me}
+      <nav aria-label={t('nav.sections')}>
+        <a class="coin" href="{base}/" title={t('nav.home')} aria-current={onHome ? 'page' : undefined}>
+          <svg width="32" height="32" aria-hidden="true"><use href="#i-logo" /></svg><span class="vh">{t('nav.home')}</span>
+        </a>
+        {#each SECTIONS as s (s.path)}
+          <a href="{base}{s.path}" title={t(s.name)} aria-current={current(s.path)}>
+            <span class="ic"><Icon name={s.icon} size="22px" />{#if s.path === '/friends' && session.me.friend_requests}<i class="count" aria-hidden="true">{session.me.friend_requests}</i>{/if}</span>
+            <span class="label">{t(s.name)}</span>{#if s.path === '/friends' && session.me.friend_requests}<span class="vh">, {t('friends.unanswered', { n: session.me.friend_requests })}</span>{/if}
+          </a>
+        {/each}
+      </nav>
     {:else}
       <a class="brand" href="{base}/">
         <svg width="30" height="30" aria-hidden="true"><use href="#i-logo" /></svg>
-        <span>{APP_NAME}</span>
+        <!-- until we know who you are, the coin alone: the sections come next to it -->
+        {#if session.loaded}<span>{APP_NAME}</span>{:else}<span class="vh">{APP_NAME}</span>{/if}
       </a>
     {/if}
-    <nav>
+    <div class="tools">
       {#if session.me}
         {#if waiting.length && !onList && !onHome}
           <a class="turns" href={waiting.length === 1 ? `${base}/games/${waiting[0].id}` : `${base}/games`}
@@ -125,19 +148,15 @@
             <span class="count" aria-hidden="true">{waiting.length}</span>
           </a>
         {/if}
-        {#if !inGame}
-          <a class="home" href="{base}/" aria-current={onHome ? 'page' : undefined}>{t('nav.home')}</a>
-          <a href="{base}/games" aria-current={onList ? 'page' : undefined}>{t('nav.games')}</a>
-        {/if}
         {#if inGame && gameBar.tools}<span class="game-tools">{@render gameBar.tools()}</span>{/if}
         <!-- profile, settings, news, administration and sign out live in the account menu (#111) -->
-        <AccountMenu onlogout={logout} />
+        <AccountMenu onlogout={logout} friends={inGame} />
       {:else}
         <select aria-label={t('lang.label')} value={i18n.locale} onchange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as 'es' | 'gl')}>
           <option value="es">ES</option><option value="gl">GL</option>
         </select>
       {/if}
-    </nav>
+    </div>
   </div>
   {#if inGame && gameBar.active}<TurnStrip bar={gameBar} />{/if}
 </header>
@@ -215,31 +234,51 @@
   .titles h1 { margin: 0; font-size: 1.15rem; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sub { margin: 0; font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .brand { display: flex; align-items: center; gap: 8px; font-family: var(--f-display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 1.25rem; color: var(--text); text-decoration: none; }
-  nav { display: flex; gap: 12px; align-items: center; }
-  nav a { color: var(--text); text-decoration: none; font-weight: 700; }
-  nav a[aria-current='page'] { color: var(--primary); }
-  nav a.turns {
+  nav { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  nav a {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 44px; padding: 0 12px;
+    color: var(--text); text-decoration: none; font-weight: 700; white-space: nowrap;
+  }
+  nav a:hover { background: var(--surface-2); border-radius: var(--radius-sm); }
+  /* where you are: a line under it, not only a colour */
+  nav a[aria-current] { box-shadow: inset 0 -3px 0 var(--accent); font-weight: 800; border-radius: 0; }
+  nav .coin { padding: 0 8px; margin-left: -8px; }
+  .ic { position: relative; display: inline-flex; }
+  .ic .count {
+    position: absolute; top: -8px; right: -10px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--radius-sm); display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink); font: 800 11px/1 var(--f-num);
+  }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tools { display: flex; gap: 12px; align-items: center; flex: none; }
+  a.turns {
     display: inline-flex; align-items: center; gap: 4px; min-height: 36px;
     background: var(--accent); color: var(--accent-ink); border-radius: var(--radius-choice); padding: 4px 10px;
-    font-size: 0.85rem; white-space: nowrap;
+    font-size: 0.85rem; font-weight: 700; text-decoration: none; white-space: nowrap;
   }
-  nav a.turns .count { display: none; }
+  a.turns .count { display: none; }
+  /* the icons alone; their names are still read out, and show up under the pointer */
+  @media (max-width: 859px) {
+    nav .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
   /* on a phone: a die and "2"; the full sentence stays for screen readers */
   @media (max-width: 560px) {
-    nav { gap: 8px; }
-    nav a.turns .count { display: inline; }
-    nav a.home { display: none; } /* on phones the brand on the left is the way home */
-    nav a.turns .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    nav { gap: 2px; }
+    nav a { padding: 0 8px; }
+    .tools { gap: 8px; }
+    a.turns .count { display: inline; }
+    a.turns .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* the arrow alone; «Partidas» is still its name */
     .back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
-  /* very small phones (320–380 px): the coin alone is the brand, so the menu and the turns badge fit */
+  /* very small phones (320–380 px): everything a little closer, so the menu and the turns badge fit */
   @media (max-width: 380px) {
     .top { gap: 6px; padding-inline: max(12px, env(safe-area-inset-left)); }
-    .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    nav { gap: 10px; }
+    nav { gap: 0; }
+    nav a { padding: 0 4px; min-width: 40px; }
+    nav .coin { padding: 0 4px; margin-left: -4px; }
+    .tools { gap: 4px; }
   }
-  nav select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }
+  .tools select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }
   main { flex: 1 0 auto; }
   footer { text-align: center; padding: 24px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
   footer a { color: var(--muted); display: inline-block; min-height: 24px; line-height: 24px; padding: 0 2px; }

@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest';
+import { backFrom } from './back';
+
+describe('backFrom', () => {
+  it('goes from the screens about games to the list of games', () => {
+    expect(backFrom('/games/new', true)).toEqual({ path: '/games', label: 'nav.games' });
+    expect(backFrom('/games/public', true).path).toBe('/games');
+  });
+  it('goes home from everything else', () => {
+    for (const p of ['/settings', '/profile', '/help', '/news', '/privacy', '/admin']) expect(backFrom(p, true)).toEqual({ path: '/', label: 'nav.home' });
+  });
+  it('goes to the sign-in page without a session', () => {
+    for (const p of ['/join', '/forgot', '/help', '/privacy']) expect(backFrom(p, false)).toEqual({ path: '/login', label: 'auth.login' });
+  });
+});

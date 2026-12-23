@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BackLink from '$lib/components/BackLink.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME } from '$lib/brand';
   import CopyLink from '$lib/components/CopyLink.svelte';
@@ -242,6 +243,7 @@
 <svelte:head><title>{t('admin.title')} · {APP_NAME}</title></svelte:head>
 
 <div class="container stack" style="max-width: {wide && tab === 'users' ? 1140 : 900}px">
+  <BackLink />
   <h1>{t('admin.title')}</h1>
   {#if !session.me?.is_admin}
     <p class="card">{t('admin.only')}</p>

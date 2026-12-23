@@ -13,6 +13,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Una barra más clara.** Arriba tienes siempre Inicio (la moneda), Partidas, Amistades y Tableros a un toque: con su nombre en el ordenador y solo con el icono en el móvil. Una raya marca dónde estás. El número de solicitudes de amistad sale en el icono de Amistades, y «Cómo se juega» está en el menú de tu cuenta. Dentro de la partida la barra no cambia.
+- **«Volver» en todas las pantallas.** Encima del título, con el nombre del sitio al que lleva, y siempre al mismo: Nueva partida y Buscar partida vuelven a Partidas; las demás, a Inicio.
+
 ## [v2.40.0] — 2026-12-23
 
 - **Bots para completar la mesa.** En la sala de espera, quien creó la partida puede pulsar «Añadir bot» mientras quede sitio, y quitarlo antes de empezar. Cada bot tiene nombre propio, su ficha y la marca «bot». Juega su turno en cuanto le toca: compra si le sobra dinero (y hasta hipoteca otra cosa si la calle le completa un grupo), puja en las subastas según lo que le valga la calle y no siempre lo mismo, paga para salir de Cruising mientras quede bastante por comprar, reza antes de ir a la ruina si hay Perdón divino, construye casiñas en sus grupos completos, levanta sus hipotecas y paga sus deudas, siempre guardando un colchón. No escribe en el chat ni recibe avisos. Si en una partida solo quedan bots, termina y gana quien tenga más patrimonio. En la revancha eliges cuáles vuelven a sentarse a la mesa.

@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
+  import BackLink from '$lib/components/BackLink.svelte';
   import { api, ApiError } from '$lib/api';
   import { APP_NAME } from '$lib/brand';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
@@ -36,6 +37,7 @@
 <svelte:head><title>{t('join.title')} · {APP_NAME}</title></svelte:head>
 
 <div class="narrow stack">
+  <BackLink />
   <h1>{t('join.title')}</h1>
   {#if sent}
     <div class="card stack sent" tabindex="-1" bind:this={done} role="status">

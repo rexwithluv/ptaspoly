@@ -1,7 +1,7 @@
 <script lang="ts">
   /*
    * The account menu (#111): your token and name, top right, opening Profile, Settings,
-   * Friends (with the requests waiting), Administration (admins only) and Sign out. A disclosure button with a list of links:
+   * How to play, Friends (inside a game, with the requests waiting), Administration (admins only) and Sign out. A disclosure button with a list of links:
    * Escape closes it and gives the focus back, tapping outside or navigating closes it.
    */
   import { base } from '$app/paths';
@@ -11,7 +11,8 @@
   import Icon from './Icon.svelte';
   import Piece from './Piece.svelte';
 
-  let { onlogout }: { onlogout: () => void } = $props();
+  // inside a game the bar has no sections: there «Amigas» and its requests waiting live in this menu
+  let { onlogout, friends = false }: { onlogout: () => void; friends?: boolean } = $props();
   let open = $state(false);
   let button = $state<HTMLButtonElement | null>(null);
   let box = $state<HTMLDivElement | null>(null);
@@ -41,14 +42,17 @@
   <div class="account" bind:this={box}>
     <!-- named by what it shows (WCAG 2.5.3): "Ana, menú de tu cuenta" -->
     <button bind:this={button} class="plain who" aria-expanded={open} aria-controls="account-menu" onclick={() => (open = !open)}>
-      <span aria-hidden="true" class="token"><Piece piece={me.piece} color={me.avatar_color} size={30} ring />{#if me.friend_requests}<i class="dot"></i>{/if}</span>
-      <span class="name">{me.display_name}</span><span class="vh">{#if me.friend_requests}, {t('friends.unanswered', { n: me.friend_requests })}{/if}, {t('account.menu')}</span>
+      <span aria-hidden="true" class="token"><Piece piece={me.piece} color={me.avatar_color} size={30} ring />{#if friends && me.friend_requests}<i class="dot"></i>{/if}</span>
+      <span class="name">{me.display_name}</span><span class="vh">{#if friends && me.friend_requests}, {t('friends.unanswered', { n: me.friend_requests })}{/if}, {t('account.menu')}</span>
       <span class="caret" aria-hidden="true">▾</span>
     </button>
     <ul id="account-menu" class="menu card" hidden={!open}>
       <li><a href="{base}/profile" aria-current={here('/profile') ? 'page' : undefined}>{t('nav.profile')}</a></li>
-      <li><a href="{base}/friends" aria-current={here('/friends') ? 'page' : undefined}>{t('nav.friends')}{#if me.friend_requests}<span class="new">{me.friend_requests}<span class="vh"> {t('friends.unanswered', { n: me.friend_requests })}</span></span>{/if}</a></li>
+      {#if friends}
+        <li><a href="{base}/friends" aria-current={here('/friends') ? 'page' : undefined}>{t('nav.friends')}{#if me.friend_requests}<span class="new">{me.friend_requests}<span class="vh"> {t('friends.unanswered', { n: me.friend_requests })}</span></span>{/if}</a></li>
+      {/if}
       <li><a href="{base}/settings" aria-current={here('/settings') ? 'page' : undefined}>{t('nav.settings')}</a></li>
+      <li><a href="{base}/help" aria-current={here('/help') ? 'page' : undefined}>{t('nav.help')}</a></li>
       <!-- «Novedades» (#62) shows up here only while a version is unread; the release notes are always in the footer -->
       {#if me.news.length}
         <li><a href="{base}/news" aria-current={here('/news') ? 'page' : undefined}>{t('news.title')}<span class="new">{t('news.new')}</span></a></li>

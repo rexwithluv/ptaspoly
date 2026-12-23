@@ -873,6 +873,7 @@ await axe(cris.page, 'settings');
   await p.goto(`${BASE}/settings#p-quiet`);
   await p.getByRole('heading', { level: 1, name: 'Avisos' }).waitFor();
   assert(await p.getByRole('checkbox', { name: 'Horas de silencio' }).isChecked(), 'the quiet hours stay on');
+  await p.locator('summary', { hasText: 'Amistades' }).click();
   assert(!(await p.getByRole('checkbox', { name: 'Te piden amistad: Push' }).isChecked()), 'and the notice stays off');
   log('settings on a phone: an index with how each thing is, a page per section, and everything saved by itself');
 }

@@ -367,7 +367,9 @@ function inspect() {
     }
   }
   // overlapping controls (the board's squares and pieces sit on each other on purpose)
-  const pinned = memo((el) => { for (let a = el; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return true; } return false; });
+  const pinned = memo((el) => { for (let a = el; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return a; } return null; });
+  // the same inside a sheet: its foot stays in sight and the rest of the sheet scrolls under it
+  const footOf = (foot, sheet) => foot !== sheet && sheet.contains(foot) && getComputedStyle(foot).position === 'sticky';
   const free = els.filter((el) => !onBoard(el));
   const rect = new Map(free.map((el) => [el, el.getBoundingClientRect()]));
   for (let i = 0; i < free.length; i++) {
@@ -378,7 +380,8 @@ function inspect() {
       if (ra.right <= rb.left || rb.right <= ra.left || ra.bottom <= rb.top || rb.bottom <= ra.top) continue;
       if (a.contains(b) || b.contains(a)) continue;
       // a bar fixed to the screen over content that scrolls under it is fine
-      if (pinned(a) !== pinned(b)) continue;
+      const pa = pinned(a), pb = pinned(b);
+      if (!pa !== !pb || (pa && pb && (footOf(pa, pb) || footOf(pb, pa)))) continue;
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (w > 2 && h > 2) out.push(`«${name(a)}» and «${name(b)}» overlap`);

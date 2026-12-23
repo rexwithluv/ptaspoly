@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.48.0] — 2026-12-23
+
 - **Edifica en toda la calle con un solo botón.** Cuando tienes un grupo completo, encima de sus calles aparece «+1 casiña en cada calle», con el precio total. Si van desiguales, el botón es «Igualar las calles».
 - Si no te llega, el botón te dice cuánto te falta, y no construye a medias. Los botones de cada calle siguen donde estaban.
 - En el historial, edificar en todo el grupo sale en una sola frase.

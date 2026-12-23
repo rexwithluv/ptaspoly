@@ -134,6 +134,7 @@ def apply_action(board: Board, state: GameState, action: Action, dice: Dice) -> 
         handler(ctx, action)
 
     _settle(ctx)
+    _answer_at_once(ctx)
     return ActionResult(ctx.state, ctx.events)
 
 
@@ -1051,7 +1052,22 @@ def _alive(s: GameState, player_id: str | None) -> str | None:
         return None
 
 
-def _resolve_prayer(ctx: _Ctx) -> None:
+def _answer_at_once(ctx: _Ctx) -> None:
+    """With only two left there is no wait, whether they were two already or somebody else has just
+    gone out: praying skips turns, so the other one would play alone until God answered."""
+    s = ctx.state
+    if (
+        s.rules.prayer_at_once_for_two
+        and s.prayer is not None
+        and s.prayer.status == "praying"
+        and not s.finished
+        and len(s.active_players()) == 2
+    ):
+        _resolve_prayer(ctx, at_once=True)
+
+
+def _resolve_prayer(ctx: _Ctx, **how: Any) -> None:
+    """``how`` (at_once) goes into the event: clients tell it differently."""
     s = ctx.state
     prayer = s.prayer
     if prayer is None or prayer.status != "praying":
@@ -1064,11 +1080,11 @@ def _resolve_prayer(ctx: _Ctx) -> None:
         if creditor:
             s.player(creditor).cash += prayer.debt.amount
         s.prayer = None
-        ctx.emit("prayer_answered", prayer.player, amount=prayer.debt.amount, to=creditor)
+        ctx.emit("prayer_answered", prayer.player, amount=prayer.debt.amount, to=creditor, **how)
     else:
         prayer.status = "unanswered"
         prayer.until = None
-        ctx.emit("prayer_unanswered", prayer.player, amount=prayer.debt.amount, to=creditor)
+        ctx.emit("prayer_unanswered", prayer.player, amount=prayer.debt.amount, to=creditor, **how)
 
 
 def _charge_unanswered(ctx: _Ctx, player: PlayerState, prayer: PrayerState) -> None:

@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.51.0] — 2026-12-23
+
+- **Perdón divino: si solo quedáis dos, Dios contesta al momento.** Antes, quien rezaba se saltaba sus turnos unos minutos y la otra persona jugaba sola. Ahora Dios ve que sois dos, responde en el acto y dice lo que piensa. Vale para las partidas nuevas; las que ya están en curso siguen igual.
+
 ## [v2.50.0] — 2026-12-23
 
 - **Bots desde el principio.** Al crear una partida o una revancha ya puedes elegir cuántos bots se sientan, igual en el móvil, en la tableta y en el ordenador. En la revancha se suman a los que ya jugaron. En la sala sigue estando «Añadir bot».

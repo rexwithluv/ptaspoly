@@ -188,8 +188,10 @@ def create_game(
     board = load_board(cfg.config_dir, board_id)
     if "autopilot_after_timeout" not in settings.model_fields_set:
         settings = settings.model_copy(update={"autopilot_after_timeout": True})
-    if "two_sided_trades" not in settings.rules.model_fields_set:  # new games: no gifts
-        settings = settings.model_copy(update={"rules": settings.rules.model_copy(update={"two_sided_trades": True})})
+    # new games: no gifts, and God does not keep the last two waiting
+    fresh = {k: True for k in ("two_sided_trades", "prayer_at_once_for_two") if k not in settings.rules.model_fields_set}
+    if fresh:
+        settings = settings.model_copy(update={"rules": settings.rules.model_copy(update=fresh)})
     game = Game(
         public_id=secrets.token_urlsafe(9),
         name=name.strip()[:60],

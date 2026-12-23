@@ -228,3 +228,51 @@ def test_the_odds_grow_with_good_deeds():
     assert list(PRAYER_CHANCE) == sorted(PRAYER_CHANCE) and len(PRAYER_CHANCE) == 4
     assert len(PRAYER_QUESTIONS) == len(set(PRAYER_QUESTIONS)) >= 6
     assert Counter(PRAYER_CHANCE)  # 1, 3, 5, 7 out of 10
+
+
+def only_two(state, rule=True):
+    state.rules.prayer_at_once_for_two = rule
+    state.player("c").bankrupt = True
+    return state
+
+
+@pytest.mark.parametrize("dice_cls, kind", [(None, "prayer_answered"), (SilentHeaven, "prayer_unanswered")])
+def test_with_two_left_god_answers_at_once(board, game, dice_cls, kind):
+    """No wait: praying skips turns, so the other one would play alone meanwhile."""
+    result, dice = offered(board, game, dice_cls=dice_cls)
+    result = confess(board, only_two(result.state), dice)
+    kinds = [e.kind for e in result.events]
+    assert kinds == ["prayer_started", "turn_started", kind]
+    assert result.events[-1].data["at_once"] is True
+    s = result.state
+    assert s.current_player.id == "b" and (s.prayer is None or s.prayer.status == "unanswered")
+    s.phase = Phase.MANAGE
+    back = act(board, s, dice, ActionType.END_TURN, "b")
+    assert back.state.players[0].bankrupt is (kind == "prayer_unanswered")
+
+
+def test_with_two_left_games_under_way_keep_waiting(board, game):
+    assert Rules().prayer_at_once_for_two is False
+    result, dice = offered(board, game)
+    s = confess(board, only_two(result.state, rule=False), dice).state
+    assert s.prayer.status == "praying"
+    answered = resolve(board, s, dice).events[-1]
+    assert "at_once" not in answered.data
+
+
+def test_somebody_goes_out_during_the_prayer_and_two_are_left(board, game):
+    result, dice = offered(board, game)
+    result.state.rules.prayer_at_once_for_two = True
+    s = confess(board, result.state, dice).state
+    assert s.prayer.status == "praying"  # three of them: it waits
+    result = act(board, s, dice, ActionType.RESIGN, "b")
+    assert result.events[-1].kind == "prayer_answered" and result.events[-1].data["at_once"] is True
+    assert result.state.prayer is None and result.state.current_player.id == "c"
+
+
+def test_the_one_praying_goes_out(board, game):
+    result, dice = offered(board, game)
+    result.state.rules.prayer_at_once_for_two = True
+    s = confess(board, result.state, dice).state
+    result = act(board, s, dice, ActionType.RESIGN, "a")
+    assert result.state.prayer is None and not any(e.kind.startswith("prayer") for e in result.events)

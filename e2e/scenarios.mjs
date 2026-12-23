@@ -635,7 +635,8 @@ log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital
 
 // ---------------------------------------------------------------- «Perdón divino» (optional rule)
 {
-  const D = await startGame([ana, bea], 'default', { rules: { divine_pardon: true } });
+  // with the wait: God answers the last two at once unless the game says otherwise (next scenario)
+  const D = await startGame([ana, bea], 'default', { rules: { divine_pardon: true, prayer_at_once_for_two: false } });
   const sinner = D.first, other = D.second, sid = D.eid[D.first.name];
   await api(sinner, 'POST', `/test/games/${D.gid}/state`, { players: { [sid]: { cash: 10, position: 0 } } });
   await api(sinner, 'POST', '/test/dice', { rolls: [[1, 3]] }); // to the 200 ptas tax, with 10 ptas and nothing to sell
@@ -682,6 +683,28 @@ log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital
   const after = await stateOf(sinner, D.gid);
   assert(!after.prayer && after.prayers_used.includes(sid) && !playerIn(after, sid).bankrupt, 'the bank paid: still playing, the prayer used up');
   log(`${sinner.name} confessed, prayed while the game went on, and God listened`);
+}
+{
+  // only two left: no wait, God answers at once (yes or no, as it comes) and says why
+  const T = await startGame([ana, bea], 'default', { rules: { divine_pardon: true } });
+  const sinner = T.first, sid = T.eid[T.first.name];
+  await api(sinner, 'POST', `/test/games/${T.gid}/state`, { players: { [sid]: { cash: 10, position: 0 } } });
+  await api(sinner, 'POST', '/test/dice', { rolls: [[1, 3]] });
+  await api(sinner, 'POST', `/games/${T.gid}/actions`, { type: 'roll', version: (await api(sinner, 'GET', `/games/${T.gid}/state`)).version });
+  await open(sinner, T.gid);
+  const confession = sinner.page.getByRole('region', { name: 'Perdón divino' });
+  await confession.waitFor({ timeout: 15000 });
+  for (let n = 0; n < 3; n++) await confession.locator('button.option').first().click();
+  await confession.getByRole('button', { name: 'Rezar', exact: true }).click();
+  const answer = sinner.page.getByRole('dialog', { name: /Dios te ha contestado al momento/ });
+  await answer.waitFor({ timeout: 15000 });
+  assert(/«.+»/.test(await answer.locator('.quip').innerText()), 'God says why there was no wait');
+  await sinner.page.screenshot({ path: `${SHOTS}/scenario-pardon-two.png` });
+  const axeTwo = await new AxeBuilder({ page: sinner.page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert(!axeTwo.violations.length, `the quick answer passes axe: ${axeTwo.violations.map((v) => v.id).join(', ')}`);
+  await answer.getByRole('button').click();
+  assert((await stateOf(sinner, T.gid)).prayer?.status !== 'praying', 'nobody is left waiting');
+  log(`with only two left, God answered ${sinner.name} at once`);
 }
 
 // ================================================================ game F: updates shown once and in order

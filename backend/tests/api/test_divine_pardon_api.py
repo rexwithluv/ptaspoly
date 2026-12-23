@@ -74,3 +74,17 @@ def test_off_unless_chosen(register, dice, db):
     dice.queue = [(1, 3)]
     g = act(a, gid, "roll", a.get(f"{API}/games/{gid}/state").json()["version"]).json()["game"]
     assert g["state"]["phase"] != "prayer"
+
+
+def test_new_games_do_not_keep_the_last_two_waiting(register, dice, db):
+    gid, (a, b, c), g = praying_game(register, dice, db)
+    assert g["state"]["rules"]["prayer_at_once_for_two"] is True
+    c.post(f"{API}/games/{gid}/actions", json={"type": "resign", "version": g["version"]})
+    g = a.get(f"{API}/games/{gid}/state").json()
+    r = a.post(f"{API}/games/{gid}/actions", json={"type": "pray", "answers": ["good"] * 3, "version": g["version"]})
+    assert r.status_code == 200, r.text
+    assert r.json()["game"]["state"]["prayer"] is None
+    assert next(e for e in r.json()["events"] if e["kind"] == "prayer_answered")["data"]["at_once"] is True
+    row = db.scalar(select(Game).where(Game.public_id == gid))
+    db.refresh(row)
+    assert row.prayer_until is None

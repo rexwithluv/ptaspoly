@@ -48,6 +48,8 @@ def variant(ev) -> str:
     extra = d.get("reason") or d.get("method") or d.get("outcome") or ("forced" if d.get("forced") else "")
     if d.get("free"):  # a night out by choice reads differently from a rescue
         extra = f"free.{extra}"
+    if d.get("at_once"):  # God answering the last two
+        extra = "at_once"
     return f"{ev.kind}.{extra}" if extra else ev.kind
 
 
@@ -171,10 +173,13 @@ class _SilentHeaven(FixedDice):
 
 def divine_pardon(board, keep: dict[str, list]) -> None:
     """«Perdón divino» needs the same kind of ruin as the streetlights: force it, with a prayer
-    God hears, one he does not, and one that is declined."""
-    for heard, declined in ((True, False), (False, False), (True, True)):
+    God hears, one he does not, and one that is declined; and the first two again with only two left,
+    when he answers at once."""
+    for heard, declined, two in ((True, False, False), (False, False, False), (True, True, False),
+                                 (True, False, True), (False, False, True)):
         dice = FixedDice([(1, 3)]) if heard else _SilentHeaven([(1, 3)])
-        state = new_game(board, ["p0", "p1", "p2"], Rules(divine_pardon=True), dice).state
+        state = new_game(board, ["p0", "p1"] if two else ["p0", "p1", "p2"],
+                         Rules(divine_pardon=True, prayer_at_once_for_two=True), dice).state
         state.players[0].cash = 10  # and the 200 ptas tax at square 4
         offered = apply_action(board, state, Action(type=ActionType.ROLL, player="p0"), dice)
         events = list(offered.events)
@@ -183,8 +188,9 @@ def divine_pardon(board, keep: dict[str, list]) -> None:
         else:
             prayed = apply_action(board, offered.state, Action(type=ActionType.PRAY, player="p0",
                                                                 answers=["good", "bad", "good"]), dice)
-            done = apply_action(board, prayed.state, Action(type=ActionType.RESOLVE_PRAYER, player=SYSTEM_PLAYER), dice)
-            events += [*prayed.events, *done.events]
+            events += prayed.events
+            if not two:
+                events += apply_action(board, prayed.state, Action(type=ActionType.RESOLVE_PRAYER, player=SYSTEM_PLAYER), dice).events
         for ev in events:
             bucket = keep.setdefault(variant(ev), [])
             if len(bucket) < PER_VARIANT:

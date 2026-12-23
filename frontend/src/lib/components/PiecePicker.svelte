@@ -38,6 +38,8 @@
   @media (min-width: 900px) { .pieces { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); } }
   .piecebtn { display: grid; justify-items: center; gap: 4px; padding: 8px 2px; border-radius: var(--radius); border: 2px solid transparent; color: var(--text); background: transparent; min-width: 0; }
   .piecebtn .small { font-size: 0.78rem; }
+  /* «Botafumeiro» in one line, even at 320 px */
+  @media (max-width: 379px) { .piecebtn { padding-inline: 0; } .piecebtn .small { font-size: 0.74rem; } }
   .piecebtn.on { border-color: var(--accent); background: var(--surface-2); font-weight: 800; }
   .colors { border: 0; padding: 0; margin-inline: 0; margin-bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
   .colors legend { font-weight: 700; padding: 0; margin-bottom: 8px; }

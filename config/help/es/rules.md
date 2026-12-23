@@ -123,7 +123,7 @@ En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 - Al volver a una partida, **Mientras no estabas** resume lo que pasó.
 - En Ajustes eliges la **velocidad de las animaciones** (también **paso a paso**) y si quieres **terminar el turno solo** cuando no queda nada que decidir.
 - En Ajustes eliges **cómo ver tus propiedades** en la partida: la lista de siempre, las escrituras por grupo (con lo que te falta y de quién es), tarjetas con sus botones (y el hueco de lo que te falta) o la mesa, con un montón por grupo.
-- En Ajustes puedes poner **música de fondo** (viene apagada) y elegir su volumen: en el inicio y los menús suena una tranquila; en la partida, la de su tablero, que cambia mientras estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta abierta y al final. Solo suena con la app delante y calla si quitas los sonidos.
+- En Ajustes puedes poner **música de fondo** (viene apagada) y elegir su volumen: en el inicio y los menús suena una tranquila; en la partida, la de su tablero, que cambia mientras estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta que aún no has contestado y al final. Solo suena con la app delante y calla si quitas los sonidos.
 
 ## En el móvil
 ![En el móvil, el dinero de cada cual está bajo el tablero, la jugada principal en una barra fija y las secciones en pestañas abajo](/help-img/movil-es.svg)

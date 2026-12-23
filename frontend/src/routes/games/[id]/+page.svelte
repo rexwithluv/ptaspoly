@@ -931,7 +931,7 @@
               {#each myProperties as sq (sq.id)}
                 {@const prop = gs.properties[sq.id]}
                 {@const step = sq.group && myProperties.find((x) => x.group === sq.group) === sq ? game.group_builds?.[sq.group] : undefined}
-                {#if step}<GroupBuild {board} group={sq.group!} {step} busy={busy || animating} onact={(a, s) => act(a, s)} />{/if}
+                {#if step}<GroupBuild {board} named group={sq.group!} {step} busy={busy || animating} onact={(a, s) => act(a, s)} />{/if}
                 <div class="prop-row" class:mortgaged-row={prop.mortgaged}>
                   <button class="plain sq-row" onclick={() => (selected = board!.squares.indexOf(sq))}>
                     <span class="sq-text"><i class="dot" class:hollow={prop.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}

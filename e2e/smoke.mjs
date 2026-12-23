@@ -523,12 +523,15 @@ await bea.page.getByRole('radio', { name: /Tradicional/ }).click();
 await bea.page.getByLabel('Modo oscuro').selectOption('auto');
 // the bar (#299): the coin is Home, a section says where you are, and «Volver» always leads to the same place
 {
-  const bar = bea.page.getByRole('navigation', { name: 'Secciones' });
+  const bar = bea.page.getByRole('banner').getByRole('navigation', { name: 'Secciones' });  // Ajustes has its own
   const back = (name) => bea.page.locator('main').getByRole('link', { name, exact: true });
-  await bar.getByRole('link', { name: 'Tableros', exact: true }).click();
-  await bea.page.getByRole('heading', { name: 'Calles' }).waitFor();
-  assert(await bar.locator('[aria-current]').innerText() === 'Tableros', 'only «Tableros» is marked on a board');
-  for (const [path, name] of [['/games/new', 'Volver a Partidas'], ['/games/public', 'Volver a Partidas'], ['/settings', 'Volver a Inicio'], ['/profile', 'Volver a Inicio'], ['/help', 'Volver a Inicio'], ['/news', 'Volver a Inicio'], ['/privacy', 'Volver a Inicio']]) {
+  await bar.getByRole('link', { name: 'Partidas', exact: true }).waitFor();
+  assert(await bar.getByRole('link').count() === 3, 'Inicio, Partidas and the friends: boards are seen while creating a game');
+  await bea.page.goto(`${BASE}/boards`);
+  await bea.page.waitForURL(/\/games\/new$/);
+  await bar.locator('[aria-current]').waitFor();
+  assert(await bar.locator('[aria-current]').innerText() === 'Partidas', 'an old link to the boards lands on the new game, inside Partidas');
+  for (const [path, name] of [['/games/new', 'Volver a Partidas'], ['/games/public', 'Volver a Partidas'], ['/boards/usc', 'Volver a Nueva partida'], ['/settings', 'Volver a Inicio'], ['/profile', 'Volver a Inicio'], ['/help', 'Volver a Inicio'], ['/news', 'Volver a Inicio'], ['/privacy', 'Volver a Inicio']]) {
     await bea.page.goto(`${BASE}${path}`);
     await back(name).waitFor();
     assert(await back(name).count() === 1, `one «${name}» in ${path}`);
@@ -540,7 +543,7 @@ await bea.page.getByLabel('Modo oscuro').selectOption('auto');
   await bea.page.getByRole('heading', { level: 1, name: 'Tus partidas' }).waitFor();
   await bar.getByRole('link', { name: 'Inicio', exact: true }).click();
   await bea.page.locator('header.scene').waitFor();
-  log('the bar: Home is the coin, the sections say where you are, and «Volver» goes to Partidas or Inicio');
+  log('the bar: Home is the coin, the sections say where you are, and «Volver» goes to Partidas, Inicio or the game being created');
 }
 // the account menu (#111): profile, settings and sign out; Escape closes it and gives the focus back
 await bea.page.goto(`${BASE}/`);
@@ -707,7 +710,7 @@ await cris.page.getByRole('tab', { name: 'Historial' }).click();
 assert((await cris.page.locator('.history').innerText()).includes('Quenda de'), 'history in Galician');
 log('language switched to Galician');
 
-// ---------------------------------------------------------------- «Tableros»: a board before playing
+// ---------------------------------------------------------------- a board before playing, from the new game
 {
   await ana.page.goto(`${BASE}/games/new`);
   await ana.page.getByRole('radio', { name: /Campus USC/ }).check();
@@ -729,7 +732,7 @@ log('language switched to Galician');
   await ana.page.getByLabel('Nombre de la partida').waitFor();
   await ana.page.waitForTimeout(300);
   assert(await ana.page.getByRole('radio', { name: /Campus USC/ }).isChecked(), '«Crear partida con este tablero» picks that board');
-  log('«Tableros»: the USC board with its deeds and cards, and back to create a game on it');
+  log('a board before playing: the USC board with its deeds and cards, and back to create a game on it');
   // after four casiñas: a church in the Diócesis, a piso universitario on the campus (each board's voice)
   await ana.page.goto(`${BASE}/boards/default`);
   // the whole row opens the deed, not only the name: a tap on its arrow will do
@@ -741,7 +744,7 @@ log('language switched to Galician');
   await ana.page.mouse.click(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2);
   await ana.page.getByRole('dialog').getByText('Con iglesia').waitFor();
   await ana.page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
-  log('«Tableros»: the Diócesis builds churches, the campus pisos universitarios');
+  log('a board before playing: the Diócesis builds churches, the campus pisos universitarios');
 }
 
 // ---------------------------------------------------------------- another board
@@ -790,7 +793,7 @@ log('game created on the USC board');
   assert(await filters.getByRole('button', { name: 'Con plazas' }).getAttribute('aria-pressed') === 'true', 'the «with seats» filter is on');
   await bea.page.getByRole('heading', { name: room }).waitFor();
   const card = bea.page.getByRole('listitem').filter({ has: bea.page.getByRole('heading', { name: room }) });
-  const itsBoard = (await card.getByRole('link').first().innerText()).trim();
+  const itsBoard = (await card.locator('.meta > span').first().innerText()).trim();
   const names = (await filters.getByRole('button').allInnerTexts()).map((s) => s.trim());
   const other = names.find((n) => !['Todas', 'Con plazas', itsBoard].includes(n));
   if (other) {

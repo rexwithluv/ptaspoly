@@ -78,7 +78,6 @@
   <h1>{game.name}</h1>
   <p class="muted">{#if game.public}<span class="badge">{t('lobby.public')}</span> {/if}{t('lobby.title')} · {t('lobby.settings', { timeout: timeoutLabel, cash: game.settings.rules.starting_cash })}</p>
   {#if game.public}<p class="small muted">{t('lobby.public_help')}</p>{/if}
-  {#if game.board}<a class="btn secondary see" href="{base}/boards/{game.board_id}"><Icon name="board" />{t('boards.see_named', { name: loc(game.board.name) })}</a>{/if}
   <ErrorBox message={error} />
   <ul class="card players">
     {#each game.participants as p (p.id)}
@@ -154,7 +153,7 @@
   .players { list-style: none; margin: 12px 0 0; display: grid; gap: 8px; }
   .remove { margin-left: auto; }
   /* buttons on their own line keep their width, not the column's */
-  .see, .leave { display: flex; width: fit-content; max-width: 100%; text-align: left; }
+  .leave { display: flex; width: fit-content; max-width: 100%; text-align: left; }
   .add-bot { display: grid; gap: 4px; justify-items: start; }
   .add-bot p { margin: 0; }
 </style>

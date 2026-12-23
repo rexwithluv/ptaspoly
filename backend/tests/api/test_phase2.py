@@ -333,6 +333,20 @@ def test_ui_prefs_props_view(register):
     assert c.patch(f"{API}/me", json={"ui_prefs": {"props_view": "carousel"}}).status_code == 422
 
 
+def test_ui_prefs_keep_what_another_device_changed(register):
+    """#324: each device sends only what was touched, and the rest stays as the account has it."""
+    c = register("Ana")
+    c.patch(f"{API}/me", json={"ui_prefs": {"theme": "rua", "dark": "dark"}})
+    c.patch(f"{API}/me", json={"ui_prefs": {"sound": False}})
+    prefs = c.get(f"{API}/me").json()["ui_prefs"]
+    assert (prefs["theme"], prefs["dark"], prefs["sound"]) == ("rua", "dark", False)
+    assert prefs["music_volume"] == 45  # never chosen: the default, today's and tomorrow's
+    # an app from before, still open, sends them all: as always
+    c.patch(f"{API}/me", json={"ui_prefs": {**prefs, "theme": "casina"}})
+    prefs = c.get(f"{API}/me").json()["ui_prefs"]
+    assert (prefs["theme"], prefs["dark"], prefs["sound"]) == ("casina", "dark", False)
+
+
 def test_ui_prefs_background_music(register):
     c = register("Ana")
     # off by default, for accounts that never chose (stored preferences without these fields too)

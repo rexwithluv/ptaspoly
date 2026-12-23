@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, ApiError } from './api';
 import { coinMark, svgDoc } from './brand-mark';
 import type { PropsView } from './propsview';
 
@@ -96,37 +96,61 @@ export function applyTheme() {
 media?.addEventListener('change', () => applyTheme());
 moreContrast?.addEventListener('change', () => applyTheme());
 
-/**
- * One save at a time: every one sends all the preferences, so two on their way at once could arrive
- * the other way round and undo the last change. What changes meanwhile goes in the next one.
- */
+/** what was changed here and the account does not have yet */
+let unsaved: Partial<UiPrefs> = {};
 let saving: Promise<void> | null = null;
-let pending = false;
+
+/**
+ * One save at a time, and only what was touched: the rest may have changed on another device (#324).
+ * What changes meanwhile goes in the next one.
+ */
 function saveUi(): Promise<void> {
-  pending = true;
   saving ??= (async () => {
-    while (pending) {
-      pending = false;
-      await api('/me', { method: 'PATCH', body: { ui_prefs: { ...ui } } }).catch(() => {});
+    while (Object.keys(unsaved).length) {
+      const patch = { ...unsaved };
+      try {
+        await api('/me', { method: 'PATCH', body: { ui_prefs: patch } });
+      } catch (e) {
+        // no connection: they stay here and go with the next save, or when the account is read again.
+        // If the server said no, there is no point in insisting
+        if (!(e instanceof ApiError)) break;
+      }
+      for (const [k, v] of Object.entries(patch)) {
+        if (unsaved[k as keyof UiPrefs] === v) delete unsaved[k as keyof UiPrefs];
+      }
     }
     saving = null;
   })();
   return saving;
 }
 
-/** Update preferences locally (instant) and, when signed in, on the account. */
-export async function setUi(patch: Partial<UiPrefs>, save = true) {
-  Object.assign(ui, patch);
+/** What is on the screen and on this device. */
+function show(prefs: Partial<UiPrefs>) {
+  Object.assign(ui, prefs);
   try {
     localStorage.setItem(KEY, JSON.stringify(ui));
   } catch {
     /* ignore */
   }
   applyTheme();
-  if (save) await saveUi();
 }
 
-/** Server preferences win when they exist (another device may have changed them). */
+/** Update preferences locally (instant) and on the account. */
+export async function setUi(patch: Partial<UiPrefs>) {
+  show(patch);
+  Object.assign(unsaved, patch);
+  await saveUi();
+}
+
+/** The account's preferences, every time it is read (setMe): on signing in, on coming back to the app
+ *  and every minute, so what changes on one device reaches the others. What was changed here and is
+ *  still on its way stays. */
 export function adoptServerPrefs(prefs: Partial<UiPrefs> | null | undefined) {
-  if (prefs) setUi({ ...DEFAULTS, ...prefs, theme: knownSkin(prefs.theme) }, false);
+  if (!prefs) {
+    unsaved = {}; // signed out: nothing to carry over to the next account
+    return;
+  }
+  const next: UiPrefs = { ...DEFAULTS, ...prefs, theme: knownSkin(prefs.theme), ...unsaved };
+  if (Object.entries(next).some(([k, v]) => ui[k as keyof UiPrefs] !== v)) show(next);
+  if (Object.keys(unsaved).length) saveUi();
 }

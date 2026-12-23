@@ -22,7 +22,7 @@ def test_overview_counts(register):
     data = admin.get(f"{API}/admin/overview").json()
     assert data["users"]["total"] == 4 and data["games"]["active"] == 1
     assert set(data["worker"]) == {"overdue_turns", "stuck_notifications", "last_notification_sent_at"}
-    assert data["version"]
+    assert data["version"] and data["stuck_games"] == {"count": 0, "first": None}
 
 
 def test_search_users(register):

@@ -1093,7 +1093,7 @@ await axe(cris.page, 'news (gl)');
     await ctx.close();
   }
   await ana.page.goto(`${BASE}/admin`);
-  await ana.page.getByText(/^Hay \d+ cuentas/).waitFor();
+  await ana.page.getByRole('heading', { name: 'Por hacer' }).waitFor();
   await axe(ana.page, 'admin summary');
   await ana.page.getByRole('tab', { name: 'Usuarias' }).click();
   await ana.page.getByLabel('Buscar por nombre o correo').fill(`cris.${stamp}`);
@@ -1117,7 +1117,7 @@ await axe(cris.page, 'news (gl)');
   await axe(ana.page, 'admin games');
   await ana.page.getByRole('button', { name: /^Salas/ }).click();
   await ana.page.getByRole('button', { name: /^En curso/ }).click();
-  await ana.page.getByText(/· Ronda \d+/).first().waitFor(); // the running games are back
+  await ana.page.locator('[data-game-row="active"]').first().waitFor(); // the running games are back
   await watch.click();
   await ana.page.getByText('Estás mirando como administración. El chat no se muestra.').waitFor();
   await ana.page.getByRole('tab', { name: /Historial/ }).waitFor();

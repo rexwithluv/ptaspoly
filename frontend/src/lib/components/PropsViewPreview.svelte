@@ -17,7 +17,7 @@
 </span>
 
 <style>
-  .mini { display: flex; gap: 6px; width: 100%; height: 76px; padding: 8px 34px 8px 8px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); pointer-events: none; overflow: hidden; }
+  .mini { display: flex; gap: 6px; width: 100%; height: 76px; padding: 8px; justify-content: center; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); pointer-events: none; overflow: hidden; }
   .list { flex-direction: column; justify-content: space-evenly; }
   .row { display: flex; align-items: center; gap: 6px; }
   .row i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }

@@ -37,6 +37,7 @@ class CreateGameIn(BaseModel):
     settings: svc.GameSettings = Field(default_factory=svc.GameSettings)
     public: bool = False  # listed in «Find a game» (#34)
     friends: list[int] = Field(default_factory=list, max_length=5)  # friends to seat straight away (#26)
+    bots: int = Field(default=0, ge=0, le=5)  # and bots (#250), like «Añadir bot» in the room
 
 
 class JoinIn(BaseModel):
@@ -66,6 +67,14 @@ def _visible_game(db: Session, public_id: str, user: User) -> Game:
     if game.status != "lobby" and svc.participant_of(game, user) is None:
         raise svc.error("game_not_found", status.HTTP_404_NOT_FOUND)
     return game
+
+
+def _seat_bots(db: Session, game: Game, user: User, n: int) -> None:
+    """Bots asked for in «Nueva partida»: after the people, so nobody is left without a seat."""
+    if n:
+        db.flush()
+    for _ in range(n):
+        bots_svc.add_bot(db, game, user)
 
 
 @router.get("/boards")
@@ -217,6 +226,7 @@ def create_game(body: CreateGameIn, user: User = Depends(get_current_user), db: 
     if body.friends:
         db.flush()
         friends_svc.invite_to_game(db, game, user, body.friends)
+    _seat_bots(db, game, user, body.bots)
     db.commit()
     return svc.serialize_game(game, user, include_board=True)
 
@@ -512,6 +522,7 @@ class RematchIn(BaseModel):
     public: bool = False
     invite: list[int] = Field(default_factory=list, max_length=5)  # participant ids of the old game
     friends: list[int] = Field(default_factory=list, max_length=5)  # and friends who did not play it
+    bots: int = Field(default=0, ge=0, le=5)  # new bots, besides the ones of the old game picked in invite
 
 
 @router.post("/games/{public_id}/rematch", status_code=status.HTTP_201_CREATED)
@@ -545,6 +556,8 @@ def rematch(public_id: str, body: RematchIn | None = None, user: User = Depends(
     if body is not None and body.friends:
         db.flush()
         friends_svc.invite_to_game(db, game, user, body.friends)
+    if body is not None:
+        _seat_bots(db, game, user, body.bots)
     db.commit()
     return svc.serialize_game(game, user, include_board=True, db=db)
 

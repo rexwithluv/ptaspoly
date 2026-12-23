@@ -59,6 +59,28 @@ def test_the_creator_adds_and_removes_bots_in_the_room(register, db):
     assert a.post(f"{API}/games/{gid}/participants/{bot_id}/remove").status_code == 409
 
 
+def test_bots_asked_for_with_the_new_game_or_the_rematch(register, db):
+    a = register("Ana")
+    r = a.post(f"{API}/games", json={"name": "Con dos", "bots": 2})
+    assert r.status_code == 201, r.text
+    first = _bots(r.json())
+    assert len(first) == 2 and len({b["name"] for b in first}) == 2 and len({b["piece"] for b in r.json()["participants"]}) == 3
+    # more than there are seats: nothing is created
+    assert a.post(f"{API}/games", json={"name": "Llena", "bots": 3, "settings": {"max_players": 3}}).status_code == 409
+    assert a.post(f"{API}/games", json={"name": "Muchos", "bots": 6}).status_code == 422
+    db.rollback()
+    assert db.scalar(select(Game).where(Game.name.in_(["Llena", "Muchos"]))) is None
+    # the rematch: one of the bots of before and two new ones
+    old = r.json()["id"]
+    db.execute(update(Game).where(Game.public_id == old).values(status="finished"))
+    db.commit()
+    r = a.post(f"{API}/games/{old}/rematch", json={"name": "Otra", "invite": [first[0]["id"]], "bots": 2})
+    assert r.status_code == 201, r.text
+    again = _bots(r.json())
+    assert len(again) == 3 and first[0]["name"] in {b["name"] for b in again}
+    assert len({b["name"] for b in again}) == 3
+
+
 def test_a_room_left_to_bots_goes(register, db):
     a, b = register("Ana"), register("Bea")
     gid = _room(a)

@@ -278,6 +278,10 @@ function inspect() {
   if (doc.scrollWidth > W + 1) out.push(`the page scrolls sideways (${doc.scrollWidth}px for ${W}px)`);
   // a game on a phone: each tab other than the board is one screen, and only its own box scrolls
   if (document.querySelector('.layout.on-panel') && doc.scrollHeight > window.innerHeight + 1) out.push(`a game tab moves the whole page (${doc.scrollHeight}px for ${window.innerHeight}px)`);
+  // the game's tabs: every icon at the same height, with a mark (a turn, a trade, a message) or without
+  const tops = [...document.querySelectorAll('.tabs [role=tab] .icon')].map((i) => Math.round(i.getBoundingClientRect().top));
+  if (tops.length && Math.max(...tops) - Math.min(...tops) > 1) out.push(`the icons of the game's tabs are not level (${tops.join(', ')})`);
+  for (const m of document.querySelectorAll('.tabs [role=tab] .count')) if (getComputedStyle(m).backgroundColor === 'rgba(0, 0, 0, 0)') out.push('the mark on a game tab has no colour');
   if (location.pathname.includes('/games/') && document.querySelector('.layout') && document.querySelector('footer')) out.push('the footer shows inside a game');
   // getComputedStyle up the tree for every pair of controls is what made this slow: once per element
   const memo = (fn) => { const seen = new Map(); return (el) => { if (!seen.has(el)) seen.set(el, fn(el)); return seen.get(el); }; };

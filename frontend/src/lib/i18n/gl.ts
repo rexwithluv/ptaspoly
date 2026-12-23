@@ -976,7 +976,7 @@ export const gl: Dict = {
   'dark.dark': 'Escuro',
   'appearance.sound': 'Sons',
   'appearance.music': 'Música de fondo',
-  'appearance.music_help': 'Soa a do taboleiro e cambia cando estás de Cruising, na Noite de farolas, mentres rezas, nas poxas e ao final. Só coa partida diante.',
+  'appearance.music_help': 'Soa unha tranquila no inicio e nos menús. Na partida, a do seu taboleiro, que cambia de Cruising, na Noite de farolas, mentres rezas, nas poxas e ao final. Só coa app diante.',
   'appearance.music_volume': 'Volume da música',
   'appearance.music_needs_sound': 'Con «Sons» apagado, a música tampouco soa.',
   'theme.tradicional': 'Tradicional',

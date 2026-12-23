@@ -6,7 +6,7 @@ export type Skin = 'tradicional' | 'casina' | 'duro' | 'burbuja' | 'rua';
 export type UiPrefs = {
   theme: Skin;
   sound: boolean;
-  /** background music on the game screen (off by default; it also needs `sound`) */
+  /** background music, in the games and in the menus (off by default; it also needs `sound`) */
   music: boolean;
   /** its volume, 0 to 100 */
   music_volume: number;

@@ -29,6 +29,9 @@ export const BOARD_MUSIC: Record<string, { track: TrackId; moments?: Partial<Rec
 };
 const FALLBACK = BOARD_MUSIC.default;
 
+/** the piece outside the games: home, the menus and a lobby still waiting */
+export const MENU_TRACK: TrackId = 'menu';
+
 /** what is going on, for whoever looks at the game */
 export type Situation = {
   /** the end screen */

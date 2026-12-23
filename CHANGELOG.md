@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Música también en los menús.** Si tienes puesta la música de fondo, ahora suena también en el inicio, Partidas, Amistades, la sala de espera y los Ajustes, con una pieza tranquila. Al entrar en una partida se va fundiendo con la de su tablero. Sigue viniendo apagada, y se pone y se le cambia el volumen donde siempre: en Ajustes.
+
 ## [v2.42.0] — 2026-12-23
 
 - **Tus tarjetas, en una fila y con el hueco de lo que te falta.** En la vista «Tarjetas con botones», cada grupo va en una sola fila, que se desliza hacia el lado si no cabe, con las tarjetas del tamaño de siempre. Donde te falta una propiedad sale su hueco: si está libre o de quién es.

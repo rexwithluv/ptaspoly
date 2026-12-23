@@ -521,7 +521,7 @@ await bea.page.waitForTimeout(2200); // the crossfade
 const inMenus = await made(2000);
 assert(inMenus > 15, `the menus have music too (${inMenus} oscillators)`);
 // and it fades out on the pages that are open to everyone, such as the help
-await bea.page.getByRole('contentinfo').getByRole('link', { name: 'Ayuda' }).click();
+await bea.page.getByRole('contentinfo').getByRole('link', { name: 'Cómo se juega' }).click();
 await bea.page.waitForURL(/\/help/);
 await bea.page.waitForTimeout(2200);
 const inHelp = await made(1000);

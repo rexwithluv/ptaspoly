@@ -46,6 +46,10 @@
   let note = $state('');
   let busy = $state(false);
   let step = $state(1);
+  /** a fair deal the server worked out for the square asked for: looking for it, found (as it came) or none */
+  let suggestion = $state<'loading' | 'none' | { give: TradeSide; receive: TradeSide } | null>(null);
+  const found = $derived(suggestion !== null && typeof suggestion === 'object' ? suggestion : null);
+  const untouched = $derived(found !== null && JSON.stringify([give, receive]) === JSON.stringify([found.give, found.receive]));
 
   const st = $derived(game.state!);
   const me = $derived(game.participants.find((p) => p.is_me)!);
@@ -78,6 +82,7 @@
     give = counter ? { ...counter.receive, squares: [...counter.receive.squares] } : empty();
     receive = counter ? { ...counter.give, squares: [...counter.give.squares] } : empty();
     note = '';
+    suggestion = null;
     step = counter ? 4 : target == null ? 1 : 2;
   }
   $effect(() => {
@@ -87,10 +92,24 @@
       start(to);
       receive = { ...empty(), squares: [square] };
       onproposed?.();
+      void suggest(square);
     });
   });
+  /** start from a deal that suits both, to review and change; without one, the form is there as always */
+  async function suggest(square: string) {
+    suggestion = 'loading';
+    const r = await api<{ offer: { to: number; give: TradeSide; receive: TradeSide } | null }>(
+      `/games/${game.id}/trades/suggestion?square=${encodeURIComponent(square)}`).catch(() => ({ offer: null }));
+    if (suggestion !== 'loading') return;
+    if (!r.offer) { suggestion = 'none'; return; }
+    target = r.offer.to;
+    give = { ...r.offer.give, squares: [...r.offer.give.squares] };
+    receive = { ...r.offer.receive, squares: [...r.offer.receive.squares] };
+    suggestion = r.offer;
+    step = 4;
+  }
   function choose(pid: number) {
-    if (pid !== target) receive = empty();
+    if (pid !== target) { receive = empty(); suggestion = null; }
     target = pid;
     if (phone && step === 1) step = 2;
   }
@@ -241,7 +260,8 @@
 
 {#snippet summaryBox()}
   <section class="sum">
-    <h3>{t('trade.summary')}</h3>
+    <h3>{t(untouched ? 'trade.suggested' : 'trade.summary')}</h3>
+    {#if untouched}<p class="small muted why">{t('trade.suggested_note')}</p>{/if}
     <dl class="rows">
       <dt><Icon name="next" />{t('trade.you_give')}</dt><dd><RichText text={summary(give)} {board} /></dd>
       <dt><Icon name="back" />{t('trade.you_get')}</dt><dd><RichText text={summary(receive)} {board} /></dd>
@@ -256,6 +276,10 @@
       <button class="secondary" onclick={() => (composing = false)}>{t('common.cancel')}</button>
     </div>
   </section>
+{/snippet}
+
+{#snippet noDeal()}
+  {#if suggestion === 'none'}<p class="small" role="status"><Icon name="alert" size="1.1em" /> {t('trade.no_suggestion')}</p>{/if}
 {/snippet}
 
 <div class="stack trades">
@@ -303,7 +327,10 @@
         {/each}
       </ul>
     {/if}
+  {:else if suggestion === 'loading'}
+    <p class="muted" role="status">{t('trade.suggesting')}</p>
   {:else if phone}
+    {@render noDeal()}
     <nav class="steps" aria-label={t('trade.steps')}>
       {#each STEPS.filter((s) => s.n >= firstStep) as s (s.n)}
         <button type="button" class="plain" class:done={s.n < step} aria-current={s.n === step ? 'step' : undefined}
@@ -340,11 +367,14 @@
       <div class="row nav"><button class="secondary" onclick={() => (step = 3)}><Icon name="back" />{t('trade.back')}</button></div>
     {/if}
   {:else}
+    {@render noDeal()}
+    <!-- a suggested deal is read first and changed below -->
+    {#if found}{@render summaryBox()}{/if}
     <h3 class="lbl">{t('trade.with')}</h3>
     {@render who()}
     {@render giveSide()}
     {@render askSide()}
-    {@render summaryBox()}
+    {#if !found}{@render summaryBox()}{/if}
   {/if}
 </div>
 
@@ -381,6 +411,8 @@
   :global(:root[data-skin]) .trades .st button:disabled { opacity: 0.45; }
   .st input { width: 84px; min-height: 44px; border: 0; border-radius: 0; text-align: center; font-family: var(--f-num); font-weight: 800; background: var(--surface); color: var(--text); appearance: textfield; -moz-appearance: textfield; }
   .st input::-webkit-inner-spin-button, .st input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .sum > .why { margin: 0; }
+  .sum + .lbl { margin-top: 8px; }
   .sum { display: grid; gap: 8px; padding: 12px; border: 2px solid var(--accent); border-radius: var(--radius-sm, 6px); background: var(--surface); }
   .rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0; align-items: start; }
   dt { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding-top: 3px; }

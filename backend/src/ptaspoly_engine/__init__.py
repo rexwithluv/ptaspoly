@@ -2,7 +2,7 @@
 
 from .actions import SYSTEM_PLAYER, Action, ActionType, Bid, Event, InvalidAction, TradeOffer
 from .board import Board, SquareType
-from .bot_trades import bot_accepts, bot_counter, bot_proposal
+from .bot_trades import bot_accepts, bot_counter, bot_proposal, suggest_trade
 from .bots import bot_action, bot_bid
 from .config_loader import list_boards, load_board
 from .dice import Dice, FixedDice, SecureDice, SeededDice
@@ -57,4 +57,5 @@ __all__ = [
     "new_game",
     "prudent_action",
     "square_actions",
+    "suggest_trade",
 ]

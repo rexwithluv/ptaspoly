@@ -382,6 +382,52 @@ log('chat: the card box from Ajustes; Intro sends, Mayús+Intro starts a new lin
   log('chat: «@» lists the people of the game, a tap or Intro puts «@nick », and the mention is marked for whoever it names');
 }
 
+// background music (off by default): a box with its sentence under it and, once on, a volume slider
+await bea.page.goto(`${BASE}/settings#p-play`);
+const music = bea.page.getByRole('checkbox', { name: /^Música de fondo/ });
+await music.waitFor();
+assert(!(await music.isChecked()), 'background music is off by default');
+assert(await bea.page.getByRole('slider', { name: 'Volumen de la música' }).count() === 0, 'no volume slider while the music is off');
+await music.check();
+const volume = bea.page.getByRole('slider', { name: 'Volumen de la música' });
+await volume.waitFor();
+await volume.fill('30');
+await bea.page.getByText('30 %', { exact: true }).waitFor();
+await savedPrefs(bea.page, { music: true, music_volume: 30 });
+await axe(bea.page, 'settings: background music');
+// in a game it starts on the first tap and changes with the moment; no errors on the way
+const consoleErrors = [];
+// a resource that fails to load is the network's business, not the music's
+const onConsole = (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) consoleErrors.push(m.text()); };
+const onPageError = (e) => consoleErrors.push(e.message);
+bea.page.on('console', onConsole);
+bea.page.on('pageerror', onPageError);
+// counts the oscillators made, to know the music is really being played (it makes several every beat)
+await bea.ctx.addInitScript(() => {
+  window.__oscillators = 0;
+  const make = BaseAudioContext.prototype.createOscillator;
+  BaseAudioContext.prototype.createOscillator = function () { window.__oscillators++; return make.call(this); };
+});
+await open(bea, gameUrl);
+await bea.page.getByRole('tab', { name: 'Historial' }).click(); // the first tap: now the audio may start
+await bea.page.waitForTimeout(2500);
+const oscillators = await bea.page.evaluate(() => window.__oscillators);
+assert(oscillators > 20, `the music plays after the first tap (${oscillators} oscillators)`);
+await bea.page.getByRole('tab', { name: /Propiedades/ }).click();
+await bea.page.waitForTimeout(500);
+// leaving the game (inside the app) fades it out: after the fade no more notes are made
+await bea.page.getByRole('link', { name: 'Partidas', exact: true }).click();
+await bea.page.waitForURL(/\/games$/);
+await bea.page.waitForTimeout(2200);
+const afterFade = await bea.page.evaluate(() => window.__oscillators);
+await bea.page.waitForTimeout(1000);
+// (a sound effect may still make a few; the music would make dozens in a second)
+assert(await bea.page.evaluate(() => window.__oscillators) < afterFade + 8, 'the music stops when leaving the game');
+bea.page.off('console', onConsole);
+bea.page.off('pageerror', onPageError);
+assert(consoleErrors.length === 0, `no console errors with the music on: ${consoleErrors.join(' | ')}`);
+log('background music: off by default, a box and a volume slider in Ajustes, no console errors in a game');
+
 // personalised, past-tense history
 await open(ana, gameUrl);
 await ana.page.getByRole('tab', { name: 'Historial' }).click();

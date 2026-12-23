@@ -176,6 +176,12 @@ const SCREENS = [
   ['perfil', '/profile'],
   ['ajustes', '/settings'],
   ['ajustes-avisos', '/settings#p-notifications'],
+  // background music on: its volume slider under the box (it saves the preference, so it is in SHARED)
+  ['ajustes-musica', '/settings#p-play', async (page) => {
+    const box = page.getByRole('checkbox', { name: /^Música de fondo/ });
+    if (!(await box.isChecked().catch(() => true))) await box.check().catch(() => {});
+    await page.getByRole('slider', { name: 'Volumen de la música' }).waitFor({ timeout: 3000 }).catch(() => {});
+  }],
   // two-step verification (#129): the QR step, for someone who does not have it yet
   ['ajustes-2fa', '/settings#p-security', async (page) => {
     const box = page.locator('#p-security');
@@ -359,9 +365,9 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'revancha']);
-/** screens that change something saved on the account: one size at a time, at the end (none today) */
-const SHARED = new Set([]);
+const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'revancha', 'ajustes-musica']);
+/** screens that change something saved on the account: one size at a time, at the end */
+const SHARED = new Set(['ajustes-musica']);
 
 /** checks some screens at one size; returns what is wrong, in the order of SCREENS */
 async function check([size, width, height], screens) {

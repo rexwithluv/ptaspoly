@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Música de fondo, si la quieres.** En Ajustes, junto a «Sonidos», puedes activar la música de fondo y elegir su volumen. Cada tablero tiene la suya, y cambia mientras dura algo especial: si estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta abierta y al final de la partida. Viene apagada, solo suena con la partida delante y baja un momento cuando suenan los dados o las cartas.
+
+### Para quien administra
+
+- Preferencias nuevas en `ui_prefs`: `music` (falsa por defecto) y `music_volume` (de 0 a 100, 45 por defecto). Van en el JSON de siempre: no hace falta migración.
+
 ## [v2.36.0] — 2026-12-22
 
 - **Mencionar con @ en el chat.** Al escribir @ en el chat de una partida sale la lista de quienes juegan; eliges a alguien con el dedo o con las flechas e Intro, y su @nick queda resaltado en el mensaje. A quien mencionas le llega un aviso («Ana te menciona en «partida»»), salvo que lo tenga apagado en Ajustes o juegue esa partida en automático.

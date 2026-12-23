@@ -1,0 +1,87 @@
+/*
+ * Which piece of background music plays: the board's own, or the one of the moment while it
+ * lasts. Pure functions (no audio here): music-engine.ts makes the sound, music.ts plays it.
+ */
+import type { TrackId } from './music-engine';
+import type { Game } from './types';
+
+/** the moments with a piece of their own, in the order they win when several happen at once */
+export const MOMENTS = ['end', 'auction', 'pray', 'my_night', 'jail', 'night'] as const;
+export type Moment = (typeof MOMENTS)[number];
+
+/** the piece of each moment, unless the board brings its own */
+const MOMENT_TRACK: Record<Moment, TrackId> = {
+  end: 'end',
+  auction: 'auction',
+  pray: 'pray',
+  my_night: 'night',
+  jail: 'jail',
+  night: 'night'
+};
+
+/**
+ * Each board's music (by board id). A new board adds a line here: its piece, and the moments it
+ * plays its own way, if any. A board not listed sounds like the default one.
+ */
+export const BOARD_MUSIC: Record<string, { track: TrackId; moments?: Partial<Record<Moment, TrackId>> }> = {
+  default: { track: 'tui' }, // Diócesis Tui-Vigo
+  usc: { track: 'usc' } // Campus USC
+};
+const FALLBACK = BOARD_MUSIC.default;
+
+/** what is going on, for whoever looks at the game */
+export type Situation = {
+  /** the end screen */
+  finished: boolean;
+  /** an auction is open */
+  auction: boolean;
+  /** you are praying («Perdón divino»): confessing, or waiting for an answer */
+  praying: boolean;
+  /** you are in jail («Cruising») */
+  jailed: boolean;
+  /** «Noche de farolas» going on: yours, someone else's, or none */
+  night: 'mine' | 'other' | null;
+};
+
+/**
+ * Priority: end > auction > praying > your own night > jail > someone else's night > board.
+ * The end and an open auction concern everyone (all can bid). Then what happens to you, the
+ * rarest and most pressing first: a prayer is once per game and decides whether you go broke; your
+ * own night out is a few seconds of your turn, even if you happen to be in jail; jail lasts some
+ * turns. Someone else's night out is the game's moment, heard while nothing of yours is going on.
+ */
+export function momentOf(s: Situation): Moment | null {
+  if (s.finished) return 'end';
+  if (s.auction) return 'auction';
+  if (s.praying) return 'pray';
+  if (s.night === 'mine') return 'my_night';
+  if (s.jailed) return 'jail';
+  if (s.night === 'other') return 'night';
+  return null;
+}
+
+/** the piece for this board and situation; null when there is no game on screen */
+export function trackFor(boardId: string | null | undefined, s: Situation | null): TrackId | null {
+  if (!s) return null;
+  const music = (boardId && BOARD_MUSIC[boardId]) || FALLBACK;
+  const moment = momentOf(s);
+  if (!moment) return music.track;
+  return music.moments?.[moment] ?? MOMENT_TRACK[moment];
+}
+
+/** the situation of a game for the player `myId` (null for someone only looking, as the administration) */
+export function situationOf(game: Pick<Game, 'status' | 'state' | 'auctions'> | null, myId: string | null): Situation | null {
+  // the lobby is not the game yet: no music until it starts
+  if (!game || !game.state || game.status === 'lobby') return null;
+  const gs = game.state;
+  const active = game.status === 'active';
+  const me = myId ? gs.players.find((p) => p.id === myId) ?? null : null;
+  const prayer = gs.prayer;
+  return {
+    finished: game.status === 'finished',
+    auction: active && (game.auctions?.length ?? 0) > 0,
+    praying: active && !!me && !!prayer && prayer.player === me.id && (prayer.status === 'offered' || prayer.status === 'praying'),
+    jailed: active && !!me && me.in_jail && !me.bankrupt,
+    night: active && gs.phase === 'streetlights' ? (me && gs.players[gs.current]?.id === me.id ? 'mine' : 'other') : null
+  };
+}

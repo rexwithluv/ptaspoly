@@ -3,6 +3,34 @@ import { ui } from './theme.svelte';
 import { localStore, onceAcrossTabs } from './once';
 
 let ctx: AudioContext | null = null;
+/** a tap or a key has happened on this page: browsers let audio start from then on */
+let touched = false;
+
+/*
+ * The background music (music.ts) plays on this same context, so it shares the iPhone fix below.
+ * It hears when the context is made, woken or dropped; it may ask to keep a dropped context a
+ * moment, to fade out; and it steps back while a sound effect plays.
+ */
+const changeHooks = new Set<() => void>();
+const dropHooks = new Set<() => number>();
+const effectHooks = new Set<(seconds: number) => void>();
+const announce = () => changeHooks.forEach((fn) => fn());
+
+/** call `fn` whenever the shared context is made, woken by a tap or dropped */
+export function onAudioChange(fn: () => void) {
+  changeHooks.add(fn);
+  return () => void changeHooks.delete(fn);
+}
+/** call `fn` when the context is dropped; it returns how many ms the old one should still sound */
+export function onAudioDrop(fn: () => number) {
+  dropHooks.add(fn);
+  return () => void dropHooks.delete(fn);
+}
+/** call `fn` with the length (s) of every sound effect that plays */
+export function onEffect(fn: (seconds: number) => void) {
+  effectHooks.add(fn);
+  return () => void effectHooks.delete(fn);
+}
 
 const AC = () => window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
 
@@ -12,6 +40,7 @@ const AC = () => window.AudioContext || (window as unknown as { webkitAudioConte
  * hides, and a new one is made, and unlocked with a moment of silence, on the next tap or key.
  */
 function unlock() {
+  touched = true;
   try {
     if (!ctx || ctx.state === 'closed' || (ctx.state as string) === 'interrupted') ctx = new (AC())();
     const c = ctx;
@@ -24,12 +53,21 @@ function unlock() {
   } catch {
     /* no audio here: the game is silent */
   }
+  announce();
 }
 
 function drop() {
   const old = ctx;
   ctx = null;
-  if (old && old.state !== 'closed') void old.close().catch(() => {});
+  // the music fades out instead of stopping dead: the old context is closed once it is silent
+  let linger = 0;
+  dropHooks.forEach((fn) => (linger = Math.max(linger, fn())));
+  if (old && old.state !== 'closed') {
+    const close = () => void old.close().catch(() => {});
+    if (linger > 0) setTimeout(close, linger);
+    else close();
+  }
+  announce();
 }
 
 if (typeof window !== 'undefined') {
@@ -56,7 +94,26 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
+/**
+ * The context for the background music: the same one, or a new one, but only once there has been
+ * a tap or a key (a context made before that would start blocked, and the browser complains).
+ * Null until then: onAudioChange says when to ask again.
+ */
+export function musicContext(): AudioContext | null {
+  if (ctx && ctx.state !== 'closed') return ctx;
+  const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  if (!touched && !activation?.hasBeenActive) return null;
+  try {
+    ctx = new (AC())();
+  } catch {
+    return null;
+  }
+  return ctx;
+}
+
 type Kind = 'dice' | 'step' | 'coin' | 'swish' | 'chime' | 'stamp' | 'error' | 'night' | 'pray';
+/** about how long each sound lasts (s): the music steps back meanwhile */
+const EFFECT_SECONDS: Record<Kind, number> = { dice: 0.75, step: 0.1, coin: 0.45, swish: 0.35, chime: 0.8, stamp: 0.2, error: 0.35, night: 1.15, pray: 1.25 };
 
 /**
  * Play a sound, only while the page is on screen: a tab in the background stays silent (its
@@ -68,6 +125,7 @@ export function play(kind: Kind) {
   try {
     const c = audio();
     if (!c) return;
+    effectHooks.forEach((fn) => fn(EFFECT_SECONDS[kind]));
     const now = c.currentTime;
     const tone = (f: number, t: number, d: number, type: OscillatorType = 'sine', g = 0.12) => {
       const o = c.createOscillator();

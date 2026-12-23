@@ -5,6 +5,10 @@ export type Skin = 'tradicional' | 'casina' | 'duro' | 'burbuja' | 'rua';
 export type UiPrefs = {
   theme: Skin;
   sound: boolean;
+  /** background music on the game screen (off by default; it also needs `sound`) */
+  music: boolean;
+  /** its volume, 0 to 100 */
+  music_volume: number;
   motion: 'full' | 'reduced';
   dark: 'auto' | 'light' | 'dark';
   /** animation pace; "step" waits for a tap after each move */
@@ -32,7 +36,7 @@ export function knownSkin(name: unknown): Skin {
   if ((SKINS as string[]).includes(name)) return name as Skin;
   return 'tradicional';
 }
-const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, chat_order: 'old_first', chat_box: 'bar' };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, chat_order: 'old_first', chat_box: 'bar' };
 const KEY = 'ptaspoly.ui';
 
 function load(): UiPrefs {

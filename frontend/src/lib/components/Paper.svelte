@@ -16,6 +16,7 @@
     urgent: GameRow | null;
     /** other games where it is your turn */
     more: number;
+    /** the time alone («5 h 3 min»): the headline puts it in a sentence */
     timeLeft: (g: GameRow) => string;
     briefs: Brief[];
     figures: string[];

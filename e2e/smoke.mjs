@@ -499,6 +499,7 @@ log('five themes in light and dark applied, captured and checked with axe (mobil
 await bea.page.goto(`${BASE}/`);
 await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
 await axe(bea.page, 'home: O Xornal');
+assert(!/quedan\s+quedan/i.test(await bea.page.locator('.xornal').innerText()), 'the headline says «quedan» once');
 await bea.page.getByRole('button', { name: 'Ir a mi resumen' }).click();
 await bea.page.getByRole('heading', { name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
 // her numbers come with the summary, a moment later. Only «partidas jugadas» is always there: rent, best street and

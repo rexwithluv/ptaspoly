@@ -8,7 +8,7 @@
   import { momentLine, momentOf, SKYLINE } from '$lib/moment';
   import { ptas } from '$lib/money';
   import { describeEvent } from '$lib/events';
-  import { i18n, loc, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
+  import { formatDuration, i18n, loc, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
   import { narrate } from '$lib/narrator';
   import { session } from '$lib/session.svelte';
   import { turns, waitsForYou, type GameRow } from '$lib/turns.svelte';
@@ -39,6 +39,8 @@
   const hasNews = (h: Home) => h.highlights.length > 0 || h.stats.games.played > 0 || mine.length > 0;
   const deadline = (g: GameRow) => (g.turn_deadline ? new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() : Infinity);
   const timeLeft = (g: GameRow) => (g.turn_deadline ? leftText(deadline(g) - now) : '');
+  /** for the headline, which already says «quedan»: the time alone, and never less than «< 1 min» */
+  const timeAlone = (g: GameRow) => (g.turn_deadline ? formatDuration(Math.max(1, deadline(g) - now), { seconds: false }) : '');
   /** games where it is your turn, the most urgent first */
   const mine = $derived(turns.games.filter(waitsForYou).sort((a, b) => deadline(a) - deadline(b)));
 
@@ -115,7 +117,7 @@
 
 <div class="container home stack">
   {#if paperOpen && home}
-    <Paper name={session.me?.display_name ?? ''} urgent={mine[0] ?? null} more={Math.max(0, mine.length - 1)} {timeLeft}
+    <Paper name={session.me?.display_name ?? ''} urgent={mine[0] ?? null} more={Math.max(0, mine.length - 1)} timeLeft={timeAlone}
       briefs={news} {figures} onclose={closePaper} />
   {:else}
     <header class="scene {moment}" aria-labelledby="home-hello">

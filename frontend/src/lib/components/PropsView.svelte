@@ -178,9 +178,9 @@
   .body { flex: 1; display: grid; align-content: start; justify-items: start; gap: 4px; padding: 8px; }
   .rent { font-size: 1.2rem; }
   .level { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-  .does { padding: 6px; border-top: 1px solid var(--line); background: var(--sq-bg); }
+  .does { padding: 6px 4px; border-top: 1px solid var(--line); background: var(--sq-bg); }
   .does :global(.acts) { display: grid; }
-  .does :global(button) { width: 100%; min-height: 40px; padding: 6px 2px; font-size: 0.8rem; letter-spacing: 0; white-space: normal; }
+  .does :global(button) { width: 100%; min-height: 40px; padding: 6px 2px; font-size: 0.78rem; letter-spacing: 0; white-space: normal; }
   /* mortgaged: face down, with the same stripes as its square on the board */
   .down { background-image: var(--mortgage-stripes); }
   .down .band { background: none; }
@@ -191,7 +191,7 @@
   .gap { border: 2px dashed var(--control); background: none; }
   .gap .open { align-items: center; justify-content: center; gap: 4px; padding: 8px; text-align: center; min-height: 80px; }
   .whose { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-  .gap .secondary { margin: 0 6px 8px; min-height: 40px; padding: 6px 2px; font-size: 0.8rem; letter-spacing: 0; white-space: normal; }
+  .gap .secondary { margin: 0 4px 6px; min-height: 40px; padding: 6px 2px; font-size: 0.78rem; letter-spacing: 0; white-space: normal; }
   .piles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); grid-auto-flow: dense; gap: 12px; align-items: start; }
   .opened { grid-column: 1 / -1; padding: 10px 0; border-block: 2px solid var(--line); }
   .pile { position: relative; display: block; width: 100%; padding: calc(var(--n) * 5px) 0 0 calc(var(--n) * 6px); text-align: left; font-weight: 400; color: var(--text); white-space: normal; border-radius: var(--radius-sm); }

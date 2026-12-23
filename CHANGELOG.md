@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.37.0] — 2026-12-23
+
 - **Música de fondo, si la quieres.** En Ajustes, junto a «Sonidos», puedes activar la música de fondo y elegir su volumen. Cada tablero tiene la suya, y cambia mientras dura algo especial: si estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta abierta y al final de la partida. Viene apagada, solo suena con la partida delante y baja un momento cuando suenan los dados o las cartas.
 
 ### Para quien administra

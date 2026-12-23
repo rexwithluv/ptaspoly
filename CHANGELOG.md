@@ -15,13 +15,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.53.0] — 2026-12-23
 
-- **Los filtros de las listas largas van en una sola fila que se desliza** en el móvil, en lugar de ocupar tres.
+- **Mejoras en el panel de administración.** En tus partidas no cambia nada.
 
 ### Para quien administra
 
 - **Resumen con lo que hay que hacer primero.** Solicitudes, denuncias, partidas atascadas y avisos sin enviar, cada una con su botón; o «Todo al día». Debajo, cuentas, partidas, avisos y seguridad en cuatro tarjetas.
 - **Las partidas paradas tres días también cuentan como atascadas en el Resumen.** Hasta ahora solo salían las que tenían el turno vencido.
 - **Usuarias y Partidas, más cómodas en el móvil.** Filas cortas: tocas una cuenta y se abre un panel con sus datos y sus acciones; tocas una partida y la miras. En el ordenador, las dos son tablas, y las partidas atascadas van primero.
+- **Los filtros van en una sola fila que se desliza** en el móvil, en lugar de ocupar tres.
 
 ## [v2.52.0] — 2026-12-23
 

@@ -458,7 +458,8 @@
   h3 { margin: 0; font-size: 1.15rem; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
   .top :is(h1, h2) { margin: 0; }
-  .saved { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--good); white-space: nowrap; }
+  .saved { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .saved :global(.icon) { color: var(--good); }
 
   /* a phone: the index… */
   .index { display: grid; gap: 14px; }

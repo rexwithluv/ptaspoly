@@ -315,13 +315,14 @@ function inspect() {
     // a dialog fixed to the screen is not clipped by the boxes it is written inside: stop there
     let fixedAt = null;
     for (let f = el; f && f !== document.body; f = f.parentElement) if (getComputedStyle(f).position === 'fixed') { fixedAt = f; break; }
+    let box = r; // what has to fit: the control, or from its sliding row outwards, the row
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
       if (fixedAt && !fixedAt.contains(a)) break;
       const cs = getComputedStyle(a);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
-      if (a.hasAttribute('data-slides')) continue; // reached by sliding the row
+      if (a.hasAttribute('data-slides')) { box = a.getBoundingClientRect(); continue; } // reached by sliding the row
       const ar = a.getBoundingClientRect();
-      if (r.left < ar.left - 1 || r.right > ar.right + 1) {
+      if (box.left < ar.left - 1 || box.right > ar.right + 1) {
         out.push(`${cs.overflowX === 'auto' || cs.overflowX === 'scroll' ? 'hidden in a sideways scroll of' : 'cut by'} ${where(a)}: «${label}»`);
         break;
       }

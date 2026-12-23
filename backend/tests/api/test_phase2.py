@@ -324,6 +324,18 @@ def test_ui_prefs_and_timezone(register):
     assert c.patch(f"{API}/me", json={"ui_prefs": {"theme": "neon"}}).status_code == 422
 
 
+def test_ui_prefs_background_music(register):
+    c = register("Ana")
+    # off by default, for accounts that never chose (stored preferences without these fields too)
+    prefs = c.get(f"{API}/me").json()["ui_prefs"]
+    assert prefs["music"] is False and prefs["music_volume"] == 45
+    me = c.patch(f"{API}/me", json={"ui_prefs": {"sound": True, "music": True, "music_volume": 30}}).json()
+    assert me["ui_prefs"]["music"] is True and me["ui_prefs"]["music_volume"] == 30
+    assert c.get(f"{API}/me").json()["ui_prefs"]["music_volume"] == 30
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"music_volume": 101}}).status_code == 422
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"music_volume": -1}}).status_code == 422
+
+
 def test_vacation_shortens_my_turn_and_mutes_notifications(register, db):
     gid, (a, b, c), game = setup_game(register)
     until = (utcnow() + timedelta(days=3)).isoformat()

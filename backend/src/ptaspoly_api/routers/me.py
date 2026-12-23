@@ -137,6 +137,8 @@ class UiPrefs(BaseModel):
     theme: Literal["tradicional", "casina", "duro", "burbuja", "rua"] = "tradicional"
     view: Literal["2d", "3d"] = "2d"
     sound: bool = True
+    music: bool = False  # background music on the game screen, off by default
+    music_volume: int = Field(default=45, ge=0, le=100)
     motion: Literal["full", "reduced"] = "full"
     dark: Literal["auto", "light", "dark"] = "auto"
     speed: Literal["normal", "slow", "step"] = "normal"  # "step": wait for a tap after each move

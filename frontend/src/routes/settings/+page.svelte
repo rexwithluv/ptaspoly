@@ -216,6 +216,23 @@
       </select>
     </label>
     <label class="check"><input type="checkbox" checked={ui.sound} onchange={(e) => setUi({ sound: e.currentTarget.checked })} /> {t('appearance.sound')}</label>
+    <!-- background music: off by default; its volume once it is on (saved when the slider is let go) -->
+    <label class="check music">
+      <input type="checkbox" checked={ui.music} onchange={(e) => setUi({ music: e.currentTarget.checked })} aria-labelledby="music-label" aria-describedby="music-help" />
+      <span><span id="music-label">{t('appearance.music')}</span><span class="small muted block" id="music-help">{t('appearance.music_help')}</span></span>
+    </label>
+    {#if ui.music}
+      <div class="music-volume">
+        <label for="music-volume">{t('appearance.music_volume')}</label>
+        <div class="row">
+          <input id="music-volume" type="range" min="0" max="100" step="5" value={ui.music_volume} aria-valuetext="{ui.music_volume} %"
+            oninput={(e) => (ui.music_volume = Number(e.currentTarget.value))}
+            onchange={(e) => setUi({ music_volume: Number(e.currentTarget.value) })} />
+          <output for="music-volume" class="num">{ui.music_volume} %</output>
+        </div>
+        {#if !ui.sound}<p class="small muted">{t('appearance.music_needs_sound')}</p>{/if}
+      </div>
+    {/if}
     <label class="check"><input type="checkbox" checked={ui.auto_end} onchange={(e) => setUi({ auto_end: e.currentTarget.checked })} /> {t('appearance.auto_end')}</label>
     <label>{t('appearance.chat_order')}
       <select value={ui.chat_order} onchange={(e) => setUi({ chat_order: (e.currentTarget as HTMLSelectElement).value as 'old_first' | 'new_first' })}>
@@ -384,6 +401,13 @@
   .skin.on { border-color: var(--accent); }
   .sw { display: flex; gap: 3px; }
   .sw i { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--line); }
+  .block { display: block; margin-top: 2px; }
+  .check.music input { margin-top: 3px; flex: none; }
+  .music-volume { display: grid; gap: 4px; }
+  .music-volume p { margin: 0; }
+  .music-volume .row { display: flex; align-items: center; gap: 12px; }
+  .music-volume input { flex: 1; min-width: 0; margin: 0; border: 0; background: none; }
+  .music-volume output { min-width: 4.5ch; text-align: right; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .boxes { display: grid; gap: 6px; border: 0; padding: 0; margin: 8px 0 0; }
   .boxes legend { font-weight: 700; padding: 0; margin-bottom: 6px; }

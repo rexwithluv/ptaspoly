@@ -40,6 +40,8 @@
   import { groupThousands, ptas } from '$lib/money';
   import { clearGameNotifications } from '$lib/push';
   import { play, playOnce } from '$lib/sound';
+  import { setMusic } from '$lib/music';
+  import { situationOf, trackFor } from '$lib/soundtrack';
   import { serialQueue } from '$lib/serial';
   import { reducedMotion, ui } from '$lib/theme.svelte';
   import { toast } from '$lib/toast.svelte';
@@ -155,6 +157,14 @@
   const me = $derived(game?.participants.find((p) => p.is_me) ?? null);
   const myId = $derived(me?.engine_id ?? null);
   const myPlayer = $derived(gs && myId ? gs.players.find((p) => p.id === myId) : null);
+  /*
+   * Background music (off unless chosen in Ajustes, and silent with the sounds off): the board's
+   * piece, or the moment's while it lasts (soundtrack.ts). It follows what the screen shows, so it
+   * changes when the animation gets there, not before. Leaving the game fades it out.
+   */
+  const musicTrack = $derived(ui.music && ui.sound && game ? trackFor(board?.id ?? game.board_id, situationOf(game, myId)) : null);
+  $effect(() => setMusic(musicTrack, ui.music_volume / 100));
+  $effect(() => () => setMusic(null));
   /** «Lo mío» under the board (#151): someone still playing, not a spectator */
   const mine = $derived(me && myPlayer && !myPlayer.bankrupt && !spectating && board ? me : null);
   const current = $derived(game?.participants.find((p) => p.id === game?.current_participant_id) ?? null);

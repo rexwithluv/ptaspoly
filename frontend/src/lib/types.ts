@@ -20,6 +20,8 @@ export type Board = {
   /** how the game talks on this board (#109): «usc» says «revisión» instead of «Cruising» */
   voice?: string;
   name: Localized;
+  /** the picture in the middle of the little board; boards saved before v2.18.1 have none */
+  emblem?: string | null;
   groups: Group[];
   squares: Square[];
   decks: Record<string, { id: string; name: Localized; cards: Card[] }>;

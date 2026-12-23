@@ -755,7 +755,7 @@
     <ul class="plain-list">{#each game.participants as p (p.id)}<li class="row"><Piece piece={p.piece} color={p.color} size={24} /> {p.name}</li>{/each}</ul>
   </div></div>
 {:else if game.status === 'lobby'}
-  <Lobby {game} onchange={(g) => { board = g.board ?? board; game = g; if (g.status !== 'lobby') loadAll(); }} />
+  <Lobby {game} {board} onchange={(g) => { board = g.board ?? board; game = g; if (g.status !== 'lobby') loadAll(); }} />
 {:else if gs}
   <div class="layout container" class:has-bar={actionBar || !!task} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating} inert={playersOpen && phone}>
     <section class="board-col" id="board-col">

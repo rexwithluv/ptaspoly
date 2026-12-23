@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.41.1] — 2026-12-23
+
 - **La barra, sin «Tableros».** Los tableros se ven al crear una partida, que es cuando hacen falta: eliges uno y pulsas «Ver el tablero». Desde ahí, «Volver» te lleva otra vez a la partida nueva con ese tablero elegido. También se quitan sus enlaces de la sala de espera, de Buscar partida y de «Cómo se juega».
 
 ## [v2.41.0] — 2026-12-23

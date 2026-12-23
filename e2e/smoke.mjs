@@ -525,9 +525,11 @@ await bea.page.getByLabel('Modo oscuro').selectOption('auto');
 {
   const bar = bea.page.getByRole('navigation', { name: 'Secciones' });
   const back = (name) => bea.page.locator('main').getByRole('link', { name, exact: true });
+  await bar.getByRole('link', { name: 'Partidas', exact: true }).waitFor();
   assert(await bar.getByRole('link').count() === 3, 'Inicio, Partidas and the friends: boards are seen while creating a game');
   await bea.page.goto(`${BASE}/boards`);
   await bea.page.waitForURL(/\/games\/new$/);
+  await bar.locator('[aria-current]').waitFor();
   assert(await bar.locator('[aria-current]').innerText() === 'Partidas', 'an old link to the boards lands on the new game, inside Partidas');
   for (const [path, name] of [['/games/new', 'Volver a Partidas'], ['/games/public', 'Volver a Partidas'], ['/boards/usc', 'Volver a Nueva partida'], ['/settings', 'Volver a Inicio'], ['/profile', 'Volver a Inicio'], ['/help', 'Volver a Inicio'], ['/news', 'Volver a Inicio'], ['/privacy', 'Volver a Inicio']]) {
     await bea.page.goto(`${BASE}${path}`);

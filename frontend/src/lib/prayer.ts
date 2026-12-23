@@ -33,7 +33,21 @@ export function timeLeft(until: string | null | undefined, now: number): string 
 /** where the money turns up when God listens: the same story for everybody, every time it is told */
 const FINDS = ['note', 'coat', 'sofa', 'gran', 'scratch', 'book', 'piggy', 'wash'] as const;
 export function found(player: string, amount: number, you: boolean): string {
+  return t(`pray.find.${pick(FINDS, player, amount)}${you ? '' : '.they'}`);
+}
+
+/** what God says when only two are left and there is no wait: always the same for the same prayer */
+export const QUIPS = {
+  heard: ['cats', 'adam', 'queue', 'company', 'final'],
+  silent: ['winner', 'somebody', 'home', 'seen', 'popcorn']
+} as const;
+export function quip(player: string, amount: number, heard: boolean): string {
+  const key = heard ? 'heard' : 'silent';
+  return t(`pray.two.${key}.${pick(QUIPS[key], player, amount)}`);
+}
+
+function pick<T>(list: readonly T[], player: string, amount: number): T {
   let h = amount;
   for (const ch of player) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return t(`pray.find.${FINDS[h % FINDS.length]}${you ? '' : '.they'}`);
+  return list[h % list.length];
 }

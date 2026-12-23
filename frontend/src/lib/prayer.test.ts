@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deeds, optionOrder, timeLeft } from './prayer';
+import { deeds, optionOrder, QUIPS, quip, timeLeft } from './prayer';
 
 const QUESTIONS = ['purse', 'wallet', 'bus_seat', 'exam', 'change', 'kitten', 'lost_child', 'neighbour', 'tip', 'car_scratch', 'blood', 'lottery'];
 
@@ -21,5 +21,13 @@ describe('«Perdón divino»', () => {
     expect(timeLeft('2026-12-22T11:00:05Z', now)).toBe('1:00:05');
     expect(timeLeft('2026-12-22T09:59:00Z', now)).toBeNull();
     expect(timeLeft(null, now)).toBeNull();
+  });
+  it('with only two left, God always says the same about the same prayer, and every line is written', () => {
+    expect(quip('p1', 200, true)).toBe(quip('p1', 200, true));
+    for (const heard of [true, false]) {
+      const said = new Set(Array.from({ length: 40 }, (_, n) => quip('p1', n * 7, heard)));
+      expect(said.size).toBe(QUIPS[heard ? 'heard' : 'silent'].length);
+      for (const line of said) expect(line).toMatch(/^«.+»$/);
+    }
   });
 });

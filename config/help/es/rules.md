@@ -100,7 +100,7 @@ Si quien crea la partida la activa, **una vez por partida** una deuda que no pod
 ## Perdón divino (regla opcional)
 Si quien crea la partida la activa, **una vez por partida**, ante una deuda que no podrías pagar ni vendiéndolo todo, puedes confesarte y rezar antes de rendirte.
 - **La confesión:** tres situaciones al azar y, en cada una, qué harías. Una de las dos respuestas es una buena obra; cada buena obra hace más fácil que Dios te escuche.
-- **El rezo:** dura unos minutos. Mientras, la partida sigue: tus turnos se saltan y la deuda espera.
+- **El rezo:** dura unos minutos. Mientras, la partida sigue: tus turnos se saltan y la deuda espera. Si solo quedáis dos en la partida, Dios contesta al momento.
 - **Si Dios te escucha,** aparece justo el dinero que debes (un billete en el suelo, unas pesetas olvidadas en la chaqueta de invierno...), pagas y sigues jugando.
 - **Si no,** cuando vuelva tu turno la deuda se cobra como siempre (y, si la partida tiene Noche de farolas y aún no la has usado, todavía te queda la calle).
 - Puedes no rezar; si no contestas a tiempo, se entiende que no rezas.

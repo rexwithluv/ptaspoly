@@ -100,7 +100,7 @@ Se quen crea a partida a activa, **unha vez por partida** unha débeda que non p
 ## Perdón divino (regra opcional)
 Se quen crea a partida a activa, **unha vez por partida**, ante unha débeda que non poderías pagar nin vendéndoo todo, podes confesarte e rezar antes de renderte.
 - **A confesión:** tres situacións ao chou e, en cada unha, que farías. Unha das dúas respostas é unha boa obra; cada boa obra fai máis doado que Deus te escoite.
-- **O rezo:** dura uns minutos. Mentres, a partida segue: as túas quendas sáltanse e a débeda agarda.
+- **O rezo:** dura uns minutos. Mentres, a partida segue: as túas quendas sáltanse e a débeda agarda. Se só quedades dúas persoas na partida, Deus contesta ao momento.
 - **Se Deus te escoita,** aparece xusto o diñeiro que debes (un billete no chan, unhas pesetas esquecidas na chaqueta de inverno...), pagas e segues xogando.
 - **Se non,** cando volva a túa quenda a débeda cóbrase coma sempre (e, se a partida ten Noite de farolas e aínda non a usaches, aínda che queda a rúa).
 - Podes non rezar; se non contestas a tempo, enténdese que non rezas.

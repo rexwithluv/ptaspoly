@@ -60,6 +60,9 @@ class Rules(BaseModel):
     # «Perdón divino»: once per game, a debt that would bankrupt you lets you confess and pray;
     # while you pray the others keep playing, and if God listens the money turns up (the bank pays it)
     divine_pardon: bool = False
+    # with only two left in the game, God answers at once: otherwise the other one plays turn after
+    # turn alone (off for games saved before it existed)
+    prayer_at_once_for_two: bool = False
     # a trade gives something from each side: with nothing on one side it is a gift, not a trade
     # (off for games saved before it existed, which allowed gifts)
     two_sided_trades: bool = False

@@ -17,5 +17,6 @@
   "manual_debts": true,
   "streetlights": false,
   "divine_pardon": false,
+  "prayer_at_once_for_two": false,
   "two_sided_trades": false
 }

@@ -911,7 +911,7 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   const counter = (await api(ana, 'GET', `/games/${id}/trades`)).find((o) => o.incoming && o.status === 'pending');
   assert(counter.receive.cash > street.price && counter.give.squares[0] === street.id, 'it wants more than the price');
   await ana.page.getByRole('button', { name: 'Aceptar' }).first().click();
-  await ana.page.getByRole('dialog').getByRole('button', { name: 'Aceptar' }).click();
+  await ana.page.getByRole('alertdialog').getByRole('button', { name: 'Aceptar' }).click();
   const mine = await until(async () => { const x = await api(ana, 'GET', `/games/${id}`); return x.state.properties[street.id].owner === back.participants.find((p) => p.is_me).engine_id; }, 8000);
   assert(mine, 'accepting the counter-offer closes the trade');
   const paid = await api(ana, 'POST', `/games/${id}/trades`, { to: bot.id, give: { squares: [street.id] }, receive: { cash: 50 } });

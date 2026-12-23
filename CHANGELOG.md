@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.46.0] — 2026-12-23
+
+- **Muchas subastas a la vez, en una lista.** Si hay varias abiertas, salen juntas, con una línea cada una, y ya no llenan la pantalla. Arriba están las que te falta contestar y debajo las demás, en el orden del tablero. «Tu puja» abre la suya ahí mismo. Con una sola subasta, todo sigue igual.
+
 ## [v2.45.0] — 2026-12-23
 
 - **Música también en los menús.** Si tienes puesta la música de fondo, ahora suena también en el inicio, Partidas, Amistades, la sala de espera y los Ajustes, con una pieza tranquila. Al entrar en una partida se va fundiendo con la de su tablero. Sigue viniendo apagada, y se pone y se le cambia el volumen donde siempre: en Ajustes.

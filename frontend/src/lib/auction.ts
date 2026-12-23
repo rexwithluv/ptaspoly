@@ -76,3 +76,13 @@ export function bidCheck(typed: string, min: number, cash: number): { value: num
 export function stepBid(value: number, delta: number, min: number, cash: number): number {
   return Math.max(min, Math.min(cash, (Number.isFinite(value) ? value : 0) + delta));
 }
+
+/**
+ * The order of the open auctions (#311): the ones you have not answered first (passing is an
+ * answer too), and each group as their squares come on the board.
+ */
+export function sortAuctions<T extends { square: string; my_bid: unknown }>(auctions: T[], squares: { id: string }[]): T[] {
+  const place = new Map(squares.map((s, i) => [s.id, i]));
+  const at = (a: T) => place.get(a.square) ?? squares.length;
+  return [...auctions].sort((a, b) => Number(a.my_bid != null) - Number(b.my_bid != null) || at(a) - at(b));
+}

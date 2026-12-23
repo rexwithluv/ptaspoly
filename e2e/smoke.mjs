@@ -414,7 +414,7 @@ await bea.page.goto(`${BASE}/settings#p-play`);
 const boxes = bea.page.getByRole('group', { name: 'Caja para escribir en el chat' });
 await boxes.getByRole('radio').first().waitFor();
 assert(await boxes.getByRole('radio').count() === 2, 'the chat box is chosen from two pictures');
-await boxes.getByRole('radio', { name: /Carta/ }).check();
+await boxes.locator('label', { hasText: 'Carta' }).click();
 await bea.page.waitForTimeout(400);
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: /Chat/ }).click();
@@ -544,20 +544,20 @@ log('background music: off by default, a box and a volume slider in Ajustes, in 
   const kept = () => phone.evaluate(() => JSON.parse(localStorage.getItem('ptaspoly.ui') ?? '{}'));
   assert((await kept()).music === true, 'a new device takes the settings on signing in, without reloading');
   await bea.page.goto(`${BASE}/settings#p-appearance`);
-  await bea.page.getByLabel('Modo oscuro').waitFor();
+  await bea.page.getByRole('group', { name: 'Claro u oscuro' }).waitFor();
   await phone.goto(`${BASE}/settings#p-appearance`);
-  await phone.getByLabel('Modo oscuro').selectOption('dark');
+  await pick(phone, 'Claro u oscuro', 'Oscuro');
   await savedPrefs(phone, { dark: 'dark' });
   // the computer still has the page from before: it saves only what is touched there
-  await bea.page.getByLabel('Tamaño de letra').selectOption('large');
+  await pick(bea.page, 'Tamaño de letra', 'Grande');
   await savedPrefs(bea.page, { text: 'large', dark: 'dark' });
   // and on coming back to it, it shows what the phone changed
   await bea.page.waitForTimeout(3100);
   await bea.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await bea.page.waitForFunction(() => document.documentElement.dataset.mode === 'dark');
-  assert(await bea.page.getByLabel('Modo oscuro').inputValue() === 'dark', 'Ajustes, open, shows it too');
-  await bea.page.getByLabel('Tamaño de letra').selectOption('normal');
-  await bea.page.getByLabel('Modo oscuro').selectOption('auto');
+  assert(await bea.page.getByRole('radio', { name: 'Oscuro', exact: true }).isChecked(), 'Ajustes, open, shows it too');
+  await pick(bea.page, 'Tamaño de letra', 'Normal');
+  await pick(bea.page, 'Claro u oscuro', 'Automático');
   await savedPrefs(bea.page, { text: 'normal', dark: 'auto' });
   await ctx.close();
   log('settings on two devices: applied on signing in, only what is touched is saved, and refreshed on coming back');
@@ -583,6 +583,12 @@ log('expired turn auto-played by the worker');
 
 // ---------------------------------------------------------------- themes and language
 const themes = [['Casiña', 'casina'], ['Burbuja', 'burbuja'], ['Rúa', 'rua'], ['Tradicional', 'tradicional']];
+/** chooses one of the options of a group in Ajustes (radios with their name in sight) */
+async function pick(page, group, name) {
+  const g = page.getByRole('group', { name: group });
+  await g.locator('label', { has: page.getByRole('radio', { name, exact: true }) }).click(); // its box, like a person: the radio itself is not drawn
+  if (!(await g.getByRole('radio', { name, exact: true }).isChecked())) throw new Error(`«${name}» was not chosen in «${group}»`);
+}
 /** waits until the account has these preferences (they are saved in the background) */
 async function savedPrefs(page, want) {
   const url = `${new URL(BASE).pathname.replace(/\/$/, '')}/api/me`;
@@ -597,11 +603,11 @@ async function savedPrefs(page, want) {
 await Promise.all([ana, bea].map(async (p) => {
   for (const [label, key] of themes) {
     for (const mode of ['light', 'dark']) {
-      // on a phone the sections are tabs (#151): the address opens the one we need
+      // the address opens the section we need: a page of its own on a phone
       await p.page.goto(`${BASE}/settings#p-appearance`);
-      await p.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
+      await p.page.getByRole('heading', { name: 'Apariencia', exact: true }).waitFor();
       await p.page.getByRole('radio', { name: new RegExp(label) }).click();
-      await p.page.getByLabel('Modo oscuro').selectOption(mode);
+      await pick(p.page, 'Claro u oscuro', mode === 'dark' ? 'Oscuro' : 'Claro');
       // saved on the account before leaving: the next page takes the account's preferences
       await savedPrefs(p.page, { theme: key, dark: mode });
       if (p === bea) await axe(p.page, `settings ${key}/${mode}`);
@@ -667,7 +673,7 @@ log('home: O Xornal the first time of the day, then the summary; it can be read 
 // ---------------------------------------------------------------- free properties, square chips, autopilot
 await bea.page.goto(`${BASE}/settings`);
 await bea.page.getByRole('radio', { name: /Tradicional/ }).click();
-await bea.page.getByLabel('Modo oscuro').selectOption('auto');
+await pick(bea.page, 'Claro u oscuro', 'Automático');
 // the bar (#299): the coin is Home, a section says where you are, and «Volver» always leads to the same place
 {
   const bar = bea.page.getByRole('banner').getByRole('navigation', { name: 'Secciones' });  // Ajustes has its own
@@ -737,13 +743,15 @@ await nickField.fill('a b');
 await bea.page.getByText('Solo letras sin tildes, números y _.').waitFor();
 await nickField.fill(beaNick);
 await bea.page.getByText(`@${beaNick} está libre.`).waitFor();
-assert(await bea.page.locator('.seen').getByText(`@${beaNick}`).count() === 1, 'how the others see you, live');
+assert(await bea.page.locator('.mine').getByText(`@${beaNick}`).count() === 1, 'how the others see you, live');
 await bea.page.getByLabel('Pronombres (opcional)').fill('ella');
-await bea.page.getByRole('radio', { name: /En femenino/ }).check();
-await bea.page.locator('#p-basics').getByRole('button', { name: 'Guardar' }).click();
+await pick(bea.page, /hablemos de ti/, 'En femenino');
+await bea.page.getByText('Cambios sin guardar').waitFor();
+await bea.page.getByRole('button', { name: 'Guardar', exact: true }).click();
 await bea.page.getByText('Guardado').first().waitFor();
+assert(await bea.page.getByText('Cambios sin guardar').count() === 0, 'the bar to save goes once saved');
 await axe(bea.page, 'profile with identity');
-await bea.page.getByText(/^Has jugado \d+ partida/).waitFor(); // her own numbers, in sentences
+await bea.page.locator('.tiles').getByText(/partidas? jugadas?/).waitFor(); // her own numbers
 await open(ana, gameUrl);
 // on a phone «Jugadoras» is not a tab (#151): the money under the board opens the detail
 await ana.page.locator('button.strip').click();
@@ -774,19 +782,19 @@ await ana.page.setViewportSize({ width: 390, height: 664 }); // back to the iPho
 log('«Reglas»: the rules of this game in a sheet, from the header on a phone');
 // very large text on a phone: the game still fits the width and passes axe (#79)
 await ana.page.goto(`${BASE}/settings#p-appearance`);
-await ana.page.getByLabel('Tamaño de letra').selectOption('xlarge');
+await pick(ana.page, 'Tamaño de letra', 'Muy grande');
 await open(ana, gameUrl);
 const sideways = await ana.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 assert(sideways <= 1, `no sideways scrolling with very large text (${sideways}px)`);
 await ana.page.screenshot({ path: `${SHOTS}/game-xlarge-text-phone.png` });
 await axe(ana.page, 'game with very large text (phone)');
 await ana.page.goto(`${BASE}/settings#p-appearance`);
-await ana.page.getByLabel('Tamaño de letra').selectOption('normal');
+await pick(ana.page, 'Tamaño de letra', 'Normal');
 log('very large text: game fits a phone and passes axe');
 // high contrast (#79), in light and dark: applied, and the game still passes axe
 for (const mode of ['light', 'dark']) {
   await bea.page.goto(`${BASE}/settings#p-appearance`);
-  await bea.page.getByLabel('Modo oscuro').selectOption(mode);
+  await pick(bea.page, 'Claro u oscuro', mode === 'dark' ? 'Oscuro' : 'Claro');
   const box = bea.page.getByLabel(/Alto contraste/);
   if (!(await box.isChecked())) await box.check();
   await open(bea, gameUrl);
@@ -796,7 +804,7 @@ for (const mode of ['light', 'dark']) {
 }
 await bea.page.goto(`${BASE}/settings#p-appearance`);
 await bea.page.getByLabel(/Alto contraste/).uncheck();
-await bea.page.getByLabel('Modo oscuro').selectOption('light');
+await pick(bea.page, 'Claro u oscuro', 'Claro');
 log('high contrast in light and dark: applied and passes axe');
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: 'Propiedades' }).click();
@@ -830,28 +838,73 @@ await bea.page.screenshot({ path: `${SHOTS}/theme-burbuja-desktop.png` });
 await cris.page.goto(`${BASE}/settings`);
 await cris.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
 await axe(cris.page, 'settings');
-// on a phone the sections are tabs (#151): one visible at a time, arrows move between them, the address follows
+// on a phone, an index that says how each thing is set; each row opens its own page, and «Volver» and the
+// browser's back both return to the index, to the row you came from
 {
-  const tabs = cris.page.getByRole('tablist', { name: /Secciones/ });
-  await tabs.getByRole('tab', { name: 'Idioma' }).waitFor();
-  assert(await cris.page.locator('#p-security').isHidden(), 'only the chosen section is shown');
-  await tabs.getByRole('tab', { name: 'Seguridad' }).click();
-  await cris.page.locator('#p-security').getByRole('heading', { name: 'Seguridad' }).waitFor();
-  assert(await cris.page.locator('#p-language').isHidden(), 'the other sections hide');
-  assert(cris.page.url().endsWith('#p-security'), 'the address keeps the section');
-  await axe(cris.page, 'settings: security tab (phone)');
-  await cris.page.keyboard.press('ArrowRight');
-  await cris.page.locator('#p-data').waitFor();
-  assert(await cris.page.getByRole('tab', { name: 'Tus datos' }).evaluate((b) => b === document.activeElement), 'arrows move the focus along the tabs');
-  await cris.page.keyboard.press('Home');
-  await cris.page.locator('#p-language').waitFor();
-  log('settings on a phone: tabs, one section at a time, the address follows');
+  const p = cris.page;
+  const index = p.locator('main').getByRole('navigation', { name: /Secciones/ });
+  assert(await index.getByRole('link').count() === 7, 'the profile and six sections');
+  await index.getByText('Tradicional, letra normal, castellano').waitFor();
+  assert(await p.locator('#p-security').count() === 0, 'no section is open yet');
+  await index.getByRole('link', { name: /^Seguridad/ }).click();
+  const title = p.getByRole('heading', { level: 1, name: 'Seguridad' });
+  await title.waitFor();
+  await p.waitForFunction(() => document.activeElement?.tagName === 'H1');
+  assert(p.url().endsWith('#p-security'), 'the address keeps the section');
+  await axe(p, 'settings: security (phone)');
+  await p.goBack();
+  await p.waitForFunction(() => document.activeElement?.id === 'row-security');
+  await index.getByRole('link', { name: /^Avisos/ }).click();
+  await p.getByRole('heading', { level: 1, name: 'Avisos' }).waitFor();
+  // a notice is saved as soon as it is touched, and only that one
+  await p.locator('summary', { hasText: 'Amistades' }).click();
+  await p.getByRole('checkbox', { name: 'Te piden amistad: Push' }).uncheck();
+  await p.getByRole('status').getByText('Guardado').waitFor();
+  await p.locator('summary', { hasText: '3 por push' }).waitFor();
+  await axe(p, 'settings: notices (phone)');
+  // quiet hours too; an old link to them lands on this page
+  await p.getByRole('checkbox', { name: 'Horas de silencio' }).check();
+  await p.getByLabel('Desde').fill('22:30');
+  await p.getByLabel('Desde').blur();
+  await p.waitForTimeout(500);
+  await p.locator('main').getByRole('link', { name: 'Volver a Ajustes' }).click();
+  await index.getByText(/Silencio de 22:30 a 08:00/).waitFor();
+  await p.goto(`${BASE}/`);
+  await p.goto(`${BASE}/settings#p-quiet`);
+  await p.getByRole('heading', { level: 1, name: 'Avisos' }).waitFor();
+  assert(await p.getByRole('checkbox', { name: 'Horas de silencio' }).isChecked(), 'the quiet hours stay on');
+  await p.locator('summary', { hasText: 'Amistades' }).click();
+  assert(!(await p.getByRole('checkbox', { name: 'Te piden amistad: Push' }).isChecked()), 'and the notice stays off');
+  log('settings on a phone: an index with how each thing is, a page per section, and everything saved by itself');
 }
-await cris.page.waitForTimeout(800);
-await cris.page.getByRole('combobox', { name: 'Idioma' }).selectOption('gl');
-await cris.page.waitForFunction(() => document.querySelector('select')?.value === 'gl');
-await cris.page.getByRole('button', { name: 'Guardar' }).first().click();
-await cris.page.getByText('Gardado.').waitFor().catch(async (e) => { await cris.page.screenshot({ path: `${SHOTS}/fail-profile.png`, fullPage: true }); throw e; });
+// the profile on a phone: a row for each thing, each with its sheet; any colour is possible
+{
+  const p = cris.page;
+  await p.goto(`${BASE}/profile`);
+  await axe(p, 'profile (phone)');
+  const row = p.getByRole('button', { name: /^Ficha y color/ });
+  await row.click();
+  const sheet = p.getByRole('dialog', { name: 'Ficha y color' });
+  await sheet.getByLabel(/El color que quieras/).fill('#a0355e');
+  await sheet.getByRole('radio', { name: 'Faro' }).click();
+  await axe(p, 'profile: token and colour (phone)');
+  await sheet.getByRole('button', { name: 'Guardar' }).click();
+  await sheet.waitFor({ state: 'detached' });
+  await row.getByText('Faro').waitFor();
+  assert(sql(`SELECT avatar_color FROM users WHERE email = 'cris.${stamp}@example.com'`).trim() === '#a0355e', 'a colour of your own is saved');
+  assert(await row.evaluate((b) => b === document.activeElement), 'closing the sheet gives the focus back to its row');
+  // closing without saving changes nothing
+  await p.getByRole('button', { name: /^Nombre/ }).click();
+  const name = p.getByRole('dialog', { name: 'Nombre' });
+  await name.getByLabel('Nombre visible').fill('Otra');
+  await name.getByRole('button', { name: 'Cerrar' }).click();
+  await name.waitFor({ state: 'detached' });
+  await p.getByRole('button', { name: /^Nombre Cris/ }).waitFor();
+  log('profile on a phone: rows with sheets, a colour of your own, and closing without saving leaves it as it was');
+}
+await cris.page.goto(`${BASE}/settings#p-language`);
+await pick(cris.page, 'Idioma', 'Galego');
+await cris.page.getByRole('status').getByText('Gardado').waitFor().catch(async (e) => { await cris.page.screenshot({ path: `${SHOTS}/fail-profile.png`, fullPage: true }); throw e; });
 await open(cris, gameUrl);
 await cris.page.getByRole('tab', { name: 'Historial' }).click();
 assert((await cris.page.locator('.history').innerText()).includes('Quenda de'), 'history in Galician');

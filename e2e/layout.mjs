@@ -195,8 +195,19 @@ const SCREENS = [
   ['revancha', `/games/new?revancha=${doneGame.id}`, async (page) => { await page.getByRole('checkbox', { name: /Bea/ }).waitFor({ timeout: 8000 }); }, ana],
   ['tableros', '/boards/default', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
   ['perfil', '/profile'],
+  // a phone or a tablet opens a sheet from its row; a computer has everything in the page
+  ['perfil-ficha', '/profile', async (page) => {
+    await page.getByRole('heading', { name: 'Tu perfil' }).waitFor({ timeout: 5000 });
+    const row = page.getByRole('button', { name: /^Ficha y color/ });
+    if (await row.isVisible()) { await row.click(); await page.getByRole('dialog', { name: 'Ficha y color' }).waitFor({ timeout: 3000 }); }
+  }],
   ['ajustes', '/settings'],
-  ['ajustes-avisos', '/settings#p-notifications'],
+  ['ajustes-apariencia', '/settings#p-appearance'],
+  ['ajustes-avisos', '/settings#p-notifications', async (page) => {
+    for (const g of ['La partida', 'Amistades']) await page.locator('summary', { hasText: g }).click({ timeout: 5000 });
+    await page.getByRole('checkbox', { name: 'Horas de silencio' }).waitFor({ timeout: 3000 });
+  }],
+  ['ajustes-datos', '/settings#p-data'],
   // background music on: its volume slider under the box (it saves the preference, so it is in SHARED)
   ['ajustes-musica', '/settings#p-play', async (page) => {
     const box = page.getByRole('checkbox', { name: /^Música de fondo/ });
@@ -356,7 +367,9 @@ function inspect() {
     }
   }
   // overlapping controls (the board's squares and pieces sit on each other on purpose)
-  const pinned = memo((el) => { for (let a = el; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return true; } return false; });
+  const pinned = memo((el) => { for (let a = el; a; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') return a; } return null; });
+  // the same inside a sheet: its foot stays in sight and the rest of the sheet scrolls under it
+  const footOf = (foot, sheet) => foot !== sheet && sheet.contains(foot) && getComputedStyle(foot).position === 'sticky';
   const free = els.filter((el) => !onBoard(el));
   const rect = new Map(free.map((el) => [el, el.getBoundingClientRect()]));
   for (let i = 0; i < free.length; i++) {
@@ -367,7 +380,8 @@ function inspect() {
       if (ra.right <= rb.left || rb.right <= ra.left || ra.bottom <= rb.top || rb.bottom <= ra.top) continue;
       if (a.contains(b) || b.contains(a)) continue;
       // a bar fixed to the screen over content that scrolls under it is fine
-      if (pinned(a) !== pinned(b)) continue;
+      const pa = pinned(a), pb = pinned(b);
+      if (!pa !== !pb || (pa && pb && (footOf(pa, pb) || footOf(pb, pa)))) continue;
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (w > 2 && h > 2) out.push(`«${name(a)}» and «${name(b)}» overlap`);
@@ -406,7 +420,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'ajustes-musica', 'partida-no-existe']);
+const AXE_SCREENS = new Set(['perfil', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'ajustes-musica', 'partida-no-existe']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

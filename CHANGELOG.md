@@ -13,6 +13,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.49.0] — 2026-12-23
+
+- **El Perfil del móvil cabe casi en una pantalla.** Tu ficha y tus números arriba y, debajo, una fila para cada cosa. Tocas la que quieras cambiar y se abre su panel. El color libre sigue ahí: «El color que quieras».
+- **Ajustes, con un índice.** En el móvil ya te dice cómo lo tienes todo («Con sonidos, sin música») y cada sección abre su página, con tarjetas cortas. En el ordenador, el índice va a la izquierda y ves una sección cada vez.
+- **En Ajustes casi todo se guarda solo.** Lo tocas y sale «Guardado». La contraseña, el correo, las vacaciones y borrar la cuenta siguen con su botón.
+- En el ordenador, el Perfil enseña a la izquierda cómo te ven, y una barra abajo te avisa si te queda algo sin guardar.
+
 ## [v2.48.3] — 2026-12-23
 
 - **Lo que has elegido se reconoce igual en toda la app.** Borde del color del tema, letra en negrita y una marca en la esquina. Lo verás en los filtros, al crear una partida, en las pujas rápidas y en Ajustes.

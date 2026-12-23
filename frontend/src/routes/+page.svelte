@@ -139,7 +139,7 @@
                   <strong>{g.name}</strong>
                   {#if g.my_cash != null && g.my_rank}<span class="small muted">{t('games.standing', { cash: g.my_cash, rank: g.my_rank, of: g.players_in, g: session.me?.address })}</span>{/if}
                   {#if g.turn_deadline}
-                    <span class="small left">{#if isUrgent(g)}<Icon name="alert" size="1em" /> {t('home.urgent')} · {:else}<Icon name="clock" size="1em" /> {/if}{timeLeft(g)}</span>
+                    <span class="small left">{#if isUrgent(g)}<Icon name="alert" size="1em" /> {t('home.urgent')}{' · '}{:else}<Icon name="clock" size="1em" /> {/if}{timeLeft(g)}</span>
                   {/if}
                 </span>
                 {#if i === 0}<span class="btn play"><Icon name="dice" />{t('games.play')}</span>{:else}<Icon name="next" />{/if}
@@ -162,7 +162,7 @@
                 <li>
                   <span class="dot" aria-hidden="true"><Icon name={n.icon} size="1em" /></span>
                   <a href="{base}/games/{n.id}">{n.text}</a>
-                  <span class="small muted">{n.game}{#if n.ago} · {n.ago}{/if}</span>
+                  <span class="small muted">{n.game}{#if n.ago}{' · '}{n.ago}{/if}</span>
                 </li>
               {/each}
             </ol>
@@ -233,7 +233,8 @@
   .turn .left { display: inline-flex; align-items: center; gap: 4px; }
   .turn .urgent .left { color: var(--bad); font-weight: 700; }
   .turn .play { flex: none; pointer-events: none; }
-  @media (max-width: 360px) { .turn .game.first { flex-wrap: wrap; } .turn .game.first .play { margin-left: auto; } }
+  /* on a phone «Jugar» goes below, as wide as the card, and the text keeps its room */
+  @media (max-width: 480px) { .turn .game.first { flex-wrap: wrap; } .turn .game.first .play { flex: 1 1 100%; justify-content: center; } }
   .thumb { flex: none; position: relative; width: 40px; height: 40px; border: 2px solid var(--board-line); }
   .thumb.big { width: 60px; height: 60px; }
   .thumb > span { position: absolute; inset: 7px; background: var(--center-bg, var(--surface-2)); border: 1.5px solid var(--board-line); display: grid; place-items: center; }

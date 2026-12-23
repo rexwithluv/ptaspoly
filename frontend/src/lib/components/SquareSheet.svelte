@@ -42,9 +42,9 @@
   {#if square.price}
     <TitleDeed {board} {square} level={preview ? -1 : (prop?.level ?? -1)} />
     <p class="small">
-      {t('game.price', { n: square.price })}{#if !preview} · {owner ? t('game.owner', { name: owner.name }) : t('game.unowned')}{/if}
-      {#if prop?.mortgaged} · <strong>{t('game.mortgaged')}</strong>{/if}
-      {#if inAuction} · <span class="badge warn"><Icon name="gavel" size="1em" /> {t('auction.title')}</span>{/if}
+      {t('game.price', { n: square.price })}{#if !preview}{' · '}{owner ? t('game.owner', { name: owner.name }) : t('game.unowned')}{/if}
+      {#if prop?.mortgaged}{' · '}<strong>{t('game.mortgaged')}</strong>{/if}
+      {#if inAuction}{' · '}<span class="badge warn"><Icon name="gavel" size="1em" /> {t('auction.title')}</span>{/if}
     </p>
     {#if group && !preview && groupStreets.length > 1}
       <section class="group" aria-labelledby="group-{group.id}">

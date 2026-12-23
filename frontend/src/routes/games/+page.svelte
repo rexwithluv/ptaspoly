@@ -150,10 +150,10 @@
                     <span class="info">
                       <strong class="name">{g.name}</strong>
                       <span class="muted small">
-                        {#if s.key === 'turn' && g.turn_deadline}{timeLeft(g)} · {/if}
-                        {#if s.key === 'active' && g.current_player}{t('games.waiting_for', { name: g.current_player })} · {/if}
-                        {#if s.key === 'active' && g.turn_deadline}{t('games.deadline', { when: formatDateTime(g.turn_deadline) })} · {/if}
-                        {#if g.winner}{t('games.winner', { name: g.winner })} · {/if}
+                        {#if s.key === 'turn' && g.turn_deadline}{timeLeft(g)}{' · '}{/if}
+                        {#if s.key === 'active' && g.current_player}{t('games.waiting_for', { name: g.current_player })}{' · '}{/if}
+                        {#if s.key === 'active' && g.turn_deadline}{t('games.deadline', { when: formatDateTime(g.turn_deadline) })}{' · '}{/if}
+                        {#if g.winner}{t('games.winner', { name: g.winner })}{' · '}{/if}
                         {g.players.join(', ')}
                       </span>
                       {#if g.my_cash != null && g.my_rank}

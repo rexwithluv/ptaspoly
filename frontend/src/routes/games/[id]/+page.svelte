@@ -88,6 +88,7 @@
   $effect(() => () => clearGameBar());
   let events = $state<GameEvent[]>([]);
   let notFound = $state(false);
+  let loadError = $state<string | null>(null);
   let busy = $state(false);
   let selected = $state<number | null>(null);
   const ALL_TABS = ['board', 'players', 'props', 'trades', 'wall', 'history'] as const;
@@ -174,6 +175,7 @@
   const mine = $derived(me && myPlayer && !myPlayer.bankrupt && !spectating && board ? me : null);
   const current = $derived(game?.participants.find((p) => p.id === game?.current_participant_id) ?? null);
   const winner = $derived(game?.participants.find((p) => p.id === game?.winner_participant_id) ?? null);
+  const winnerText = $derived(!winner ? t('game.finished') : winner.is_me ? t('game.winner_you') : t('game.winner', { name: winner.name }));
   const allowed = $derived(new Set(game?.allowed_actions ?? []));
   const lastSeq = $derived(events.length ? events[events.length - 1].seq : 0);
   /** phones, on another tab: something waits for you on the board (your move, a debt, an auction) */
@@ -183,10 +185,36 @@
     !!game && game.status === 'active' && game.my_turn && gs?.phase !== 'raising_funds' &&
       (allowed.has('roll') || allowed.has('end_turn') || allowed.has('buy'))
   );
+  /**
+   * Phones: a debt, the farolas or a prayer are answered in a card under the board, which can start
+   * below the screen (always on a tablet). Until it is in view, the bar says so and takes you there.
+   */
+  const task = $derived.by(() => {
+    if (!phone || !game || !gs || game.status !== 'active' || !game.my_turn || spectating) return null;
+    if (gs.phase === 'raising_funds' && gs.debt) return { text: t('game.task_debt', { n: gs.debt.amount }), icon: 'coins' };
+    if (gs.phase === 'streetlights') return { text: t('game.task_lamps'), icon: 'night' };
+    if (gs.phase === 'prayer' && gs.prayer?.player === myId) return { text: t('game.task_prayer'), icon: 'pray' };
+    return null;
+  });
+  let taskSeen = $state(false);
+  $effect(() => {
+    if (!task || !taskEl || typeof IntersectionObserver !== 'function') { taskSeen = false; return; }
+    // seen once it rises well above the bars at the bottom, and still seen when you scroll past its start
+    const watch = new IntersectionObserver(([e]) => (taskSeen = e.isIntersecting || e.boundingClientRect.top < 0), { rootMargin: '0px 0px -260px 0px' });
+    watch.observe(taskEl);
+    return () => watch.disconnect();
+  });
+  let taskEl = $state<HTMLElement | null>(null);
+  const taskBar = $derived(!!task && !taskSeen);
+  async function goToTask() {
+    if (tab !== 'board') { tab = 'board'; await tick(); }
+    taskEl?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    taskEl?.focus({ preventScroll: true });
+  }
   // notices (toasts) appear above the bars fixed at the bottom, never over their buttons
   $effect(() => {
     // on the chat tab the box for writing sits above the bars too
-    const lift = !phone ? 0 : (actionBar ? 140 : 68) + (tab === 'wall' ? 96 : 0);
+    const lift = !phone ? 0 : (actionBar || taskBar ? 140 : 68) + (tab === 'wall' ? 96 : 0);
     document.documentElement.style.setProperty('--toast-lift', `${lift}px`);
     return () => document.documentElement.style.removeProperty('--toast-lift');
   });
@@ -265,9 +293,16 @@
         markSeen();
       }
     } catch (err) {
+      const why = errorMessage(err instanceof ApiError ? err.code : undefined);
       if (err instanceof ApiError && err.status === 404) notFound = true;
-      else toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
+      // nothing on the screen yet: say it there, with a way to try again, instead of «Cargando…» for ever
+      else if (!game || !board) loadError = why;
+      else toast(why, 'error');
     }
+  }
+  async function retryLoad() {
+    loadError = null;
+    await loadAll();
   }
 
   function markSeen() {
@@ -649,7 +684,7 @@
         <li class:current={p.id === game.current_participant_id} class:out={pl?.bankrupt}>
           <Piece piece={p.piece} color={p.color} size={30} />
           <div class="who">
-            <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}{#if p.pronouns}<span class="muted small"> · {p.pronouns}</span>{/if}{#if p.username}<span class="muted small"> · @{p.username}</span>{/if}</span>
+            <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}{#if p.pronouns}<span class="muted small">{' · '}{p.pronouns}</span>{/if}{#if p.username}<span class="muted small">{' · '}@{p.username}</span>{/if}</span>
             <span class="tags">
               {#if p.status === 'dormant'}<span class="badge"><Icon name="moon" /> {t('game.dormant', { g: p.address })}</span>{/if}
               {#if p.is_bot}<BotBadge />{/if}
@@ -700,7 +735,17 @@
 {/if}
 
 {#if notFound}
-  <div class="narrow"><div class="card">404</div></div>
+  <div class="narrow stack center missing">
+    <h1>{t('game.gone')}</h1>
+    <p>{t('game.gone_text')}</p>
+    <p><a class="btn secondary" href="{base}/games"><Icon name="back" />{t('notfound.home')}</a></p>
+  </div>
+{:else if loadError && (!game || !board)}
+  <div class="narrow stack center missing">
+    <h1>{t('game.load_failed')}</h1>
+    <p role="alert">{loadError}</p>
+    <p class="row"><button onclick={retryLoad}>{t('common.retry')}</button><a class="btn secondary" href="{base}/games"><Icon name="back" />{t('notfound.home')}</a></p>
+  </div>
 {:else if !game || !board}
   <p class="center muted" style="margin-top:20vh">{t('common.loading')}</p>
 {:else if game.status === 'lobby' && spectating}
@@ -711,7 +756,7 @@
 {:else if game.status === 'lobby'}
   <Lobby {game} onchange={(g) => { board = g.board ?? board; game = g; if (g.status !== 'lobby') loadAll(); }} />
 {:else if gs}
-  <div class="layout container" class:has-bar={actionBar} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating} inert={playersOpen && phone}>
+  <div class="layout container" class:has-bar={actionBar || !!task} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating} inert={playersOpen && phone}>
     <section class="board-col" id="board-col">
       <div class="head">
         <div class="row">{@render tools()}</div>
@@ -721,7 +766,7 @@
         {#snippet center()}
           <div class="logo"><svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>{APP_NAME}</div>
           {#if game?.status === 'finished'}
-            <p class="big">{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</p>
+            <p class="big">{winnerText}</p>
           {/if}
           {#if lastRoll}
             <!-- the dice take the decks' place, so they never cover the texts around them -->
@@ -759,11 +804,12 @@
     <section class="side" class:chat={tab === 'wall'}>
       {#if game.status === 'finished'}
         <div class="card status">
-          <strong>{winner ? t('game.winner', { name: winner.name }) : t('game.finished')}</strong>
+          <strong>{winnerText}</strong>
           {#if !spectating}<button class="small" onclick={rematch}>{t('game.rematch')}</button>{/if}
         </div>
       {/if}
 
+      {#if task}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
       {#if game.my_turn && gs.phase === 'prayer' && gs.prayer && gs.prayer.player === myId}
         {@const pr = gs.prayer}
         <PrayerCard questions={pr.questions} amount={pr.debt.amount} to={nameOf(pr.debt.creditor)} busy={busy || animating}
@@ -957,7 +1003,7 @@
                   <button class="plain sq-row" onclick={() => (selected = board!.squares.indexOf(sq))}>
                     <span class="sq-text"><i class="dot" class:hollow={prop?.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}
                     <span class="muted small">
-                      {#if propFilter === 'free'}{t('game.price', { n: sq.price ?? 0 })}{:else}{owner?.name ?? '—'}{#if prop?.level && !prop.mortgaged} · {t('game.level', { n: prop.level })}{/if}{/if}
+                      {#if propFilter === 'free'}{t('game.price', { n: sq.price ?? 0 })}{:else}{owner?.name ?? '—'}{#if prop?.level && !prop.mortgaged}{' · '}{t('game.level', { n: prop.level })}{/if}{/if}
                     </span>
                     {#if prop?.mortgaged}<span class="mort-tag"><Icon name="coins" size="1em" />{t('game.mortgaged')}</span>{/if}
                     {#if auctioned.has(sq.id)}<span class="badge warn">{t('auction.title')}</span>{/if}</span>
@@ -986,7 +1032,7 @@
               <ul>
                 {#each group.lines as { ev, text, money, mine } (ev.seq)}
                   <li class:mine class:marked={EVENT_ICON[ev.kind]} title={formatDateTime(ev.at)}>
-                    {#if EVENT_ICON[ev.kind]}<span class="ev-icon"><Icon name={EVENT_ICON[ev.kind]} /></span>{/if}<RichText {text} board={board!} />{#if money != null} <b class="money num" class:plus={money > 0} class:minus={money < 0}>{money > 0 ? '+' : money < 0 ? '−' : '±'}{groupThousands(Math.abs(money))}</b>{/if}{#if ev.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}
+                    {#if EVENT_ICON[ev.kind]}<span class="ev-icon"><Icon name={EVENT_ICON[ev.kind]} /></span>{/if}<RichText {text} board={board!} />{#if money != null}{' '}<b class="money num" class:plus={money > 0} class:minus={money < 0}>{money > 0 ? '+' : money < 0 ? '−' : '±'}{groupThousands(Math.abs(money))}</b>{/if}{#if ev.auto}{' '}<span class="badge warn">{t('ev.auto')}</span>{/if}
                   </li>
                 {/each}
               </ul>
@@ -1009,6 +1055,11 @@
       {:else if allowed.has('end_turn')}
         <button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} <Icon name="next" /></button>
       {/if}
+    </div>
+  {/if}
+  {#if taskBar && task}
+    <div class="actionbar" role="group" aria-label={t('game.your_turn')} inert={playersOpen && phone}>
+      <button onclick={goToTask}><Icon name={task.icon} /> {task.text}</button>
     </div>
   {/if}
   {#if stepWaiting}
@@ -1144,6 +1195,10 @@
   .tabs button.tab { position: relative; }
   .tabs button.tab .count { position: absolute; top: 3px; left: calc(50% + 7px); margin: 0; line-height: 1.4; }
   .actionbar { display: none; }
+  /* where the bar's «Te toca pagar» leads: the start of the card to answer */
+  .task-mark { height: 1px; margin-bottom: -1px; outline: none; }
+  .missing { margin-top: 24px; }
+  .missing .row { justify-content: center; }
   /* phones: proposal A (issue #24): sections in a bar at the bottom, the main buttons right above it */
   @media (max-width: 899px) {
     .layout { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }

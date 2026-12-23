@@ -13,6 +13,15 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Si debes dinero, lo ves nada más entrar.** En el móvil y en la tableta, un botón abajo dice cuánto te toca pagar y te lleva a la tarjeta. También con la Noche de farolas y el Perdón divino.
+- **Arreglado: una partida que no se abre.** Si no existe, la app lo explica; si falla la conexión, puedes reintentar. Antes salía «404» o se quedaba en «Cargando…».
+- Al ganar, el final de la partida te dice «¡Ganaste!» en lugar de tu nombre.
+- En el móvil, «Te toca» en Inicio se lee mejor, con «Jugar» a todo el ancho, y el sello de O Xornal ya no tapa el título.
+- Al crear la cuenta, la ficha elegida se marca igual que en el Perfil.
+
+### Para quien administra
+- En «Usuarias», en el móvil, los botones ya no tapan el correo.
+
 ## [v2.48.0] — 2026-12-23
 
 - **Edifica en toda la calle con un solo botón.** Cuando tienes un grupo completo, encima de sus calles aparece «+1 casiña en cada calle», con el precio total. Si van desiguales, el botón es «Igualar las calles».

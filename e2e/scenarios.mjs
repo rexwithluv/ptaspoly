@@ -330,6 +330,13 @@ await open(P, A.gid);
 await act(P.page, 'Tirar los dados');
 await P.page.getByText('Te toca pagar').waitFor();
 await P.page.screenshot({ path: `${SHOTS}/scenario-debt.png` });
+// on a phone the card starts below the board: the bar says what you owe, on any tab, and takes you there
+await P.page.setViewportSize({ width: 375, height: 800 });
+await P.page.getByRole('tab', { name: 'Propiedades' }).click();
+await P.page.locator('.actionbar').getByRole('button', { name: /^Te toca pagar \d/ }).click();
+assert(await until(async () => (await P.page.locator('.actionbar').count()) === 0, 4000), 'the bar leaves once the debt is in view');
+assert(await P.page.locator('.debt h2').evaluate((h) => { const r = h.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight - 80; }), 'the debt card is on the screen');
+await P.page.setViewportSize({ width: 1280, height: 900 });
 // before pressing it, the card says exactly what the bank would do (the engine's own preview)
 const { liquidation_preview: preview } = await api(P, 'GET', `/games/${A.gid}`);
 assert(preview && !preview.bankrupt && preview.steps.length > 0, 'the bank shows what it would do');

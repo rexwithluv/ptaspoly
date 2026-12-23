@@ -264,7 +264,7 @@
     {#if error}<p class="error">{error}</p>{/if}
     <div class="seg" role="tablist" aria-label={t('admin.title')}>
       {#each TABS as key (key)}
-        <button role="tab" aria-selected={tab === key} class:on={tab === key} class:ticked={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending} <span class="count alert">{overview.access_requests.pending}</span>{/if}{#if key === 'reports' && openReports} <span class="count alert">{openReports}</span>{/if}</button>
+        <button role="tab" aria-selected={tab === key} class:on={tab === key} class:ticked={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending}{' '}<span class="count alert">{overview.access_requests.pending}</span>{/if}{#if key === 'reports' && openReports}{' '}<span class="count alert">{openReports}</span>{/if}</button>
       {/each}
     </div>
 
@@ -321,7 +321,7 @@
             {#each requests.decided as r (r.id)}
               <li>
                 <div class="who">
-                  <span><strong>{r.display_name}</strong> <span class="badge">{t(`admin.req.status_${r.status}`)}</span>{#if r.registered} <span class="badge">{t('admin.req.registered')}</span>{/if}</span>
+                  <span><strong>{r.display_name}</strong> <span class="badge">{t(`admin.req.status_${r.status}`)}</span>{#if r.registered}{' '}<span class="badge">{t('admin.req.registered')}</span>{/if}</span>
                   <span class="muted small">{r.email} · {formatDateTime(r.decided_at)}{r.mail_pending ? ` · ${t('admin.req.mail_pending')}` : ''}</span>
                 </div>
                 {#if r.status === 'declined'}
@@ -339,7 +339,7 @@
         <div class="seg filters rep-filters" role="group" aria-label={t('admin.rep.filters')}>
           {#each REPORT_FILTERS as f (f)}
             <button aria-pressed={reportFilter === f} class:on={reportFilter === f} class:ticked={reportFilter === f} onclick={() => show('reports', filter, f)}>
-              {t(`admin.rep.filter.${f}`)}{#if reportCounts} <span class="count" class:alert={f === 'open' && reportCounts.open > 0}>{reportCount(f)}</span>{/if}
+              {t(`admin.rep.filter.${f}`)}{#if reportCounts}{' '}<span class="count" class:alert={f === 'open' && reportCounts.open > 0}>{reportCount(f)}</span>{/if}
             </button>
           {/each}
         </div>
@@ -363,9 +363,9 @@
                   {/if}
                   <figcaption class="small muted">
                     {#if r.message.game_name}{t('admin.rep.in_game', { game: r.message.game_name, author: r.message.author ?? '—' })}{/if}
-                    {#if r.message.hidden} <span class="badge bad">{t('admin.rep.msg_hidden')}</span>{/if}
-                    {#if r.message.deleted} <span class="badge">{t('admin.rep.msg_deleted')}</span>{/if}
-                    {#if !r.message.exists} <span class="badge">{t('admin.rep.msg_gone')}</span>{/if}
+                    {#if r.message.hidden}{' '}<span class="badge bad">{t('admin.rep.msg_hidden')}</span>{/if}
+                    {#if r.message.deleted}{' '}<span class="badge">{t('admin.rep.msg_deleted')}</span>{/if}
+                    {#if !r.message.exists}{' '}<span class="badge">{t('admin.rep.msg_gone')}</span>{/if}
                   </figcaption>
                 </figure>
               {/if}
@@ -374,7 +374,7 @@
                 <dd>{personName(r.reporter)}</dd>
                 <dt>{t('admin.rep.reported')}</dt>
                 <dd>
-                  {personName(r.reported)}{#if r.reported?.disabled} <span class="badge">{t('admin.disabled')}</span>{/if}
+                  {personName(r.reported)}{#if r.reported?.disabled}{' '}<span class="badge">{t('admin.disabled')}</span>{/if}
                   {#if r.other_reports_about_them}<span class="muted small block">{t('admin.rep.others', { n: r.other_reports_about_them })}</span>{/if}
                 </dd>
                 {#if r.details}
@@ -420,7 +420,7 @@
         <div class="seg filters" role="group" aria-label={t('admin.g.filters')}>
           {#each FILTERS as f (f)}
             <button aria-pressed={filter === f} class:on={filter === f} onclick={() => show('games', f)}>
-              {t(`admin.g.filter.${f}`)}{#if counts} <span class="count" class:alert={f === 'stuck' && counts.stuck > 0}>{counts[f]}</span>{/if}
+              {t(`admin.g.filter.${f}`)}{#if counts}{' '}<span class="count" class:alert={f === 'stuck' && counts.stuck > 0}>{counts[f]}</span>{/if}
             </button>
           {/each}
         </div>
@@ -440,7 +440,7 @@
                   {#if g.stuck}<span class="badge bad"><Icon name="alert" /> {t('admin.g.stuck')}</span>{/if}
                 </span>
                 <span class="muted small">
-                  {g.players.map((p) => (p.bot ? `${p.name} (${t('bot.badge')})` : p.name)).join(' · ')}{#if g.round && g.status === 'active'} · {t('admin.g.round', { n: g.round })}{/if}
+                  {g.players.map((p) => (p.bot ? `${p.name} (${t('bot.badge')})` : p.name)).join(' · ')}{#if g.round && g.status === 'active'}{' · '}{t('admin.g.round', { n: g.round })}{/if}
                 </span>
                 {#if gameLine(g)}<span class="small" class:warn={g.stuck === 'overdue'}>{gameLine(g)}</span>{/if}
                 {#if g.status === 'active' && !g.autopilot_after_timeout}<span class="small">{t('admin.g.autopilot_missing')}</span>{/if}
@@ -482,7 +482,7 @@
               <tbody>
                 {#each users as u (u.id)}
                   <tr data-user-row>
-                    <th scope="row"><strong>{u.display_name}</strong>{#if u.is_admin} <span class="badge">{t('admin.admin')}</span>{/if}{#if u.two_factor} <span class="badge">{t('admin.tfa_badge')}</span>{/if}</th>
+                    <th scope="row"><strong>{u.display_name}</strong>{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}</th>
                     <td class="mail">{u.email.split('@')[0]}<wbr />@{u.email.split('@').slice(1).join('@')}{#if !u.verified}<br /><span class="muted small">{t('admin.unverified')}</span>{/if}</td>
                     <td class="num">{u.games}</td>
                     <td>{u.last_seen_at ? formatDateTime(u.last_seen_at) : t('admin.never')}</td>
@@ -498,7 +498,7 @@
           {#each users as u (u.id)}
             <li data-user-row>
               <div class="who">
-                <span><strong>{u.display_name}</strong>{#if u.is_admin} <span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled} <span class="badge">{t('admin.disabled')}</span>{/if}{#if u.two_factor} <span class="badge">{t('admin.tfa_badge')}</span>{/if}</span>
+                <span><strong>{u.display_name}</strong>{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled}{' '}<span class="badge">{t('admin.disabled')}</span>{/if}{#if u.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}</span>
                 <span class="muted small">{u.email} · {t('admin.user_meta', { games: u.games, when: u.last_seen_at ? formatDateTime(u.last_seen_at) : t('admin.never') })}{u.verified ? '' : ` · ${t('admin.unverified')}`}</span>
               </div>
               {@render userActions(u)}
@@ -539,6 +539,8 @@
   .rows li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
   .user-actions { gap: 6px; justify-content: flex-end; }
+  /* on a phone the buttons of an account go under its details, never over them */
+  @media (max-width: 600px) { .rows li[data-user-row] { flex-wrap: wrap; } .rows li[data-user-row] .who { flex-basis: 100%; } }
   .table-wrap { overflow-x: auto; }
   .users { width: 100%; border-collapse: collapse; }
   .users th, .users td { text-align: left; vertical-align: middle; padding: 8px 10px; border-bottom: 1px solid var(--line); }

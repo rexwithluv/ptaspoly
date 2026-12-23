@@ -108,7 +108,7 @@
     <p class="muted small">{t('profile.seen_help')}</p>
     <div class="seen" aria-label={t('profile.seen_title')}>
       <Piece piece={profile.piece} color={profile.avatar_color} size={30} ring />
-      <span>{profile.display_name || me.display_name}{#if profile.pronouns.trim()}<span class="muted small"> · {profile.pronouns.trim()}</span>{/if}{#if seenNick}<span class="muted small"> · @{seenNick}</span>{/if}</span>
+      <span>{profile.display_name || me.display_name}{#if profile.pronouns.trim()}<span class="muted small">{' · '}{profile.pronouns.trim()}</span>{/if}{#if seenNick}<span class="muted small">{' · '}@{seenNick}</span>{/if}</span>
     </div>
   </section>
 

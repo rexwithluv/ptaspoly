@@ -21,7 +21,7 @@
   <h2>{t('catchup.title')}</h2>
   <ul>
     {#each lines.slice(-MAX) as { e, text } (e.seq)}
-      <li class:me={e.player === me || e.data.to === me}><RichText text={text ?? ''} {board} />{#if e.auto} <span class="badge warn">{t('ev.auto')}</span>{/if}</li>
+      <li class:me={e.player === me || e.data.to === me}><RichText text={text ?? ''} {board} />{#if e.auto}{' '}<span class="badge warn">{t('ev.auto')}</span>{/if}</li>
     {/each}
   </ul>
   {#if lines.length > MAX}<p class="muted small">{t('catchup.more', { n: lines.length - MAX })}</p>{/if}

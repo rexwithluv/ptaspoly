@@ -521,6 +521,27 @@ log('home: O Xornal the first time of the day, then the summary; it can be read 
 await bea.page.goto(`${BASE}/settings`);
 await bea.page.getByRole('radio', { name: /Tradicional/ }).click();
 await bea.page.getByLabel('Modo oscuro').selectOption('auto');
+// the bar (#299): the coin is Home, a section says where you are, and «Volver» always leads to the same place
+{
+  const bar = bea.page.getByRole('navigation', { name: 'Secciones' });
+  const back = (name) => bea.page.locator('main').getByRole('link', { name, exact: true });
+  await bar.getByRole('link', { name: 'Tableros', exact: true }).click();
+  await bea.page.getByRole('heading', { name: 'Calles' }).waitFor();
+  assert(await bar.locator('[aria-current]').innerText() === 'Tableros', 'only «Tableros» is marked on a board');
+  for (const [path, name] of [['/games/new', 'Volver a Partidas'], ['/games/public', 'Volver a Partidas'], ['/settings', 'Volver a Inicio'], ['/profile', 'Volver a Inicio'], ['/help', 'Volver a Inicio'], ['/news', 'Volver a Inicio'], ['/privacy', 'Volver a Inicio']]) {
+    await bea.page.goto(`${BASE}${path}`);
+    await back(name).waitFor();
+    assert(await back(name).count() === 1, `one «${name}» in ${path}`);
+  }
+  await back('Volver a Inicio').click();
+  await bea.page.locator('header.scene').waitFor();
+  await bea.page.goto(`${BASE}/games/new`);
+  await back('Volver a Partidas').click();
+  await bea.page.getByRole('heading', { level: 1, name: 'Tus partidas' }).waitFor();
+  await bar.getByRole('link', { name: 'Inicio', exact: true }).click();
+  await bea.page.locator('header.scene').waitFor();
+  log('the bar: Home is the coin, the sections say where you are, and «Volver» goes to Partidas or Inicio');
+}
 // the account menu (#111): profile, settings and sign out; Escape closes it and gives the focus back
 await bea.page.goto(`${BASE}/`);
 const menuButton = bea.page.getByRole('button', { name: /menú de tu cuenta$/ });
@@ -979,16 +1000,15 @@ await axe(cris.page, 'news (gl)');
   await ana.page.getByRole('tab', { name: 'Solicitudes' }).click();
   await ana.page.getByRole('tabpanel', { name: 'Solicitudes' }).getByText('Esperando respuesta').waitFor();
   await axe(ana.page, 'friends: requests (phone)');
-  // Bea sees the number on her token and in the menu, and accepts
+  // Bea sees the number on «Amigas», in the bar, and accepts
   await bea.page.goto(`${BASE}/`);
-  const beaMenu = bea.page.getByRole('button', { name: /1 sin responder, menú de tu cuenta$/ });
-  await beaMenu.waitFor({ timeout: 70000 }); // the watcher refreshes /me now and then
-  await beaMenu.click();
-  await bea.page.locator('#account-menu').getByRole('link', { name: /^Amigas/ }).click();
+  const beaFriends = bea.page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: /^Amigas\s*, .*1 sin responder$/ });
+  await beaFriends.waitFor({ timeout: 70000 }); // the watcher refreshes /me now and then
+  await beaFriends.click();
   await bea.page.getByRole('button', { name: 'Aceptar a Ana' }).click();
   await bea.page.getByRole('heading', { name: /Tus amistades/ }).waitFor();
   await bea.page.locator('.people').getByText('Ana', { exact: true }).first().waitFor();
-  log('friends: Ana adds Bea by her code link, Bea sees the request in her menu and accepts');
+  log('friends: Ana adds Bea by her code link, Bea sees the request in the bar and accepts');
   // Ana starts a room with Bea in it straight away
   await ana.page.goto(`${BASE}/games/new`);
   await ana.page.getByLabel('Nombre de la partida').fill('Os xoves');

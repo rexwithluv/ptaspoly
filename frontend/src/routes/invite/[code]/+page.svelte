@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BackLink from '$lib/components/BackLink.svelte';
   import NickField from '$lib/components/NickField.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { onMount } from 'svelte';
@@ -58,6 +59,7 @@
       <a class="btn secondary" href="{base}/login">{t('auth.login')}</a>
     </div>
   {:else if info}
+    <BackLink />
     <div class="center">
       <h1>{t('auth.register_title')}</h1>
       {#if info.invited_by}<p>{t('auth.invited_by', { name: info.invited_by })}</p>{/if}

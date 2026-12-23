@@ -7,6 +7,7 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
+  import BackLink from '$lib/components/BackLink.svelte';
   import { APP_NAME } from '$lib/brand';
   import { PALETTE_SHOWN, PLAYER_PALETTE } from '$lib/colors';
   import { api, ApiError } from '$lib/api';
@@ -56,6 +57,7 @@
 <svelte:head><title>{t('profile.title')} · {APP_NAME}</title></svelte:head>
 
 <div class="container stack profile">
+  <BackLink />
   <h1>{t('profile.title')}</h1>
   <p class="muted">{t('profile.intro')} <a href="{base}/settings">{t('nav.settings')}</a>.</p>
   <ErrorBox message={error} />

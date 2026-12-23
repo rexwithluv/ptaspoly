@@ -2,10 +2,10 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
+  import BackLink from '$lib/components/BackLink.svelte';
   import { api, ApiError } from '$lib/api';
   import { APP_NAME } from '$lib/brand';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
-  import Icon from '$lib/components/Icon.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
 
@@ -77,6 +77,7 @@
 <svelte:head><title>{t('public.title')} · {APP_NAME}</title></svelte:head>
 
 <div class="container stack">
+  <BackLink />
   <h1>{t('public.title')}</h1>
   <p class="muted intro">{t('public.intro')}</p>
   <ErrorBox message={error} />
@@ -135,7 +136,6 @@
     </ul>
     {#if more}<button class="secondary" onclick={() => load(true)}>{t('public.more')}</button>{/if}
   {/if}
-  <a class="btn secondary" href="{base}/games"><Icon name="back" />{t('common.back')}</a>
 </div>
 
 <style>

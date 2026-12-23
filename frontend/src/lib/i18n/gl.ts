@@ -13,6 +13,8 @@ export const gl: Dict = {
   'app.tagline': (p: P) => `Compra, vende e constrúe casiñas ${gm(p, 'coas túas amigas', 'cos teus amigos', 'coa túa xente')}, sen présa.`,
   'nav.home': 'Inicio',
   'nav.games': 'Partidas',
+  'nav.sections': 'Seccións',
+  'nav.back_to': 'Volver a',
   'nav.profile': 'Perfil',
   'nav.settings': 'Axustes',
   'account.menu': 'menú da túa conta',

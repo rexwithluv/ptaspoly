@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BackLink from '$lib/components/BackLink.svelte';
   import ChatBoxPreview from '$lib/components/ChatBoxPreview.svelte';
   import PropsViewPreview from '$lib/components/PropsViewPreview.svelte';
   import { PROPS_VIEWS } from '$lib/propsview';
@@ -156,6 +157,7 @@
 <svelte:head><title>{t('settings.title')} · {APP_NAME}</title></svelte:head>
 
 <div class="container stack settings">
+  <BackLink />
   <h1>{t('settings.title')}</h1>
   {#if phone}
     <!-- svelte-ignore a11y_interactive_supports_focus -->

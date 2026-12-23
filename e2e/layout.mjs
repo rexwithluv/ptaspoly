@@ -283,6 +283,12 @@ function inspect() {
   if (doc.scrollWidth > W + 1) out.push(`the page scrolls sideways (${doc.scrollWidth}px for ${W}px)`);
   // a game on a phone: each tab other than the board is one screen, and only its own box scrolls
   if (document.querySelector('.layout.on-panel') && doc.scrollHeight > window.innerHeight + 1) out.push(`a game tab moves the whole page (${doc.scrollHeight}px for ${window.innerHeight}px)`);
+  // the bar at the top (#299): its sections, the turns badge and the account never touch, and are big enough to tap
+  const bar = [...document.querySelectorAll('body header nav a, body header .turns, body header .account > button')].filter((e) => e.closest('header')?.querySelector('.top')).map((e) => e.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+  bar.forEach((b, i) => {
+    if (i && b.left < bar[i - 1].right - 1) out.push(`two things overlap in the top bar (${Math.round(bar[i - 1].right - b.left)}px)`);
+    if (b.width < 40 || b.height < 36) out.push(`something in the top bar is too small to tap (${Math.round(b.width)}×${Math.round(b.height)})`);
+  });
   // the game's tabs: every icon at the same height, with a mark (a turn, a trade, a message) or without
   const tops = [...document.querySelectorAll('.tabs [role=tab] .icon')].map((i) => Math.round(i.getBoundingClientRect().top));
   if (tops.length && Math.max(...tops) - Math.min(...tops) > 1) out.push(`the icons of the game's tabs are not level (${tops.join(', ')})`);

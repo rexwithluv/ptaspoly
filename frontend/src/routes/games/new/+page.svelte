@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
+  import BackLink from '$lib/components/BackLink.svelte';
   import { api, ApiError } from '$lib/api';
   import BoardPreview from '$lib/components/BoardPreview.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
@@ -154,6 +155,7 @@
 </script>
 
 <div class="container np-page">
+  <BackLink />
   <h1>{old ? t('new.rematch_title') : t('new.title')}</h1>
   <p class="muted lead">{old ? t('new.rematch_lead', { name: old.name }) : t('new.lead')}</p>
   <form class="np" onsubmit={submit}>

@@ -12,6 +12,8 @@ export const es = {
   'app.tagline': (p: P) => `Compra, vende y construye casiñas con ${gm(p, 'tus amigas', 'tus amigos', 'tu gente')}, sin prisas.`,
   'nav.home': 'Inicio',
   'nav.games': 'Partidas',
+  'nav.sections': 'Secciones',
+  'nav.back_to': 'Volver a',
   'nav.profile': 'Perfil',
   'nav.settings': 'Ajustes',
   'account.menu': 'menú de tu cuenta',

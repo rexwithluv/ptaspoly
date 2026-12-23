@@ -6,6 +6,7 @@
    * On a phone nothing changes: the index is not shown and the page reads as before.
    */
   import { untrack, type Snippet } from 'svelte';
+  import BackLink from './BackLink.svelte';
   import { t } from '$lib/i18n/index.svelte';
 
   let { children, figures = false, width = 760 }: { children: Snippet; figures?: boolean; width?: number } = $props();
@@ -89,13 +90,14 @@
       </ol>
     </nav>
   {/if}
-  <div class="main" bind:this={main}>{@render children()}</div>
+  <div class="main" bind:this={main}><div class="up"><BackLink /></div>{@render children()}</div>
 </div>
 
 <style>
   .reading { max-width: calc(var(--main) + 32px); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left)); }
   .toc { display: none; }
   .main { min-width: 0; }
+  .up { margin: 16px 0 -12px; }
   .main :global(h2) { scroll-margin-top: calc(var(--top-chrome, 64px) + 12px); }
   /* a comfortable line to read, also when the column is wide */
   .main :global(.md p), .main :global(.md li) { max-width: 70ch; }

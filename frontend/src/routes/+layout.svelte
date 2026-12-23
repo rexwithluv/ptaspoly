@@ -17,7 +17,7 @@
   import IconSprite from '$lib/icons/IconSprite.svelte';
   import { setMenuMusic } from '$lib/music';
   import { MENU_TRACK } from '$lib/soundtrack';
-  import { adoptServerPrefs, applyTheme, ui } from '$lib/theme.svelte';
+  import { applyTheme, ui } from '$lib/theme.svelte';
   import { turns, waitsForYou, watchTurns } from '$lib/turns.svelte';
   import { watchFriends } from '$lib/friends.svelte';
   import { gameBar } from '$lib/gamebar.svelte';
@@ -38,8 +38,7 @@
   onMount(async () => {
     document.documentElement.lang = i18n.locale;
     try {
-      const me = await loadMe();
-      adoptServerPrefs(me?.ui_prefs);
+      await loadMe();
       loadError = false;
     } catch {
       loadError = true;

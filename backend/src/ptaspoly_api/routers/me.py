@@ -263,7 +263,10 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
     if body.locale is not None:
         user.locale = body.locale
     if body.ui_prefs is not None:
-        user.ui_prefs = body.ui_prefs.model_dump()
+        # only what was sent, on top of what the account has now: another device may have changed the
+        # rest meanwhile (#324). The row is locked, so two devices saving at once do not undo each other
+        saved = db.scalar(select(User.ui_prefs).where(User.id == user.id).with_for_update())
+        user.ui_prefs = {**(saved or {}), **body.ui_prefs.model_dump(exclude_unset=True)}
     if body.timezone is not None:
         if body.timezone not in available_timezones():
             raise error("bad_timezone")

@@ -40,12 +40,13 @@ export const codeLink = (origin: string, code: string) => `${origin}${base}/frie
 
 const CHECK_MS = 60_000;
 
-/** from the layout, while signed in: refresh /me now and then; a new request is said once (one tab) */
+/** from the layout, while signed in: refresh /me now and then, and on coming back to the app: the
+ *  settings changed on another device (#324), and a new friend request, said once (one tab) */
 export function watchFriends(): () => void {
   let stopped = false;
   let last = 0;
-  const check = async () => {
-    if (stopped || document.visibilityState !== 'visible' || Date.now() - last < CHECK_MS / 2) return;
+  const check = async (gap = CHECK_MS / 2) => {
+    if (stopped || document.visibilityState !== 'visible' || Date.now() - last < gap) return;
     last = Date.now();
     const before = session.me?.friend_requests ?? 0;
     const me = await api<Me>('/me').catch(() => null);
@@ -59,8 +60,8 @@ export function watchFriends(): () => void {
       notice({ label: t('friends.request_label'), title: newest.name, href: `${base}/friends#solicitudes`, icon: 'people', action: t('friends.request_see') }),
       { focused: document.hasFocus(), store: localStore() });
   };
-  const every = setInterval(check, CHECK_MS);
-  const onVisible = () => check();
+  const every = setInterval(() => check(), CHECK_MS);
+  const onVisible = () => check(3000);
   document.addEventListener('visibilitychange', onVisible);
   return () => {
     stopped = true;

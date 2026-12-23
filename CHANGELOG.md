@@ -13,6 +13,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Tus ajustes, iguales en todos tus dispositivos.** El tema, el sonido, el chat y lo demás se aplican nada más entrar, y lo que cambias en el móvil llega al PC al volver a él, o en un minuto si ya lo estás usando.
+- **Arreglado: un ajuste que volvía atrás.** Tocar algo en un dispositivo ya no deshace lo que habías cambiado en otro.
+
 ## [v2.46.0] — 2026-12-23
 
 - **Muchas subastas a la vez, en una lista.** Si hay varias abiertas, salen juntas, con una línea cada una, y ya no llenan la pantalla. Arriba están las que te falta contestar y debajo las demás, en el orden del tablero. «Tu puja» abre la suya ahí mismo. Con una sola subasta, todo sigue igual.

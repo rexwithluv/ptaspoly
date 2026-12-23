@@ -40,6 +40,8 @@
   "friend_accepted.body": "{from} aceptou a túa solicitude. Xa podedes invitarvos ás vosas partidas.",
   "friend_invite.title": "Invítante a unha partida",
   "friend_invite.body": "{from} invítate a «{game}». Entra para escoller ficha ou saír da sala.",
+  "chat_mention.title": "Mencionante no chat",
+  "chat_mention.body": "{from} menciónate en «{game}». Entra no chat para lelo.",
   "access_confirm.subject": "Confirma o teu correo para {app}",
   "access_confirm.body": "Pediches acceso a {app}. Para que a túa solicitude lle chegue a quen administra, confirma que este correo é teu con esta ligazón:\n\n{link}\n\nA ligazón dura 7 días. Se non fuches ti, non fagas nada: borraremos a solicitude.",
   "access_confirm.button": "Confirmar o meu correo",

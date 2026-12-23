@@ -274,7 +274,7 @@ class GameParticipant(Base):
 
 
 class GameMessage(Base):
-    """The game wall: short messages between players. Only shown in the app (no push)."""
+    """The game wall: short messages between players. Only shown in the app (no push, save @mentions)."""
 
     __tablename__ = "game_messages"
     __table_args__ = (Index("ix_game_messages_game_id_id", "game_id", "id"),)

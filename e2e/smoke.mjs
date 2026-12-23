@@ -298,6 +298,11 @@ await ana.page.locator('.wall li').first().waitFor();
   assert(fit.top >= 0 && fit.bottom <= fit.limit + 1, `chat: the box to write is in view on a phone ${JSON.stringify(fit)}`);
   log('chat on a phone: one screen, the box to write in view');
 }
+// #266: no keyboard help on a phone (you send with the button), only who reads it and what is left
+{
+  const help = await ana.page.locator('#wall-help').innerText();
+  assert(help.includes('caracteres') && !help.includes('Intro'), `chat on a phone: no keyboard help (${help})`);
+}
 await open(bea, gameUrl);
 const wallTab = bea.page.getByRole('tab', { name: /Chat/ });
 assert((await wallTab.innerText()).includes('1'), 'unread message counter on the wall tab');
@@ -307,6 +312,8 @@ await firstMessage.waitFor();
 assert((await firstMessage.innerText()).includes('<b>no es html</b>'), 'messages are plain text');
 assert(await firstMessage.locator('button.chip', { hasText: 'Teis' }).count() === 1, '#Teis becomes a square chip');
 await axe(bea.page, 'wall');
+assert((await bea.page.locator('#wall-help').innerText()).includes('Intro para enviar, Mayús+Intro para cambiar de línea.'),
+  'chat on a computer: the keyboard help is there (#266)');
 log('wall message posted by Ana, unread for Bea, plain text with a square chip');
 // the box to write is chosen in Ajustes (bar or card); Intro sends and Mayús+Intro starts a new line
 await bea.page.goto(`${BASE}/settings#p-play`);
@@ -329,6 +336,51 @@ await bea.page.locator('.wall li', { hasText: 'la vendo' }).waitFor();
 assert((await write.inputValue()) === '', 'Intro sends and empties the box');
 await axe(bea.page, 'wall: card box');
 log('chat: the card box from Ajustes; Intro sends, Mayús+Intro starts a new line');
+
+// #217: «@» opens a list of the people of the game (a combobox); Ana, on her phone, taps Bea in it
+{
+  const nickOf = (who) => sql(`SELECT username FROM users WHERE email = '${who}.${stamp}@example.com'`).trim();
+  const [anaAt, beaAt] = [nickOf('ana'), nickOf('bea')];
+  await open(ana, gameUrl);
+  await ana.page.getByRole('tab', { name: /Chat/ }).click();
+  const anaBox = ana.page.getByRole('combobox', { name: 'Escribe en el chat' });
+  await anaBox.pressSequentially(`Te la compro, @${beaAt.slice(0, 2)}`);
+  const list = ana.page.getByRole('listbox', { name: 'Personas de la partida' });
+  await list.waitFor();
+  assert(await anaBox.getAttribute('aria-expanded') === 'true', 'the box says the list is open');
+  const option = list.getByRole('option', { name: new RegExp(`Bea.*@${beaAt}`) });
+  assert(await option.getAttribute('aria-selected') === 'true', 'the first match is the active option');
+  assert(await list.getByRole('option', { name: /Ana/ }).count() === 0, 'you are not in your own list');
+  await axe(ana.page, 'wall: mention list');
+  await option.tap();
+  assert((await anaBox.inputValue()) === `Te la compro, @${beaAt} `, 'choosing puts «@nick » in the text');
+  assert(await list.count() === 0 && await anaBox.getAttribute('aria-expanded') === 'false', 'the list closes');
+  await anaBox.press('Enter');
+  const sent = ana.page.locator('.wall li', { hasText: 'Te la compro' });
+  await sent.waitFor();
+  assert(await sent.locator('.mention').count() === 1, 'the mention is a tag in the message');
+  // Bea sees the mention marked as hers (a frame, and «te menciona» for screen readers);
+  // with a keyboard, Escape closes the list and Intro chooses instead of sending
+  await open(bea, gameUrl);
+  await bea.page.getByRole('tab', { name: /Chat/ }).click();
+  const mine = bea.page.locator('.wall li', { hasText: 'Te la compro' }).locator('.mention.you');
+  await mine.waitFor();
+  assert((await mine.textContent()).includes(`@${beaAt}`) && (await mine.textContent()).includes('te menciona'), 'a mention of you says so');
+  const beaBox = bea.page.getByRole('combobox', { name: 'Escribe en el chat' });
+  await beaBox.pressSequentially('Vale, @');
+  await bea.page.getByRole('listbox', { name: 'Personas de la partida' }).waitFor();
+  assert((await bea.page.locator('#wall-help').innerText()).includes('↑↓ para elegir'), 'with the list open, the keyboard help is about it');
+  await axe(bea.page, 'wall: mention of you, and the list');
+  await beaBox.press('Escape');
+  assert(await bea.page.getByRole('listbox').count() === 0, 'Escape closes the list');
+  await beaBox.fill('');
+  await beaBox.pressSequentially(`@${anaAt.slice(0, 2)}`);
+  await bea.page.getByRole('option', { name: new RegExp(`@${anaAt}`) }).waitFor();
+  await beaBox.press('Enter');
+  assert((await beaBox.inputValue()) === `@${anaAt} `, 'with the list open, Intro chooses instead of sending');
+  await beaBox.fill('');
+  log('chat: «@» lists the people of the game, a tap or Intro puts «@nick », and the mention is marked for whoever it names');
+}
 
 // personalised, past-tense history
 await open(ana, gameUrl);

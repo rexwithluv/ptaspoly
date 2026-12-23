@@ -9,7 +9,7 @@ import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { totp } from './totp.mjs';
 import AxeBuilder from '@axe-core/playwright';
-import { chromium } from 'playwright';
+import { chromium, devices } from 'playwright';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
 const API = `${new URL(BASE).pathname.replace(/\/$/, '')}/api`;
@@ -431,8 +431,28 @@ const results = new Map(sizes.map(([s]) => [s, []]));
 }
 // ...then what changes the account, one size after another
 for (const s of sizes) results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => SHARED.has(n))));
+// #266: the chat's keyboard help (Intro sends) only with a fine pointer and hover; the sizes above are
+// all a desktop browser, so a touch phone gets a look of its own, signed in as the same person
+const keyProblems = [];
+for (const [where, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['touch phone', devices['Pixel 7']]]) {
+  const ctx = await browser.newContext({ ...options, locale: 'es-ES', storageState: await me.ctx.storageState() });
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/games/${gid}`);
+  await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  for (const label of ['Vale', 'Entendido']) {
+    const b = page.getByRole('button', { name: label, exact: true });
+    if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); }
+  }
+  await tabTo('Chat')(page);
+  const help = await page.locator('#wall-help').innerText().catch(() => '');
+  const keys = help.includes('Intro para enviar');
+  if (!help.includes('caracteres')) keyProblems.push(`${where} partida-chat: no help under the box`);
+  else if (keys !== (where === 'desktop')) keyProblems.push(`${where} partida-chat: keyboard help ${keys ? 'shown' : 'missing'} (#266)`);
+  await ctx.close();
+}
 await browser.close();
-const problems = [];
+const problems = [...keyProblems];
 for (const [size, width, height] of sizes) {
   const mine = results.get(size);
   problems.push(...mine);

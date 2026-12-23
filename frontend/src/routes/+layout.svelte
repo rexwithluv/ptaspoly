@@ -15,7 +15,9 @@
   import InstallBanner from '$lib/components/InstallBanner.svelte';
   import UpdateNotice from '$lib/components/UpdateNotice.svelte';
   import IconSprite from '$lib/icons/IconSprite.svelte';
-  import { adoptServerPrefs, applyTheme } from '$lib/theme.svelte';
+  import { setMenuMusic } from '$lib/music';
+  import { MENU_TRACK } from '$lib/soundtrack';
+  import { adoptServerPrefs, applyTheme, ui } from '$lib/theme.svelte';
   import { turns, waitsForYou, watchTurns } from '$lib/turns.svelte';
   import { watchFriends } from '$lib/friends.svelte';
   import { gameBar } from '$lib/gamebar.svelte';
@@ -25,6 +27,10 @@
   let { children } = $props();
   const PUBLIC = ['/login', '/join', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
   const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)));
+  // the menus' music, with the same setting as the game's: only once you are in, and never on the
+  // entrance or the legal pages. A game that is being played puts its own on top (lib/music.ts)
+  const menuTrack = $derived(ui.music && ui.sound && session.me && !isPublic ? MENU_TRACK : null);
+  $effect(() => setMenuMusic(menuTrack, ui.music_volume / 100));
   let loadError = $state(false);
 
   applyTheme();

@@ -1,6 +1,6 @@
 /*
  * Background music, synthesised with WebAudio (no audio files): «Ascensor» and its family, one
- * piece per board and per moment of the game (see soundtrack.ts for which one plays when).
+ * piece per board and per moment of the game, and one for the menus (see soundtrack.ts for which one plays when).
  *
  * This file only makes sound on the AudioContext it is given, so the tests can drive it with a
  * fake one. Who gives it the context, and when, is music.ts.
@@ -11,7 +11,7 @@
  *   still had sounding and lets go of its nodes: nothing is left hanging.
  */
 
-export type TrackId = 'tui' | 'usc' | 'jail' | 'night' | 'pray' | 'auction' | 'end';
+export type TrackId = 'menu' | 'tui' | 'usc' | 'jail' | 'night' | 'pray' | 'auction' | 'end';
 
 /** a bar: the bass root and the chord on top (MIDI notes) */
 type Chord = [number, number[]];
@@ -43,6 +43,9 @@ const PENT = [60, 62, 64, 67, 69, 72, 74, 76];
 const MPENT = [57, 60, 62, 64, 67, 69, 72, 74];
 
 export const STYLES: Record<TrackId, Style> = {
+  // outside the games (home, menus, lobby): the same tune, slower and higher, on a vibraphone and
+  // with only the hats behind, so it can stay on without tiring
+  menu: { bpm: 84, ch: up(MAJ, 3), keys: 'vib', drums: 1, mel: PENT.map((m) => m + 3), cut: 6000 },
   // Diócesis Tui-Vigo: «Ascensor» as it was approved
   tui: { bpm: 100, ch: MAJ, keys: 'ep', drums: 2, mel: PENT, cut: 20000 },
   // Campus USC: livelier, a tone lower, vibraphone instead of electric piano

@@ -123,7 +123,7 @@ Na lista de partidas abertas vese cales ten activadas cada sala.
 - Ao volver a unha partida, **Mentres non estabas** resume o que pasou.
 - En Axustes escolles a **velocidade das animacións** (tamén **paso a paso**) e se queres **rematar a quenda soa** cando non queda nada que decidir.
 - En Axustes escolles **como ver as túas propiedades** na partida: a lista de sempre, as escrituras por grupo (co que che falta e de quen é), tarxetas cos seus botóns (e o oco do que che falta) ou a mesa, cun montón por grupo.
-- En Axustes podes poñer **música de fondo** (vén apagada) e escoller o seu volume: soa a do taboleiro e cambia mentres estás de Cruising, na Noite de farolas, mentres rezas, cunha poxa aberta e ao final. Só soa coa partida diante e cala se quitas os sons.
+- En Axustes podes poñer **música de fondo** (vén apagada) e escoller o seu volume: no inicio e nos menús soa unha tranquila; na partida, a do seu taboleiro, que cambia mentres estás de Cruising, na Noite de farolas, mentres rezas, cunha poxa que aínda non contestaches e ao final. Só soa coa app diante e cala se quitas os sons.
 
 ## No móbil
 ![No móbil, o diñeiro de cada quen está baixo o taboleiro, a xogada principal nunha barra fixa e as seccións en lapelas abaixo](/help-img/movil-gl.svg)

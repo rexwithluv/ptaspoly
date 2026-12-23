@@ -508,18 +508,28 @@ const oscillators = await bea.page.evaluate(() => window.__oscillators);
 assert(oscillators > 20, `the music plays after the first tap (${oscillators} oscillators)`);
 await bea.page.getByRole('tab', { name: /Propiedades/ }).click();
 await bea.page.waitForTimeout(500);
-// leaving the game (inside the app) fades it out: after the fade no more notes are made
+// how many are made in this many ms: the music makes dozens, a sound effect only a few
+const made = async (ms) => {
+  const from = await bea.page.evaluate(() => window.__oscillators);
+  await bea.page.waitForTimeout(ms);
+  return (await bea.page.evaluate(() => window.__oscillators)) - from;
+};
+// leaving the game (inside the app) goes on with the menus' piece (#314)
 await bea.page.getByRole('link', { name: 'Partidas', exact: true }).click();
 await bea.page.waitForURL(/\/games$/);
+await bea.page.waitForTimeout(2200); // the crossfade
+const inMenus = await made(2000);
+assert(inMenus > 15, `the menus have music too (${inMenus} oscillators)`);
+// and it fades out on the pages that are open to everyone, such as the help
+await bea.page.getByRole('contentinfo').getByRole('link', { name: 'Cómo se juega' }).click();
+await bea.page.waitForURL(/\/help/);
 await bea.page.waitForTimeout(2200);
-const afterFade = await bea.page.evaluate(() => window.__oscillators);
-await bea.page.waitForTimeout(1000);
-// (a sound effect may still make a few; the music would make dozens in a second)
-assert(await bea.page.evaluate(() => window.__oscillators) < afterFade + 8, 'the music stops when leaving the game');
+const inHelp = await made(1000);
+assert(inHelp < 8, `no music in the help (${inHelp} oscillators)`);
 bea.page.off('console', onConsole);
 bea.page.off('pageerror', onPageError);
 assert(consoleErrors.length === 0, `no console errors with the music on: ${consoleErrors.join(' | ')}`);
-log('background music: off by default, a box and a volume slider in Ajustes, no console errors in a game');
+log('background music: off by default, a box and a volume slider in Ajustes, in a game and in the menus, silent in the help, no console errors');
 
 // personalised, past-tense history
 await open(ana, gameUrl);

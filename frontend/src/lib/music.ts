@@ -1,6 +1,8 @@
 /*
- * The background music, on the game screen only. The game page says which piece (or none) and at
- * what volume with setMusic(); this module decides when it can really sound:
+ * The background music. The game page says which piece (or none) and at what volume with setMusic();
+ * the layout does the same for the rest of the app with setMenuMusic(). The game's piece goes first,
+ * and the menus' one plays while the game asks for none, so changing screens never restarts it and
+ * going into a game is a crossfade. This module decides when it can really sound:
  * - only with the page on screen: hiding the tab or the app fades it out, coming back fades it in;
  * - only once audio is allowed: before the first tap or key it waits, and starts on that tap;
  * - on the context shared with the sound effects (sound.ts), with its iPhone fix: when that
@@ -11,6 +13,8 @@ import { MusicEngine, type TrackId } from './music-engine';
 import { musicContext, onAudioChange, onAudioDrop, onEffect } from './sound';
 
 let want: { track: TrackId | null; volume: number } = { track: null, volume: 0.45 };
+/** the piece of the menus, heard while no game asks for its own */
+let menu: TrackId | null = null;
 let engine: MusicEngine | null = null;
 let queued = false;
 /** contexts we already listen to (to start when they wake) */
@@ -25,6 +29,13 @@ export function setMusic(track: TrackId | null, volume = want.volume) {
   later();
 }
 
+/** The piece for the screens outside a game (null: none), at the same volume as the rest */
+export function setMenuMusic(track: TrackId | null, volume = want.volume) {
+  menu = track;
+  want.volume = volume;
+  later();
+}
+
 function later() {
   if (queued) return;
   queued = true;
@@ -35,7 +46,7 @@ function later() {
 }
 
 function sync() {
-  const track = document.visibilityState === 'visible' ? want.track : null;
+  const track = document.visibilityState === 'visible' ? want.track ?? menu : null;
   if (!track) {
     engine?.play(null);
     return;

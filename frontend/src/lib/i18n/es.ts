@@ -984,7 +984,7 @@ export const es = {
   'dark.dark': 'Oscuro',
   'appearance.sound': 'Sonidos',
   'appearance.music': 'Música de fondo',
-  'appearance.music_help': 'Suena la del tablero y cambia cuando estás de Cruising, en la Noche de farolas, mientras rezas, en las subastas y al final. Solo con la partida delante.',
+  'appearance.music_help': 'Suena una tranquila en el inicio y los menús. En la partida, la de su tablero, que cambia de Cruising, en la Noche de farolas, mientras rezas, en las subastas hasta que contestas y al final. Solo con la app delante.',
   'appearance.music_volume': 'Volumen de la música',
   'appearance.music_needs_sound': 'Con «Sonidos» apagado, la música tampoco suena.',
   'theme.tradicional': 'Tradicional',

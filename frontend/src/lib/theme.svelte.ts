@@ -6,7 +6,7 @@ export type Skin = 'tradicional' | 'casina' | 'duro' | 'burbuja' | 'rua';
 export type UiPrefs = {
   theme: Skin;
   sound: boolean;
-  /** background music on the game screen (off by default; it also needs `sound`) */
+  /** background music, in the games and in the menus (off by default; it also needs `sound`) */
   music: boolean;
   /** its volume, 0 to 100 */
   music_volume: number;
@@ -96,6 +96,24 @@ export function applyTheme() {
 media?.addEventListener('change', () => applyTheme());
 moreContrast?.addEventListener('change', () => applyTheme());
 
+/**
+ * One save at a time: every one sends all the preferences, so two on their way at once could arrive
+ * the other way round and undo the last change. What changes meanwhile goes in the next one.
+ */
+let saving: Promise<void> | null = null;
+let pending = false;
+function saveUi(): Promise<void> {
+  pending = true;
+  saving ??= (async () => {
+    while (pending) {
+      pending = false;
+      await api('/me', { method: 'PATCH', body: { ui_prefs: { ...ui } } }).catch(() => {});
+    }
+    saving = null;
+  })();
+  return saving;
+}
+
 /** Update preferences locally (instant) and, when signed in, on the account. */
 export async function setUi(patch: Partial<UiPrefs>, save = true) {
   Object.assign(ui, patch);
@@ -105,7 +123,7 @@ export async function setUi(patch: Partial<UiPrefs>, save = true) {
     /* ignore */
   }
   applyTheme();
-  if (save) await api('/me', { method: 'PATCH', body: { ui_prefs: { ...ui } } }).catch(() => {});
+  if (save) await saveUi();
 }
 
 /** Server preferences win when they exist (another device may have changed them). */

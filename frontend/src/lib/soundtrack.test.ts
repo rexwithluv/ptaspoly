@@ -103,10 +103,16 @@ describe('the situation, read from the game', () => {
     expect(situationOf(game({ phase: 'finished' }, { status: 'finished' }), 'p1')?.finished).toBe(true);
   });
 
-  it('an open auction, for everyone (also someone only looking)', () => {
-    const g = game({}, { auctions: [{ key: 'a1', square: 's1', status: 'open', min_bid: 10, ends_at: '', opened_by: null, responded: [], my_bid: null }] });
-    expect(situationOf(g, 'p2')?.auction).toBe(true);
-    expect(situationOf(g, null)?.auction).toBe(true);
+  it('an open auction, only until you bid or pass; someone only looking keeps the board\'s music', () => {
+    const open = (my_bid: { amount: number | null } | null, key = 'a1') => ({ key, square: 's1', status: 'open', min_bid: 10, ends_at: '', opened_by: null, responded: [], my_bid });
+    const heard = (list: ReturnType<typeof open>[], who: string | null = 'p2') => situationOf(game({}, { auctions: list }), who)?.auction;
+    expect(heard([open(null)])).toBe(true);
+    expect(heard([open({ amount: 50 })])).toBe(false);
+    expect(heard([open({ amount: null })])).toBe(false); // passing is an answer too
+    expect(heard([open({ amount: 50 }), open(null, 'a2')])).toBe(true); // one still to answer
+    expect(heard([open(null)], null)).toBe(false);
+    const broke = game({ players: [player('p1'), player('p2', { bankrupt: true })] }, { auctions: [open(null)] });
+    expect(situationOf(broke, 'p2')?.auction).toBe(false);
   });
 
   it('jail is yours only, and not once you are broke', () => {

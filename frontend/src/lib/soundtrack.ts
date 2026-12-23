@@ -29,11 +29,14 @@ export const BOARD_MUSIC: Record<string, { track: TrackId; moments?: Partial<Rec
 };
 const FALLBACK = BOARD_MUSIC.default;
 
+/** the piece outside the games: home, the menus and a lobby still waiting */
+export const MENU_TRACK: TrackId = 'menu';
+
 /** what is going on, for whoever looks at the game */
 export type Situation = {
   /** the end screen */
   finished: boolean;
-  /** an auction is open */
+  /** an auction is open and you have not answered yet (bidding or passing) */
   auction: boolean;
   /** you are praying («Perdón divino»): confessing, or waiting for an answer */
   praying: boolean;
@@ -45,7 +48,7 @@ export type Situation = {
 
 /**
  * Priority: end > auction > praying > your own night > jail > someone else's night > board.
- * The end and an open auction concern everyone (all can bid). Then what happens to you, the
+ * The end concerns everyone, and an auction waiting for your answer is in a hurry. Then what happens to you, the
  * rarest and most pressing first: a prayer is once per game and decides whether you go broke; your
  * own night out is a few seconds of your turn, even if you happen to be in jail; jail lasts some
  * turns. Someone else's night out is the game's moment, heard while nothing of yours is going on.
@@ -79,7 +82,7 @@ export function situationOf(game: Pick<Game, 'status' | 'state' | 'auctions'> | 
   const prayer = gs.prayer;
   return {
     finished: game.status === 'finished',
-    auction: active && (game.auctions?.length ?? 0) > 0,
+    auction: active && !!me && !me.bankrupt && (game.auctions ?? []).some((a) => a.my_bid == null),
     praying: active && !!me && !!prayer && prayer.player === me.id && (prayer.status === 'offered' || prayer.status === 'praying'),
     jailed: active && !!me && me.in_jail && !me.bankrupt,
     night: active && gs.phase === 'streetlights' ? (me && gs.players[gs.current]?.id === me.id ? 'mine' : 'other') : null

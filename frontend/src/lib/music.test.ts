@@ -48,11 +48,12 @@ vi.mock('./music-engine', () => ({
   }
 }));
 
-const { setMusic } = await import('./music');
+const { setMenuMusic, setMusic } = await import('./music');
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(async () => {
   setMusic(null);
+  setMenuMusic(null);
   await flush();
   w.hooks.drop.forEach((fn) => fn()); // each test starts on a fresh context
   w.engines.length = 0;
@@ -122,5 +123,45 @@ describe('the music on the game screen', () => {
     setMusic(null);
     await flush();
     expect(e.plays.at(-1)).toBeNull();
+  });
+});
+
+describe('the music of the menus', () => {
+  const awake = () => { w.gestured = true; w.ctx.state = 'running'; };
+
+  it('plays while there is no game, gives way to the game and comes back after it', async () => {
+    awake();
+    setMenuMusic('menu', 0.4);
+    await flush();
+    setMusic('tui', 0.4);
+    await flush();
+    setMusic(null);
+    await flush();
+    expect(w.engines).toHaveLength(1); // the same engine all along: crossfades, no restarts
+    expect(w.engines[0].plays).toEqual(['menu', 'tui', 'menu']);
+  });
+
+  it('a lobby (the game asks for nothing) keeps it, and switching it off fades it out', async () => {
+    awake();
+    setMenuMusic('menu', 0.4);
+    setMusic(null);
+    await flush();
+    expect(w.engines[0].plays.at(-1)).toBe('menu');
+    setMenuMusic(null);
+    await flush();
+    expect(w.engines[0].plays.at(-1)).toBeNull();
+  });
+
+  it('follows the volume and stops with the app hidden', async () => {
+    awake();
+    setMenuMusic('menu', 0.4);
+    await flush();
+    setMenuMusic('menu', 0.2);
+    await flush();
+    expect(w.engines[0].volumes.at(-1)).toBe(0.2);
+    w.doc.visibilityState = 'hidden';
+    w.listeners.get('visibilitychange')?.();
+    await flush();
+    expect(w.engines[0].plays.at(-1)).toBeNull();
   });
 });

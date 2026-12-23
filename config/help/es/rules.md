@@ -8,7 +8,7 @@ Compra calles, junta **grupos de color** y construye **casiñas** e **iglesias**
 - No hace falta estar a la vez: cada turno tiene su plazo y la app te avisa cuando te toca.
 
 ## Tu turno, paso a paso
-![Los cuatro pasos de un turno: tirar los dados, avanzar, comprar o subastar la calle y terminar el turno](/help-img/turno-es.svg)
+![Los cuatro pasos de un turno: tirar los dados, avanzar, comprar o subastar la calle y terminar el turno](fig:turno)
 
 1. **Tira los dados.** Tu ficha avanza sola.
 2. **Lo que pase en la casilla se resuelve solo:** pagas el alquiler si la calle es de otra persona, pagas impuestos, o sacas una carta de **Suerte** o del **Tesoro Público**.
@@ -24,7 +24,7 @@ Si sacas **dobles**, vuelves a tirar. Pero con **tres dobles seguidos** te vas d
 - Una calle **hipotecada no cobra** nada.
 
 ## Grupos de color, casiñas e iglesias
-![Con todo el grupo el alquiler se duplica; con casiñas sube mucho más. Se construye de forma pareja y tras cuatro casiñas llega la iglesia](/help-img/grupo-es.svg)
+![Con todo el grupo el alquiler se duplica; con casiñas sube mucho más. Se construye de forma pareja y tras cuatro casiñas llega la iglesia](fig:grupo)
 
 - Con **todas las calles de un grupo**, el alquiler sin construir se **duplica** y ya puedes construir.
 - Se construye **de forma pareja**: no puedes poner una segunda casiña en una calle si otra del grupo aún no tiene la primera. Con el botón **«+1 casiña en cada calle»** construyes en todo el grupo de una vez.
@@ -34,7 +34,7 @@ Si sacas **dobles**, vuelves a tirar. Pero con **tres dobles seguidos** te vas d
 - Puedes construir, vender e hipotecar **aunque no sea tu turno**.
 
 ## Subastas (selladas)
-![Cada participante puja en secreto; al cerrar se ven todas las pujas y gana la más alta. Con empate, gana quien pujó antes](/help-img/subasta-es.svg)
+![Cada participante puja en secreto; al cerrar se ven todas las pujas y gana la más alta. Con empate, gana quien pujó antes](fig:subasta)
 
 Cuando nadie compra una calle, sale a subasta.
 - Participa **todo el mundo**, también quien no la quiso comprar.
@@ -51,7 +51,7 @@ Cuando nadie compra una calle, sale a subasta.
 - Si un grupo tiene casiñas, primero hay que venderlas para poder hipotecar sus calles.
 
 ## Si no te llega para pagar
-![Debes más de lo que tienes: lo arreglas tú o lo hace el banco; si ni vendiéndolo todo llega, es bancarrota](/help-img/deuda-es.svg)
+![Debes más de lo que tienes: lo arreglas tú o lo hace el banco; si ni vendiéndolo todo llega, es bancarrota](fig:deuda)
 
 Si en tu turno te toca pagar más de lo que tienes, aparece **Te toca pagar** con dos caminos:
 - **Lo hago yo**: eliges qué hipotecar y qué casiñas vender hasta reunir lo que debes, y pagas.
@@ -64,6 +64,8 @@ Si ni vendiéndolo todo llegas, es **bancarrota** y quedas fuera de la partida:
 - si debías al banco, tus calles vuelven a estar libres.
 
 ## Cruising
+![A Cruising se llega por la casilla, por una carta o con tres dobles seguidos; se sale pagando el taxi, usando la carta o sacando dobles](fig:cruising)
+
 Caes en Cruising si:
 - caes en la casilla **«¡A Cruising!»**;
 - te lo manda una carta;
@@ -77,6 +79,8 @@ Para volver tienes tres opciones:
 Al **tercer intento** sin dobles pagas el taxi y sales igualmente. Mientras estás en Cruising **sigues cobrando** tus alquileres. Si solo caes en la casilla de Cruising, estás de visita: no pasa nada.
 
 ## Tratos
+![Ana ofrece una calle y Bea da dinero; Bea tiene dos días para aceptar, hacer una contraoferta o rechazar](fig:tratos)
+
 Puedes proponer un trato **cuando quieras**, aunque no sea tu turno, en la pestaña **Tratos**:
 - se puede cambiar dinero, calles y cartas de Cruising, y **cada parte tiene que dar algo**: dar sin recibir nada es un regalo, no un trato (salvo si al crear la partida se marcó «Regalos en los tratos», o en partidas antiguas, creadas antes de esta regla);
 - la otra persona puede **aceptar**, **rechazar** o hacer una **contraoferta**;
@@ -85,6 +89,8 @@ Puedes proponer un trato **cuando quieras**, aunque no sea tu turno, en la pesta
 - no se pueden cambiar calles de un grupo que tenga casiñas: véndelas primero.
 
 ## Noche de farolas (regla opcional)
+![Eliges una de tres farolas: detrás hay un cliente generoso, un cliente justo o una paliza](fig:farolas)
+
 Si quien crea la partida la activa, **una vez por partida** una deuda que no podrías pagar ni vendiéndolo todo no te arruina al momento: sales a la calle y eliges una de **tres farolas**.
 - En dos te espera un cliente:
   - el **generoso** paga tu deuda y te deja propina (lo normal, 500 ptas; con suerte, mucho más, y hay clientes VIP);
@@ -98,6 +104,8 @@ Si quien crea la partida la activa, **una vez por partida** una deuda que no pod
 - Muy de vez en cuando, tan raro como el cliente VIP, la paliza viene con **robo**: además, las casas vuelven al banco y **todas tus calles quedan hipotecadas**.
 
 ## Perdón divino (regla opcional)
+![Te confiesas en tres situaciones y rezas: si Dios te escucha, aparece el dinero que debes; si no, la deuda se cobra como siempre](fig:perdon)
+
 Si quien crea la partida la activa, **una vez por partida**, ante una deuda que no podrías pagar ni vendiéndolo todo, puedes confesarte y rezar antes de rendirte.
 - **La confesión:** tres situaciones al azar y, en cada una, qué harías. Una de las dos respuestas es una buena obra; cada buena obra hace más fácil que Dios te escuche.
 - **El rezo:** dura unos minutos. Mientras, la partida sigue: tus turnos se saltan y la deuda espera. Si solo quedáis dos en la partida, Dios contesta al momento.
@@ -126,7 +134,7 @@ En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 - En Ajustes puedes poner **música de fondo** (viene apagada) y elegir su volumen: en el inicio y los menús suena una tranquila; en la partida, la de su tablero, que cambia mientras estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta que aún no has contestado y al final. Solo suena con la app delante y calla si quitas los sonidos.
 
 ## En el móvil
-![En el móvil, el dinero de cada cual está bajo el tablero, la jugada principal en una barra fija y las secciones en pestañas abajo](/help-img/movil-es.svg)
+![En el móvil, el dinero de cada cual está bajo el tablero, la jugada principal en una barra fija y las secciones en pestañas abajo](fig:movil)
 
 - Abajo tienes las **pestañas**: **Tablero**, **Propiedades**, **Tratos**, **Chat** e **Historial**. Cada una es una pantalla.
 - **Tablero** tiene un punto cuando algo te espera allí: tu turno, una deuda o una subasta.

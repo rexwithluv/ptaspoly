@@ -1046,6 +1046,12 @@ log('game created on the USC board');
 
 await cris.page.goto(`${BASE}/help`);
 await cris.page.waitForTimeout(500);
+{
+  // the manual's drawings: one picture each for a screen reader, with a real description
+  const drawings = cris.page.locator('main .md [role="img"][aria-label]:not(.fig *)');
+  await drawings.first().waitFor();
+  assert(await drawings.count() === 9, `nine drawings in the manual: ${await drawings.count()}`);
+}
 await axe(cris.page, 'help (gl)');
 await cris.page.goto(`${BASE}/news`);
 await cris.page.getByRole('heading', { name: /Versión \d/ }).first().waitFor();

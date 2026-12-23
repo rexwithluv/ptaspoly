@@ -116,9 +116,11 @@
     }
     .toc a:hover { background: var(--surface-2); text-decoration: underline; }
     .toc a[aria-current] { background: var(--surface-2); box-shadow: inset 4px 0 0 var(--accent); font-weight: 800; }
-    /* the manual's drawings beside the text they explain */
-    .figures .main :global(.md img) { float: right; width: min(46%, 420px); margin: 4px 0 14px 24px; }
-    .figures .main :global(.md h2) { clear: both; }
-    .figures .main :global(.md)::after { content: ''; display: block; clear: both; }
+    /* the manual's drawings beside the text they explain, in their own column */
+    .figures .main :global(.with-figure) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 0 30px; align-items: start; }
+    .figures .main :global(.with-figure > h2) { grid-column: 1 / -1; }
+    .figures .main :global(.with-figure > .text) { grid-area: 2 / 1; }
+    .figures .main :global(.with-figure > .figure) { grid-area: 2 / 2; margin: 4px 0 8px; }
+    .figures .main :global(.text > :first-child) { margin-top: 0; }
   }
 </style>

@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.54.0] — 2026-12-23
+
+- **Los dibujos de «Cómo se juega», nuevos.** Están hechos con las piezas del propio juego (fichas, calles, dados y botones) y con los colores de tu tema, también en modo oscuro.
+- **Cuatro dibujos más:** Cruising, los tratos, la Noche de farolas y el Perdón divino.
+- **En el ordenador, cada dibujo va al lado de lo que explica,** sin huecos vacíos en medio de la página.
+
 ## [v2.53.0] — 2026-12-23
 
 - **Mejoras en el panel de administración.** En tus partidas no cambia nada.

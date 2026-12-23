@@ -2,7 +2,7 @@
   import { api, ApiError } from '$lib/api';
   import { bidCheck, quickBids, stepBid } from '$lib/auction';
   import { askConfirm } from '$lib/confirm.svelte';
-  import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
+  import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { play } from '$lib/sound';
   import { toast } from '$lib/toast.svelte';
@@ -16,7 +16,8 @@
    * a group, rent, your money), then quick bids in big buttons, and always a field for an exact
    * amount with − / + (10 at a time; hold to go faster; arrow keys too, and Intro bids).
    */
-  let { auction, game, board, onchanged }: { auction: Auction; game: Game; board: Board; onchanged: (g: Game) => void } = $props();
+  /** `line`: one of several, as a line of their list (AuctionList) instead of a card of its own */
+  let { auction, game, board, onchanged, line = false, open = $bindable(false) }: { auction: Auction; game: Game; board: Board; onchanged: (g: Game) => void; line?: boolean; open?: boolean } = $props();
   const square = $derived(board.squares.find((s) => s.id === auction.square));
   const me = $derived(game.participants.find((p) => p.is_me));
   const myCash = $derived(game.state?.players.find((p) => p.id === me?.engine_id)?.cash ?? 0);
@@ -25,7 +26,6 @@
   const price = $derived(square?.price ?? 0);
   const answered = $derived(auction.my_bid != null);
   const quick = $derived(quickBids(price, myCash, min));
-  let open = $state(false);
   let typed = $state('');
   let busy = $state(false);
   const check = $derived(bidCheck(typed, min, myCash));
@@ -90,7 +90,21 @@
   }
 </script>
 
-<div class="auction card" class:answered>
+<div class="auction" class:card={!line} class:line class:answered>
+  {#if line}
+    <div class="one">
+      <span class="what"><span class="sq"><RichText text={CHIP(auction.square)} {board} /></span>
+      {#if auction.my_bid}
+        <span class="small state">{auction.my_bid.amount == null ? t('auction.passed') : t('auction.bidded', { n: auction.my_bid.amount })} <Icon name="check" /></span>
+      {:else if price}<span class="small muted num state">{t('common.pesetas', { n: price })}</span>{/if}
+      </span>
+      {#if me && !open}
+        <button class="small" class:secondary={answered} onclick={start}
+          aria-label="{answered ? t('auction.change_short') : t('auction.your_bid')}: {square ? loc(square.name) : ''}">{answered ? t('auction.change_short') : t('auction.your_bid')}</button>
+      {/if}
+    </div>
+    {#if open}<p class="small muted">{#if price}{t('game.price', { n: price })}{' · '}{/if}{t('auction.summary', { when: formatDateTime(auction.ends_at), n: auction.responded.length, total })}</p>{/if}
+  {:else}
   <div class="spread">
     <strong class="row title"><Icon name="gavel" /><RichText text={t('auction.heading', { sq: CHIP(auction.square) })} {board} /></strong>
     {#if price}<span class="badge num">{t('game.price', { n: price })}</span>{/if}
@@ -101,6 +115,7 @@
       <span>{auction.my_bid.amount == null ? t('auction.pass') : t('auction.bid', { n: auction.my_bid.amount })} <Icon name="check" /></span>
     {/if}
   </div>
+  {/if}
   {#if open}
     <p class="small muted">{t('auction.secret')}</p>
     {#if game.state}<SquareHints {board} state={game.state} me={me?.engine_id ?? null} squareId={auction.square} participants={game.participants} />{/if}
@@ -134,7 +149,7 @@
       <button class="small secondary" disabled={busy} onclick={() => send(null)}>{t('auction.pass')}</button>
       <button class="small quiet" onclick={() => (open = false)}>{t('common.close')}</button>
     </div>
-  {:else if me}
+  {:else if me && !line}
     <button class="small" class:secondary={answered} onclick={start}>
       {answered ? t('auction.change') : t('auction.your_bid')}
     </button>
@@ -142,8 +157,15 @@
 </div>
 
 <style>
-  .auction { display: grid; gap: 8px; padding: 10px 12px; border-left: 4px solid var(--warn); }
-  .auction.answered { border-left-color: var(--line); }
+  .auction { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .auction.card { padding: 10px 12px; border-left: 4px solid var(--warn); }
+  .auction.line { padding: 5px 0; border-top: 1px solid var(--line); }
+  .one { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+  /* the price, or your answer, goes under the name where both do not fit (a small phone) */
+  .what { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; }
+  .one .state { white-space: nowrap; }
+  .one button { margin: 0; flex: none; }
+  .auction.card.answered { border-left-color: var(--line); }
   .auction p { margin: 0; }
   .title { gap: 6px; }
   .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 6px; }

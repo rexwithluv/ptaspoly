@@ -5,7 +5,7 @@
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { api, ApiError } from '$lib/api';
-  import AuctionCard from '$lib/components/AuctionCard.svelte';
+  import AuctionList from '$lib/components/AuctionList.svelte';
   import Board from '$lib/components/Board.svelte';
   import BotBadge from '$lib/components/BotBadge.svelte';
   import BankruptNotice from '$lib/components/BankruptNotice.svelte';
@@ -892,9 +892,7 @@
         </div>
       {/if}
 
-      {#each game.auctions as auction (auction.key)}
-        <AuctionCard {auction} {game} {board} onchanged={(g) => applyUpdate(g)} />
-      {/each}
+      <AuctionList {game} {board} onchanged={(g) => applyUpdate(g)} />
 
       <div class="tabs" role="tablist" aria-label={t('game.sections')} tabindex="-1" onkeydown={tabKeys}>
         {#each TABS as key (key)}

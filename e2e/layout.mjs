@@ -420,7 +420,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['perfil', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'ajustes-musica', 'partida-no-existe']);
+const AXE_SCREENS = new Set(['ayuda', 'perfil', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'ajustes-musica', 'partida-no-existe']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

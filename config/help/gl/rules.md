@@ -8,7 +8,7 @@ Merca rúas, xunta **grupos de cor** e constrúe **casiñas** e **igrexas** (no 
 - Non fai falta estar á vez: cada quenda ten o seu prazo e a app avísate cando che toca.
 
 ## A túa quenda, paso a paso
-![Os catro pasos dunha quenda: tirar os dados, avanzar, mercar ou poxar a rúa e rematar a quenda](/help-img/turno-gl.svg)
+![Os catro pasos dunha quenda: tirar os dados, avanzar, mercar ou poxar a rúa e rematar a quenda](fig:turno)
 
 1. **Tira os dados.** A túa ficha avanza soa.
 2. **O que pase na casa resólvese só:** pagas o aluguer se a rúa é doutra persoa, pagas impostos, ou sacas unha carta de **Sorte** ou do **Tesouro Público**.
@@ -24,7 +24,7 @@ Se sacas **dobres**, volves tirar. Pero con **tres dobres seguidos** vas directa
 - Unha rúa **hipotecada non cobra** nada.
 
 ## Grupos de cor, casiñas e igrexas
-![Con todo o grupo o aluguer duplícase; con casiñas sobe moito máis. Constrúese de xeito parello e tras catro casiñas chega a igrexa](/help-img/grupo-gl.svg)
+![Con todo o grupo o aluguer duplícase; con casiñas sobe moito máis. Constrúese de xeito parello e tras catro casiñas chega a igrexa](fig:grupo)
 
 - Con **todas as rúas dun grupo**, o aluguer sen construír **duplícase** e xa podes construír.
 - Constrúese **de xeito parello**: non podes poñer unha segunda casiña nunha rúa se outra do grupo aínda non ten a primeira. Co botón **«+1 casiña en cada rúa»** constrúes en todo o grupo dunha vez.
@@ -34,7 +34,7 @@ Se sacas **dobres**, volves tirar. Pero con **tres dobres seguidos** vas directa
 - Podes construír, vender e hipotecar **aínda que non sexa a túa quenda**.
 
 ## Poxas (seladas)
-![Cada participante poxa en segredo; ao pechar vense todas as poxas e gaña a máis alta. Con empate, gaña quen poxou antes](/help-img/subasta-gl.svg)
+![Cada participante poxa en segredo; ao pechar vense todas as poxas e gaña a máis alta. Con empate, gaña quen poxou antes](fig:subasta)
 
 Cando ninguén merca unha rúa, sae a poxa.
 - Participa **todo o mundo**, tamén quen non a quixo mercar.
@@ -51,7 +51,7 @@ Cando ninguén merca unha rúa, sae a poxa.
 - Se un grupo ten casiñas, primeiro hai que vendelas para poder hipotecar as súas rúas.
 
 ## Se non che chega para pagar
-![Debes máis do que tes: amáñalo ti ou faino o banco; se nin vendéndoo todo chega, é bancarrota](/help-img/deuda-gl.svg)
+![Debes máis do que tes: amáñalo ti ou faino o banco; se nin vendéndoo todo chega, é bancarrota](fig:deuda)
 
 Se na túa quenda che toca pagar máis do que tes, aparece **Tócache pagar** con dous camiños:
 - **Fágoo eu**: escolles que hipotecar e que casiñas vender ata xuntar o que debes, e pagas.
@@ -64,6 +64,8 @@ Se nin vendéndoo todo chegas, é **bancarrota** e quedas fóra da partida:
 - se lle debías ao banco, as túas rúas volven quedar libres.
 
 ## Cruising
+![A Cruising chégase pola casa, por unha carta ou con tres dobres seguidos; sáese pagando o taxi, usando a carta ou sacando dobres](fig:cruising)
+
 Vas a Cruising se:
 - caes na casa **«¡A Cruising!»**;
 - o manda unha carta;
@@ -77,6 +79,8 @@ Para volver tes tres opcións:
 Ao **terceiro intento** sen dobres pagas o taxi e saes igualmente. Mentres estás en Cruising **segues cobrando** os teus alugueres. Se só caes na casa de Cruising, estás de visita: non pasa nada.
 
 ## Tratos
+![Ana ofrece unha rúa e Bea dá diñeiro; Bea ten dous días para aceptar, facer unha contraoferta ou rexeitar](fig:tratos)
+
 Podes propoñer un trato **cando queiras**, aínda que non sexa a túa quenda, na lapela **Tratos**:
 - pódense cambiar cartos, rúas e cartas de Cruising, e **cada parte ten que dar algo**: dar sen recibir nada é un agasallo, non un trato (agás se ao crear a partida se marcou «Agasallos nos tratos», ou en partidas antigas, creadas antes desta regra);
 - a outra persoa pode **aceptar**, **rexeitar** ou facer unha **contraoferta**;
@@ -85,6 +89,8 @@ Podes propoñer un trato **cando queiras**, aínda que non sexa a túa quenda, n
 - non se poden cambiar rúas dun grupo que teña casiñas: véndeas primeiro.
 
 ## Noite de farolas (regra opcional)
+![Escolles unha de tres farolas: detrás hai un cliente xeneroso, un cliente xusto ou unha malleira](fig:farolas)
+
 Se quen crea a partida a activa, **unha vez por partida** unha débeda que non poderías pagar nin vendéndoo todo non te arruína de vez: saes á rúa e escolles unha de **tres farolas**.
 - En dúas agárdate un cliente:
   - o **xeneroso** paga a túa débeda e déixache propina (o normal, 500 ptas; con sorte, moito máis, e hai clientes VIP);
@@ -98,6 +104,8 @@ Se quen crea a partida a activa, **unha vez por partida** unha débeda que non p
 - Moi de cando en vez, tan raro coma o cliente VIP, a malleira vén con **roubo**: ademais, as casas volven ao banco e **todas as túas rúas quedan hipotecadas**.
 
 ## Perdón divino (regra opcional)
+![Confésaste en tres situacións e rezas: se Deus te escoita, aparece o diñeiro que debes; se non, a débeda cóbrase coma sempre](fig:perdon)
+
 Se quen crea a partida a activa, **unha vez por partida**, ante unha débeda que non poderías pagar nin vendéndoo todo, podes confesarte e rezar antes de renderte.
 - **A confesión:** tres situacións ao chou e, en cada unha, que farías. Unha das dúas respostas é unha boa obra; cada boa obra fai máis doado que Deus te escoite.
 - **O rezo:** dura uns minutos. Mentres, a partida segue: as túas quendas sáltanse e a débeda agarda. Se só quedades dúas persoas na partida, Deus contesta ao momento.
@@ -126,7 +134,7 @@ Na lista de partidas abertas vese cales ten activadas cada sala.
 - En Axustes podes poñer **música de fondo** (vén apagada) e escoller o seu volume: no inicio e nos menús soa unha tranquila; na partida, a do seu taboleiro, que cambia mentres estás de Cruising, na Noite de farolas, mentres rezas, cunha poxa que aínda non contestaches e ao final. Só soa coa app diante e cala se quitas os sons.
 
 ## No móbil
-![No móbil, o diñeiro de cada quen está baixo o taboleiro, a xogada principal nunha barra fixa e as seccións en lapelas abaixo](/help-img/movil-gl.svg)
+![No móbil, o diñeiro de cada quen está baixo o taboleiro, a xogada principal nunha barra fixa e as seccións en lapelas abaixo](fig:movil)
 
 - Abaixo tes as **lapelas**: **Taboleiro**, **Propiedades**, **Tratos**, **Chat** e **Historial**. Cada unha é unha pantalla.
 - **Taboleiro** ten un punto cando algo te agarda alí: a túa quenda, unha débeda ou unha poxa.

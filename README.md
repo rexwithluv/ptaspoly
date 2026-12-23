@@ -90,7 +90,7 @@ node e2e/screens.mjs    # capturas de cada pantalla en móvil y escritorio, para
 
 - `config/boards/*.yaml`: casillas, grupos de color, precios y alquileres de cada tablero.
 - `config/cards/*.yaml`: textos y efectos de las cartas.
-- `config/help/{es,gl}/rules.md`: la página «Cómo se juega».
+- `config/help/{es,gl}/rules.md`: la página «Cómo se juega». Sus dibujos se ponen con `![descripción](fig:turno)` y viven en `frontend/src/lib/components/help/`.
 - `config/legal/`: textos legales (ver `docs/PRIVACY-OPS.md`).
 
 Cada partida guarda una copia del tablero al crearse, así que los cambios no afectan a las partidas que ya están en marcha.

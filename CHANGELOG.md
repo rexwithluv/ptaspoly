@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Los dibujos de «Cómo se juega», nuevos.** Están hechos con las piezas del propio juego (fichas, calles, dados y botones) y con los colores de tu tema, también en modo oscuro.
+- **Cuatro dibujos más:** Cruising, los tratos, la Noche de farolas y el Perdón divino.
+- **En el ordenador, cada dibujo va al lado de lo que explica,** sin huecos vacíos en medio de la página.
+
 ## [v2.51.0] — 2026-12-23
 
 - **Perdón divino: si solo quedáis dos, Dios contesta al momento.** Antes, quien rezaba se saltaba sus turnos unos minutos y la otra persona jugaba sola. Ahora Dios ve que sois dos, responde en el acto y dice lo que piensa. Vale para las partidas nuevas; las que ya están en curso siguen igual.

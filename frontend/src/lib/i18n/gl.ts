@@ -402,6 +402,7 @@ export const gl: Dict = {
   'game.turn_of': (p: P) => `Quenda de ${p.name}`,
   'game.your_turn_named': (p: P) => `Tócache, ${p.name}`,
   'game.back': 'Partidas',
+  'game.bar_cash': 'Tes',
   'game.bar_sub': (p: P) => `Rolda ${p.n} · ${p.board}`,
   'game.time_left': (p: P) => `Quedan ${p.time}`,
   'game.auto_soon': 'Se non xogas a tempo, xogaremos por ti con prudencia: tirar e non comprar.',

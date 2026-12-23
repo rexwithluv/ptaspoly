@@ -231,7 +231,12 @@ for (const [p, device] of [[ana, 'iphone'], [bea, 'desktop'], [cris, 'pixel']]) 
   for (const x of new Set([p, other, ana])) await open(x, gameUrl);
   const header = (x) => x.page.locator('header');
   await header(p).getByRole('heading', { level: 1 }).waitFor();
-  assert(/Ronda \d+ · /.test(await header(p).innerText()), 'the round and the board in the header');
+  // on a phone your money takes the place of the board's name (#310)
+  for (const x of [p, other]) {
+    const text = await header(x).innerText();
+    assert(x.page.viewportSize().width < 600 ? /Ronda \d+/.test(text) : /Ronda \d+ · /.test(text), `the round in the header: ${text}`);
+    assert(/[\d.]+ ptas/.test(text), `your money in the header: ${text}`);
+  }
   await header(p).getByText(`Te toca, ${p.name}`).waitFor();
   await header(other).getByText(`Turno de ${p.name}`).waitFor();
   assert(await p.page.getByText('¡Te toca!', { exact: true }).count() === 0, '«Te toca» says it once, in the strip');
@@ -240,9 +245,11 @@ for (const [p, device] of [[ana, 'iphone'], [bea, 'desktop'], [cris, 'pixel']]) 
   await ana.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const box = await ana.page.locator('header .strip').boundingBox();
   assert(box && box.y >= 0 && box.y < 200, 'the turn strip stays at the top while reading the chat');
+  const cash = await ana.page.locator('header .bar-cash').boundingBox();
+  assert(cash && cash.y >= 0 && cash.y < 200, 'your money stays at the top while reading the chat');
   await header(ana).getByRole('link', { name: 'Partidas' }).click();
   await ana.page.waitForURL(/\/games$/);
-  log('game header: name, round, «Te toca» once in the strip, still in view in the chat, and back to the list');
+  log('game header: name, round, your money, «Te toca» once in the strip, still in view in the chat, and back to the list');
 }
 
 // ---------------------------------------------------------------- sealed auction

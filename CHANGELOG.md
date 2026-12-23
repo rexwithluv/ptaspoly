@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.44.0] — 2026-12-23
+
+- **Tu dinero, siempre a la vista.** Arriba, estés en el tablero, el chat, el historial, los tratos o las propiedades: en el ordenador y la tableta, en la franja del turno; en el móvil, debajo del nombre de la partida. Cuando cambia, enseña un momento cuánto ha subido o bajado.
+
 ## [v2.43.0] — 2026-12-23
 
 - **Imágenes en el chat.** Pega una captura con Ctrl+V (Cmd+V en Mac) en la caja del chat, o elige una foto con el botón de la imagen, que en el móvil abre la galería o la cámara. Antes de enviarla ves una miniatura que puedes quitar, y puede ir sola o con un texto. Se ven siempre en el chat y, al tocarlas, en grande. La foto se reduce en tu dispositivo y pierde por el camino los datos ocultos de la cámara, como el lugar donde se hizo. Solo la ven quienes juegan esa partida, y se puede denunciar como cualquier mensaje. Se borran 30 días después de que termine la partida: el mensaje se queda y, en lugar de la imagen, pone «Imagen caducada».

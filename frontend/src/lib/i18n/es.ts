@@ -407,6 +407,7 @@ export const es = {
   'game.turn_of': (p: P) => `Turno de ${p.name}`,
   'game.your_turn_named': (p: P) => `Te toca, ${p.name}`,
   'game.back': 'Partidas',
+  'game.bar_cash': 'Tienes',
   'game.bar_sub': (p: P) => `Ronda ${p.n} · ${p.board}`,
   'game.time_left': (p: P) => `Quedan ${p.time}`,
   'game.auto_soon': 'Si no juegas a tiempo, jugaremos por ti con prudencia: tirar y no comprar.',

@@ -69,6 +69,8 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
     except Exception:  # noqa: BLE001 - a fresh test database has no alembic table
         db.rollback()
         migration = None
+    last = _last_event_at()
+    stuck = _filtered(select(Game.name), "stuck", last, now)
     games = dict(db.execute(select(Game.status, func.count()).group_by(Game.status)).all())
     return {
         "version": get_settings().version,
@@ -83,6 +85,11 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
         "games": {k: int(games.get(k, 0)) for k in ("lobby", "active", "finished", "abandoned")},
         "access_requests": {"pending": access.pending_count(db)},
         "reports": {"open": reports_svc.open_count(db)},
+        # what the «stuck» filter shows: turns nobody played on time and games idle for days
+        "stuck_games": {
+            "count": _count(db, _filtered(select(func.count()).select_from(Game), "stuck", last, now)),
+            "first": db.scalar(stuck.order_by(Game.turn_deadline.asc(), Game.id.desc()).limit(1)),
+        },
         # the worker plays expired turns and sends notifications: if these pile up, it is not running
         "worker": {
             "overdue_turns": _count(db, select(func.count()).select_from(Game).where(

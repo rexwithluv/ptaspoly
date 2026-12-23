@@ -46,6 +46,8 @@ def test_stuck_games(register, db):
     db.commit()
     data = admin.get(f"{API}/admin/games", params={"filter": "stuck"}).json()
     assert data["counts"]["stuck"] == 1 and data["games"][0]["stuck"] == "overdue"
+    summary = admin.get(f"{API}/admin/overview").json()["stuck_games"]
+    assert summary == {"count": 1, "first": data["games"][0]["name"]}
     # nothing played for days, with a long turn time
     game_id = db.scalar(select(Game.id).where(Game.public_id == gid))
     old = utcnow() - timedelta(days=4)
@@ -53,6 +55,9 @@ def test_stuck_games(register, db):
     db.execute(update(GameEvent).where(GameEvent.game_id == game_id).values(created_at=old))
     db.commit()
     assert admin.get(f"{API}/admin/games", params={"filter": "stuck"}).json()["games"][0]["stuck"] == "idle"
+    # idle for days with its clock still running: no overdue turn, but the summary counts it too
+    overview = admin.get(f"{API}/admin/overview").json()
+    assert overview["stuck_games"]["count"] == 1 and overview["worker"]["overdue_turns"] == 0
 
 
 def test_spectator_view_never_shows_the_chat(register):

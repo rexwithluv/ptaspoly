@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ruleLines } from './rules';
+import { houseRules, ruleLines, ruleParams } from './rules';
 import { t } from './i18n/index.svelte';
 import type { GameState } from './types';
 
@@ -26,5 +26,10 @@ describe('«Reglas de esta partida»', () => {
       expect(t(l.key, l.params)).not.toBe(l.key);
       expect(t(`${l.key}_help`, l.params)).not.toBe(`${l.key}_help`);
     }
+  });
+  it('the waiting room lists what makes the game its own, not what almost every game has', () => {
+    expect(houseRules({ ...base, two_sided_trades: true, streetlights: true, max_rounds: 30 }, 1440).map((l) => l.key))
+      .toEqual(['rules.auctions', 'rules.streetlights', 'rules.max_rounds']);
+    expect(ruleParams({ cash: 1500, n: 2000 })).toEqual({ cash: '1.500', n: 2000 });
   });
 });

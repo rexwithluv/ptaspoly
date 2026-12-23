@@ -1,7 +1,8 @@
 """The game wall: plain-text messages between the players of a game.
 
-Messages are only shown in the app (an unread counter, no push or e-mail). Text is stored and
-returned as plain text; the client never renders it as HTML. Deleting a message erases its text.
+Messages are only shown in the app (an unread counter, no push or e-mail), except for whoever is
+mentioned with "@nick" (#217, see mentions.py). Text is stored and returned as plain text; the client
+never renders it as HTML. Deleting a message erases its text.
 
 Moderation (#130): a message the administration hid shows as removed to everyone, and the messages
 of someone you blocked are left out of your wall (only yours: the others still see them).
@@ -20,6 +21,7 @@ from ..db import utcnow
 from ..models import Game, GameMessage, GameParticipant, User, UserBlock
 from ..security import check_rate_limit
 from .games import bump_activity, error, participant_of
+from .mentions import notify_mentions
 
 MAX_LENGTH = 500
 PER_MINUTE = 12
@@ -85,6 +87,7 @@ def post_message(db: Session, game: Game, user: User, text: str) -> GameMessage:
     db.add(message)
     db.flush()
     me.last_read_message_id = message.id  # your own message is read
+    notify_mentions(db, game, me, message)
     bump_activity(db, game)
     return message
 

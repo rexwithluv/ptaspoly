@@ -13,6 +13,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Mencionar con @ en el chat.** Al escribir @ en el chat de una partida sale la lista de quienes juegan; eliges a alguien con el dedo o con las flechas e Intro, y su @nick queda resaltado en el mensaje. A quien mencionas le llega un aviso («Ana te menciona en «partida»»), salvo que lo tenga apagado en Ajustes o juegue esa partida en automático.
+- **Ayuda del chat según el aparato.** Debajo de la caja del chat, «Intro para enviar, Mayús+Intro para cambiar de línea» ya solo sale en el ordenador; en el móvil y la tableta, donde se envía con el botón, queda lo de quién lo lee y cuántos caracteres te quedan.
+
+### Para quien administra
+
+- Tipo de aviso nuevo `chat_mention`: push activado y correo desactivado por defecto. Uno por persona y mensaje, como mucho a cinco personas por mensaje, nunca a quien escribe ni a quien le bloqueó.
+- `layout.mjs` mira además la ayuda bajo la caja del chat en un móvil táctil y en el ordenador (#266).
+
 ## [v2.35.0] — 2026-12-22
 
 - **En el ordenador, la ayuda, las novedades y los textos legales tienen un índice a la izquierda** que se queda fijo y marca por dónde vas. El texto sigue a un ancho cómodo de leer, y en «Cómo se juega» los dibujos van al lado de lo que explican. En el móvil se ven como siempre.

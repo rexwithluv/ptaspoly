@@ -6,14 +6,17 @@
   import { toast } from '$lib/toast.svelte';
   import type { Board, Game, WallMessage } from '$lib/types';
   import { ui } from '$lib/theme.svelte';
+  import ChatText from './ChatText.svelte';
   import Icon from './Icon.svelte';
+  import MentionPicker from './MentionPicker.svelte';
   import Piece from './Piece.svelte';
   import ReportSheet from './ReportSheet.svelte';
-  import RichText from './RichText.svelte';
 
   /**
    * The game wall. Plain text only (Svelte escapes it); "#Teis" style mentions of a square
-   * become square chips. Unread messages are counted in the app only: there are no pushes.
+   * become square chips and "@bea" style mentions of someone of the game flat tags (#217; writing
+   * "@" opens a list to choose from). Unread messages are counted in the app only: the only pushes
+   * are for whoever is mentioned.
    * Other people's messages can be reported (#130): a quiet «Denunciar» that shows on hover or
    * focus (always on touch screens). A message the administration hid says so, for everyone.
    */
@@ -80,7 +83,7 @@
   const canReport = (m: WallMessage) => !m.mine && !m.deleted && !game.spectator;
   /** Intro sends and Mayús+Intro starts a new line, as in any chat (the button sends too) */
   function keydown(e: KeyboardEvent) {
-    if (e.key !== 'Enter' || e.isComposing) return;
+    if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return; // the @ list took it (#217)
     if (!e.shiftKey) {
       e.preventDefault();
       (e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
@@ -89,6 +92,19 @@
   /** the box to write, from Ajustes; it grows with the text, up to a few lines */
   const box = $derived(ui.chat_box ?? 'bar');
   let field: HTMLTextAreaElement | undefined = $state();
+  /** the list to mention someone (#217): open, and the option the arrows are on */
+  let mentioning = $state(false);
+  let mentionActive = $state<string | undefined>();
+  /** the keyboard help only where there is a keyboard to speak of: a fine pointer with hover (#266);
+   * on a phone or a tablet you send with the button */
+  const KEYS_QUERY = '(hover: hover) and (pointer: fine)';
+  let keyboard = $state(typeof matchMedia === 'function' && matchMedia(KEYS_QUERY).matches);
+  $effect(() => {
+    const mq = matchMedia(KEYS_QUERY);
+    const change = () => (keyboard = mq.matches);
+    mq.addEventListener('change', change);
+    return () => mq.removeEventListener('change', change);
+  });
   function grow() {
     if (!field) return;
     field.style.height = 'auto';
@@ -134,12 +150,15 @@
         {#if box === 'bar' && mine}<span class="me" aria-hidden="true"><Piece piece={mine.piece} color={mine.color} size={26} /></span>{/if}
         <span class="field">
           <textarea id="wall-text" bind:this={field} rows={box === 'bar' ? 1 : 2} maxlength={MAX} bind:value={text} onkeydown={keydown} oninput={grow}
-            aria-describedby="wall-help" placeholder={t('wall.placeholder')}></textarea>
+            aria-describedby="wall-help" placeholder={t('wall.placeholder')}
+            role="combobox" aria-autocomplete="list" aria-expanded={mentioning} aria-controls={mentioning ? 'wall-mentions' : undefined}
+            aria-activedescendant={mentionActive}></textarea>
           {#if box === 'bar' && MAX - text.length < 100}<span class="left" aria-hidden="true">{MAX - text.length}</span>{/if}
         </span>
         <button type="submit" class="send" disabled={busy || !text.trim()}><span class="send-label">{t('wall.send')}</span> <Icon name="send" /></button>
       </div>
-      <span id="wall-help" class="muted help">{t('wall.help', { n: MAX - text.length })}</span>
+      <MentionPicker {field} people={game.participants} id="wall-mentions" below={newFirst} bind:open={mentioning} bind:active={mentionActive} />
+      <span id="wall-help" class="muted help">{t('wall.help', { n: MAX - text.length })}{#if keyboard}<span class="keys">{` ${t(mentioning ? 'wall.keys_mention' : 'wall.keys')}`}</span>{/if}</span>
     </form>
   {/if}
 {/snippet}
@@ -168,7 +187,7 @@
           {:else if m.deleted}
             <p class="muted small"><em>{t('wall.deleted')}</em></p>
           {:else}
-            <p class="text"><RichText text={withChips(m.text ?? '')} {board} /></p>
+            <p class="text"><ChatText text={m.text ?? ''} {board} people={game.participants} mine={m.mine} chips={withChips} /></p>
           {/if}
         </li>
       {/each}

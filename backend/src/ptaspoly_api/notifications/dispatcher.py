@@ -36,6 +36,7 @@ GAME_KINDS = (
     "your_turn", "turn_reminder", "game_started", "game_finished",
     "trade_offer", "trade_result", "auction_opened", "auction_won", "game_invite",
     *("friend_request", "friend_accepted", "friend_invite"),  # friends (#26)
+    "chat_mention",  # someone wrote your @nick in the game chat (#217)
 )
 STILL_ON_AUTOPILOT = ("game_finished",)  # the only news from a game you left to the bank
 FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
@@ -45,7 +46,7 @@ ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
 ADMIN_KINDS = {"access_requests": "requests", "reports": "reports"}
 ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS, *ADMIN_KINDS)
 # e-mail is only a fallback when push is unavailable; frequent kinds default to off
-EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result"}
+EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention"}
 DEFAULT_PREFS = {("push", k): True for k in GAME_KINDS} | {
     ("email", k): k not in EMAIL_OFF_BY_DEFAULT for k in GAME_KINDS
 }

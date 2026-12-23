@@ -20,7 +20,7 @@
   import { session, setMe } from '$lib/session.svelte';
   import { SKINS, setUi, ui } from '$lib/theme.svelte';
 
-  const KINDS = ['your_turn', 'turn_reminder', 'game_started', 'game_finished', 'trade_offer', 'trade_result', 'auction_opened', 'auction_won', 'game_invite', 'friend_request', 'friend_accepted', 'friend_invite'];
+  const KINDS = ['your_turn', 'turn_reminder', 'game_started', 'game_finished', 'trade_offer', 'trade_result', 'auction_opened', 'auction_won', 'chat_mention', 'game_invite', 'friend_request', 'friend_accepted', 'friend_invite'];
   const SWATCH: Record<string, string[]> = {
     tradicional: ['#cdb98f', '#f6eedb', '#8c1c2c', '#1f3b7a'],
     casina: ['#e7e4dc', '#fbfaf6', '#36612f', '#1f5f7a'],

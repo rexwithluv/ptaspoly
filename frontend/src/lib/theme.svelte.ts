@@ -98,19 +98,21 @@ moreContrast?.addEventListener('change', () => applyTheme());
 
 /** what was changed here and the account does not have yet */
 let unsaved: Partial<UiPrefs> = {};
-let saving: Promise<void> | null = null;
+let saving: Promise<boolean> | null = null;
 
 /**
  * One save at a time, and only what was touched: the rest may have changed on another device (#324).
  * What changes meanwhile goes in the next one.
  */
-function saveUi(): Promise<void> {
+function saveUi(): Promise<boolean> {
   saving ??= (async () => {
+    let ok = true;
     while (Object.keys(unsaved).length) {
       const patch = { ...unsaved };
       try {
         await api('/me', { method: 'PATCH', body: { ui_prefs: patch } });
       } catch (e) {
+        ok = false;
         // no connection: they stay here and go with the next save, or when the account is read again.
         // If the server said no, there is no point in insisting
         if (!(e instanceof ApiError)) break;
@@ -120,6 +122,7 @@ function saveUi(): Promise<void> {
       }
     }
     saving = null;
+    return ok;
   })();
   return saving;
 }
@@ -135,11 +138,11 @@ function show(prefs: Partial<UiPrefs>) {
   applyTheme();
 }
 
-/** Update preferences locally (instant) and on the account. */
-export async function setUi(patch: Partial<UiPrefs>) {
+/** Update preferences locally (instant) and on the account. Says whether the account has them. */
+export async function setUi(patch: Partial<UiPrefs>): Promise<boolean> {
   show(patch);
   Object.assign(unsaved, patch);
-  await saveUi();
+  return saveUi();
 }
 
 /** The account's preferences, every time it is read (setMe): on signing in, on coming back to the app

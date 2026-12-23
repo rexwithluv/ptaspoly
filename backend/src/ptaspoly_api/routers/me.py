@@ -147,8 +147,10 @@ class UiPrefs(BaseModel):
     narrator_voice: bool = False  # read the narration aloud
     text: Literal["normal", "large", "xlarge"] = "normal"  # text size (#79)
     contrast: bool = False  # high contrast (#79)
-    chat_order: Literal["old_first", "new_first"] = "old_first"
-    chat_box: Literal["bar", "card"] = "bar"  # the box to write: a tray at the foot of the chat, or a card  # the chat: newest at the bottom (as always) or on top
+    chat_order: Literal["old_first", "new_first"] = "old_first"  # newest at the bottom (as always) or on top
+    chat_box: Literal["bar", "card"] = "bar"  # the box to write: a tray at the foot of the chat, or a card
+    # your properties in a game (#184): the list, title deeds by group, cards with buttons, or a pile per group
+    props_view: Literal["list", "deeds", "cards", "table"] = "list"
 
     @field_validator("theme", mode="before")
     @classmethod

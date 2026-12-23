@@ -196,6 +196,34 @@ assert(/Tui 3\/3 completo/.test(await mineText()), `the whole group, counted and
 await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s05: { owner: qid, mortgaged: true }, s04: { owner: pid, mortgaged: true } } });
 await open(P, A.gid);
 assert(/Tui 2\/3 1 hipotecada/.test(await mineText()), `two of three, one mortgaged: ${await mineText()}`);
+
+// ---------------------------------------------------------------- the other ways to see your properties (#184)
+const seeAs = async (name) => {
+  await P.page.goto(`${BASE}/settings#p-play`);
+  const saved = P.page.waitForResponse((r) => r.url().endsWith('/api/me') && r.request().method() === 'PATCH');
+  await P.page.getByRole('group', { name: 'Cómo ver tus propiedades' }).getByRole('radio', { name }).check();
+  assert((await saved).ok(), `saved: ${name}`);
+  await open(P, A.gid);
+  await P.page.getByRole('tab', { name: 'Propiedades' }).click();
+};
+await seeAs('Tarjetas con botones');
+const cardOf = (name) => P.page.locator('.view .deed', { hasText: name });
+await cardOf('Paseo da Corredoira').getByRole('button', { name: /^Hipotecar/ }).waitFor();
+assert(/Hipotecada/.test(await cardOf('Rúa Tide').innerText().then((x) => x.replace(/HIPOTECADA/, 'Hipotecada'))), 'cards: the mortgaged one says so');
+await seeAs('La mesa, un montón por grupo');
+const pile = P.page.locator('.pile', { hasText: '2 de 3' });
+await pile.click();
+assert(await pile.getAttribute('aria-expanded') === 'true', 'table: the pile opens');
+await P.page.getByRole('region', { name: 'Tui', exact: true }).getByRole('button', { name: /^Hipotecar/ }).waitFor();
+await seeAs('Escrituras por grupo');
+await P.page.getByText('Te falta Praza do Concello').waitFor();
+await P.page.screenshot({ path: `${SHOTS}/scenario-props-deeds.png` });
+await P.page.getByRole('button', { name: 'Proponer trato por Praza do Concello' }).click();
+assert(await P.page.getByRole('tab', { name: /Tratos/ }).getAttribute('aria-selected') === 'true', 'proposing opens the trades');
+await P.page.locator('.trades').getByText('Praza do Concello').first().waitFor();
+await seeAs('Lista');
+await P.page.locator('.prop-row', { hasText: 'Paseo da Corredoira' }).waitFor();
+log(`${P.name} sees their properties as cards, on the table and as title deeds, and proposes a trade from there`);
 await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s04: { owner: pid }, s05: { owner: pid } } });
 log(`${P.name} sees what is theirs under the board`);
 

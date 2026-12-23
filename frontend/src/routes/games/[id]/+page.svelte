@@ -19,6 +19,7 @@
   import Dice from '$lib/components/Dice.svelte';
   import RulesSheet from '$lib/components/RulesSheet.svelte';
   import Piece from '$lib/components/Piece.svelte';
+  import PropsView from '$lib/components/PropsView.svelte';
   import SquareActions from '$lib/components/SquareActions.svelte';
   import SquareHints from '$lib/components/SquareHints.svelte';
   import SquareSheet from '$lib/components/SquareSheet.svelte';
@@ -214,6 +215,8 @@
   let propFilter = $state<'mine' | 'free' | 'others'>(spectating ? 'others' : 'mine');
   const PROP_FILTERS = spectating ? (['others', 'free'] as const) : (['mine', 'free', 'others'] as const);
   const auctioned = $derived(new Set(Object.values(gs?.auctions ?? {}).map((a) => a.square)));
+  /** a trade asked for from «Propiedades»: the trade form opens with it */
+  let proposing = $state<{ to: number; square: string } | null>(null);
   const propLists = $derived.by(() => {
     const ownable = board && gs ? board.squares.filter((s) => gs.properties[s.id]) : [];
     return {
@@ -917,6 +920,11 @@
             {:else}
               {@const mortgaged = myProperties.filter((sq) => gs?.properties[sq.id]?.mortgaged)}
               <p class="small props-summary">{t('props.summary', { n: myProperties.length, m: mortgaged.length, cost: mortgaged.reduce((sum, sq) => sum + unmortgageCost(sq, gs!.rules), 0) })}</p>
+              {#if myId && ui.props_view && ui.props_view !== 'list'}
+                <PropsView {game} board={board!} me={myId} view={ui.props_view} busy={busy || animating} cantrade={game.status === 'active' && !!myPlayer && !myPlayer.bankrupt}
+                  onact={(a, s) => act(a, s)} onopen={(id) => (selected = board!.squares.findIndex((x) => x.id === id))}
+                  onpropose={(to, square) => { proposing = { to, square }; chooseTab('trades'); }} />
+              {:else}
               {#each myProperties as sq (sq.id)}
                 {@const prop = gs.properties[sq.id]}
                 <div class="prop-row" class:mortgaged-row={prop.mortgaged}>
@@ -930,6 +938,7 @@
                   {/if}
                 </div>
               {/each}
+              {/if}
             {/if}
           {:else}
             {#if propLists[propFilter].length === 0}
@@ -957,7 +966,7 @@
       {:else if tab === 'wall'}
         <Wall {game} board={board!} visible={tab === 'wall'} onread={() => game && (game = { ...game, unread_messages: 0 })} />
       {:else if tab === 'trades'}
-        <div class="card"><TradePanel {game} {board} onchanged={(g) => (g ? applyUpdate(g) : poll())} /></div>
+        <div class="card"><TradePanel {game} {board} propose={proposing} onproposed={() => (proposing = null)} onchanged={(g) => (g ? applyUpdate(g) : poll())} /></div>
       {:else}
         <div class="card history">
           {#each historyGroups as group, gi (gi)}

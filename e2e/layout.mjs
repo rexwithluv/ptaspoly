@@ -151,6 +151,22 @@ const tabTo = (label) => async (page) => {
   await page.getByRole('tab', { name: new RegExp(label) }).first().click().catch(() => {});
   await page.waitForTimeout(300);
 };
+/** «Propiedades» in one of its other views (#184), without saving it on the account: only what this page reads */
+const propsView = (view) => async (page) => {
+  const url = `${BASE}/api/me`;
+  await page.route(url, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const res = await route.fetch();
+    const body = await res.json();
+    await route.fulfill({ response: res, json: { ...body, ui_prefs: { ...body.ui_prefs, props_view: view } } });
+  });
+  await page.reload();
+  await page.locator('.layout').waitFor({ timeout: 8000 }).catch(() => {});
+  await tabTo('Propiedades')(page);
+  await page.locator(`.view.${view}`).waitFor({ timeout: 5000 });
+  if (view === 'table') await page.locator('.pile').first().click();
+  await page.unroute(url);
+};
 const SCREENS = [
   ['inicio', '/'],
   // friends (#26): on a phone three tabs, on a wide screen two columns
@@ -215,6 +231,7 @@ const SCREENS = [
     await page.getByRole('dialog', { name: 'Reglas de esta partida' }).waitFor({ timeout: 3000 });
   }],
   ['partida-propiedades', `/games/${gid}`, tabTo('Propiedades')],
+  ...['deeds', 'cards', 'table'].map((v) => [`propiedades-${v}`, `/games/${debtGame.id}`, propsView(v), debtGame.first]),
   ['partida-tratos', `/games/${gid}`, tabTo('Tratos')],
   ['partida-proponer', `/games/${gid}`, async (page) => {
     // #183: the trade form (steps on a phone, the whole table on a computer)
@@ -298,13 +315,14 @@ function inspect() {
     // a dialog fixed to the screen is not clipped by the boxes it is written inside: stop there
     let fixedAt = null;
     for (let f = el; f && f !== document.body; f = f.parentElement) if (getComputedStyle(f).position === 'fixed') { fixedAt = f; break; }
+    let box = r; // what has to fit: the control, or from its sliding row outwards, the row
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
       if (fixedAt && !fixedAt.contains(a)) break;
       const cs = getComputedStyle(a);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
-      if (a.hasAttribute('data-slides')) continue; // reached by sliding the row
+      if (a.hasAttribute('data-slides')) { box = a.getBoundingClientRect(); continue; } // reached by sliding the row
       const ar = a.getBoundingClientRect();
-      if (r.left < ar.left - 1 || r.right > ar.right + 1) {
+      if (box.left < ar.left - 1 || box.right > ar.right + 1) {
         out.push(`${cs.overflowX === 'auto' || cs.overflowX === 'scroll' ? 'hidden in a sideways scroll of' : 'cut by'} ${where(a)}: «${label}»`);
         break;
       }
@@ -365,7 +383,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'revancha', 'ajustes-musica']);
+const AXE_SCREENS = new Set(['partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'ajustes-musica']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

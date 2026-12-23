@@ -324,6 +324,15 @@ def test_ui_prefs_and_timezone(register):
     assert c.patch(f"{API}/me", json={"ui_prefs": {"theme": "neon"}}).status_code == 422
 
 
+def test_ui_prefs_props_view(register):
+    """#184: how to see your properties is a preference of each person; the list, as always, by default."""
+    c = register("Ana")
+    assert c.get(f"{API}/me").json()["ui_prefs"]["props_view"] == "list"
+    for view in ("deeds", "cards", "table", "list"):
+        assert c.patch(f"{API}/me", json={"ui_prefs": {"props_view": view}}).json()["ui_prefs"]["props_view"] == view
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"props_view": "carousel"}}).status_code == 422
+
+
 def test_ui_prefs_background_music(register):
     c = register("Ana")
     # off by default, for accounts that never chose (stored preferences without these fields too)

@@ -1,6 +1,6 @@
 # Política de privacidade
 
-_Última actualización: 21 de decembro de 2026._
+_Última actualización: 22 de decembro de 2026._
 
 **{app}** é un xogo de mesa por quendas para xogar coa túa xente: sen ánimo de lucro, sen publicidade e sen diñeiro real. É só para maiores de 18 anos.
 
@@ -17,7 +17,9 @@ Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{
 | Nome visible, ficha, cor e idioma | Amosarte nas partidas | Execución do servizo |
 | Nome de usuario (@nick), como queres que te tratemos e os teus pronomes, se os pos (todo opcional) | Identificarte sen amosar o teu correo e falarte como prefires | Execución do servizo |
 | Partidas, xogadas e historial | Que o xogo funcione | Execución do servizo |
-| Mensaxes do chat de cada partida | Falar co resto de participantes desa partida | Execución do servizo |
+| Mensaxes do chat de cada partida, coas imaxes que envíes | Falar co resto de participantes desa partida | Execución do servizo |
+| Denuncias que envías: que denuncias (unha mensaxe do chat ou unha persoa), o motivo, o que escribas e un extracto da mensaxe tal como estaba | Que a administración revise o problema e coide a convivencia | Interese lexítimo en manter un espazo seguro (art. 6.1.f RXPD) |
+| Persoas que bloqueas | Non ver as súas mensaxes no chat nin coincidir en salas públicas | Execución do servizo |
 | Axustes: tema, vista do taboleiro, son, animacións, fuso horario, horas de silencio e modo vacacións | Que a app funcione como a configuraches | Execución do servizo |
 | Invitacións que creas | Invitar a outras persoas | Execución do servizo |
 | Subscrición aos avisos do navegador (push) | Avisarte de que che toca | Consentimento: dáso ao premer «Activar avisos» e retíralo dende o teu perfil ou o navegador |
@@ -27,21 +29,28 @@ Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{
 
 Non usamos analítica, rastrexadores, publicidade nin perfís. Non vendemos nin cedemos datos.
 
+**Imaxes do chat.** Antes de enviala, o teu dispositivo reduce a imaxe e quítalle os datos ocultos da cámara, como o lugar onde se fixo, a data ou o modelo do móbil; o servidor vólveo comprobar. Gárdase na nosa base de datos e só a ven quen xoga esa partida. Se alguén a denuncia, quen administra vea para revisar a denuncia e pode borrala.
+
+**Denuncias e bloqueos.** Podes denunciar unha mensaxe do chat ou unha persoa, e bloquear a alguén. Quen administra le a mensaxe denunciada, e a súa imaxe se a ten, para revisar a denuncia; a denuncia garda un extracto da mensaxe tal como estaba. Á persoa denunciada non se lle avisa, e bloquear tampouco avisa á outra persoa.
+
 ## Con quen se comparten
 Só con quen fai falta para que o servizo funcione (encargados do tratamento):
 - O **provedor do servidor** onde se aloxa a aplicación.
 - O **provedor de correo (SMTP)** que envía os correos.
 - Os **servizos de avisos do navegador** (Apple, Google ou Mozilla, segundo o teu dispositivo). Reciben o aviso **cifrado de extremo a extremo** e non poden lelo.
 
-O resto de participantes dunha partida ven o teu nome visible, o teu @nick e os teus pronomes se os puxeches, a túa ficha, as túas xogadas e as túas mensaxes do chat nesa partida. Nunca ven o teu correo.
+O resto de participantes dunha partida ven o teu nome visible, o teu @nick e os teus pronomes se os puxeches, a túa ficha, as túas xogadas e as túas mensaxes do chat nesa partida, coas súas imaxes. Nunca ven o teu correo.
 
-Quen administra ve o nome e o correo das solicitudes de acceso para decidir se dá paso.
+Quen administra ve o nome e o correo das solicitudes de acceso para decidir se dá paso, e as denuncias (quen denuncia, a quen e a mensaxe denunciada) para revisalas.
 
 ## Canto tempo os gardamos
 - Conta e partidas comezadas ou rematadas: mentres teñas a conta, porque son o teu historial e o do resto de participantes.
 - Salas que nunca comezaron: bórranse tras {lobby_days} días sen actividade (se ninguén entra nin escribe).
+- Imaxes do chat: bórranse {chat_image_days} días despois de que remate a partida (ou de que se arquive), e antes se borras a mensaxe ou a túa conta. O texto da mensaxe queda; no canto da imaxe pon «Imaxe caducada».
 - Contas que nunca verificaron o correo nin xogaron ningunha partida: bórranse aos {unverified_days} días.
 - Solicitudes de acceso: se non confirmas o correo, bórranse aos {access_unconfirmed_days} días; se agardan resposta, gárdanse ata tela; xa respondidas, bórranse aos {access_decided_days} días.
+- Denuncias: ata que se revisan; xa revisadas, bórranse aos {report_days} días.
+- Bloqueos: ata que os quitas ou borras a túa conta.
 - Sesións: ata que caducan ({session_days} días sen uso) ou as pechas.
 - Rexistro de seguridade: {security_days} días.
 - Avisos xa enviados: {notification_days} días.
@@ -50,7 +59,7 @@ Quen administra ve o nome e o correo das solicitudes de acceso para decidir se d
 
 A limpeza é automática e faise varias veces ao día.
 
-Se borras a túa conta, eliminamos os teus datos persoais e o texto das túas mensaxes do chat. Nas partidas compartidas a túa praza queda como «Conta borrada», sen nada que te identifique, para que o historial do resto siga tendo sentido.
+Se borras a túa conta, eliminamos os teus datos persoais e o texto e as imaxes das túas mensaxes do chat. As denuncias que enviaches quedan sen o teu nome, e as que falaban de ti perden o extracto da túa mensaxe. Nas partidas compartidas a túa praza queda como «Conta borrada», sen nada que te identifique, para que o historial do resto siga tendo sentido.
 
 ## Os teus dereitos
 Podes acceder aos teus datos, rectificalos, suprimilos, opoñerte ao seu tratamento, limitalo e levalos contigo (portabilidade):

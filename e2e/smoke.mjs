@@ -3,6 +3,7 @@
 // Needs: `npm ci` in e2e/ (playwright + axe), a Chromium for playwright, and `docker compose`
 // for invitations / DB tweaks. Every screen is also checked with axe (WCAG 2.2 A/AA).
 import { execSync } from 'node:child_process';
+import { deflateSync } from 'node:zlib';
 import { totp } from './totp.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium, devices } from 'playwright';
@@ -14,6 +15,32 @@ const invite = () => sh('docker compose exec -T backend python -m ptaspoly_api.c
 const sql = (q) => sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"$\{MARIADB_PASSWORD:-ptaspoly-dev-password\}" ptaspoly -N -e "${q}"`);
 const assert = (cond, msg) => { if (!cond) throw new Error('ASSERTION FAILED: ' + msg); };
 const log = (msg) => console.log('✓ ' + msg);
+
+/** a small real PNG, made here (a coloured rectangle with a band): what Ana pastes in the chat */
+function pngBuffer(width, height) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const sum = Buffer.alloc(4); sum.writeUInt32BE(crc(body));
+    return Buffer.concat([len, body, sum]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0); header.writeUInt32BE(height, 4);
+  header[8] = 8; header[9] = 2; // 8 bits, RGB
+  const rows = [];
+  for (let y = 0; y < height; y++) {
+    rows.push(0);
+    for (let x = 0; x < width; x++) rows.push(...(y > height / 3 && y < (2 * height) / 3 ? [214, 158, 46] : [54, 108, 41]));
+  }
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.from(rows))), chunk('IEND', Buffer.alloc(0))]);
+}
 
 const axeFailures = [];
 const axeChecked = new Set();
@@ -315,6 +342,65 @@ await axe(bea.page, 'wall');
 assert((await bea.page.locator('#wall-help').innerText()).includes('Intro para enviar, Mayús+Intro para cambiar de línea.'),
   'chat on a computer: the keyboard help is there (#266)');
 log('wall message posted by Ana, unread for Bea, plain text with a square chip');
+
+// ---------------------------------------------------------------- pictures in the chat (#253)
+// Ana pastes one (Ctrl+V), takes it away, pastes it again and sends it alone; then chooses another
+// with the button (as on a phone) and sends it with a text. Bea sees both and opens one big.
+{
+  const png = pngBuffer(96, 64);
+  const anaWrite = ana.page.getByLabel('Escribe en el chat');
+  const paste = () => ana.page.evaluate((b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const data = new DataTransfer();
+    data.items.add(new File([bytes], 'captura.png', { type: 'image/png' }));
+    document.querySelector('#wall-text').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, png.toString('base64'));
+  const draft = ana.page.getByRole('group', { name: 'Imagen que vas a enviar' });
+  await anaWrite.focus();
+  await paste();
+  await draft.getByRole('img').waitFor();
+  await axe(ana.page, 'wall: picture to send');
+  await draft.getByRole('button', { name: 'Quitar la imagen' }).click();
+  await draft.waitFor({ state: 'detached' });
+  await paste();
+  await draft.getByRole('img').waitFor();
+  assert(await ana.page.getByRole('button', { name: 'Enviar' }).isEnabled(), 'a picture can go alone, without text');
+  await ana.page.getByRole('button', { name: 'Enviar' }).click();
+  await draft.waitFor({ state: 'detached' });
+  const [chooser] = await Promise.all([
+    ana.page.waitForEvent('filechooser'),
+    ana.page.getByRole('button', { name: 'Añadir una imagen' }).click()
+  ]);
+  await chooser.setFiles({ name: 'tablero.png', mimeType: 'image/png', buffer: png });
+  await draft.getByRole('img').waitFor();
+  await anaWrite.fill('Mirad cómo va el tablero');
+  await ana.page.getByRole('button', { name: 'Enviar' }).click();
+  await ana.page.locator('.wall li', { hasText: 'Mirad cómo va el tablero' }).locator('img').waitFor();
+  log('chat: Ana pastes a picture, removes it, sends one alone and another chosen with the button, with text');
+
+  await open(bea, gameUrl);
+  await bea.page.getByRole('tab', { name: /Chat/ }).click();
+  const thumbs = bea.page.getByRole('button', { name: 'Ver en grande la imagen de Ana' });
+  await thumbs.nth(1).waitFor();
+  assert(await thumbs.count() === 2, 'Bea sees both pictures');
+  const shown = await thumbs.last().locator('img').evaluate(async (img) => {
+    await img.decode();
+    const res = await fetch(img.src, { credentials: 'same-origin' });
+    return { alt: img.alt, w: img.naturalWidth, h: img.naturalHeight, type: res.headers.get('content-type'), cache: res.headers.get('cache-control') };
+  });
+  assert(shown.alt === 'Imagen de Ana' && shown.w === 96 && shown.h === 64, `the picture loads, with its alt and size ${JSON.stringify(shown)}`);
+  assert(['image/webp', 'image/jpeg'].includes(shown.type) && shown.cache.startsWith('private'), `shrunk and private ${JSON.stringify(shown)}`);
+  await axe(bea.page, 'wall: pictures');
+  await thumbs.last().click();
+  const big = bea.page.getByRole('dialog', { name: 'Imagen de Ana' });
+  await big.waitFor();
+  assert(await bea.page.evaluate(() => document.activeElement?.textContent?.includes('Cerrar')), 'the big picture takes the focus (on «Cerrar»)');
+  await axe(bea.page, 'wall: picture big');
+  await bea.page.keyboard.press('Escape');
+  await big.waitFor({ state: 'detached' });
+  assert(await thumbs.last().evaluate((el) => el === document.activeElement), 'Escape closes it and gives the focus back');
+  log('chat: Bea sees the pictures (private, shrunk, with alt) and opens one big in a dialog; Escape closes it');
+}
 // the box to write is chosen in Ajustes (bar or card); Intro sends and Mayús+Intro starts a new line
 await bea.page.goto(`${BASE}/settings#p-play`);
 // two pictures to choose from, each a radio with its name

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import binascii
 from datetime import timedelta
 from typing import Literal
 
@@ -19,6 +21,7 @@ from ..services import auctions as auction_svc
 from ..services import bots as bots_svc
 from ..services import friends as friends_svc
 from ..services import games as svc
+from ..services import images
 from ..services import messages as messages_svc
 from ..services import trades as trade_svc
 from ..settings import get_settings
@@ -397,7 +400,9 @@ def mark_seen(public_id: str, body: SeenIn, user: User = Depends(get_current_use
 
 
 class MessageIn(BaseModel):
-    text: str = Field(min_length=1, max_length=2000)  # trimmed to 500 characters after cleaning
+    text: str = Field(default="", max_length=2000)  # trimmed to 500 characters after cleaning
+    # a picture (#253), base64: the browser shrinks it first; the server allows images.MAX_BYTES
+    image: str | None = Field(default=None, max_length=4 * (images.MAX_BYTES // 3) + 262_144)
 
 
 class ReadIn(BaseModel):
@@ -420,9 +425,29 @@ def get_messages(
 @router.post("/games/{public_id}/messages", status_code=status.HTTP_201_CREATED)
 def post_message(public_id: str, body: MessageIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     game = _visible_game(db, public_id, user)
-    message = messages_svc.post_message(db, game, user, body.text)
+    picture = None
+    if body.image is not None:
+        try:
+            picture = base64.b64decode(body.image, validate=True)
+        except (binascii.Error, ValueError):
+            raise svc.error("image_invalid", status.HTTP_422_UNPROCESSABLE_CONTENT) from None
+    message = messages_svc.post_message(db, game, user, body.text, picture)
     db.commit()
-    return messages_svc.serialize(message, svc.participant_of(game, user))
+    return messages_svc.serialize(message, svc.participant_of(game, user), messages_svc.image_of(db, message.id))
+
+
+# a picture changes only by disappearing (its message deleted or hidden): the browser may keep it,
+# but only for this person (private), never in a shared cache
+IMAGE_CACHE = "private, max-age=86400"
+
+
+@router.get("/games/{public_id}/messages/{message_id}/image")
+def message_image(public_id: str, message_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The picture of a wall message (#253): only for the people seated at the table, like the wall."""
+    game = _visible_game(db, public_id, user)
+    picture = messages_svc.get_image(db, game, user, message_id)
+    return Response(content=picture.data, media_type=picture.content_type, headers={
+        "Cache-Control": IMAGE_CACHE, "Content-Disposition": "inline", "Vary": "Cookie"})
 
 
 @router.delete("/games/{public_id}/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)

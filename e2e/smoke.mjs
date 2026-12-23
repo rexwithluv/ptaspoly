@@ -52,6 +52,9 @@ async function axe(page, where) {
   // strip lighting up and the money floats are gone (mid-fade they are transiently low-contrast)
   await page.locator('.layout[data-animating="true"]').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector('.strip.lit, .float'), null, { timeout: 5000 }).catch(() => {});
+  // a toast fading in, a sheet sliding up: every animation that ends has to be over (a toast's
+  // countdown line runs for as long as the toast is there, and changes no colour)
+  await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.target?.matches('.bar') || x.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
   // from the top of the page: a square scrolled under the sticky header is not covered for real
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(350);

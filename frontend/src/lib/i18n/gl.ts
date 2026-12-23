@@ -1542,9 +1542,7 @@ export const gl: Dict = {
   'boards.cards': 'Cartas',
   'boards.cards_help': 'Pregadas, por se prefires que che collan por sorpresa. Van por orde alfabética, non na orde do mazo.',
   'boards.deck': (p: P) => `Cartas de ${p.name} (${p.n})`,
-  'boards.see': 'Ver o taboleiro',
   'boards.see_named': (p: P) => `Ver o taboleiro ${p.name}`,
-  'boards.help_link': 'que hai en cada taboleiro: casas, prezos, alugueres e cartas. Fai falta conta.',
   'err.board_not_found': 'Ese taboleiro non existe ou xa non se ofrece.',
   // a voz do taboleiro da USC (#109)
   'hist.go@usc': (p: P) => `, pasou por Matrícula (+${p.amount})`,

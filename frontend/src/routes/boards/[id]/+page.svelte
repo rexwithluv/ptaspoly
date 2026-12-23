@@ -9,6 +9,7 @@
   import { APP_NAME } from '$lib/brand';
   import { api, ApiError } from '$lib/api';
   import { emptyState, mortgageOf, otherSquares, sortedCards, streetsByGroup, summary } from '$lib/boards';
+  import BackLink from '$lib/components/BackLink.svelte';
   import BoardView from '$lib/components/Board.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -59,6 +60,7 @@
 <svelte:head><title>{board ? `${loc(board.name)} · ` : ''}{t('boards.title')} · {APP_NAME}</title></svelte:head>
 
 <div class="container">
+  <BackLink />
   <div class="head">
     <h1>{t('boards.title')}</h1>
     {#if boards.length > 1}
@@ -71,7 +73,6 @@
   </div>
 
   <ErrorBox message={error} />
-  {#if error}<p><a class="btn secondary" href="{base}/boards"><Icon name="back" />{t('boards.title')}</a></p>{/if}
 
   {#if board && empty && facts}
     <div class="layout">

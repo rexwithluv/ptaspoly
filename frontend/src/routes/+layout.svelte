@@ -68,11 +68,10 @@
   // name when there is room for it. «Cómo se juega» lives in the account menu and the footer
   const SECTIONS = [
     { path: '/games', icon: 'dice', name: 'nav.games' },
-    { path: '/friends', icon: 'people', name: 'nav.friends' },
-    { path: '/boards', icon: 'board', name: 'boards.title' }
+    { path: '/friends', icon: 'people', name: 'nav.friends' }
   ] as const;
-  /** the page itself, or one that belongs to the section */
-  const current = (section: string) => (path.replace(/\/$/, '') === section ? 'page' : path.startsWith(`${section}/`) ? 'true' : undefined);
+  /** the page itself, or one that belongs to the section (a board is looked at while creating a game) */
+  const current = (section: string) => (path.replace(/\/$/, '') === section ? 'page' : path.startsWith(`${section}/`) || (section === '/games' && path.startsWith('/boards/')) ? 'true' : undefined);
   // inside a game the header is the game's (proposal A): back, name, round and the turn strip
   const inGame = $derived(!!gameBar.name && !!session.me);
 

@@ -355,7 +355,14 @@ function inspect() {
       }
     }
     const tag = el.tagName;
-    if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA' && !onBoard(el) && el.scrollWidth > el.clientWidth + 2) {
+    // the tick of a chosen option (.choice.on) sticks out of its corner on purpose and counts as scroll:
+    // there, what has to fit is what the option says
+    let overflows = el.scrollWidth > el.clientWidth + 2;
+    if (overflows && el.matches('.choice.on')) {
+      const said = document.createRange(); said.selectNodeContents(el);
+      const t = said.getBoundingClientRect(); overflows = t.left < r.left - 1 || t.right > r.right + 1;
+    }
+    if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA' && !onBoard(el) && overflows) {
       out.push(`its text does not fit (${el.scrollWidth}px in ${el.clientWidth}px): «${label}»`);
     }
   }

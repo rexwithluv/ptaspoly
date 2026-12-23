@@ -69,7 +69,7 @@
   <h1>{game.name}</h1>
   <p class="muted">{#if game.public}<span class="badge">{t('lobby.public')}</span> {/if}{t('lobby.title')} · {t('lobby.settings', { timeout: timeoutLabel, cash: game.settings.rules.starting_cash })}</p>
   {#if game.public}<p class="small muted">{t('lobby.public_help')}</p>{/if}
-  {#if game.board}<p class="small"><a href="{base}/boards/{game.board_id}">{t('boards.see_named', { name: loc(game.board.name) })}</a></p>{/if}
+  {#if game.board}<a class="btn secondary see" href="{base}/boards/{game.board_id}"><Icon name="board" />{t('boards.see_named', { name: loc(game.board.name) })}</a>{/if}
   <ErrorBox message={error} />
   <ul class="card players">
     {#each game.participants as p (p.id)}
@@ -95,7 +95,7 @@
     {:else}
       <p class="muted">{t('lobby.waiting_creator')}</p>
     {/if}
-    <button class="link" onclick={leave}>{t('lobby.leave')}</button>
+    <button class="quiet danger leave" onclick={leave}><Icon name="alert" />{t('lobby.leave')}</button>
   {/if}
 </div>
 
@@ -138,4 +138,6 @@
   .center { text-align: center; }
   .players { list-style: none; margin: 0; display: grid; gap: 8px; }
   .remove { margin-left: auto; }
+  /* buttons on their own line keep their width, not the column's */
+  .see, .leave { display: flex; width: fit-content; max-width: 100%; text-align: left; }
 </style>

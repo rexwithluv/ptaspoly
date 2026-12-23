@@ -126,7 +126,7 @@
     <div class="row">
       {#if myCash >= min}<button class="small" disabled={busy || !!check.problem} onclick={() => send(check.value)}>{check.problem ? t('auction.your_bid') : t('auction.bid', { n: check.value })}</button>{/if}
       <button class="small secondary" disabled={busy} onclick={() => send(null)}>{t('auction.pass')}</button>
-      <button class="small link" onclick={() => (open = false)}>{t('common.close')}</button>
+      <button class="small quiet" onclick={() => (open = false)}>{t('common.close')}</button>
     </div>
   {:else if me}
     <button class="small" class:secondary={answered} onclick={start}>

@@ -51,8 +51,8 @@
     <button class="send" disabled={busy} onclick={() => onpray(answers)}><Icon name="pray" /> {t('pray.send')}</button>
   {/if}
   <div class="foot">
-    {#if answers.length}<button class="link" disabled={busy} onclick={back}>{t('pray.back')}</button>{/if}
-    <button class="link" disabled={busy} onclick={ondecline} aria-describedby="pray-decline-help">{t('pray.decline')}</button>
+    {#if answers.length}<button class="secondary" disabled={busy} onclick={back}><Icon name="back" />{t('pray.back')}</button>{/if}
+    <button class="quiet" disabled={busy} onclick={ondecline} aria-describedby="pray-decline-help">{t('pray.decline')}</button>
   </div>
   <p class="small muted" id="pray-decline-help">{t('pray.decline_help')} {t('pray.auto')}</p>
 </div>
@@ -74,6 +74,6 @@
   .option:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 2px; }
   .confessed { line-height: 1.45; }
   .send { justify-self: start; display: inline-flex; align-items: center; gap: 8px; }
-  .foot { display: flex; gap: 16px; flex-wrap: wrap; }
+  .foot { display: flex; gap: 8px; flex-wrap: wrap; }
   h3:focus { outline: none; }
 </style>

@@ -55,7 +55,7 @@
   {#if invalid}
     <div class="card stack">
       <p>{t('auth.invalid_invite')}</p>
-      <a href="{base}/login">{t('auth.login')}</a>
+      <a class="btn secondary" href="{base}/login">{t('auth.login')}</a>
     </div>
   {:else if info}
     <div class="center">

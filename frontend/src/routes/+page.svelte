@@ -167,7 +167,7 @@
           {:else}
             <p class="muted">{t('home.nothing_new')}</p>
           {/if}
-          {#if hasNews(home)}<button class="secondary small paper-link" onclick={() => (paperOpen = true)}><Icon name="book" />{t('home.read_paper', { app: APP_NAME })}</button>{/if}
+          {#if hasNews(home)}<button class="secondary paper-link" onclick={() => (paperOpen = true)}><Icon name="book" />{t('home.read_paper', { app: APP_NAME })}</button>{/if}
         </section>
 
         <section class="stack" aria-labelledby="home-stats">

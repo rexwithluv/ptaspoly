@@ -176,9 +176,9 @@
             {#if who}<Piece piece={who.piece} color={who.color} size={18} />{/if}
             <strong>{who?.name ?? '—'}</strong>
             <time class="muted" datetime={m.created_at}>{formatDateTime(m.created_at)}</time>
-            {#if m.mine && !m.deleted}<button class="link small" onclick={() => remove(m)}>{t('wall.delete')}</button>{/if}
+            {#if m.mine && !m.deleted}<button class="quiet danger small" onclick={() => remove(m)}><Icon name="alert" />{t('wall.delete')}</button>{/if}
             {#if canReport(m)}
-              <button type="button" class="link small report" onclick={() => (reporting = m)}
+              <button type="button" class="quiet small report" onclick={() => (reporting = m)}
                 aria-label={t('wall.report_named', { name: who?.name ?? '—' })}><Icon name="flag" /> {t('wall.report')}</button>
             {/if}
           </span>
@@ -217,7 +217,7 @@
   .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .meta button { margin-left: auto; }
   /* reporting is there when you look for it: on hover or focus, and always where there is no hover */
-  .report { color: var(--muted); display: inline-flex; align-items: center; gap: 4px; min-height: 24px; opacity: 0; transition: opacity 0.15s; }
+  .report { opacity: 0; transition: opacity 0.15s; }
   li:hover .report, li:focus-within .report, .report:focus-visible { opacity: 1; }
   @media (hover: none) { .report { opacity: 1; } }
   .hidden-msg em { font-style: italic; }

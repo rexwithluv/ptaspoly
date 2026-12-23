@@ -11,6 +11,7 @@
   import { emptyState, mortgageOf, otherSquares, sortedCards, streetsByGroup, summary } from '$lib/boards';
   import BoardView from '$lib/components/Board.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import SquareSheet from '$lib/components/SquareSheet.svelte';
   import { errorMessage, i18n, loc, setBoardVoice, t } from '$lib/i18n/index.svelte';
   import { groupThousands, ptas } from '$lib/money';
@@ -70,7 +71,7 @@
   </div>
 
   <ErrorBox message={error} />
-  {#if error}<p><a href="{base}/boards">{t('boards.title')}</a></p>{/if}
+  {#if error}<p><a class="btn secondary" href="{base}/boards"><Icon name="back" />{t('boards.title')}</a></p>{/if}
 
   {#if board && empty && facts}
     <div class="layout">
@@ -106,14 +107,15 @@
               <small>{t('deed.build', { n: group.build_cost })}</small></h3>
             <table class="values streets">
               <thead><tr><th scope="col">{t('boards.col_street')}</th><th scope="col" class="num">{t('boards.col_price')}</th>
-                <th scope="col" class="rents">{t('boards.col_rents')}</th><th scope="col" class="num">{t('boards.col_mortgage')}</th></tr></thead>
+                <th scope="col" class="rents">{t('boards.col_rents')}</th><th scope="col" class="num">{t('boards.col_mortgage')}</th><td class="go"></td></tr></thead>
               <tbody>
                 {#each streets as sq (sq.id)}
-                  <tr>
-                    <th scope="row"><button class="link" onclick={() => (selected = indexOf(sq))}>{loc(sq.name)}</button></th>
+                  <tr class="opens">
+                    <th scope="row"><button class="plain sq" onclick={() => (selected = indexOf(sq))}>{loc(sq.name)}</button></th>
                     <td class="num">{ptas(sq.price)}</td>
                     <td class="rents"><span class="rent-label">{t('boards.rent_line', { list: list(sq.rents ?? []) })}</span><span class="rent-list">{list(sq.rents ?? [])}</span></td>
                     <td class="num">{ptas(mortgageOf(sq))}</td>
+                    <td class="go"><Icon name="next" /></td>
                   </tr>
                 {/each}
               </tbody>
@@ -125,15 +127,16 @@
           <div class="card">
             <h2>{t('boards.others')}</h2>
             <table class="values">
-              <thead><tr><th scope="col">{t('boards.col_square')}</th><th scope="col" class="num">{t('boards.col_price')}</th><th scope="col">{t('boards.col_what')}</th></tr></thead>
+              <thead><tr><th scope="col">{t('boards.col_square')}</th><th scope="col" class="num">{t('boards.col_price')}</th><th scope="col">{t('boards.col_what')}</th><td class="go"></td></tr></thead>
               <tbody>
                 {#each others as sq (sq.id)}
-                  <tr>
+                  <tr class:opens={!!sq.price}>
                     <th scope="row">
-                      {#if sq.price}<button class="link" onclick={() => (selected = indexOf(sq))}>{loc(sq.name)}</button>{:else}{loc(sq.name)}{/if}
+                      {#if sq.price}<button class="plain sq" onclick={() => (selected = indexOf(sq))}>{loc(sq.name)}</button>{:else}{loc(sq.name)}{/if}
                     </th>
                     <td class="num">{sq.price ? ptas(sq.price) : ''}</td>
                     <td>{whatHappens(sq)}</td>
+                    <td class="go">{#if sq.price}<Icon name="next" />{/if}</td>
                   </tr>
                 {/each}
               </tbody>
@@ -202,13 +205,25 @@
   .values th[scope='row'] { text-align: left; font-weight: 400; }
   .values td, .values th[scope='row'] { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .values .num { text-align: right; white-space: nowrap; font-family: var(--f-num); }
-  .values .link { padding: 2px 0; min-height: 24px; text-align: left; text-decoration: underline; text-underline-offset: 3px; font-weight: 400; }
+  /* a square with a title deed: the whole row opens it, with an arrow at its end. The name
+     is the button, and its ::after stretches over the row so the tap can land anywhere on it */
+  .values tr.opens { position: relative; cursor: pointer; }
+  .values tr.opens:hover { background: var(--surface-2); }
+  .values tr.opens > * { vertical-align: middle; }
+  .values .sq { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 36px; color: var(--text); font-weight: 700; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .values .sq::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-sm); }
+  /* no brightening or press-in: a filter or a transform would make the button the box its ::after
+     stretches over, and the row would stop being part of it under the finger */
+  .values .sq:is(:hover, :active) { filter: none; transform: none; }
+  .values .sq:focus-visible { outline: none; }
+  .values .sq:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -3px; }
+  .values .go { width: 1.6em; padding-left: 0; text-align: right; color: var(--muted); vertical-align: middle; }
   .rents { font-family: var(--f-num); white-space: nowrap; font-size: 0.85rem; }
   .rent-label { display: none; }
   /* a narrow column (phones, or beside the board on a small screen): the six rents go on a line of their own */
   @container (max-width: 459px) {
     .streets thead th.rents { display: none; }
-    .streets tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; border-bottom: 1px solid var(--line); }
+    .streets tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
     .streets thead tr { border-bottom: 1px solid var(--line); }
     .streets thead th { border-bottom: none; }
     .streets td, .streets th[scope='row'] { border-bottom: none; }

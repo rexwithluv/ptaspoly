@@ -132,7 +132,7 @@
     {#if games === null}
       <p class="muted">{t('common.loading')}</p>
     {:else if games.length === 0}
-      <div class="card center stack"><p>{t('games.empty')}</p><p><a href="{base}/games/public">{t('games.empty_find')}</a></p></div>
+      <div class="card center stack"><p>{t('games.empty')}</p><p><a class="btn secondary" href="{base}/games/public">{t('games.empty_find')}</a></p></div>
     {:else if !sections.length}
       <p class="muted">{t('games.none_match')}</p>
     {:else}
@@ -140,7 +140,7 @@
         <section class="section" aria-labelledby="sec-{s.key}">
           <h2 id="sec-{s.key}" class:hot={s.key === 'turn'}>{t(`games.filter.${s.key}`)}</h2>
           {#if s.key === 'finished' && filter === 'all' && !showFinished}
-            <button class="link" onclick={() => (showFinished = true)}>{t('games.show_finished', { n: mayHaveMore ? `${s.games.length}+` : s.games.length })}</button>
+            <button class="secondary" onclick={() => (showFinished = true)}>{t('games.show_finished', { n: mayHaveMore ? `${s.games.length}+` : s.games.length })}</button>
           {:else}
             <ul class="list" class:wide={s.key === 'turn'}>
               {#each s.games as g (g.id)}
@@ -174,11 +174,15 @@
                 </li>
               {/each}
             </ul>
-            {#if s.key === 'finished' && mayHaveMore && !query.trim()}
-              <button class="secondary small" onclick={loadMore} disabled={loadingMore}>{t('games.more_finished')}</button>
-            {/if}
-            {#if s.key === 'finished' && filter === 'all'}
-              <button class="link" onclick={() => (showFinished = false)}>{t('games.hide_finished')}</button>
+            {#if s.key === 'finished' && ((mayHaveMore && !query.trim()) || filter === 'all')}
+              <div class="row">
+                {#if mayHaveMore && !query.trim()}
+                  <button class="secondary" onclick={loadMore} disabled={loadingMore}>{t('games.more_finished')}</button>
+                {/if}
+                {#if filter === 'all'}
+                  <button class="quiet" onclick={() => (showFinished = false)}>{t('games.hide_finished')}</button>
+                {/if}
+              </div>
             {/if}
           {/if}
         </section>
@@ -240,7 +244,7 @@
   .name { overflow-wrap: anywhere; }
   .flags { margin-top: 4px; gap: 6px; justify-content: flex-start; }
   .flags .badge { flex: none; }
-  .section > .link { justify-self: start; }
+  .section > button { justify-self: start; }
   .play { flex: none; pointer-events: none; }
   @media (min-width: 900px) {
     .page { grid-template-columns: 240px minmax(0, 1fr); column-gap: 24px; grid-template-areas: 'head head' 'tools main' 'invite main'; grid-template-rows: auto auto 1fr; }

@@ -229,7 +229,7 @@
         <li><button type="button" class="plain" onclick={() => unfriend({ ...p, friendship_id: friendshipId })}><Icon name="back" /> {t('friends.menu.remove')}</button></li>
       {/if}
       <li><button type="button" class="plain danger-text" onclick={() => block(p)}><Icon name="shield" /> {t('friends.menu.block')}</button></li>
-      <li><button type="button" class="plain danger-text" onclick={() => openReport(p)}><Icon name="flag" /> {t('friends.menu.report')}</button></li>
+      <li><button type="button" class="plain" onclick={() => openReport(p)}><Icon name="flag" /> {t('friends.menu.report')}</button></li>
     </ul>
   </span>
 {/snippet}
@@ -358,7 +358,8 @@
     {#if data}
       <p class="code" aria-label={data.code.split('').join(' ')}>{prettyCode}</p>
       <CopyLink value={link} label={t('friends.code_link')} title={APP_NAME} />
-      <p class="small"><button type="button" class="link" onclick={newCode}>{t('friends.new_code')}</button> <span class="muted">{t('friends.new_code_hint')}</span></p>
+      <div class="row"><button type="button" class="secondary" onclick={newCode} aria-describedby="new-code-hint">{t('friends.new_code')}</button>
+        <span class="small muted" id="new-code-hint">{t('friends.new_code_hint')}</span></div>
     {/if}
   </section>
 {/snippet}
@@ -456,7 +457,8 @@
     color: var(--text); background: transparent; box-shadow: none; font-weight: 700; text-align: left; justify-content: flex-start;
   }
   .menu button:hover { background: var(--surface-2); }
-  .menu .danger-text { color: var(--danger, var(--primary)); }
+  /* blocking in the danger colour, with its icon and its word; reporting stays quiet, like in the chat */
+  .menu .danger-text { color: var(--bad); }
   .between { justify-content: space-between; }
   .rooms { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .room { display: grid; gap: 2px; width: 100%; text-align: left; justify-items: start; }

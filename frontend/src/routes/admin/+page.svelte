@@ -264,10 +264,10 @@
         <p>{t('admin.s_users', overview.users)}</p>
         <p>{t('admin.s_games', overview.games)}</p>
         {#if overview.access_requests.pending}
-          <p><button class="link" onclick={() => show('requests')}>{t('admin.s_requests', { n: overview.access_requests.pending })}</button></p>
+          <p><button class="secondary go" onclick={() => show('requests')}>{t('admin.s_requests', { n: overview.access_requests.pending })}<Icon name="next" /></button></p>
         {/if}
         {#if overview.reports?.open}
-          <p><button class="link" onclick={() => show('reports', filter, 'open')}>{t('admin.s_reports', { n: overview.reports.open })}</button></p>
+          <p><button class="secondary go" onclick={() => show('reports', filter, 'open')}>{t('admin.s_reports', { n: overview.reports.open })}<Icon name="next" /></button></p>
         {/if}
         <p class:warn={overview.worker.overdue_turns || overview.worker.stuck_notifications}>
           {#if overview.worker.overdue_turns || overview.worker.stuck_notifications}<Icon name="alert" />{/if}
@@ -275,7 +275,7 @@
           {#if overview.worker.last_notification_sent_at}{t('admin.s_last_notice', { when: formatDateTime(overview.worker.last_notification_sent_at) })}{/if}
         </p>
         {#if overview.worker.overdue_turns}
-          <p><button class="small secondary" onclick={() => show('games', 'stuck')}>{t('admin.g.see_stuck')}</button></p>
+          <p><button class="secondary go" onclick={() => show('games', 'stuck')}>{t('admin.g.see_stuck')}<Icon name="next" /></button></p>
         {/if}
         <p>{t('admin.s_24h', overview.last_24h)}</p>
         <p class="muted small">{t('admin.s_version', { v: overview.version, m: overview.migration ?? '—' })}</p>
@@ -515,6 +515,8 @@
 </div>
 
 <style>
+  /* the summary's ways into each tab: buttons with an arrow, the text first */
+  .go { text-align: left; }
   .seg { display: flex; gap: 6px; flex-wrap: wrap; }
   .seg button { min-height: 44px; padding: 6px 14px; border-radius: var(--radius-choice); background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
   .seg button.on { background: var(--text); color: var(--bg); }

@@ -5,6 +5,7 @@
   import { api, ApiError } from '$lib/api';
   import { APP_NAME } from '$lib/brand';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
 
@@ -134,7 +135,7 @@
     </ul>
     {#if more}<button class="secondary" onclick={() => load(true)}>{t('public.more')}</button>{/if}
   {/if}
-  <a href="{base}/games">{t('common.back')}</a>
+  <a class="btn secondary" href="{base}/games"><Icon name="back" />{t('common.back')}</a>
 </div>
 
 <style>

@@ -77,7 +77,7 @@
     <div class="notice"><Icon name="check" /> {t('welcome.push_on')}</div>
     <div class="row">
       <button class="secondary small" onclick={test}>{t('welcome.test_push')}</button>
-      <button class="link small" onclick={disable}>{t('welcome.disable_push')}</button>
+      <button class="quiet danger small" onclick={disable}><Icon name="alert" />{t('welcome.disable_push')}</button>
     </div>
     {#if testSent}<p class="muted small">{t('welcome.test_sent')}</p>{/if}
   {:else if status === 'denied'}

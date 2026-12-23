@@ -39,6 +39,12 @@ async function newPlayer(name) {
   return { name, page };
 }
 
+/** chooses one of the options of a group in Ajustes, pressing its box: the radio itself is not drawn */
+async function pick(page, group, name) {
+  const g = page.getByRole('group', { name: group });
+  await g.locator('label', { has: page.getByRole('radio', { name, exact: true }) }).click();
+  assert(await g.getByRole('radio', { name, exact: true }).isChecked(), `«${name}» is chosen in «${group}»`);
+}
 /** call the API as this player (same session cookie) */
 async function api(p, method, path, body) {
   const res = await p.page.evaluate(async ([url, method, body]) => {
@@ -144,7 +150,7 @@ log(`${P.name} went to Cruising`);
 // ---------------------------------------------------------------- step by step + end the turn by itself
 await Q.page.goto(`${BASE}/settings#p-play`);
 await Q.page.getByRole('heading', { name: 'Al jugar', exact: true }).waitFor();
-await Q.page.getByRole('radio', { name: 'Paso a paso' }).check();
+await pick(Q.page, 'Velocidad de las animaciones', 'Paso a paso');
 await Q.page.getByRole('checkbox', { name: 'Terminar el turno solo' }).check();
 await api(Q, 'POST', '/test/dice', { rolls: [[1, 3]] }); // 0 -> 4: a tax, nothing to decide
 await open(Q, A.gid);
@@ -227,7 +233,7 @@ assert(/Tui 2\/3 1 hipotecada/.test(await mineText()), `two of three, one mortga
 const seeAs = async (name) => {
   await P.page.goto(`${BASE}/settings#p-play`);
   const saved = P.page.waitForResponse((r) => r.url().endsWith('/api/me') && r.request().method() === 'PATCH');
-  await P.page.getByRole('group', { name: 'Cómo ver tus propiedades' }).getByRole('radio', { name }).check();
+  await pick(P.page, 'Cómo ver tus propiedades', name);
   assert((await saved).ok(), `saved: ${name}`);
   await open(P, A.gid);
   await P.page.getByRole('tab', { name: 'Propiedades' }).click();
@@ -682,7 +688,7 @@ log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital
 for (const p of [ana, bea]) {
   await p.page.goto(`${BASE}/settings#p-play`);
   await p.page.getByRole('heading', { name: 'Al jugar', exact: true }).waitFor();
-  await p.page.getByRole('group', { name: 'Velocidad de las animaciones' }).getByRole('radio', { name: 'Normal' }).check();
+  await pick(p.page, 'Velocidad de las animaciones', 'Normal');
   await p.page.getByRole('checkbox', { name: 'Terminar el turno solo' }).uncheck();
   await until(async () => { const u = (await api(p, 'GET', '/me')).ui_prefs; return u.speed === 'normal' && !u.auto_end; }, 5000);
 }

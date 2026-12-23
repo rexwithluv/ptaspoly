@@ -414,7 +414,7 @@ await bea.page.goto(`${BASE}/settings#p-play`);
 const boxes = bea.page.getByRole('group', { name: 'Caja para escribir en el chat' });
 await boxes.getByRole('radio').first().waitFor();
 assert(await boxes.getByRole('radio').count() === 2, 'the chat box is chosen from two pictures');
-await boxes.getByRole('radio', { name: /Carta/ }).check();
+await boxes.locator('label', { hasText: 'Carta' }).click();
 await bea.page.waitForTimeout(400);
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: /Chat/ }).click();
@@ -584,7 +584,11 @@ log('expired turn auto-played by the worker');
 // ---------------------------------------------------------------- themes and language
 const themes = [['Casiña', 'casina'], ['Burbuja', 'burbuja'], ['Rúa', 'rua'], ['Tradicional', 'tradicional']];
 /** chooses one of the options of a group in Ajustes (radios with their name in sight) */
-async function pick(page, group, name) { await page.getByRole('group', { name: group }).getByRole('radio', { name, exact: true }).check(); }
+async function pick(page, group, name) {
+  const g = page.getByRole('group', { name: group });
+  await g.locator('label', { has: page.getByRole('radio', { name, exact: true }) }).click(); // its box, like a person: the radio itself is not drawn
+  if (!(await g.getByRole('radio', { name, exact: true }).isChecked())) throw new Error(`«${name}» was not chosen in «${group}»`);
+}
 /** waits until the account has these preferences (they are saved in the background) */
 async function savedPrefs(page, want) {
   const url = `${new URL(BASE).pathname.replace(/\/$/, '')}/api/me`;
@@ -741,7 +745,7 @@ await nickField.fill(beaNick);
 await bea.page.getByText(`@${beaNick} está libre.`).waitFor();
 assert(await bea.page.locator('.mine').getByText(`@${beaNick}`).count() === 1, 'how the others see you, live');
 await bea.page.getByLabel('Pronombres (opcional)').fill('ella');
-await bea.page.getByRole('radio', { name: /En femenino/ }).check();
+await pick(bea.page, /hablemos de ti/, 'En femenino');
 await bea.page.getByText('Cambios sin guardar').waitFor();
 await bea.page.getByRole('button', { name: 'Guardar', exact: true }).click();
 await bea.page.getByText('Guardado').first().waitFor();

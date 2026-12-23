@@ -35,7 +35,7 @@ spec:
               gzip -t "$file"
               # keep what is there now, in case the rollback itself was a mistake
               safety="/backups/pre-rollback-$(date -u +%Y%m%d-%H%M%S).sql.gz"
-              mariadb-dump -h "$DB_HOST" -u root --single-transaction --routines --no-tablespaces "$DB_NAME" | gzip > "$safety"
+              mariadb-dump -h "$DB_HOST" -u root --single-transaction --routines --no-tablespaces --hex-blob "$DB_NAME" | gzip > "$safety"
               echo "current data saved to $safety"
               # empty the database (tables added by newer versions too), then load the copy
               tables=$(mariadb -h "$DB_HOST" -u root -N -e "SELECT GROUP_CONCAT(CONCAT('\`', table_name, '\`')) FROM information_schema.tables WHERE table_schema = '$DB_NAME'")

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from sqlalchemy import delete, exists, select, update
+from sqlalchemy import delete, exists, or_, select, update
 from sqlalchemy.orm import Session
 
 from ..db import utcnow
@@ -21,6 +21,7 @@ from ..models import (
     Game,
     GameEvent,
     GameMessage,
+    GameMessageImage,
     GameParticipant,
     Invitation,
     InvitationUse,
@@ -54,6 +55,19 @@ def abandoned_lobbies(db: Session, days: int) -> list[int]:
     ))
 
 
+def expire_chat_images(db: Session, days: int) -> int:
+    """Chat pictures (#253) of games that ended (finished, or archived by the administration)
+    more than `days` days ago: their bytes go, the row stays so the wall says «picture expired»."""
+    cutoff = utcnow() - timedelta(days=days)
+    over = select(Game.id).where(or_(Game.finished_at < cutoff, Game.archived_at < cutoff))
+    return _rowcount(db.execute(
+        update(GameMessageImage)
+        .where(GameMessageImage.expired_at.is_(None), GameMessageImage.game_id.in_(over))
+        .values(data=None, size=0, expired_at=utcnow())
+        .execution_options(synchronize_session=False)
+    ))
+
+
 def delete_games(db: Session, game_ids: list[int]) -> None:
     """Delete games and everything hanging from them (explicitly: SQLite does not cascade)."""
     if not game_ids:
@@ -65,6 +79,7 @@ def delete_games(db: Session, game_ids: list[int]) -> None:
     db.execute(update(TradeOfferRow).where(TradeOfferRow.game_id.in_(game_ids)).values(counter_of_id=None))
     db.execute(delete(TradeOfferRow).where(TradeOfferRow.game_id.in_(game_ids)))
     db.execute(update(Report).where(Report.game_id.in_(game_ids)).values(game_id=None))
+    db.execute(delete(GameMessageImage).where(GameMessageImage.game_id.in_(game_ids)))
     db.execute(delete(GameMessage).where(GameMessage.participant_id.in_(seats)))
     db.execute(delete(GameEvent).where(GameEvent.game_id.in_(game_ids)))
     db.execute(delete(Notification).where(Notification.game_id.in_(game_ids)))
@@ -138,6 +153,7 @@ def purge(db: Session, settings: Settings | None = None) -> dict[str, int]:
     done["reports_closed"] = _rowcount(db.execute(delete(Report).where(
         Report.status != "open", Report.resolved_at < now - timedelta(days=s.retention_report_days),
     )))
+    done["chat_images"] = expire_chat_images(db, s.retention_chat_image_days)
     lobbies = abandoned_lobbies(db, s.retention_lobby_days)
     delete_games(db, lobbies)
     done["lobbies"] = len(lobbies)
@@ -147,5 +163,6 @@ def purge(db: Session, settings: Settings | None = None) -> dict[str, int]:
     return done
 
 
-__all__ = ["abandoned_lobbies", "delete_games", "delete_users", "purge", "stale_unverified_accounts"]
+__all__ = ["abandoned_lobbies", "delete_games", "delete_users", "expire_chat_images", "purge",
+           "stale_unverified_accounts"]
 

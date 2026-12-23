@@ -15,9 +15,10 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..db import utcnow
-from ..models import REPORT_STATUSES, Game, GameMessage, GameParticipant, Report, User
+from ..models import REPORT_STATUSES, Game, GameMessage, GameMessageImage, GameParticipant, Report, User
 from ..notifications.dispatcher import enqueue
 from . import friends as friends_svc
+from . import messages as messages_svc
 from .games import bump_activity, display_name, error, participant_of
 
 MAX_DETAILS = 300
@@ -115,6 +116,8 @@ def serialize(db: Session, r: Report, admin: User) -> dict[str, Any]:
             "exists": m is not None,
             "deleted": bool(m and m.deleted_at),
             "hidden": bool(m and m.hidden_at),
+            # its picture (#253), shown to the administration only through a reported message
+            "image": messages_svc.image_info(messages_svc.images_of(db, [m.id]).get(m.id)) if m else None,
         }
     resolver = db.get(User, r.resolved_by) if r.resolved_by else None
     same = db.scalar(select(func.count()).select_from(Report).where(
@@ -183,6 +186,23 @@ def get_message(db: Session, message_id: int) -> GameMessage:
     if message is None:
         raise error("message_not_found", status.HTTP_404_NOT_FOUND)
     return message
+
+
+def reported_image(db: Session, message_id: int) -> GameMessageImage:
+    """The picture of a message someone reported: the administration sees it to judge the report,
+    and only then (it never browses the chats)."""
+    reported = db.scalar(select(func.count()).select_from(Report).where(
+        Report.target_kind == "wall_message", Report.target_id == message_id))
+    picture = messages_svc.image_of(db, message_id) if reported else None
+    if picture is None or picture.data is None:
+        raise error("image_not_found", status.HTTP_404_NOT_FOUND)
+    return picture
+
+
+def delete_image(db: Session, admin: User, message: GameMessage) -> None:
+    """Erase the picture for good and hide its message (the open reports about it are resolved)."""
+    messages_svc.erase_image(db, message.id)
+    hide_message(db, admin, message)
 
 
 def hide_message(db: Session, admin: User, message: GameMessage) -> None:

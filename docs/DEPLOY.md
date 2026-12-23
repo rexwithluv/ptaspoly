@@ -289,6 +289,12 @@ Son automáticas:
 
 Las copias viven en el PVC `ptaspoly-backups` (2Gi), que está **en el mismo disco del VPS**: protegen de errores y de actualizaciones fallidas, no de perder el disco. Para tener una copia fuera, descárgala de vez en cuando a tu ordenador.
 
+**Imágenes del chat (#253).** Se guardan en la base de datos (tabla `game_message_images`) y entran en cada copia casi sin comprimir: con las 19 copias, cada MB de imágenes ocupa unos 19 MB en `ptaspoly-backups`. Por eso todas juntas tienen un techo, `PTASPOLY_CHAT_IMAGES_MAX_MB` (60 por defecto, unos 1,2 GB en copias como mucho; `0` las desactiva). Si lo subes, agranda antes el PVC o guarda menos copias. La limpieza las borra 30 días después de que termine o se archive su partida (`PTASPOLY_RETENTION_CHAT_IMAGE_DAYS`, 30 por defecto; la política de privacidad lo dice), así que el espacio se va liberando; en las copias siguen hasta que estas se renuevan (14 noches las nocturnas, 5 versiones las `pre-release`). Para ver cuánto ocupan:
+
+```bash
+kubectl -n ptaspoly exec mariadb-0 -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" ptaspoly -e "SELECT COUNT(*) imagenes, ROUND(SUM(size)/1048576, 1) mb FROM game_message_images"'
+```
+
 **Ver las copias y si la última salió bien:**
 
 ```bash

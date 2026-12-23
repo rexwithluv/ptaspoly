@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Bots desde el principio.** Al crear una partida o una revancha ya puedes elegir cuántos bots se sientan, igual en el móvil, en la tableta y en el ordenador. En la revancha se suman a los que ya jugaron. En la sala sigue estando «Añadir bot».
+
 ## [v2.48.3] — 2026-12-23
 
 - **Lo que has elegido se reconoce igual en toda la app.** Borde del color del tema, letra en negrita y una marca en la esquina. Lo verás en los filtros, al crear una partida, en las pujas rápidas y en Ajustes.

@@ -1164,9 +1164,17 @@ await axe(cris.page, 'news (gl)');
   await ana.page.getByLabel('Nombre de la partida').fill('Os xoves');
   const seat = ana.page.getByRole('group', { name: /^Invitar \(/ }).getByRole('checkbox', { name: /Bea/ });
   await seat.check();
+  // and bots with the free seats left: Ana, Bea and up to four bots (#336)
+  const moreBots = ana.page.getByRole('button', { name: 'Añadir un bot' }), lessBots = ana.page.getByRole('button', { name: 'Quitar un bot' });
+  assert(await lessBots.isDisabled(), 'no bots to begin with');
+  for (let k = 0; k < 4; k++) await moreBots.click();
+  assert(await moreBots.isDisabled(), 'no more bots than free seats');
+  for (let k = 0; k < 3; k++) await lessBots.click();
+  await ana.page.getByText('invitas a Bea · con 1 bot').first().waitFor();
   await axe(ana.page, 'new game with friends');
   await ana.page.getByRole('button', { name: 'Crear partida' }).click();
   await ana.page.getByRole('button', { name: 'Invitar amistades' }).click();
+  assert(await ana.page.locator('.players li').count() === 3, 'the bot is already sitting in the room');
   const sheet = ana.page.getByRole('dialog', { name: 'Invitar amistades' });
   await sheet.getByText('ya está en la sala').waitFor();
   await ana.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));

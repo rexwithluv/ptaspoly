@@ -36,6 +36,8 @@
   const MAX_FRIENDS = 5;
   let friends = $state<FriendRow[]>([]);
   let picked = $state<number[]>([]);
+  // bots (#250) that sit down with the room already made; in a rematch, besides the ones of before
+  let bots = $state(0);
   let error = $state<string | null>(null);
   let busy = $state(false);
   const TIMEOUTS = [60, 240, 720, 1440, 2880, 4320];
@@ -51,7 +53,7 @@
   // friends who were not in that game (the API marks which players are friends already)
   const playedFriends = $derived(new Set(others.map((p) => p.friend_id).filter((id): id is number => id != null)));
   const pool = $derived(old ? friends.filter((f) => !playedFriends.has(f.id)) : friends);
-  const inviting = $derived((old ? comers.length : 0) + picked.length);
+  const inviting = $derived((old ? comers.length : 0) + picked.length + bots);
   const full = $derived(inviting >= MAX_FRIENDS);
   // a value that is not among the usual ones (set through the API) is still offered, so it shows
   const timeouts = $derived(TIMEOUTS.includes(timeout) ? TIMEOUTS : [...TIMEOUTS, timeout].sort((a, b) => a - b));
@@ -107,9 +109,9 @@
       const g = await api<Game>(prev ? `/games/${rematchOf}/rematch` : '/games', {
         method: 'POST',
         body: prev
-          ? { name, board_id: boardId, public: isPublic, invite: comers, friends: picked,
+          ? { name, board_id: boardId, public: isPublic, invite: comers, friends: picked, bots,
               settings: { ...prev, turn_timeout_minutes: timeout, rules: { ...prev.rules, ...rules } } }
-          : { name, board_id: boardId, public: isPublic, friends: picked, settings: { turn_timeout_minutes: timeout, rules } }
+          : { name, board_id: boardId, public: isPublic, friends: picked, bots, settings: { turn_timeout_minutes: timeout, rules } }
       });
       goto(`${base}/games/${g.id}`);
     } catch (err) {
@@ -142,15 +144,16 @@
     gifts ? t('new.gifts') : ''
   ].filter(Boolean));
   const invited = $derived([
-    ...(old ? others.filter((p) => comers.includes(p.id)).map((p) => p.name) : []),
+    ...(old ? others.filter((p) => !p.is_bot && comers.includes(p.id)).map((p) => p.name) : []),
     ...pool.filter((f) => picked.includes(f.id)).map((f) => f.name)
   ]);
+  const botsIn = $derived(bots + others.filter((p) => p.is_bot && comers.includes(p.id)).length);
   /** «Así queda»: what was chosen, in a few lines */
   const summary = $derived([
     chosenBoard ? t('new.sum_board', { board: loc(chosenBoard.name), cash }) : '',
     t('new.sum_pace', { time: label(timeout), rounds: maxRounds }),
     ruleNames.length ? t('new.sum_rules', { list: ruleNames.join(', ') }) : t('new.sum_no_rules'),
-    (isPublic ? t('new.who_anyone') : t('new.who_link')) + (invited.length ? ' · ' + t('new.sum_invites', { names: invited.join(', ') }) : '')
+    (isPublic ? t('new.who_anyone') : t('new.who_link')) + (invited.length ? ' · ' + t('new.sum_invites', { names: invited.join(', ') }) : '') + (botsIn ? ' · ' + t('new.sum_bots', { n: botsIn }) : '')
   ].filter(Boolean));
 </script>
 
@@ -246,6 +249,14 @@
             <p class="small muted">{t(old && !others.length && !pool.length ? 'new.rematch_nobody' : 'friends.room_help')}</p>
           </fieldset>
         {/if}
+        <div class="bots" role="group" aria-labelledby="bots-title" aria-describedby="bots-help">
+          <span class="what"><strong id="bots-title"><Icon name="bot" /> {t(old && others.some((p) => p.is_bot) ? 'new.bots_more' : 'new.bots')}</strong><span class="small muted block" id="bots-help">{t('new.bots_help')}</span></span>
+          <span class="count-bots">
+            <button type="button" class="secondary step" aria-label={t('new.bots_less')} disabled={!bots} onclick={() => (bots -= 1)}>−</button>
+            <output aria-live="polite">{bots}</output>
+            <button type="button" class="secondary step" aria-label={t('new.bots_add')} disabled={full} onclick={() => (bots += 1)}>+</button>
+          </span>
+        </div>
       </div>
     </div>
 
@@ -318,7 +329,13 @@
 
   .who-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 8px; }
   .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; }
-  .friends { display: grid; gap: 6px; }
+  .friends { display: grid; gap: 6px; margin-top: 8px; }
+  .bots { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .bots .what { min-width: 0; }
+  .bots strong { display: inline-flex; align-items: center; gap: 6px; }
+  .count-bots { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+  .count-bots output { min-width: 1.6em; text-align: center; font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .step { width: 44px; height: 44px; padding: 0; font-size: 1.3rem; line-height: 1; }
   .chips { display: flex; flex-wrap: wrap; gap: 12px 10px; }
   .chip {
     position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 4px;

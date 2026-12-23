@@ -531,6 +531,38 @@ bea.page.off('pageerror', onPageError);
 assert(consoleErrors.length === 0, `no console errors with the music on: ${consoleErrors.join(' | ')}`);
 log('background music: off by default, a box and a volume slider in Ajustes, in a game and in the menus, silent in the help, no console errors');
 
+// the same account on two devices (#324): the settings come with it, and neither undoes the other's
+{
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'es-ES' });
+  const phone = await ctx.newPage();
+  await phone.goto(`${BASE}/login`);
+  await phone.getByLabel('Correo electrónico').fill(`bea.${stamp}@example.com`);
+  await phone.getByLabel('Contraseña').fill('una frase bastante larga');
+  await phone.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await phone.waitForURL((u) => !u.pathname.startsWith('/login'));
+  // applied just by signing in: Bea turned the music on a moment ago, on the computer
+  const kept = () => phone.evaluate(() => JSON.parse(localStorage.getItem('ptaspoly.ui') ?? '{}'));
+  assert((await kept()).music === true, 'a new device takes the settings on signing in, without reloading');
+  await bea.page.goto(`${BASE}/settings#p-appearance`);
+  await bea.page.getByLabel('Modo oscuro').waitFor();
+  await phone.goto(`${BASE}/settings#p-appearance`);
+  await phone.getByLabel('Modo oscuro').selectOption('dark');
+  await savedPrefs(phone, { dark: 'dark' });
+  // the computer still has the page from before: it saves only what is touched there
+  await bea.page.getByLabel('Tamaño de letra').selectOption('large');
+  await savedPrefs(bea.page, { text: 'large', dark: 'dark' });
+  // and on coming back to it, it shows what the phone changed
+  await bea.page.waitForTimeout(3100);
+  await bea.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await bea.page.waitForFunction(() => document.documentElement.dataset.mode === 'dark');
+  assert(await bea.page.getByLabel('Modo oscuro').inputValue() === 'dark', 'Ajustes, open, shows it too');
+  await bea.page.getByLabel('Tamaño de letra').selectOption('normal');
+  await bea.page.getByLabel('Modo oscuro').selectOption('auto');
+  await savedPrefs(bea.page, { text: 'normal', dark: 'auto' });
+  await ctx.close();
+  log('settings on two devices: applied on signing in, only what is touched is saved, and refreshed on coming back');
+}
+
 // personalised, past-tense history
 await open(ana, gameUrl);
 await ana.page.getByRole('tab', { name: 'Historial' }).click();

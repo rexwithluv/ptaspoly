@@ -13,6 +13,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.46.2] — 2026-12-23
+
+- **Tus ajustes, iguales en todos tus dispositivos.** El tema, el sonido, el chat y lo demás se aplican nada más entrar, y lo que cambias en el móvil llega al PC al volver a él, o en un minuto si ya lo estás usando.
+- **Arreglado: un ajuste que volvía atrás.** Tocar algo en un dispositivo ya no deshace lo que habías cambiado en otro.
+
 ## [v2.46.1] — 2026-12-23
 
 - **Arreglado: crear la cuenta a la vez que otra persona con el mismo nombre.** A una de las dos le salía un error. Ahora las dos entran, cada una con su `@nick`.

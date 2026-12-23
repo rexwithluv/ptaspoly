@@ -32,5 +32,5 @@
   .overlay { position: fixed; inset: 0; z-index: 60; background: var(--scrim); display: grid; place-items: center; padding: 16px; }
   .result { max-width: 380px; width: 100%; justify-items: center; text-align: center; border-left: 6px solid var(--icon-2); }
   .result h2, .result p { margin: 0; }
-  .quip { font-family: var(--f-display); font-size: 1.15rem; line-height: 1.35; }
+  .result .quip { font-size: 1.15rem; font-style: italic; line-height: 1.35; margin: 8px 0; text-wrap: balance; }
 </style>

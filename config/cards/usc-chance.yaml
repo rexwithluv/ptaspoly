@@ -60,7 +60,7 @@ cards:
   - id: ch_repairs
     text:
       es: "El botellón acaba en tu piso y se va de las manos. Paga 25 ptas por casiña y 100 ptas por piso universitario."
-      gl: "O botellón remata no teu piso e vai das mans. Paga 25 ptas por casiña e 100 ptas por piso universitario."
+      gl: "O botellón remata no teu piso e desmádrase todo. Paga 25 ptas por casiña e 100 ptas por piso universitario."
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:

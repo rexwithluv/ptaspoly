@@ -44,8 +44,8 @@ cards:
     effect: { type: go_to_jail }
   - id: ch_out
     text:
-      es: "Vuelves a casa sin que se entere nadie. Guarda esta carta para salir de Cruising."
-      gl: "Volves para casa sen que se entere naide. Garda esta carta para saír de Cruising."
+      es: "Vuelves de la verbena con los zapatos en la mano y nadie se entera. Guarda esta carta para salir de Cruising."
+      gl: "Volves da verbena cos zapatos na man e ninguén se decata. Garda esta carta para saír de Cruising."
     effect: { type: get_out_card }
   - id: ch_lottery
     text:

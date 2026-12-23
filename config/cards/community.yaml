@@ -9,8 +9,8 @@ cards:
     effect: { type: move_to, target: go }
   - id: cm_refund
     text:
-      es: "Te devuelven la fianza del piso de estudiantes. Cobra 100 ptas."
-      gl: "Devólvenche a fianza do piso de estudantes. Cobra 100 ptas."
+      es: "Aparece detrás de la lareira el sobre que escondió tu abuelo. Cobra 100 ptas."
+      gl: "Aparece detrás da lareira o sobre que agochou o teu avó. Cobra 100 ptas."
     effect: { type: collect, amount: 100 }
   - id: cm_birthday
     text:
@@ -65,7 +65,7 @@ cards:
   - id: cm_monterreal
     text:
       es: "Te invitan a la Festa da Arribada de Baiona. Avanza hasta la Carabela Pinta."
-      gl: "Invítante á Festa da Arribada de Baiona. Avanza ata a Carabela Pinta."
+      gl: "Convídante á Festa da Arribada de Baiona. Avanza ata a Carabela Pinta."
     effect: { type: move_to, target: s11 }
   - id: cm_back
     text:

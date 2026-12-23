@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from '$lib/components/Icon.svelte';
-  import BotBadge from '$lib/components/BotBadge.svelte';
+  import BoardPreview from '$lib/components/BoardPreview.svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -8,23 +8,37 @@
   import CopyLink from '$lib/components/CopyLink.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Piece from '$lib/components/Piece.svelte';
+  import RulesSheet from '$lib/components/RulesSheet.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import type { FriendRow, Overview } from '$lib/friends.svelte';
   import { toast } from '$lib/toast.svelte';
   import { askConfirm } from '$lib/confirm.svelte';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
-  import type { Game } from '$lib/types';
+  import { houseRules, ruleLines, ruleParams } from '$lib/rules';
+  import type { Board, Game, GameState } from '$lib/types';
 
-  let { game, onchange }: { game: Game; onchange: (g: Game) => void } = $props();
+  /* The waiting room: the table with its seats, the game you are about to play, and the way in or to start. */
+  let { game, board, onchange }: { game: Game; board: Board; onchange: (g: Game) => void } = $props();
+  const WIDE = 1000;
   let error = $state<string | null>(null);
   let invite = $state<string | null>(null);
+  // notices rise above the bar held at the bottom of a phone or a tablet
+  let width = $state(0), dockHeight = $state(0);
+  $effect(() => {
+    if (!width || width >= WIDE) return;
+    document.documentElement.style.setProperty('--toast-lift', `${dockHeight}px`);
+    return () => document.documentElement.style.removeProperty('--toast-lift');
+  });
   const me = $derived(game.participants.find((p) => p.is_me));
   const shareLink = $derived(page.url.origin + page.url.pathname);
-  const timeoutLabel = $derived(
-    game.settings.turn_timeout_minutes < 1440
-      ? t('new.hours', { n: game.settings.turn_timeout_minutes / 60 })
-      : t('new.days', { n: game.settings.turn_timeout_minutes / 1440 })
-  );
+  const host = $derived(game.participants.find((p) => p.is_creator));
+  const seats = $derived(Math.max(game.settings.max_players ?? 6, game.participants.length));
+  const rules = $derived(game.settings.rules as GameState['rules']);
+  const minutes = $derived(game.settings.turn_timeout_minutes);
+  // the clock and the money, always the first two lines; the rest is what makes this game different
+  const basics = $derived(ruleLines(rules, minutes).slice(0, 2));
+  let rulesOpen = $state(false);
+  let shareOpen = $state(false);
 
   async function run(fn: () => Promise<void>) {
     error = null;
@@ -47,7 +61,7 @@
   let friendsOpen = $state(false);
   let friends = $state<FriendRow[] | null>(null);
   let picked = $state<number[]>([]);
-  const seatsLeft = $derived((game.settings.max_players ?? 6) - game.participants.length);
+  const seatsLeft = $derived(seats - game.participants.length);
   /* bots (#250): the creator fills a free seat with one; the server plays it */
   const addBot = () => run(async () => {
     const g = await api<Game>(`/games/${game.id}/bots`, { method: 'POST' });
@@ -69,55 +83,110 @@
     const names = chosen.filter((f) => r.added.includes(f.id)).map((f) => f.name).join(', ');
     toast(names ? t('friends.invited_ok', { game: game.name, names }) : t('friends.invited_none'), names ? 'good' : 'info', 6000);
   });
+  const INVITE = { max_uses: 5, expires_days: 7 };
   const createInvite = () => run(async () => {
-    invite = (await api('/invitations', { method: 'POST', body: { max_uses: 5, expires_days: 7, game_id: game.id } })).link;
+    invite = (await api('/invitations', { method: 'POST', body: { ...INVITE, game_id: game.id } })).link;
   });
 </script>
 
-<div class="narrow stack">
-  <h1>{game.name}</h1>
-  <p class="muted">{#if game.public}<span class="badge">{t('lobby.public')}</span> {/if}{t('lobby.title')} · {t('lobby.settings', { timeout: timeoutLabel, cash: game.settings.rules.starting_cash })}</p>
-  {#if game.public}<p class="small muted">{t('lobby.public_help')}</p>{/if}
-  <ErrorBox message={error} />
-  <ul class="card players">
-    {#each game.participants as p (p.id)}
-      <li class="row"><Piece piece={p.piece} color={p.color} /> <strong>{p.name}</strong> {#if p.is_bot}<BotBadge />{/if} {#if p.is_creator}<Icon name="crown" label={t('lobby.creator')} />{/if}
-        {#if me?.is_creator && !p.is_me}<button class="small secondary remove" onclick={() => remove(p)} aria-label={t('lobby.remove_named', { name: p.name })}>{t('lobby.remove')}</button>{/if}</li>
-    {/each}
-  </ul>
-  {#if me?.is_creator && seatsLeft > 0}
-    <div class="add-bot">
-      <button class="secondary" onclick={addBot} aria-describedby="add-bot-help"><Icon name="bot" /> {t('lobby.add_bot')}</button>
-      <p class="small muted" id="add-bot-help">{t('lobby.add_bot_help')}</p>
+{#snippet table()}
+  <section class="card table" aria-labelledby="lobby-table">
+    <div class="title">
+      <h2 id="lobby-table">{t('lobby.table')}</h2>
+      <span class="muted">{t('lobby.seats', { n: game.participants.length, max: seats })}</span>
     </div>
-  {/if}
-  {#if !me}
-    <button onclick={join}>{t('lobby.join')}</button>
-  {:else}
-    <div class="card stack">
-      <CopyLink value={shareLink} label={t('lobby.share')} title={game.name} />
-      {#if seatsLeft > 0}
-        <button class="secondary friends-btn" onclick={openFriends}><Icon name="people" /> {t('friends.invite_friends')}</button>
-      {/if}
-      <p class="small">{t('lobby.invite_new')}</p>
-      <button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>
-      {#if invite}<CopyLink value={invite} label={t('admin.link')} title={game.name} autocopy />{/if}
-    </div>
-    {#if me.is_creator}
-      <button onclick={start} disabled={game.participants.length < 2}>{t('lobby.start')}</button>
-      {#if game.participants.length < 2}<p class="muted small">{t('lobby.need_players')}</p>{/if}
-    {:else}
-      <p class="muted">{t('lobby.waiting_creator')}</p>
+    <ul class="players">
+      {#each game.participants as p (p.id)}
+        <li>
+          <Piece piece={p.piece} color={p.color} size={36} />
+          <span class="who">
+            <strong>{p.name}</strong>
+            {#if p.is_bot}<span class="tag"><Icon name="bot" /> {t('bot.badge')}</span>
+            {:else if p.is_creator}<span class="tag"><Icon name="crown" /> {t('lobby.creator_tag')}</span>
+            {:else if p.is_me}<span class="tag">{t('common.you')}</span>{/if}
+          </span>
+          {#if me?.is_creator && !p.is_me}<button class="plain remove" onclick={() => remove(p)} aria-label={t('lobby.remove_named', { name: p.name })}><Icon name="close" /></button>{/if}
+        </li>
+      {/each}
+      {#each { length: Math.max(0, seatsLeft) }, i (i)}
+        <li class="free"><span class="ring" aria-hidden="true"></span>{t('lobby.free')}</li>
+      {/each}
+    </ul>
+    {#if me}
+      <div class="fill">
+        {#if seatsLeft > 0}
+          <button class="secondary" onclick={openFriends}><Icon name="people" size="1.6em" />{t('friends.invite_friends')}</button>
+          {#if me.is_creator}<button class="secondary" onclick={addBot}><Icon name="bot" size="1.6em" />{t('lobby.add_bot')}</button>{/if}
+        {/if}
+        <button class="secondary" onclick={() => (shareOpen = true)}><Icon name="share" size="1.6em" />{t('lobby.share_link')}</button>
+      </div>
     {/if}
-    <button class="quiet danger leave" onclick={leave}><Icon name="alert" />{t('lobby.leave')}</button>
-  {/if}
+  </section>
+{/snippet}
+
+{#snippet about()}
+  <section class="card about" aria-labelledby="lobby-game">
+    <h2 id="lobby-game">{t('lobby.this_game')}</h2>
+    <div class="board">
+      <span class="mini"><BoardPreview squares={board.squares} groups={board.groups} emblem={board.emblem} /></span>
+      <div>
+        <strong>{loc(board.name)}</strong>
+        {#each basics as line (line.key)}<span class="muted">{t(line.key, ruleParams(line.params))}</span>{/each}
+      </div>
+    </div>
+    <ul class="house">
+      {#each houseRules(rules, minutes) as line (line.key)}<li><Icon name={line.icon} size="1.3em" />{t(line.key, ruleParams(line.params))}</li>{/each}
+    </ul>
+    <button class="secondary small" onclick={() => (rulesOpen = true)}>{t('lobby.all_rules')}</button>
+  </section>
+{/snippet}
+
+<div class="container room" bind:clientWidth={width}>
+  <h1>{game.name}</h1>
+  <p class="muted sub">{t('lobby.title')}{#if game.public}{' '}<span class="badge">{t('lobby.public')}</span>{/if}</p>
+  {#if game.public}<p class="small muted sub">{t('lobby.public_help')}</p>{/if}
+  <div class="cols">
+    <!-- who arrives with the link sees first what they are joining -->
+    {#if me}{@render table()}{@render about()}{:else}{@render about()}{@render table()}{/if}
+    {#if me}<button class="quiet danger small leave" onclick={leave}><Icon name="alert" />{t('lobby.leave')}</button>{/if}
+    <div class="dock" bind:clientHeight={dockHeight}>
+      <ErrorBox message={error} />
+      {#if !me}
+        <button class="big" onclick={join}>{t('lobby.join')}</button>
+      {:else if me.is_creator}
+        <button class="big" onclick={start} disabled={game.participants.length < 2} aria-describedby={game.participants.length < 2 ? 'need-players' : undefined}>{t('lobby.start')}</button>
+        {#if game.participants.length < 2}<p class="muted" id="need-players">{t('lobby.need_players')}</p>{/if}
+      {:else}
+        <p><strong>{host ? t('lobby.waiting_for', { name: host.name }) : t('lobby.waiting_creator')}</strong></p>
+        <p class="muted">{t('lobby.waiting_help')}</p>
+      {/if}
+    </div>
+  </div>
 </div>
+
+{#if rulesOpen}<RulesSheet {rules} turnMinutes={minutes} onclose={() => (rulesOpen = false)} />{/if}
+
+{#if shareOpen}
+  <Sheet label={t('lobby.share_link')} onclose={() => (shareOpen = false)}>
+    <div class="title">
+      <h2>{t('lobby.share_link')}</h2>
+      <button type="button" class="plain x" aria-label={t('common.close')} onclick={() => (shareOpen = false)}><Icon name="close" size="1.3em" /></button>
+    </div>
+    <CopyLink value={shareLink} label={t('lobby.share')} title={game.name} />
+    <hr />
+    <h3>{t('lobby.invite_new')}</h3>
+    <p class="muted">{t('lobby.invite_new_help', { n: INVITE.max_uses, days: INVITE.expires_days })}</p>
+    <ErrorBox message={error} />
+    {#if invite}<CopyLink value={invite} label={t('admin.link')} title={game.name} autocopy />
+    {:else}<button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>{/if}
+  </Sheet>
+{/if}
 
 {#if friendsOpen}
   <Sheet label={t('friends.invite_friends')} onclose={() => (friendsOpen = false)}>
-    <div class="row head">
+    <div class="title">
       <h2>{t('friends.invite_friends')}</h2>
-      <button type="button" class="small secondary" onclick={() => (friendsOpen = false)}>{t('common.close')}</button>
+      <button type="button" class="plain x" aria-label={t('common.close')} onclick={() => (friendsOpen = false)}><Icon name="close" size="1.3em" /></button>
     </div>
     {#if friends && !friends.length}
       <p>{t('friends.empty_title')}</p>
@@ -141,19 +210,65 @@
 {/if}
 
 <style>
-  .head { justify-content: space-between; }
-  .head h2 { margin: 0; font-size: 1.15rem; }
-  .friends-btn { justify-self: start; }
+  .room { max-width: 672px; }
+  .room > h1 { margin: 8px 0 2px; }
+  .sub { margin: 0 0 6px; }
+  .cols { display: grid; gap: 14px; margin-top: 14px; }
+  section { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  h2, h3, .dock p { margin: 0; }
+  .title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .title h2 { font-size: 1.2rem; }
+  .x { flex: none; width: 44px; height: 44px; margin: -8px -8px -8px 0; }
+
+  /* the seats: two or three across, taken ones first; a free one says so and has a dashed edge */
+  .players { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(148px, 30%), 1fr)); gap: 8px; }
+  .players li {
+    display: flex; align-items: center; gap: 8px; min-height: 58px; min-width: 0; padding: 6px 4px 6px 8px;
+    border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2);
+  }
+  .players :global(svg) { flex: none; }
+  .players .free { border: 1.5px dashed var(--control); background: none; color: var(--muted); }
+  .ring { width: 36px; height: 36px; flex: none; border: 1.5px dashed var(--control); border-radius: 50%; }
+  .who { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+  .who strong { overflow-wrap: anywhere; }
+  .tag { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.85rem; }
+  .remove { flex: none; width: 36px; height: 44px; color: var(--muted); }
+  .remove:hover { color: var(--text); }
+
+  /* the ways to fill the table, all the same size */
+  .fill { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  .fill button { flex-direction: column; gap: 5px; min-height: 76px; padding: 8px 4px; font-size: 0.88rem; line-height: 1.15; text-align: center; }
+
+  .board { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .board > div { display: grid; gap: 2px; }
+  .board strong { font-size: 1.05rem; }
+  .house { list-style: none; margin: 0; padding: 12px 0 0; display: grid; gap: 6px; border-top: 1px solid var(--line); }
+  .house li { display: flex; align-items: center; gap: 8px; }
+  .about > button { justify-self: start; }
+  .leave { justify-self: center; }
+
+  /* the next step stays at hand at the bottom of a phone or a tablet, however long the room is */
+  .dock {
+    position: sticky; bottom: 0; z-index: 5; display: grid; gap: 6px; text-align: center; margin: 0 -16px;
+    padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 2.5px solid var(--text);
+  }
+  @media (min-width: 680px) { .dock { margin: 0; border: 2.5px solid var(--text); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; } }
+  @media (min-width: 1000px) {
+    .room { max-width: 1140px; }
+    .cols { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 14px 18px; align-items: start; }
+    .table { grid-area: 1 / 1 / -1 / 2; }
+    .about { grid-area: 1 / 2; }
+    .dock { grid-area: 2 / 2; position: static; padding: 0; border: 0; background: none; }
+    .leave { grid-area: 3 / 2; }
+  }
+
+  hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--line); }
+  h3 { font-size: 1rem; }
+  h3 + p { margin: -6px 0 0; }
   .friends { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .friend { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 400; cursor: pointer; border-bottom: 1px solid var(--line); }
   .friend .token { display: inline-flex; flex: none; }
   .friend .names { display: grid; min-width: 0; }
   .friend .names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .center { text-align: center; }
-  .players { list-style: none; margin: 12px 0 0; display: grid; gap: 8px; }
-  .remove { margin-left: auto; }
-  /* buttons on their own line keep their width, not the column's */
-  .leave { display: flex; width: fit-content; max-width: 100%; text-align: left; }
-  .add-bot { display: grid; gap: 4px; justify-items: start; }
-  .add-bot p { margin: 0; }
 </style>

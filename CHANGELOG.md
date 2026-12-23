@@ -13,6 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **La sala de espera, como una mesa.** Ves todos los asientos: quién está, con su ficha, y cuántos quedan libres. Debajo, tres botones iguales para llenarla: «Invitar amistades», «Añadir bot» y «Compartir enlace».
+- **Sabes a qué vas a jugar antes de empezar.** La sala enseña el tablero, el ritmo de los turnos, el dinero y las reglas elegidas, y «Ver todas las reglas» abre la lista completa. Quien llega con el enlace lo ve antes de unirse.
+- **«Empezar partida», siempre a mano.** En el móvil y en la tableta se queda fijo abajo; en el ordenador, a la derecha. Si aún falta gente, lo dice debajo.
+
 ## [v2.51.0] — 2026-12-23
 
 - **Perdón divino: si solo quedáis dos, Dios contesta al momento.** Antes, quien rezaba se saltaba sus turnos unos minutos y la otra persona jugaba sola. Ahora Dios ve que sois dos, responde en el acto y dice lo que piensa. Vale para las partidas nuevas; las que ya están en curso siguen igual.

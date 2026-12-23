@@ -397,7 +397,7 @@
                   <button class="small secondary" disabled={working === r.id} onclick={() => toggleHidden(r)}>{r.message.hidden ? t('admin.rep.unhide') : t('admin.rep.hide')}</button>
                 {/if}
                 {#if r.message?.image && !r.message.image.expired}
-                  <button class="small danger" disabled={working === r.id} onclick={() => deleteImage(r)}>{t('admin.rep.image_delete')}</button>
+                  <button class="small quiet danger" disabled={working === r.id} onclick={() => deleteImage(r)}><Icon name="alert" />{t('admin.rep.image_delete')}</button>
                 {/if}
                 {#if r.status === 'open'}
                   <span class="resolve">

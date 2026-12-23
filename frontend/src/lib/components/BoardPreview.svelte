@@ -25,7 +25,7 @@
     <i style="grid-row:{c.row};grid-column:{c.col};{color(sq) ? `background:${color(sq)}` : ''}" class:corner={i % side === 0} title={loc(sq.name)}></i>
   {/each}
   <!-- the middle of the board, paper like the real one, with the board's emblem -->
-  <span class="centre" style="grid-row:2 / {side + 1};grid-column:2 / {side + 1}">{#if emblem}<Icon name={emblem} />{/if}</span>
+  <span class="centre paper" style="grid-row:2 / {side + 1};grid-column:2 / {side + 1}">{#if emblem}<Icon name={emblem} />{/if}</span>
 </div>
 
 <style>

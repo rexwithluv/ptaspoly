@@ -3,7 +3,7 @@
  * Components only use tokens. Board colours for groups come from the board YAML unless the
  * skin defines its own palette (--g1 … --g8, used with the YAML colour as fallback).
  *
- * Five skins (#45): Tradicional (the default), Casiña (the base tokens below), Duro, Burbuja and
+ * Four skins (#45, #215): Tradicional (the default), Casiña (the base tokens below), Burbuja and
  * Rúa. Fonts are self-hosted and loaded with every weight and style they use, so the browser never
  * fakes a bold or an italic.
  */
@@ -22,12 +22,6 @@
 @import '@fontsource/nunito-sans/400-italic.css';
 @import '@fontsource/nunito-sans/700.css';
 @import '@fontsource/nunito-sans/800.css';
-@import '@fontsource/bricolage-grotesque/700.css';
-@import '@fontsource/bricolage-grotesque/800.css';
-@import '@fontsource/ibm-plex-sans/400.css';
-@import '@fontsource/ibm-plex-sans/400-italic.css';
-@import '@fontsource/ibm-plex-sans/600.css';
-@import '@fontsource/ibm-plex-sans/700.css';
 @import '@fontsource/baloo-2/600.css';
 @import '@fontsource/baloo-2/800.css';
 @import '@fontsource/inter/400.css';
@@ -67,6 +61,14 @@
   --control-accent: var(--accent);
   color-scheme: light;
 
+  /* how the buttons and cards of a theme are made; app.css has one rule for all of them (#215).
+     --btn-edge-2 is the outline of a secondary button: it has to be seen on its card (3:1). */
+  --radius-btn: 10px; --btn-bw: 0px; --btn-edge: transparent; --btn-shadow: none; --btn-edge-2: var(--control);
+  --btn-font: var(--f-body); --btn-case: none; --btn-track: 0; --btn-weight: 800;
+  --card-bw: 1px; --card-edge: #cbc7bb;
+  /* the names on the board's squares, 6 to 11 px: apart from the labels, which can be bolder or in capitals */
+  --f-board: var(--f-label); --board-case: var(--label-case); --board-weight: var(--label-weight); --board-track: var(--label-track);
+
   /* legacy aliases used by older components */
   --border: var(--line); --primary: var(--accent); --primary-contrast: var(--accent-ink); --font: var(--f-body);
   --radius-sm: calc(var(--radius) * 0.62);
@@ -81,7 +83,7 @@
   --c-violet: #c99ae6; --c-teal: #6cc5bd;
   /* light colours in the dark: text on them is dark */
   --accent-2-ink: #1c1612; --bad-ink: #1c1612; --good-ink: #1c1612; --warn-ink: #1c1612;
-  --deck-a-ink: #1c1612; --deck-b-ink: #1c1612; --control: #a08d7a;
+  --deck-a-ink: #1c1612; --deck-b-ink: #1c1612; --control: #a08d7a; --card-edge: var(--line);
   --bad: #f4806f; --good: #8cc777; --warn: #f39a55;
   --bad-soft: #4a231e; --good-soft: #23361b;
   --g8: #a89584;
@@ -97,42 +99,14 @@
   --link: #86c4de; --focus: #86c4de; --control: #7f9184;
 }
 
-/* Duro: pesetas of the eighties. Banknote colours, cardboard shadows, rubber stamps. */
-:root[data-skin='duro'] {
-  --bg: #ece1c8; --surface: #fffaf0; --surface-2: #f3e9d3; --text: #2a2118; --muted: #5b4b39; --line: #d9caa9;
-  --accent: #a8402a; --accent-ink: #fffaf0; --accent-2: #2c6a4e; --accent-2-ink: #ffffff;
-  --bad: #a8402a; --good: #2c6a4e; --warn: #c58a1d; --warn-ink: #2a2118;
-  --bad-soft: #f3d9cf; --good-soft: #dbe9dd; --on-soft: #2a2118;
-  --board-line: #2a2118; --board-frame: #2a2118; --sq-bg: #fffaf0; --corner-bg: #f3e9d3; --center-bg: #f3e9d3;
-  --radius: 8px; --board-radius: 4px; --gap: 1.5px; --frame-w: 2px; --shadow: 0 4px 0 rgb(42 33 24 / 0.25);
-  --f-body: 'IBM Plex Sans', system-ui, sans-serif; --f-display: 'Bricolage Grotesque', system-ui, sans-serif;
-  --f-label: 'IBM Plex Sans', system-ui, sans-serif; --f-num: 'IBM Plex Sans', system-ui, sans-serif;
-  --label-case: none; --label-weight: 700; --label-track: 0; --display-weight: 800;
-  --icon: #2a2118; --icon-2: #a8402a; --icon-fill: #f3e9d3; --icon-sw: 1.7;
-  --stamp: #a8402a; --deck-a: #c58a1d; --deck-b: #2c6a4e; --deck-a-ink: #2a2118; --deck-b-ink: #ffffff;
-  --die-face: #fffaf0; --die-pip: #2a2118; --die-line: #2a2118;
-  --link: #2c6a4e; --control: #7d6a52; --focus: #2c6a4e;
-}
-:root[data-skin='duro'][data-mode='dark'] {
-  --bad: #f4806f; --good: #8cc777; --warn: #f39a55; --bad-soft: #4a231e; --good-soft: #23361b;
-  --bad-ink: #1d1913; --good-ink: #1d1913; --warn-ink: #1d1913;
-  --bg: #1d1913; --surface: #2b251c; --surface-2: #352d22; --text: #f3e9d6; --muted: #cbbca2; --line: #4a3f30;
-  --accent: #ec8a6f; --accent-ink: #1d1913; --accent-2: #7cc6a1; --accent-2-ink: #1d1913; --on-soft: #f3e9d6;
-  --board-line: #6a5b47; --board-frame: #8a7a62; --sq-bg: #2b251c; --corner-bg: #241f17; --center-bg: #1d1913;
-  --icon: #f3e9d6; --icon-2: #ec8a6f; --icon-fill: #352d22; --shadow: 0 4px 0 rgb(0 0 0 / 0.4);
-  --stamp: #ec8a6f; --deck-a: #e6b35a; --deck-b: #7cc6a1; --deck-a-ink: #1d1913; --deck-b-ink: #1d1913;
-  --die-face: #f3e9d6; --die-pip: #1d1913; --die-line: #6a5b47;
-  --link: #7cc6a1; --focus: #7cc6a1; --control: #a8977c;
-}
-
 /* Burbuja: property-bubble satire. Bubblegum, pool blue and gold bricks; thick outlines. */
 :root[data-skin='burbuja'] {
   --bg: #ffe9f2; --surface: #ffffff; --surface-2: #fff1f7; --text: #2b1330; --muted: #5e4463; --line: #f2c9dc;
   --accent: #b3125a; --accent-ink: #ffffff; --accent-2: #0b6f79; --accent-2-ink: #ffffff;
-  --bad: #b3125a; --good: #1f7a3a; --warn: #e0a92a; --warn-ink: #2b1330;
-  --bad-soft: #fbd7e6; --good-soft: #d8f0df; --on-soft: #2b1330;
+  --bad: #b42318; --good: #1f7a3a; --warn: #e0a92a; --warn-ink: #2b1330;
+  --bad-soft: #fde0dc; --good-soft: #d8f0df; --on-soft: #2b1330;
   --board-line: #2b1330; --board-frame: #2b1330; --sq-bg: #ffffff; --corner-bg: #fff1f7; --center-bg: #fff1f7;
-  --radius: 18px; --board-radius: 16px; --gap: 1.5px; --frame-w: 3px; --shadow: 0 4px 0 rgb(43 19 48 / 0.2);
+  --radius: 16px; --board-radius: 16px; --gap: 1.5px; --frame-w: 3px; --shadow: 0 4px 0 rgb(43 19 48 / 0.2);
   --f-body: 'Inter', system-ui, sans-serif; --f-display: 'Baloo 2', system-ui, sans-serif;
   --f-label: 'Baloo 2', system-ui, sans-serif; --f-num: 'Inter', system-ui, sans-serif;
   --label-case: none; --label-weight: 800; --label-track: 0; --display-weight: 800;
@@ -140,9 +114,13 @@
   --stamp: #b3125a; --deck-a: #e0a92a; --deck-b: #0b6f79; --deck-a-ink: #2b1330; --deck-b-ink: #ffffff;
   --die-face: #ffffff; --die-pip: #2b1330; --die-line: #2b1330;
   --link: #0b6f79; --control: #8a6a8f; --focus: #0b6f79;
+  /* its mark is the round button; everything else keeps the shapes of the other themes */
+  --radius-btn: 999px; --btn-bw: 3px; --btn-edge: var(--board-line); --btn-shadow: 0 3px 0 var(--board-line); --btn-edge-2: var(--board-line);
+  --btn-font: var(--f-label); --card-bw: 2.5px; --card-edge: var(--board-line);
+  --f-board: var(--f-body); --board-weight: 700; /* Baloo clogs up at the size of a square */
 }
 :root[data-skin='burbuja'][data-mode='dark'] {
-  --bad: #ff86bd; --good: #8cc777; --warn: #f0c45a; --bad-soft: #4d1f33; --good-soft: #23361b;
+  --bad: #ff9f8f; --good: #8cc777; --warn: #f0c45a; --bad-soft: #4d221c; --good-soft: #23361b;
   --bad-ink: #1c0f20; --good-ink: #1c0f20; --warn-ink: #1c0f20;
   --bg: #1c0f20; --surface: #2b1830; --surface-2: #35203b; --text: #ffeaf4; --muted: #d9b8cc; --line: #4b2f52;
   --accent: #ff86bd; --accent-ink: #2b1330; --accent-2: #5fd4de; --accent-2-ink: #1c0f20; --on-soft: #ffeaf4;
@@ -150,14 +128,14 @@
   --icon: #ffeaf4; --icon-2: #ff86bd; --icon-fill: #35203b; --shadow: 0 4px 0 rgb(0 0 0 / 0.4);
   --stamp: #ff86bd; --deck-a: #f0c45a; --deck-b: #5fd4de; --deck-a-ink: #1c0f20; --deck-b-ink: #1c0f20;
   --die-face: #ffeaf4; --die-pip: #1c0f20; --die-line: #6d4a74;
-  --link: #5fd4de; --focus: #5fd4de; --control: #a487aa;
+  --link: #5fd4de; --focus: #5fd4de; --control: #a487aa; --btn-edge-2: var(--control); --card-edge: var(--board-line);
 }
 
 /* Rúa: street signs. Plate blue and signal yellow; clean, modern and very legible. */
 :root[data-skin='rua'] {
   --bg: #e9edf3; --surface: #ffffff; --surface-2: #f2f5f9; --text: #121826; --muted: #46506a; --line: #d3d9e4;
-  --accent: #1c4b9b; --accent-ink: #ffffff; --accent-2: #8a6a00; --accent-2-ink: #ffffff;
-  --bad: #b3261e; --good: #1f6f3a; --warn: #f2c200; --warn-ink: #121826;
+  --accent: #1c4b9b; --accent-ink: #ffffff; --accent-2: #f2c200; --accent-2-ink: #121826;
+  --bad: #b3261e; --good: #1f6f3a; --warn: #e8761c; --warn-ink: #121826;
   --bad-soft: #f8dad7; --good-soft: #d9eedf; --on-soft: #121826;
   --board-line: #c3cbd8; --board-frame: #121826; --sq-bg: #ffffff; --corner-bg: #f2f5f9; --center-bg: #f2f5f9;
   --radius: 6px; --board-radius: 4px; --gap: 1px; --frame-w: 2px; --shadow: 0 1px 3px rgb(18 24 38 / 0.12);
@@ -168,13 +146,15 @@
   --stamp: #1c4b9b; --deck-a: #f2c200; --deck-b: #1c4b9b; --deck-a-ink: #121826; --deck-b-ink: #ffffff;
   --die-face: #ffffff; --die-pip: #121826; --die-line: #c3cbd8;
   --link: #1c4b9b; --control: #6b7590; --focus: #1c4b9b;
+  --radius-btn: 6px; --btn-font: var(--f-label); --btn-case: uppercase; --btn-track: 0.04em; --btn-weight: 700; --card-edge: var(--line);
+  --board-case: none; --board-weight: 600; --board-track: 0; /* long names do not fit in capitals */
 }
 :root[data-skin='rua'][data-mode='dark'] {
   --bad: #f4806f; --good: #8cc777; --warn: #f39a55; --bad-soft: #4a231e; --good-soft: #23361b;
   --bad-ink: #0e1320; --good-ink: #0e1320; --warn-ink: #0e1320;
   --bg: #0e1320; --surface: #1a2233; --surface-2: #222c40; --text: #e8edf6; --muted: #aab6cc; --line: #34405a;
   --accent: #86a8ff; --accent-ink: #0e1320; --accent-2: #f2c200; --accent-2-ink: #0e1320; --on-soft: #e8edf6;
-  --warn: #f2c200; --warn-ink: #0e1320;
+  --warn: #f7a14a; --warn-ink: #0e1320; --card-edge: #3b4864;
   --board-line: #3b4864; --board-frame: #7a88a6; --sq-bg: #1a2233; --corner-bg: #151c2b; --center-bg: #0e1320;
   --icon: #e8edf6; --icon-2: #86a8ff; --icon-fill: #222c40; --shadow: 0 1px 4px rgb(0 0 0 / 0.4);
   --stamp: #86a8ff; --deck-a: #f2c200; --deck-b: #86a8ff; --deck-a-ink: #0e1320; --deck-b-ink: #0e1320;
@@ -195,14 +175,18 @@
   --g1: #c8962e; --g2: #c0532d; --g3: #7d8b2a; --g4: #2f6b3f; --g5: #2a8c8c; --g6: #2b4e9b; --g7: #6b3a7a; --g8: #8c1c2c;
   --stamp: #8c1c2c; --deck-a: #c0532d; --deck-b: #2b4e9b; --die-face: #f6eedb; --die-pip: #1f1a14; --die-line: #1f1a14;
   --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff; --deck-a-ink: #1f1a14; --deck-b-ink: #ffffff;
-  --control: #6b5d4c; --link: #1f3b7a;
+  --control: #6b5d4c; --link: #1f3b7a; --warn: #c8742a; --warn-ink: #1f1a14;
+  --radius-btn: 6px; --btn-bw: 2px; --btn-edge: var(--board-line); --btn-shadow: 2px 2px 0 var(--board-line); --btn-edge-2: var(--board-line);
+  --btn-font: var(--f-label); --btn-case: uppercase; --btn-track: 0.04em; --btn-weight: 600;
+  --card-bw: 2px; --card-edge: var(--board-line);
 }
 :root[data-skin='tradicional'][data-mode='dark'] {
   /* the board stays paper; the table underneath becomes dark wood */
   --bg: #2a1f17; --surface: #3a2c22; --surface-2: #47372a; --text: #f3ead2; --muted: #cdbb9a; --line: #5a4635;
   --accent: #d9a441; --accent-ink: #2a1f17; --bad-soft: #4a2622; --good-soft: #263a26; --on-soft: #f3ead2;
   --accent-2: #8fb0f0; --accent-2-ink: #2a1f17; --bad: #f08a7a; --bad-ink: #2a1f17; --good: #8cc777; --good-ink: #2a1f17;
-  --warn-ink: #2a1f17; --control: #a8927a; --link: #8fb0f0;
+  --warn: #e6a04a; --warn-ink: #2a1f17; --control: #a8927a; --link: #8fb0f0;
+  --icon: #f3ead2; --icon-2: #d9a441; --icon-fill: #47372a; --btn-edge-2: var(--control); --card-edge: #6e5843;
   --shadow: 0 6px 0 rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
@@ -210,6 +194,8 @@
 :root[data-skin='tradicional'][data-mode='dark'] .paper {
   --text: #1f1a14; --muted: #4d4236; --good: #2f6b3f; --bad: #8c1c2c; --surface: #f6eedb; --surface-2: #efe3c3;
   --line: #d7c7a1; --accent-2: #2b4e9b; --link: #2b4e9b; --focus: #2b4e9b; --warn: #b5541f;
+  --accent: #8c1c2c; --accent-ink: #f6eedb; --icon: #1f1a14; --icon-2: #8c1c2c; --icon-fill: #efe3c3;
+  --control: #6b5d4c; --btn-edge-2: var(--board-line); --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff;
   color: var(--text);
 }
 
@@ -228,13 +214,15 @@
    lines, links in the text colour and underlined. Text reaches WCAG AAA (7:1; e2e/contrast.mjs). */
 :root[data-contrast='more'][data-skin][data-mode='light'] {
   --text: #000000; --muted: #000000; --line: #000000; --control: #000000; --link: #000000; --focus: #000000; --on-soft: #000000;
+  --btn-edge-2: #000000; --card-edge: #000000;
 }
 :root[data-contrast='more'][data-skin][data-mode='dark'] {
   --text: #ffffff; --muted: #ffffff; --line: #ffffff; --control: #ffffff; --link: #ffffff; --focus: #ffffff; --on-soft: #ffffff;
+  --btn-edge-2: #ffffff; --card-edge: #ffffff;
 }
 /* the Tradicional board is printed paper even in the dark: black ink on it */
 :root[data-contrast='more'][data-skin='tradicional'][data-mode='dark'] .paper {
-  --text: #000000; --muted: #000000; --line: #000000; --link: #000000; --focus: #000000;
+  --text: #000000; --muted: #000000; --line: #000000; --link: #000000; --focus: #000000; --control: #000000; --btn-edge-2: #000000;
 }
 :root[data-contrast='more'] a:not(.btn, .brand, .tool, .game, .toast) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
 :root[data-contrast='more'] :is(input, select, textarea) { border-width: 2px; }

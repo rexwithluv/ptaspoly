@@ -31,6 +31,10 @@ describe('buttons look like buttons', () => {
         .map(() => f));
     expect(bad).toEqual([]);
   });
+  it('there is no solid red button: next to the main one it could be told apart only by colour', () => {
+    const bad = sources.flatMap(([f, src]) => [...src.matchAll(BUTTON)].filter((m) => { const c = classOf(m[0]); return c.includes('danger') && !c.includes('quiet'); }).map(() => f));
+    expect(bad).toEqual([]);
+  });
   it('there are red quiet buttons to check', () => {
     const n = sources.reduce((sum, [, src]) => sum + [...src.matchAll(BUTTON)].filter((m) => classOf(m[0]).includes('danger') && classOf(m[0]).includes('quiet')).length, 0);
     expect(n).toBeGreaterThanOrEqual(6);

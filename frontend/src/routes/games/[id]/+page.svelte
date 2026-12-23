@@ -687,7 +687,7 @@
           {#if !game.settings.autopilot_after_timeout}
             <button class="small secondary" disabled={adminBusy || animating} onclick={() => adminAction('autopilot-after-timeout')}>{t('admin.spec.autopilot')}</button>
           {/if}
-          <button class="small danger" disabled={adminBusy || animating} onclick={() => adminAction('end')}>{t('admin.spec.end')}</button>
+          <button class="small quiet danger" disabled={adminBusy || animating} onclick={() => adminAction('end')}><Icon name="alert" />{t('admin.spec.end')}</button>
         {:else if game.archived_at}
           <button class="small secondary" disabled={adminBusy} onclick={() => adminAction('unarchive')}>{t('admin.spec.unarchive')}</button>
         {:else}
@@ -1202,7 +1202,7 @@
     #tabpanel > :global(.wall) { height: 100%; --wall-list-max: none; }
     .on-panel #tabpanel:has(> :global(.wall)) { overflow: hidden; }
   }
-  .count { background: var(--bad); color: var(--bad-ink); border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
+  .count { background: var(--bad); color: var(--bad-ink); border-radius: var(--radius-tag); font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
   .players { list-style: none; margin: 0; display: grid; gap: 6px; }
   .players li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--radius-sm); }
   .players li.current { background: var(--surface-2); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent); }

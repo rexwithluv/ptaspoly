@@ -8,10 +8,10 @@
   {#if kind === 'list'}
     {#each [1, 2, 5] as g (g)}<span class="row"><i style="--c:var(--g{g})"></i><span class="line"></span></span>{/each}
   {:else if kind === 'table'}
-    {#each [1, 2, 5] as g (g)}<span class="pile" style="--c:var(--g{g})"><span class="deedlet back"></span><span class="deedlet"><i></i></span></span>{/each}
+    {#each [1, 2, 5] as g (g)}<span class="pile" style="--c:var(--g{g})"><span class="deedlet back paper"></span><span class="deedlet paper"><i></i></span></span>{/each}
   {:else}
     {#each kind === 'deeds' ? [1, 1, 0] : [1, 2, 5] as g, n (n)}
-      <span class="deedlet" class:gap={!g} style="--c:var(--g{g})">{#if g}<i></i><span class="line"></span>{#if kind === 'cards'}<span class="act"></span>{/if}{/if}</span>
+      <span class="deedlet" class:paper={g} class:gap={!g} style="--c:var(--g{g})">{#if g}<i></i><span class="line"></span>{#if kind === 'cards'}<span class="act"></span>{/if}{/if}</span>
     {/each}
   {/if}
 </span>

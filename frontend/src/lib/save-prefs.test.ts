@@ -34,11 +34,11 @@ beforeEach(() => {
 
 describe('saving the preferences', () => {
   it('two changes in a row never travel at once, and only what was touched is sent', async () => {
-    const first = setUi({ theme: 'duro' });
+    const first = setUi({ theme: 'burbuja' });
     const second = setUi({ dark: 'light' });
     setUi({ dark: 'dark' });
     await flush();
-    expect(w.sent).toEqual([{ theme: 'duro' }]);
+    expect(w.sent).toEqual([{ theme: 'burbuja' }]);
     w.answer[0].ok();
     await flush();
     expect(w.sent[1]).toEqual({ dark: 'dark' }); // the two changes made meanwhile, in one go

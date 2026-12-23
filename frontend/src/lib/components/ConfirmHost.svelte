@@ -1,6 +1,7 @@
 <script lang="ts">
   import { answerConfirm, confirmState } from '$lib/confirm.svelte';
   import { t } from '$lib/i18n/index.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import Sheet from './Sheet.svelte';
 </script>
 
@@ -13,7 +14,7 @@
       <!-- the safe choice gets the focus -->
       <!-- svelte-ignore a11y_autofocus -->
       <button class="secondary" autofocus onclick={() => answerConfirm(false)}>{t('common.cancel')}</button>
-      <button class:danger={r.danger} onclick={() => answerConfirm(true)}>{r.confirm}</button>
+      <button class:quiet={r.danger} class:danger={r.danger} onclick={() => answerConfirm(true)}>{#if r.danger}<Icon name="alert" />{/if}{r.confirm}</button>
     </div>
   </Sheet>
 {/if}

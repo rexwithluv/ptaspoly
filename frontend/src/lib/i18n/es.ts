@@ -998,8 +998,6 @@ export const es = {
   'theme.tradicional.desc': 'Papel de estraza, burdeos y letras de cartel de feria.',
   'theme.casina': 'Casiña',
   'theme.casina.desc': 'Musgo, ría y granito. Tranquila y muy gallega.',
-  'theme.duro': 'Duro',
-  'theme.duro.desc': 'Colores de billete de pesetas de los 80 y sombras de cartón.',
   'theme.burbuja': 'Burbuja',
   'theme.burbuja.desc': 'Chicle, piscina y ladrillo de oro. Divertida y descarada.',
   'theme.rua': 'Rúa',

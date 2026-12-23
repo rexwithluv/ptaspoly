@@ -991,8 +991,6 @@ export const gl: Dict = {
   'theme.tradicional.desc': 'Papel de estraza, burdeos e letras de cartel de feira.',
   'theme.casina': 'Casiña',
   'theme.casina.desc': 'Musgo, ría e granito. Tranquila e moi galega.',
-  'theme.duro': 'Duro',
-  'theme.duro.desc': 'Cores de billete de pesetas dos 80 e sombras de cartón.',
   'theme.burbuja': 'Burbulla',
   'theme.burbuja.desc': 'Chicle, piscina e ladrillo de ouro. Divertida e descarada.',
   'theme.rua': 'Rúa',

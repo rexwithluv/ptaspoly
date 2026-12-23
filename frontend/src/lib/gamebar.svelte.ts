@@ -12,6 +12,10 @@ export type GameBar = {
   name: string | null;
   /** «Ronda 3 · Diócesis Tui-Vigo» */
   sub: string;
+  /** the round alone, for a phone: the money takes the place of the board's name there */
+  round: string;
+  /** your money (#310), or null: a finished game, or you are out of it or only looking */
+  cash: number | null;
   /** a running game: the turn strip shows */
   active: boolean;
   /** it is your turn */
@@ -27,14 +31,14 @@ export type GameBar = {
   tools: Snippet | null;
 };
 
-export const gameBar = $state<GameBar>({ name: null, sub: '', active: false, mine: false, who: null, deadline: null, timeoutMs: 0, flash: 0, tools: null });
+export const gameBar = $state<GameBar>({ name: null, sub: '', round: '', cash: null, active: false, mine: false, who: null, deadline: null, timeoutMs: 0, flash: 0, tools: null });
 
 export function setGameBar(bar: Omit<GameBar, 'flash' | 'tools'> & { tools?: Snippet | null }) {
   Object.assign(gameBar, bar);
 }
 
 export function clearGameBar() {
-  Object.assign(gameBar, { name: null, sub: '', active: false, mine: false, who: null, deadline: null, timeoutMs: 0, tools: null });
+  Object.assign(gameBar, { name: null, sub: '', round: '', cash: null, active: false, mine: false, who: null, deadline: null, timeoutMs: 0, tools: null });
 }
 
 /** Your turn has just started: light the strip up once. */

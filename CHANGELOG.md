@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Tu dinero, siempre a la vista.** Arriba, estés en el tablero, el chat, el historial, los tratos o las propiedades: en el ordenador y la tableta, en la franja del turno; en el móvil, debajo del nombre de la partida. Cuando cambia, enseña un momento cuánto ha subido o bajado.
+
 ## [v2.42.0] — 2026-12-23
 
 - **Tus tarjetas, en una fila y con el hueco de lo que te falta.** En la vista «Tarjetas con botones», cada grupo va en una sola fila, que se desliza hacia el lado si no cabe, con las tarjetas del tamaño de siempre. Donde te falta una propiedad sale su hueco: si está libre o de quién es.

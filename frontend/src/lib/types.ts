@@ -134,6 +134,17 @@ export type LiquidationPreview = {
   unmortgage_cost: number;
 };
 
+/** One level more in the streets of a group that are behind, with one action (#323). */
+export type GroupBuild = {
+  squares: string[];
+  /** what those streets reach (5: church) */
+  level: number;
+  cost: number;
+  /** money you lack for all of them */
+  missing: number;
+  blocked: 'no_houses_left' | 'no_hotels_left' | null;
+};
+
 export type Game = {
   id: string;
   name: string;
@@ -150,6 +161,8 @@ export type Game = {
   my_turn: boolean;
   allowed_actions: string[];
   square_actions: Record<string, string[]>;
+  /** by group: only the ones you can build on */
+  group_builds?: Record<string, GroupBuild>;
   /** when you owe money: exactly what «Que lo haga el banco» would do (the engine, run on a copy) */
   liquidation_preview?: LiquidationPreview | null;
   state: GameState | null;

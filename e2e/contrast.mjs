@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const css = readFileSync(new URL('../frontend/src/lib/themes/themes.css', import.meta.url), 'utf8').replace(/^@import .*$/gm, '');
-const SKINS = ['tradicional', 'casina', 'duro', 'burbuja', 'rua'];
+const SKINS = ['tradicional', 'casina', 'burbuja', 'rua'];
 const MODES = ['light', 'dark'];
 // [foreground, background, minimum ratio, what it is]
 const TEXT = 4.5, UI = 3;
@@ -45,6 +45,17 @@ const PAIRS = [
   ['--bad', '--bg', TEXT, 'red quiet buttons on the page'],
   ['--bad', '--surface', TEXT, 'red quiet buttons on cards'],
   ['--bad', '--surface-2', TEXT, 'red quiet buttons in the chat'],
+  // what the review of the themes found nobody was looking at (#215)
+  ['--accent', '--sq-bg', TEXT, 'the rent that applies, in a title deed', '.paper'],
+  ['--btn-edge-2', '--surface', UI, 'secondary button outline on cards'],
+  ['--btn-edge-2', '--bg', UI, 'secondary button outline on the page'],
+  ['--focus', '--sq-bg', UI, 'focus ring on a square', '.paper'],
+  ['--btn-edge-2', '--sq-bg', UI, 'secondary button outline on a property card', '.paper'],
+  ['--text', '--surface-2', TEXT, 'secondary button text on a property card', '.paper'],
+  ['--icon', '--surface', UI, 'icons'],
+  ['--icon-2', '--surface', UI, 'icon accents'],
+  ['--icon', '--sq-bg', UI, 'icons on the board', '.paper'],
+  ['--icon-2', '--sq-bg', UI, 'icon accents on the board', '.paper'],
 ];
 
 const browser = await chromium.launch();

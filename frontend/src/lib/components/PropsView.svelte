@@ -7,6 +7,7 @@
    * Not by colour alone: names, counts, «Hipotecada» and «Grupo completo» are always written.
    */
   import Icon from '$lib/icons/Icon.svelte';
+  import GroupBuild from './GroupBuild.svelte';
   import Piece from './Piece.svelte';
   import SquareActions from './SquareActions.svelte';
   import { ptas } from '$lib/money';
@@ -52,6 +53,11 @@
   </div>
 {/snippet}
 
+{#snippet buildAll(g: PropGroup)}
+  {@const step = g.group && game.group_builds?.[g.group.id]}
+  {#if step}<GroupBuild {board} group={g.group!.id} {step} {busy} {onact} />{/if}
+{/snippet}
+
 {#snippet face(g: PropGroup, i: PropItem)}
   <span class="band" style="--c:{colorOf(g)}">
     {#if !g.group && i.square.icon}<Icon name={i.square.icon} size="1.5em" />{/if}
@@ -78,7 +84,7 @@
 {#snippet deed(g: PropGroup, i: PropItem, actions: boolean)}
   {#if i.mine}
     {@const acts = game.square_actions[i.square.id] ?? []}
-    <div class="deed" class:down={i.mortgaged}>
+    <div class="deed paper" class:down={i.mortgaged}>
       <button type="button" class="plain open" onclick={() => onopen(i.square.id)}>{@render face(g, i)}</button>
       {#if actions && acts.length}
         <div class="does"><SquareActions {board} state={st} squareId={i.square.id} actions={acts} {busy} {onact} /></div>
@@ -106,7 +112,7 @@
         {@const isOpen = opened === g.key}
         <button type="button" class="plain pile" aria-expanded={isOpen} aria-controls={isOpen ? `pile-${g.key}` : undefined} style="--c:{colorOf(g)}; --n:{layers}" onclick={() => (opened = isOpen ? null : g.key)}>
           {#each { length: layers } as _, n (n)}<i class="under" style="--k:{n}" aria-hidden="true"></i>{/each}
-          <span class="deed top">
+          <span class="deed top paper">
             <span class="band">{#if !g.group}<Icon name={g.items.find((i) => i.mine)?.square.icon ?? 'train'} size="1.3em" />{/if}<b>{title(g)}</b></span>
             <span class="body">
               <span class="marks"><span class="bits" aria-hidden="true">{#each g.items as i (i.square.id)}<i class:no={!i.mine} class:mort={i.mine && i.mortgaged}></i>{/each}</span><span class="small muted">{t('props.of', { have: g.have, total: g.items.length })}</span></span>
@@ -118,6 +124,7 @@
         {#if isOpen}
           <section class="opened" id="pile-{g.key}" aria-label={title(g)}>
             {@render head(g)}
+            {@render buildAll(g)}
             <div class="grid">{#each g.items as i (i.square.id)}{@render deed(g, i, true)}{/each}</div>
           </section>
         {/if}
@@ -130,6 +137,7 @@
         {#if view === 'deeds'}
           <div class="slide" data-slides>{#each g.items as i (i.square.id)}{@render deed(g, i, false)}{/each}</div>
         {:else}
+          {@render buildAll(g)}
           <!-- three or four stay in one row, which slides if it does not fit: in rows of two a single group filled a phone -->
           <div class={g.items.length > 2 ? 'slide one-row' : 'grid'} data-slides={g.items.length > 2 ? '' : undefined}>{#each g.items as i (i.square.id)}{@render deed(g, i, true)}{/each}</div>
         {/if}
@@ -140,7 +148,7 @@
     <section class="group">
       <h3><Icon name="ticket" />{t('props.your_cards')}</h3>
       {#each held as c (c.key)}
-        <div class="saved"><span class="pic"><Icon name="taxi" size="1.8em" /></span><span><b>{t('game.cards_held', { n: 1 })}</b>{#if c.text}<span class="small muted">«{c.text}»</span>{/if}</span></div>
+        <div class="saved paper"><span class="pic"><Icon name="taxi" size="1.8em" /></span><span><b>{t('game.cards_held', { n: 1 })}</b>{#if c.text}<span class="small muted">«{c.text}»</span>{/if}</span></div>
       {/each}
     </section>
   {/if}
@@ -182,7 +190,7 @@
   .does :global(.acts) { display: grid; }
   .does :global(button) { width: 100%; min-height: 40px; padding: 6px 2px; font-size: 0.78rem; letter-spacing: 0; white-space: normal; }
   /* mortgaged: face down, with the same stripes as its square on the board */
-  .down { background-image: var(--mortgage-stripes); }
+  :global(:root) .deed.down { background-image: var(--mortgage-stripes); } /* over the paper grain of Tradicional */
   .down .band { background: none; }
   .on-paper { background: var(--sq-bg); padding: 0 4px; border-radius: 3px; }
   .tag { display: inline-flex; align-items: center; gap: 3px; font-family: var(--f-label, var(--f-heading)); font-size: 0.72rem; font-weight: 700; text-transform: uppercase;

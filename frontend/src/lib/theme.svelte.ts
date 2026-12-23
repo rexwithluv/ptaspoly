@@ -2,7 +2,7 @@ import { api, ApiError } from './api';
 import { coinMark, svgDoc } from './brand-mark';
 import type { PropsView } from './propsview';
 
-export type Skin = 'tradicional' | 'casina' | 'duro' | 'burbuja' | 'rua';
+export type Skin = 'tradicional' | 'casina' | 'burbuja' | 'rua';
 export type UiPrefs = {
   theme: Skin;
   sound: boolean;
@@ -32,8 +32,8 @@ export type UiPrefs = {
   props_view: PropsView;
 };
 
-export const SKINS: Skin[] = ['tradicional', 'casina', 'duro', 'burbuja', 'rua'];
-/** a stored skin name, valid today (unknown ones fall back to the default) */
+export const SKINS: Skin[] = ['tradicional', 'casina', 'burbuja', 'rua'];
+/** a stored skin name, valid today (unknown ones fall back to the default, and so does Duro, retired in #215) */
 export function knownSkin(name: unknown): Skin {
   if (typeof name !== 'string') return 'tradicional';
   if ((SKINS as string[]).includes(name)) return name as Skin;

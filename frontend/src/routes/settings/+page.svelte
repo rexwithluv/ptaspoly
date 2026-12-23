@@ -27,13 +27,12 @@
   const SWATCH: Record<string, string[]> = {
     tradicional: ['#cdb98f', '#f6eedb', '#8c1c2c', '#1f3b7a'],
     casina: ['#e7e4dc', '#fbfaf6', '#36612f', '#1f5f7a'],
-    duro: ['#ece1c8', '#fffaf0', '#a8402a', '#2c6a4e'],
     burbuja: ['#ffe9f2', '#ffffff', '#b3125a', '#0b6f79'],
     rua: ['#e9edf3', '#ffffff', '#1c4b9b', '#f2c200']
   };
   /** each skin's name is written in its own display font, as a preview */
   const SKIN_FONT: Record<string, string> = {
-    tradicional: "'Abril Fatface', serif", casina: "'Fraunces', serif", duro: "'Bricolage Grotesque', sans-serif",
+    tradicional: "'Abril Fatface', serif", casina: "'Fraunces', serif",
     burbuja: "'Baloo 2', sans-serif", rua: "'Space Grotesk', sans-serif"
   };
   const me = session.me!;
@@ -337,7 +336,7 @@
     <h3>{t('profile.delete')}</h3>
     <p class="muted small">{t('profile.delete_help')}</p>
     <label>{t('profile.delete_confirm')}<input type="password" autocomplete="current-password" bind:value={del} /></label>
-    <button class="danger" disabled={!del} onclick={deleteAccount}>{t('profile.delete')}</button>
+    <button class="quiet danger" disabled={!del} onclick={deleteAccount}><Icon name="alert" />{t('profile.delete')}</button>
   </section>
   </div>
   </div>

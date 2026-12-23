@@ -76,7 +76,7 @@
     const pick = [c[0], c[2] ?? c[1], c[4] ?? c[0], c[6] ?? c[3]].map((x) => x ?? 'var(--line)');
     return `conic-gradient(${pick[0]} 0 25%, ${pick[1]} 0 50%, ${pick[2]} 0 75%, ${pick[3]} 0)`;
   };
-  const KIND_ICON: Record<string, string> = { auction_won: 'gavel', trade_executed: 'swap', bankrupt: 'broke', resigned: 'broke', game_finished: 'trophy', built: 'house', paid: 'coins' };
+  const KIND_ICON: Record<string, string> = { auction_won: 'gavel', trade_executed: 'swap', bankrupt: 'broke', resigned: 'broke', game_finished: 'trophy', built: 'house', group_built: 'house', paid: 'coins' };
   const latest = $derived(
     (home?.highlights ?? []).slice(0, 5).flatMap((h) => {
       const g = home!.games[h.game];
@@ -134,7 +134,7 @@
           {#each mine.slice(0, 3) as g, i (g.id)}
             <li>
               <a class="game" class:first={i === 0} class:urgent={isUrgent(g)} href="{base}/games/{g.id}">
-                <span class="thumb" class:big={i === 0} aria-hidden="true" style="background: {thumb(g)}"><span>{#if g.board_emblem}<Icon name={g.board_emblem} />{/if}</span></span>
+                <span class="thumb" class:big={i === 0} aria-hidden="true" style="background: {thumb(g)}"><span class="paper">{#if g.board_emblem}<Icon name={g.board_emblem} />{/if}</span></span>
                 <span class="info">
                   <strong>{g.name}</strong>
                   {#if g.my_cash != null && g.my_rank}<span class="small muted">{t('games.standing', { cash: g.my_cash, rank: g.my_rank, of: g.players_in, g: session.me?.address })}</span>{/if}

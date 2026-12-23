@@ -9,6 +9,7 @@
   import { api, ApiError } from '$lib/api';
   import { askConfirm } from '$lib/confirm.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import { errorMessage, t } from '$lib/i18n/index.svelte';
   import { session, setMe } from '$lib/session.svelte';
 
@@ -130,7 +131,7 @@
         </div>
         <div class="row">
           <button class="secondary" disabled={busy || !password || code.trim().length < 6} onclick={newCodes}>{t('tfa.new_codes')}</button>
-          <button class="danger" disabled={busy || !password || code.trim().length < 6} onclick={turnOff}>{t('tfa.turn_off')}</button>
+          <button class="quiet danger" disabled={busy || !password || code.trim().length < 6} onclick={turnOff}><Icon name="alert" />{t('tfa.turn_off')}</button>
         </div>
       </form>
     {:else}

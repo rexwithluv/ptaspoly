@@ -35,6 +35,7 @@ from ptaspoly_engine import (
     Rules,
     allowed_actions,
     apply_action,
+    group_builds,
     list_boards,
     load_board,
     new_game,
@@ -774,11 +775,13 @@ def serialize_game(
     me = None if spectator else participant_of(game, viewer)
     allowed: list[str] = []
     sq_actions: dict[str, list[str]] = {}
+    builds: dict[str, dict[str, Any]] = {}
     preview: dict[str, Any] | None = None
     if game.status == "active" and me is not None:
         board, state = game_board(game), game_state(game)
         allowed = allowed_actions(board, state, me.engine_id)
         sq_actions = square_actions(board, state, me.engine_id)
+        builds = group_builds(board, state, me.engine_id)
         if "auto_liquidate" in allowed:
             preview = liquidation_preview(board, state, me.engine_id)
     colors = player_colors(game)
@@ -804,6 +807,8 @@ def serialize_game(
         "my_turn": bool(me and game.status == "active" and game.current_participant_id == me.id),
         "allowed_actions": allowed,
         "square_actions": sq_actions,
+        # one level more in a whole group, with a single button (#323)
+        "group_builds": builds,
         # when you owe money: exactly what the bank would do for you (the debt card shows it)
         "liquidation_preview": preview,
         "state": public_state(game),

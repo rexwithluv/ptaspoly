@@ -13,7 +13,31 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.48.1] — 2026-12-23
+
 - **Cartas con más sabor de aquí.** Algunas cartas de Suerte, del Tesoro Público y del Botellón cambian de texto, no de efecto: el dentista te encuentra una muela picada de tanto pan de millo, cae lluvia mojatontos y tu madre te grita por el táper. Las verás en las partidas nuevas; las que ya están en marcha siguen con sus cartas de siempre.
+
+## [v2.48.0] — 2026-12-23
+
+- **Edifica en toda la calle con un solo botón.** Cuando tienes un grupo completo, encima de sus calles aparece «+1 casiña en cada calle», con el precio total. Si van desiguales, el botón es «Igualar las calles».
+- Si no te llega, el botón te dice cuánto te falta, y no construye a medias. Los botones de cada calle siguen donde estaban.
+- En el historial, edificar en todo el grupo sale en una sola frase.
+
+### Para quien administra
+- Acción nueva del motor, `build_group`, y `group_builds` en la respuesta de cada partida. No cambia ninguna regla: también funciona en las partidas en curso. Sin migración.
+
+## [v2.47.0] — 2026-12-23
+
+- **Los temas, repasados.** Quedan cuatro: Tradicional, Casiña, Burbuja y Rúa. En cada uno, los botones y las tarjetas tienen ahora la misma forma en todas las pantallas, y los botones secundarios se distinguen mejor del fondo.
+- **Duro se retira.** Si lo tenías puesto, verás Tradicional. Puedes elegir otro en Ajustes, en «Apariencia».
+- **Los botones delicados se reconocen sin fijarse en el color.** Abandonar una partida o borrar la cuenta llevan borde y un icono de aviso, y ya no se confunden con el botón principal.
+- **Arreglado: Tradicional en modo oscuro.** En las tarjetas de «Propiedades» casi no se leían los nombres ni los alquileres, y en los tableros pequeños no se veía el dibujo del centro.
+- **Arreglado: el texto de ejemplo de los campos vacíos** se lee también en modo oscuro.
+
+### Para quien administra
+
+- `ui_prefs.theme` ya no admite `duro` como tema propio: se guarda y se devuelve como `tradicional`, también si lo manda una app abierta de antes. Sin migración.
+- Los temas comparten una sola regla de botón y otra de tarjeta (`app.css`), con los valores de cada uno en `themes.css`. `e2e/contrast.mjs` comprueba más parejas de colores.
 
 ## [v2.46.3] — 2026-12-23
 

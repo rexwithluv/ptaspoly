@@ -189,6 +189,32 @@ await confirm.getByRole('button', { name: /^Vender/ }).click();
 assert(await until(async () => (await stateOf(P, A.gid)).properties.s03.level === 0, 8000), 'sold it back');
 log(`${P.name} built a casiña and sold it after confirming`);
 
+// ---------------------------------------------------------------- the whole group with one button (#323)
+{
+  const levels = async () => { const s = await stateOf(P, A.gid); return ['s03', 's04', 's05'].map((id) => s.properties[id].level).join(); };
+  const cash = async () => playerIn(await stateOf(P, A.gid), pid).cash;
+  const all = P.page.locator('.all');
+  const before = await cash();
+  await all.getByRole('button', { name: /^\+1 casiña en cada calle · 150/ }).click();
+  assert(await until(async () => (await levels()) === '1,1,1', 8000), `a casiña in every street: ${await levels()}`);
+  assert(await cash() === before - 150, 'paid once, for the three');
+  // one ahead of the others: the button levels them
+  await row.getByRole('button', { name: /^\+ casiña/ }).click();
+  await all.getByRole('button', { name: /^Igualar las calles · 100/ }).click();
+  assert(await until(async () => (await levels()) === '2,2,2', 8000), `levelled: ${await levels()}`);
+  // not enough for the three: it builds none, and says how much is missing
+  await api(P, 'POST', `/test/games/${A.gid}/state`, { players: { [pid]: { cash: 90 } } });
+  await open(P, A.gid);
+  await P.page.getByRole('tab', { name: 'Propiedades' }).click();
+  assert(await all.getByRole('button').isDisabled() && /Te faltan 60 ptas para ponerla en las tres/.test(await all.innerText()), `says what is missing: ${await all.innerText()}`);
+  await P.page.screenshot({ path: `${SHOTS}/scenario-build-group.png` });
+  await P.page.getByRole('tab', { name: 'Historial' }).click();
+  await P.page.getByText(/Construiste una casiña en cada calle de Tui/).first().waitFor();
+  await P.page.getByText(/Igualaste las calles de Tui/).first().waitFor();
+  await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s03: { owner: pid }, s04: { owner: pid }, s05: { owner: pid } }, players: { [pid]: { cash: before } } });
+  log(`${P.name} built in a whole group with one button, levelled it and saw what was missing`);
+}
+
 // ---------------------------------------------------------------- «Lo mío» under the board (#151)
 const mineText = async () => (await P.page.locator('.board-col .mine').textContent()).replace(/\s+/g, ' ');
 await open(P, A.gid);

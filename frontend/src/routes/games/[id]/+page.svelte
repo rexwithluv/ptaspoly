@@ -20,6 +20,7 @@
   import Dice from '$lib/components/Dice.svelte';
   import RulesSheet from '$lib/components/RulesSheet.svelte';
   import Piece from '$lib/components/Piece.svelte';
+  import GroupBuild from '$lib/components/GroupBuild.svelte';
   import PropsView from '$lib/components/PropsView.svelte';
   import SquareActions from '$lib/components/SquareActions.svelte';
   import SquareHints from '$lib/components/SquareHints.svelte';
@@ -381,7 +382,7 @@
   let skipping = false;
   let stepWaiting = $state(false);
   let stepResolve: (() => void) | null = null;
-  const STEP_KINDS = new Set(['moved', 'card_drawn', 'paid', 'bought', 'went_to_jail', 'auction_opened', 'auction_won', 'built', 'bankrupt']);
+  const STEP_KINDS = new Set(['moved', 'card_drawn', 'paid', 'bought', 'went_to_jail', 'auction_opened', 'auction_won', 'built', 'group_built', 'bankrupt']);
 
   function nextStep() {
     stepResolve?.();
@@ -687,7 +688,7 @@
           {#if !game.settings.autopilot_after_timeout}
             <button class="small secondary" disabled={adminBusy || animating} onclick={() => adminAction('autopilot-after-timeout')}>{t('admin.spec.autopilot')}</button>
           {/if}
-          <button class="small danger" disabled={adminBusy || animating} onclick={() => adminAction('end')}>{t('admin.spec.end')}</button>
+          <button class="small quiet danger" disabled={adminBusy || animating} onclick={() => adminAction('end')}><Icon name="alert" />{t('admin.spec.end')}</button>
         {:else if game.archived_at}
           <button class="small secondary" disabled={adminBusy} onclick={() => adminAction('unarchive')}>{t('admin.spec.unarchive')}</button>
         {:else}
@@ -929,6 +930,8 @@
               {:else}
               {#each myProperties as sq (sq.id)}
                 {@const prop = gs.properties[sq.id]}
+                {@const step = sq.group && myProperties.find((x) => x.group === sq.group) === sq ? game.group_builds?.[sq.group] : undefined}
+                {#if step}<GroupBuild {board} named group={sq.group!} {step} busy={busy || animating} onact={(a, s) => act(a, s)} />{/if}
                 <div class="prop-row" class:mortgaged-row={prop.mortgaged}>
                   <button class="plain sq-row" onclick={() => (selected = board!.squares.indexOf(sq))}>
                     <span class="sq-text"><i class="dot" class:hollow={prop.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}
@@ -1026,7 +1029,7 @@
   {/if}
   {#if selected !== null}
     <SquareSheet {board} state={gs} participants={game.participants} index={selected} me={myId} {busy}
-      actions={game.square_actions[board.squares[selected].id] ?? []} onact={(a, s) => act(a, s)} onclose={() => (selected = null)} />
+      actions={game.square_actions[board.squares[selected].id] ?? []} groupBuild={game.group_builds?.[board.squares[selected].group ?? '']} onact={(a, s) => act(a, s)} onclose={() => (selected = null)} />
   {/if}
   {#if card}<CardReveal {...card} onclose={() => (card = null)} />{/if}
   {#if bankruptcy}<BankruptNotice {...bankruptcy} onclose={() => (bankruptcy = null)} />{/if}
@@ -1202,7 +1205,7 @@
     #tabpanel > :global(.wall) { height: 100%; --wall-list-max: none; }
     .on-panel #tabpanel:has(> :global(.wall)) { overflow: hidden; }
   }
-  .count { background: var(--bad); color: var(--bad-ink); border-radius: 999px; font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
+  .count { background: var(--bad); color: var(--bad-ink); border-radius: var(--radius-tag); font-size: 0.7rem; padding: 0 6px; margin-left: 4px; }
   .players { list-style: none; margin: 0; display: grid; gap: 6px; }
   .players li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--radius-sm); }
   .players li.current { background: var(--surface-2); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent); }

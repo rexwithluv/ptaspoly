@@ -135,10 +135,10 @@ def serialize_me(db: Session, user: User) -> dict:
     }
 
 
-SKINS = ("tradicional", "casina", "duro", "burbuja", "rua")
-# skins that no longer exist (#45) and the one that takes their place (also in the frontend and
-# in migration b81d2e4f6a93, which converted the stored preferences)
-RETIRED_SKINS = {"ria": "casina", "minimal": "rua", "moderno": "rua"}
+SKINS = ("tradicional", "casina", "burbuja", "rua")
+# skins that no longer exist (#45, #215) and the one that takes their place, both when an app from
+# before sends them and when they are stored (the first three were also converted in b81d2e4f6a93)
+RETIRED_SKINS = {"ria": "casina", "minimal": "rua", "moderno": "rua", "duro": "tradicional"}
 
 
 def known_skin(name: object) -> str:
@@ -148,7 +148,7 @@ def known_skin(name: object) -> str:
 
 
 class UiPrefs(BaseModel):
-    theme: Literal["tradicional", "casina", "duro", "burbuja", "rua"] = "tradicional"
+    theme: Literal["tradicional", "casina", "burbuja", "rua"] = "tradicional"
     view: Literal["2d", "3d"] = "2d"
     sound: bool = True
     music: bool = False  # background music on the game screen, off by default

@@ -111,7 +111,7 @@
         {@const free = r.max_players - r.players.length}
         <li class="card room">
           <div class="top">
-            <span class="thumb" aria-hidden="true" style="background: {thumb(r)}"><span></span></span>
+            <span class="thumb" aria-hidden="true" style="background: {thumb(r)}"><span class="paper"></span></span>
             <div class="info">
               <h2>{r.name}</h2>
               <p class="meta muted small">

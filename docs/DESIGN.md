@@ -75,6 +75,7 @@ Todo sigue la regla de oro: **nada espera a nadie** salvo, con plazo, a la jugad
   - Si no decide a tiempo, o pulsa «Que lo haga el banco», se aplica la liquidación automática.
   - Las deudas que surgen fuera de turno (por ejemplo, cartas de «cada jugadora te paga») siguen resolviéndose solas.
 - **Gestión fuera de turno.** Cualquiera puede construir, vender, hipotecar o deshipotecar cuando quiera, como en las reglas clásicas. El motor calcula `square_actions` para que la interfaz solo ofrezca lo que va a funcionar.
+  - Edificar en todo el grupo (`BUILD_GROUP`) es una sola acción, todo o nada: sube un nivel las calles que van por detrás. No cambia ninguna regla, da lo mismo que ir calle por calle. `group_builds` dice qué calles, cuánto cuesta y, si no se puede, por qué.
 - **Interés de hipoteca al recibir una propiedad hipotecada** (por intercambio o bancarrota): el 10 %, como en las reglas clásicas.
 - **Vacaciones y horas de silencio.**
   - De vacaciones, tus turnos tienen un plazo de 10 minutos y no recibes avisos de juego.
@@ -153,8 +154,11 @@ Repasado en la v2.46.3 con 300 cuentas, 500 partidas y 570.000 eventos inventado
 
 ## 6 bis. Temas y animaciones
 
-- **Temas** (`frontend/src/lib/themes/themes.css`): Ría (el de siempre), Minimal, Moderno y Tradicional.
+- **Temas** (`frontend/src/lib/themes/themes.css`): Tradicional (el de por defecto), Casiña, Burbuja y Rúa. Los retirados (Ría, Minimal, Moderno y Duro) pasan solos al que ocupa su lugar (`RETIRED_SKINS`).
   - Cada tema es un conjunto de variables CSS (`data-skin` y `data-mode` en `<html>`) más unos pocos ajustes por componente; añadir uno es copiar un bloque.
+  - Cada tema dice cómo son sus botones y sus tarjetas (`--radius-btn`, `--btn-bw`, `--btn-edge`, `--btn-shadow`, `--btn-edge-2`, `--card-bw`…) y `app.css` tiene una sola regla para todos. La píldora es solo para los botones de Burbuja.
+  - Los nombres de las casillas tienen su propia letra (`--f-board`, `--board-case`…): miden de 6 a 11 px y no aguantan ni mayúsculas ni letras muy gordas.
+  - `e2e/contrast.mjs` comprueba cada pareja de colores en los cuatro temas, en claro, en oscuro y con alto contraste. Una pareja nueva se añade ahí.
   - Pueden traer su propia paleta de grupos (`--g1…--g8`), con el color del YAML como respaldo.
   - El Tradicional evoca los juegos de mesa clásicos con colores y orden propios: no imita ningún tablero comercial.
 - **Lo que es un botón, parece un botón** (`frontend/src/app.css`):

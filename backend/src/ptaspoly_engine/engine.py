@@ -287,6 +287,19 @@ def _build(ctx: _Ctx, action: Action) -> None:
     ctx.emit("built", player.id, square=action.square, level=s.properties[action.square].level, cost=cost)
 
 
+def _build_group(ctx: _Ctx, action: Action) -> None:
+    s = ctx.state
+    player = _manager(ctx, action)
+    step = building.check_build_group(ctx.board, s, player.id, action.square)
+    player.cash -= step.cost
+    for sid in step.squares:
+        building.apply_build(s, sid)
+    ctx.emit(
+        "group_built", player.id, group=ctx.board.square(step.squares[0]).group, squares=step.squares,
+        level=step.level, cost=step.cost,
+    )
+
+
 def _sell_building(ctx: _Ctx, action: Action) -> None:
     s = ctx.state
     player = _manager(ctx, action)
@@ -387,6 +400,7 @@ _HANDLERS: dict[ActionType, Callable[[_Ctx, Action], None]] = {
     ActionType.BUY: _buy,
     ActionType.DECLINE: _decline,
     ActionType.BUILD: _build,
+    ActionType.BUILD_GROUP: _build_group,
     ActionType.SELL_BUILDING: _sell_building,
     ActionType.MORTGAGE: _mortgage,
     ActionType.UNMORTGAGE: _unmortgage,
@@ -1150,26 +1164,43 @@ def _execute_trade(ctx: _Ctx, action: Action) -> None:
             ctx.emit("mortgage_interest_paid", player.id, amount=fee, squares=squares)
 
 
-def square_actions(board: Board, state: GameState, player_id: str) -> dict[str, list[str]]:
-    """For each square the player owns, the management actions that would succeed right now."""
+def _management_now(state: GameState, player_id: str) -> set[ActionType]:
+    """What the player may do with their properties at this moment of the game."""
     if state.finished:
-        return {}
+        return set()
     try:
         player = state.player(player_id)
     except KeyError:
-        return {}
+        return set()
     if player.bankrupt:
+        return set()
+    if state.current_player.id != player_id:
+        return SQUARE_ACTIONS if state.rules.off_turn_management else set()
+    if state.phase == Phase.RAISING_FUNDS:
+        return _RAISING_ACTIONS
+    return SQUARE_ACTIONS if state.phase in _MANAGEMENT_PHASES else set()
+
+
+def group_builds(board: Board, state: GameState, player_id: str) -> dict[str, dict[str, Any]]:
+    """For each group the player can build on, one level more in the streets that are behind: which, what it
+    costs and, when it cannot be done, why (the client says it next to the button)."""
+    if ActionType.BUILD_GROUP not in _management_now(state, player_id):
         return {}
-    is_current = state.current_player.id == player_id
-    if is_current:
-        if state.phase == Phase.RAISING_FUNDS:
-            allowed = _RAISING_ACTIONS
-        elif state.phase in _MANAGEMENT_PHASES:
-            allowed = SQUARE_ACTIONS
-        else:
-            allowed = set()
-    else:
-        allowed = SQUARE_ACTIONS if state.rules.off_turn_management else set()
+    result = {}
+    for group in board.groups:
+        try:
+            step = building.group_step(board, state, player_id, board.group_streets(group.id)[0].id)
+        except InvalidAction:
+            continue
+        result[group.id] = step._asdict()
+    return result
+
+
+def square_actions(board: Board, state: GameState, player_id: str) -> dict[str, list[str]]:
+    """For each square the player owns, the management actions that would succeed right now."""
+    if state.finished or player_id not in {p.id for p in state.players if not p.bankrupt}:
+        return {}
+    allowed = _management_now(state, player_id)
     checks = {
         ActionType.BUILD: building.check_build,
         ActionType.SELL_BUILDING: building.check_sell,

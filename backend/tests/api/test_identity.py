@@ -85,7 +85,7 @@ def test_register_rejects_bad_or_taken_nick(app):
 
 
 def test_retired_skins_become_new_ones(register, db):
-    """#45: ria -> casina, minimal/moderno -> rua, both when an old app sends them and when stored."""
+    """ria -> casina, minimal/moderno -> rua (#45), duro -> tradicional (#215), both when an old app sends them and when stored."""
     from sqlalchemy import select
 
     from ptaspoly_api.models import User
@@ -93,10 +93,15 @@ def test_retired_skins_become_new_ones(register, db):
     c = register("Tema")
     r = c.patch(f"{API}/me", json={"ui_prefs": {"theme": "ria"}})
     assert r.status_code == 200 and r.json()["ui_prefs"]["theme"] == "casina"
-    assert c.patch(f"{API}/me", json={"ui_prefs": {"theme": "duro"}}).json()["ui_prefs"]["theme"] == "duro"
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"theme": "burbuja"}}).json()["ui_prefs"]["theme"] == "burbuja"
     assert c.patch(f"{API}/me", json={"ui_prefs": {"theme": "nope"}}).status_code == 422
     user = db.scalar(select(User).where(User.display_name == "Tema"))
     user.ui_prefs = {"theme": "moderno", "sound": False}
     db.commit()
     me = c.get(f"{API}/me").json()["ui_prefs"]
     assert me["theme"] == "rua" and me["sound"] is False
+    user.ui_prefs = {"theme": "duro", "sound": False}
+    db.commit()
+    assert c.get(f"{API}/me").json()["ui_prefs"]["theme"] == "tradicional"
+    # an app from before still sends it
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"theme": "duro"}}).json()["ui_prefs"]["theme"] == "tradicional"

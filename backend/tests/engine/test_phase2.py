@@ -344,17 +344,18 @@ def test_random_games_with_trades_and_auctions(board, seed):
                 action = Action(type=ActionType.EXECUTE_TRADE, player=other.id, trade=offer)
             else:
                 pid = state.current_player.id if rng.random() < 0.85 else actor.id
-                options = [o for o in allowed_actions(board, state, pid) if o != "resign"]
+                options = [o for o in allowed_actions(board, state, pid) if o not in ("resign", "build_group")]
                 if not options:
                     continue
                 choice = rng.choice(options)
+                group = choice == "build" and rng.random() < 0.5  # the whole group: another way to build
                 square = None
                 if choice in ("build", "sell_building", "mortgage", "unmortgage"):
                     owned = state.owned_by(pid)
                     if not owned:
                         continue
                     square = rng.choice(owned)
-                action = Action(type=ActionType(choice), player=pid, square=square)
+                action = Action(type=ActionType("build_group" if group and square else choice), player=pid, square=square)
             state = apply_action(board, state, action, dice).state
         except InvalidAction:
             continue

@@ -13,6 +13,7 @@ class ActionType(StrEnum):
     BUY = "buy"
     DECLINE = "decline"
     BUILD = "build"
+    BUILD_GROUP = "build_group"  # one more level in every street of `square`'s group that is behind, or none
     SELL_BUILDING = "sell_building"
     MORTGAGE = "mortgage"
     UNMORTGAGE = "unmortgage"
@@ -34,7 +35,9 @@ class ActionType(StrEnum):
     RESOLVE_PRAYER = "resolve_prayer"  # system: time is up, God answers (or not)
 
 
-SQUARE_ACTIONS = {ActionType.BUILD, ActionType.SELL_BUILDING, ActionType.MORTGAGE, ActionType.UNMORTGAGE}
+SQUARE_ACTIONS = {
+    ActionType.BUILD, ActionType.BUILD_GROUP, ActionType.SELL_BUILDING, ActionType.MORTGAGE, ActionType.UNMORTGAGE,
+}
 SYSTEM_PLAYER = "system"
 
 

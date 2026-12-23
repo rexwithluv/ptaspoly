@@ -2,12 +2,14 @@
   /** «Volver», above the title: an arrow and the name of where it goes (#299, lib/back.ts). */
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import { backFrom } from '$lib/back';
+  import { backFrom, type BackTo } from '$lib/back';
   import { t } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
   import Icon from './Icon.svelte';
 
-  const to = $derived(backFrom(page.url.pathname.slice(base.length), !!session.me));
+  // a page with pages inside (Ajustes, on a phone) says where its own go
+  let { to: given }: { to?: BackTo } = $props();
+  const to = $derived(given ?? backFrom(page.url.pathname.slice(base.length), !!session.me));
 </script>
 
 <!-- not before knowing whether there is a session: it would say one place and then another -->

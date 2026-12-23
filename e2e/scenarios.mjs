@@ -143,9 +143,9 @@ log(`${P.name} went to Cruising`);
 
 // ---------------------------------------------------------------- step by step + end the turn by itself
 await Q.page.goto(`${BASE}/settings#p-play`);
-await Q.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
-await Q.page.getByLabel('Velocidad de las animaciones').selectOption('step');
-await Q.page.getByLabel(/Terminar el turno solo/).check();
+await Q.page.getByRole('heading', { name: 'Al jugar', exact: true }).waitFor();
+await Q.page.getByRole('radio', { name: 'Paso a paso' }).check();
+await Q.page.getByRole('checkbox', { name: 'Terminar el turno solo' }).check();
 await api(Q, 'POST', '/test/dice', { rolls: [[1, 3]] }); // 0 -> 4: a tax, nothing to decide
 await open(Q, A.gid);
 await Q.page.getByRole('button', { name: 'Tirar los dados' }).click();
@@ -232,7 +232,7 @@ const seeAs = async (name) => {
   await open(P, A.gid);
   await P.page.getByRole('tab', { name: 'Propiedades' }).click();
 };
-await seeAs('Tarjetas con botones');
+await seeAs('Tarjetas');
 const cardOf = (name) => P.page.locator('.view .deed', { hasText: name });
 await cardOf('Paseo da Corredoira').getByRole('button', { name: /^Hipotecar/ }).waitFor();
 assert(/Hipotecada/.test(await cardOf('Rúa Tide').innerText().then((x) => x.replace(/HIPOTECADA/, 'Hipotecada'))), 'cards: the mortgaged one says so');
@@ -260,12 +260,12 @@ assert(/Praza do Concello/.test(draft) && /ptas/.test(draft), `a fair deal, read
 await P.page.screenshot({ path: `${SHOTS}/scenario-trade-suggested.png` });
 await P.page.setViewportSize({ width: 1280, height: 900 });
 await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s05: { owner: qid, mortgaged: true } } });
-await seeAs('La mesa, un montón por grupo');
+await seeAs('La mesa');
 const pile = P.page.locator('.pile', { hasText: '2 de 3' });
 await pile.click();
 assert(await pile.getAttribute('aria-expanded') === 'true', 'table: the pile opens');
 await P.page.getByRole('region', { name: 'Tui', exact: true }).getByRole('button', { name: /^Hipotecar/ }).waitFor();
-await seeAs('Escrituras por grupo');
+await seeAs('Escrituras');
 await P.page.getByText('Te falta Praza do Concello').waitFor();
 await P.page.screenshot({ path: `${SHOTS}/scenario-props-deeds.png` });
 await P.page.getByRole('button', { name: 'Proponer trato por Praza do Concello' }).click();
@@ -681,9 +681,9 @@ log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital
 // an earlier scenario left one of them playing step by step and ending turns by itself: back to normal
 for (const p of [ana, bea]) {
   await p.page.goto(`${BASE}/settings#p-play`);
-  await p.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
-  await p.page.getByLabel('Velocidad de las animaciones').selectOption('normal');
-  await p.page.getByLabel(/Terminar el turno solo/).uncheck();
+  await p.page.getByRole('heading', { name: 'Al jugar', exact: true }).waitFor();
+  await p.page.getByRole('group', { name: 'Velocidad de las animaciones' }).getByRole('radio', { name: 'Normal' }).check();
+  await p.page.getByRole('checkbox', { name: 'Terminar el turno solo' }).uncheck();
   await until(async () => { const u = (await api(p, 'GET', '/me')).ui_prefs; return u.speed === 'normal' && !u.auto_end; }, 5000);
 }
 const F = await startGame([ana, bea]);

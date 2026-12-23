@@ -1,6 +1,8 @@
 """Two people taking the same @nick or email at the same moment (#312): the check before saving sees
 it free for both, and the unique key of the database stops the second one."""
 
+import re
+
 import pytest
 from sqlalchemy import func, select
 
@@ -38,7 +40,7 @@ def test_no_suggestion_left(app, register, blind, db, monkeypatch):
     register("Bea")
     monkeypatch.setattr(me, "free_nicks", lambda *a: ["bea"])
     r = _post(app, create_invite(), "otra@example.com")
-    assert r.status_code == 201 and r.json()["user"]["username"] == f"bea{r.json()['user']['id']}"
+    assert r.status_code == 201 and re.fullmatch(r"bea\d{6}", r.json()["user"]["username"])
 
 
 @pytest.mark.parametrize(("email", "extra", "code"), [

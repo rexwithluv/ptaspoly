@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 from datetime import datetime, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo, available_timezones
@@ -85,14 +86,10 @@ def free_nicks(db: Session, base: str, how_many: int, extra: tuple[str, ...] = (
     return found
 
 
-def _suggestions(db: Session, user: User, how_many: int) -> list[str]:
-    base = nick_base(user.display_name)
-    return [*free_nicks(db, base, how_many), f"{base[:12]}{user.id}"]
-
-
 def suggest_username(db: Session, user: User) -> str:
     """A free @nick made from the display name: "Ana María" -> "anamaria", "anamaria2"..."""
-    return _suggestions(db, user, 1)[0]
+    free = free_nicks(db, nick_base(user.display_name), 1)
+    return free[0] if free else f"{nick_base(user.display_name)[:12]}{user.id}"
 
 
 def username_taken(db: Session, name: str, user: User | None = None) -> bool:
@@ -115,8 +112,11 @@ def claim_username(db: Session, user: User, name: str) -> bool:
 
 def claim_suggested_username(db: Session, user: User) -> None:
     """The first suggested @nick nobody takes meanwhile. The list is made once, because this
-    transaction may go on seeing the accounts as they were when it began."""
-    for name in _suggestions(db, user, 8):
+    transaction may go on seeing the accounts as they were when it began. With a crowd taking them
+    in order, the last ones carry a random number."""
+    base = nick_base(user.display_name)
+    at_random = [f"{base[:14]}{100_000 + secrets.randbelow(900_000)}" for _ in range(3)]
+    for name in [*free_nicks(db, base, 8), *at_random]:
         if claim_username(db, user, name):
             return
     raise error("username_taken", status.HTTP_409_CONFLICT)

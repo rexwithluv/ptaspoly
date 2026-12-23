@@ -430,7 +430,7 @@
   .panel[hidden] { display: none !important; }
   .count {
     display: inline-flex; align-items: center; justify-content: center; min-width: 1.4em; height: 1.4em; padding: 0 5px; margin-left: 6px;
-    border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 0.75rem; font-weight: 800;
+    border-radius: var(--radius-tag); background: var(--accent); color: var(--accent-ink); font-size: 0.75rem; font-weight: 800;
   }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .empty { padding: 8px 0; }

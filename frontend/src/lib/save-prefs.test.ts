@@ -27,7 +27,7 @@ beforeEach(() => {
 
 describe('saving the preferences', () => {
   it('two changes in a row never travel at once, and the last save has both', async () => {
-    const first = setUi({ theme: 'duro' });
+    const first = setUi({ theme: 'burbuja' });
     const second = setUi({ dark: 'light' });
     setUi({ dark: 'dark' });
     await flush();
@@ -35,7 +35,7 @@ describe('saving the preferences', () => {
     w.answer[0]();
     await flush();
     expect(w.sent).toHaveLength(2); // the two changes made meanwhile, in one go
-    expect(w.sent[1]).toEqual({ theme: 'duro', dark: 'dark' });
+    expect(w.sent[1]).toEqual({ theme: 'burbuja', dark: 'dark' });
     w.answer[1]();
     await Promise.all([first, second]);
     setUi({ dark: 'auto' }); // and later ones are saved as always

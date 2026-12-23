@@ -17,7 +17,7 @@ Juego de mesa web de compra-venta de propiedades, **por turnos y asíncrono**, p
 | Despliegue | Docker Compose (local), Kustomize + K3s/Traefik (producción) | `docker-compose.yml`, `kustomization.yaml`, `deploy/k8s/` |
 | CI/CD | GitHub Actions → GHCR | `.github/workflows/ci.yml` |
 
-Temas: Tradicional, Casiña, Duro, Burbuja y Rúa, con modo oscuro y alto contraste. Cada jugadora elige el suyo en Ajustes → Apariencia. Para comparar los temas está la galería `design/theme-gallery.html`: se abre directamente en el navegador.
+Temas: Tradicional, Casiña, Burbuja y Rúa, con modo oscuro y alto contraste. Cada jugadora elige el suyo en Ajustes → Apariencia. Para comparar los temas está la galería `design/theme-gallery.html`: se abre directamente en el navegador.
 
 Documentación:
 
@@ -78,7 +78,7 @@ cd frontend && npm ci && npm run dev
 Pruebas de extremo a extremo (necesitan el stack de Compose levantado con `PTASPOLY_TEST_MODE=true` y Playwright):
 
 ```bash
-node e2e/smoke.mjs      # todas las pantallas, con axe (accesibilidad AA), en los cinco temas
+node e2e/smoke.mjs      # todas las pantallas, con axe (accesibilidad AA), en los cuatro temas
 node e2e/scenarios.mjs  # situaciones de juego: Cruising, deudas, bancarrota, revancha…
 node e2e/layout.mjs     # maquetación de 320 a 1920 px (también escritorio a media pantalla)
 node e2e/screens.mjs    # capturas de cada pantalla en móvil y escritorio, para revisar a ojo

@@ -143,8 +143,11 @@ Columnas nuevas de la fase 2: `games.activity`, `game_participants.last_seen_seq
 
 ## 6 bis. Temas y animaciones
 
-- **Temas** (`frontend/src/lib/themes/themes.css`): Ría (el de siempre), Minimal, Moderno y Tradicional.
+- **Temas** (`frontend/src/lib/themes/themes.css`): Tradicional (el de por defecto), Casiña, Burbuja y Rúa. Los retirados (Ría, Minimal, Moderno y Duro) pasan solos al que ocupa su lugar (`RETIRED_SKINS`).
   - Cada tema es un conjunto de variables CSS (`data-skin` y `data-mode` en `<html>`) más unos pocos ajustes por componente; añadir uno es copiar un bloque.
+  - Cada tema dice cómo son sus botones y sus tarjetas (`--radius-btn`, `--btn-bw`, `--btn-edge`, `--btn-shadow`, `--btn-edge-2`, `--card-bw`…) y `app.css` tiene una sola regla para todos. La píldora es solo para los botones de Burbuja.
+  - Los nombres de las casillas tienen su propia letra (`--f-board`, `--board-case`…): miden de 6 a 11 px y no aguantan ni mayúsculas ni letras muy gordas.
+  - `e2e/contrast.mjs` comprueba cada pareja de colores en los cuatro temas, en claro, en oscuro y con alto contraste. Una pareja nueva se añade ahí.
   - Pueden traer su propia paleta de grupos (`--g1…--g8`), con el color del YAML como respaldo.
   - El Tradicional evoca los juegos de mesa clásicos con colores y orden propios: no imita ningún tablero comercial.
 - **Lo que es un botón, parece un botón** (`frontend/src/app.css`):

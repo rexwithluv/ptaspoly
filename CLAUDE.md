@@ -22,7 +22,7 @@ cd frontend && npx vitest run && npx svelte-check       # unidades y tipos
 docker compose up -d --build                            # stack local en http://localhost:8080
 node e2e/smoke.mjs && node e2e/scenarios.mjs && node e2e/layout.mjs
 ```
-- **`smoke.mjs`** recorre todas las pantallas con axe (WCAG 2.2 AA) en los cinco temas, en claro y oscuro.
+- **`smoke.mjs`** recorre todas las pantallas con axe (WCAG 2.2 AA) en los cuatro temas, en claro y oscuro.
 - **`scenarios.mjs`** juega situaciones concretas: deudas, subastas, bancarrota, farolas...
 - **`layout.mjs`** comprueba 11 anchos, de 320 a 1920 px. Toda pantalla nueva va a su lista `SCREENS`, y a `AXE_SCREENS` si es nueva.
 - Los endpoints `/test/*` (dados programados y estado forzado) solo existen en modo test.

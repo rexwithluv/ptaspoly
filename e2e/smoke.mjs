@@ -550,7 +550,7 @@ assert(after !== before, 'worker auto-played the expired turn');
 log('expired turn auto-played by the worker');
 
 // ---------------------------------------------------------------- themes and language
-const themes = [['Casiña', 'casina'], ['Duro', 'duro'], ['Burbuja', 'burbuja'], ['Rúa', 'rua'], ['Tradicional', 'tradicional']];
+const themes = [['Casiña', 'casina'], ['Burbuja', 'burbuja'], ['Rúa', 'rua'], ['Tradicional', 'tradicional']];
 /** waits until the account has these preferences (they are saved in the background) */
 async function savedPrefs(page, want) {
   const url = `${new URL(BASE).pathname.replace(/\/$/, '')}/api/me`;
@@ -590,13 +590,25 @@ await Promise.all([ana, bea].map(async (p) => {
           `«Abandonar partida» is a red outlined button with its icon in ${key}/${mode}: ${JSON.stringify(look)}`);
         await p.page.getByRole('tab', { name: 'Propiedades' }).click();
         await axe(p.page, `properties ${key}/${mode}`);
+        // the same as cards (#184): they are paper, which in Tradicional keeps dark ink in the dark
+        const me = `${BASE}/api/me`;
+        await p.page.route(me, async (route) => {
+          if (route.request().method() !== 'GET') return route.continue();
+          const res = await route.fetch(), body = await res.json();
+          await route.fulfill({ response: res, json: { ...body, ui_prefs: { ...body.ui_prefs, props_view: 'cards' } } });
+        });
+        await p.page.reload();
+        await p.page.getByRole('tab', { name: 'Propiedades' }).click();
+        await p.page.locator('.view.cards .deed.paper').first().waitFor();
+        await axe(p.page, `property cards ${key}/${mode}`);
+        await p.page.unroute(me);
         await p.page.getByRole('tab', { name: 'Historial' }).click();
         await axe(p.page, `history ${key}/${mode}`);
       }
     }
   }
 }));
-log('five themes in light and dark applied, captured and checked with axe (mobile and desktop)');
+log('four themes in light and dark applied, captured and checked with axe (mobile and desktop)');
 
 // ---------------------------------------------------------------- home: "O Xornal" once a day, then the summary (#78)
 await bea.page.goto(`${BASE}/`);
@@ -779,9 +791,9 @@ await bea.page.getByLabel('Jugar en automático').uncheck();
 log('autopilot switched on and off without leaving the game');
 
 await bea.page.goto(`${BASE}/settings#p-appearance`);
-await bea.page.getByRole('radio', { name: /Duro/ }).click();
+await bea.page.getByRole('radio', { name: /Burbuja/ }).click();
 await open(bea, gameUrl);
-await bea.page.screenshot({ path: `${SHOTS}/theme-duro-desktop.png` });
+await bea.page.screenshot({ path: `${SHOTS}/theme-burbuja-desktop.png` });
 
 await cris.page.goto(`${BASE}/settings`);
 await cris.page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();

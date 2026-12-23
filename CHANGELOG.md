@@ -13,6 +13,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Los temas, repasados.** Quedan cuatro: Tradicional, Casiña, Burbuja y Rúa. En cada uno, los botones y las tarjetas tienen ahora la misma forma en todas las pantallas, y los botones secundarios se distinguen mejor del fondo.
+- **Duro se retira.** Si lo tenías puesto, verás Tradicional. Puedes elegir otro en Ajustes, en «Apariencia».
+- **Los botones delicados se reconocen sin fijarse en el color.** Abandonar una partida o borrar la cuenta llevan borde y un icono de aviso, y ya no se confunden con el botón principal.
+- **Arreglado: Tradicional en modo oscuro.** En las tarjetas de «Propiedades» casi no se leían los nombres ni los alquileres, y en los tableros pequeños no se veía el dibujo del centro.
+
+### Para quien administra
+
+- `ui_prefs.theme` ya no admite `duro` como tema propio: se guarda y se devuelve como `tradicional`, también si lo manda una app abierta de antes. Sin migración.
+- Los temas comparten una sola regla de botón y otra de tarjeta (`app.css`), con los valores de cada uno en `themes.css`. `e2e/contrast.mjs` comprueba más parejas de colores.
+
 ## [v2.46.1] — 2026-12-23
 
 - **Arreglado: crear la cuenta a la vez que otra persona con el mismo nombre.** A una de las dos le salía un error. Ahora las dos entran, cada una con su `@nick`.

@@ -146,7 +146,7 @@
               {#each s.games as g (g.id)}
                 <li>
                   <a class="card game {s.key}" href="{base}/games/{g.id}">
-                    <span class="thumb" aria-hidden="true" style="background: {thumb(g)}"><span>{#if g.board_emblem}<Icon name={g.board_emblem} />{/if}</span></span>
+                    <span class="thumb" aria-hidden="true" style="background: {thumb(g)}"><span class="paper">{#if g.board_emblem}<Icon name={g.board_emblem} />{/if}</span></span>
                     <span class="info">
                       <strong class="name">{g.name}</strong>
                       <span class="muted small">

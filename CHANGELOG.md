@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.38.0] — 2026-12-23
+
 - **Lo que es un botón, parece un botón.** Lo que antes era un texto suelto con aspecto de enlace ahora tiene forma de botón: «Cambiar código», «Ver las terminadas», «Ver el tablero», «Volver» o los accesos del resumen de Administración. Lo que te saca o borra algo («Abandonar partida», «Salir de la sala», «Borrar» en el chat, «Salir» de tu cuenta, «Desactivar» los avisos) va con borde rojo y un icono de aviso, y «Cerrar» en la subasta, con borde y sin relleno. En Tableros y en Propiedades, cada casilla es una fila con una flecha: se abre su ficha tocando en cualquier parte de la fila. Los enlaces que van dentro de una frase siguen siendo enlaces.
 
 ### Para quien administra

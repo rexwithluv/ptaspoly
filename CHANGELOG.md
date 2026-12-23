@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.41.0] — 2026-12-23
+
 - **Una barra más clara.** Arriba tienes siempre Inicio (la moneda), Partidas, Amistades y Tableros a un toque: con su nombre en el ordenador y solo con el icono en el móvil. Una raya marca dónde estás. El número de solicitudes de amistad sale en el icono de Amistades, y «Cómo se juega» está en el menú de tu cuenta. Dentro de la partida la barra no cambia.
 - **«Volver» en todas las pantallas.** Encima del título, con el nombre del sitio al que lleva, y siempre al mismo: Nueva partida y Buscar partida vuelven a Partidas; las demás, a Inicio.
 

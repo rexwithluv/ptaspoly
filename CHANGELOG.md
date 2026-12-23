@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.41.1] — 2026-12-23
+
 - **Tus tarjetas, en una fila.** En la vista «Tarjetas con botones», los grupos de los que tienes tres o cuatro ya no ocupan toda la pantalla del móvil: van en una sola fila, que se desliza hacia el lado si no cabe, como en «Escrituras por grupo».
 
 ## [v2.41.0] — 2026-12-23

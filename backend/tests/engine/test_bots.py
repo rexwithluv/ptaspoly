@@ -24,7 +24,7 @@ from ptaspoly_engine import (
     prudent_action,
 )
 from ptaspoly_engine.bots import reserve
-from ptaspoly_engine.state import DebtState, Phase
+from ptaspoly_engine.state import DebtState, Phase, PrayerState
 
 from .conftest import CONFIG_DIR
 
@@ -55,7 +55,7 @@ def test_pays_a_debt_itself_when_it_has_the_cash(game, board):
 
 def test_otherwise_it_does_what_play_for_me_does(game, board):
     state, dice = game()
-    for phase in (Phase.MANAGE, Phase.IN_JAIL, Phase.PRAYER):
+    for phase in (Phase.MANAGE, Phase.AWAITING_ROLL):
         state.phase = phase
         assert bot_action(board, state, "a", dice) == prudent_action(state, dice)
 
@@ -129,38 +129,101 @@ def test_does_not_build_without_the_group_or_with_none_left(game, board):
     assert bot_action(board, state, "a", dice).type == ActionType.END_TURN
 
 
-def test_bids_the_whole_price_for_the_street_that_completes_its_group(game, board):
-    state, dice = game(rolls=[(1, 2)])
+def test_leaves_cruising_while_there_is_plenty_to_buy(game, board):
+    state, dice = game()
+    state.phase = Phase.IN_JAIL
+    me = state.players[0]
+    assert bot_action(board, state, "a", dice).type == ActionType.PAY_JAIL_FINE
+    me.jail_cards = ["x"]
+    assert bot_action(board, state, "a", dice).type == ActionType.USE_JAIL_CARD
+    me.jail_cards, me.cash = [], reserve(state) + state.rules.jail_fine - 1
+    assert bot_action(board, state, "a", dice).type == ActionType.ROLL
+    me.cash, me.jail_cards = 1500, ["x"]
+    for prop in state.properties.values():  # nothing left to buy: it is safer inside
+        prop.owner = "b"
+    assert bot_action(board, state, "a", dice).type == ActionType.ROLL
+
+
+def test_prays_before_going_bankrupt(game, board):
+    state, dice = game(rules=Rules(divine_pardon=True))
+    debt = DebtState(amount=5000, creditor="b", reason="rent", square="s01")
+    state.phase, state.debt = Phase.PRAYER, debt
+    state.prayer = PrayerState(player="a", debt=debt, questions=["q1", "q2", "q3"])
+    action = bot_action(board, state, "a", dice)
+    assert action.type == ActionType.PRAY and len(action.answers) == 3
+    state = apply_action(board, state, action, dice).state
+    assert state.prayer.status == "praying" and state.prayers_used == ["a"]
+
+
+def test_mortgages_loose_squares_only_to_complete_a_group(game, board):
+    group = [s.id for s in board.group_streets(board.square("s02").group)]
+    loose = [s.id for s in board.squares if s.ownable and s.group != board.square("s02").group][:2]
+
+    def landing(owned, short):
+        state, dice = game(rolls=[(1, 2)])
+        for sid in owned:
+            state.properties[sid].owner = "a"
+        state = apply_action(board, state, Action(type=ActionType.ROLL, player="a"), dice).state
+        state.players[0].cash = reserve(state) + 80 - short  # s02 costs 80
+        return state, dice
+
+    rest = [sid for sid in group if sid != "s02"]
+    state, dice = landing(rest + loose, short=20)
+    action = bot_action(board, state, "a", dice)
+    assert action.type == ActionType.MORTGAGE and action.square in loose
+    state = apply_action(board, state, action, dice).state
+    assert bot_action(board, state, "a", dice).type == ActionType.BUY
+    state, dice = landing(loose, short=20)  # it would not complete anything
+    assert bot_action(board, state, "a", dice).type == ActionType.DECLINE
+    state, dice = landing(rest + loose, short=2000)  # not even with everything mortgaged
+    assert bot_action(board, state, "a", dice).type == ActionType.DECLINE
+
+
+def _auction(game, board, **kw):
+    """s02 (80) goes to auction; nobody owns anything yet."""
+    state, dice = game(rolls=[(1, 2)], **kw)
     state = apply_action(board, state, Action(type=ActionType.ROLL, player="a"), dice).state
     state = apply_action(board, state, Action(type=ActionType.DECLINE, player="a"), dice).state
-    key = next(iter(state.auctions))
+    return state, next(iter(state.auctions))
+
+
+def test_a_bid_cannot_be_guessed(game, board):
+    state, key = _auction(game, board)
+    bids = {bot_bid(board, state, "b", key, SeededDice(seed)) for seed in range(40)}
+    assert len(bids) > 3 and min(bids) >= 80 * 0.4
+
+
+def test_bids_more_for_the_street_that_completes_a_group_its_own_or_a_rivals(game, board):
+    state, key = _auction(game, board)
+
+    def bids(player):
+        return [bot_bid(board, state, player, key, SeededDice(seed)) for seed in range(40)]
+
+    plain = max(bids("b"))
     for s in board.group_streets(board.square("s02").group):
         if s.id != "s02":
             state.properties[s.id].owner = "b"
-    assert bot_bid(board, state, "b", key) == 80
-    assert bot_bid(board, state, "c", key) == 40
-    state.players[1].cash = reserve(state) + 60  # what it can without touching the reserve
-    assert bot_bid(board, state, "b", key) == 60
+    assert max(bids("b")) > max(bids("c")) > plain
 
 
-def test_sealed_bid_is_half_the_price_within_the_reserve(game, board):
-    state, dice = game(rolls=[(1, 2)])
-    state = apply_action(board, state, Action(type=ActionType.ROLL, player="a"), dice).state
-    state = apply_action(board, state, Action(type=ActionType.DECLINE, player="a"), dice).state
-    key = next(iter(state.auctions))
-    assert bot_bid(board, state, "b", key) == 40  # s02 costs 80
-    assert bot_bid(board, state, "b", "a99") is None
-    state.players[1].cash = reserve(state) + 39
-    assert bot_bid(board, state, "b", key) is None
+def test_a_bid_keeps_the_reserve(game, board):
+    state, key = _auction(game, board)
+    dice = SeededDice(1)
+    least = state.auctions[key].min_bid
+    state.players[1].cash = reserve(state) + least
+    assert bot_bid(board, state, "b", key, dice) == least
+    state.players[1].cash = reserve(state) + least - 1
+    assert bot_bid(board, state, "b", key, dice) is None
+    assert bot_bid(board, state, "b", "a99", dice) is None
     state.players[2].bankrupt = True
-    assert bot_bid(board, state, "c", key) is None
+    assert bot_bid(board, state, "c", key, dice) is None
 
 
 def test_a_cheap_square_gets_at_least_the_minimum_bid(game, board):
     state, dice = game(rules=Rules(auction_min_bid=500), rolls=[(1, 2)])
     state = apply_action(board, state, Action(type=ActionType.ROLL, player="a"), dice).state
     state = apply_action(board, state, Action(type=ActionType.DECLINE, player="a"), dice).state
-    assert bot_bid(board, state, "b", next(iter(state.auctions))) == 500
+    assert bot_bid(board, state, "b", next(iter(state.auctions)), dice) == 500
 
 
 def _play(board, state, dice):
@@ -184,9 +247,11 @@ def _play(board, state, dice):
         assert not invariants.check_invariants(board, state)
         for key in list(state.auctions):  # the server closes them once every bot has bid
             bids = [Bid(player=p.id, amount=amount, order=i) for i, p in enumerate(state.players)
-                    if (amount := bot_bid(board, state, p.id, key)) is not None]
+                    if (amount := bot_bid(board, state, p.id, key, dice)) is not None]
             state = apply_action(board, state, Action(type=ActionType.RESOLVE_AUCTION, player=SYSTEM_PLAYER,
                                                       auction=key, bids=bids), dice).state
+        if state.prayer is not None and state.prayer.status == "praying" and not state.finished:
+            state = apply_action(board, state, Action(type=ActionType.RESOLVE_PRAYER, player=SYSTEM_PLAYER), dice).state
     assert state.finished
     return state, kinds
 

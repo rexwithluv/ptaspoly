@@ -163,7 +163,7 @@ def bid_open_auctions(db: Session, dice: Dice, now: datetime | None = None, limi
         answered = {b.participant_id for b in auction.bids}
         for p in game.participants:
             if p.id in bot_ids and p.id not in answered:
-                amount = bot_bid(board, state, p.engine_id, auction.auction_key)
+                amount = bot_bid(board, state, p.engine_id, auction.auction_key, dice)
                 auction.bids.append(AuctionBid(participant_id=p.id, amount=amount, created_at=now, updated_at=now))
                 answered.add(p.id)
                 done += 1

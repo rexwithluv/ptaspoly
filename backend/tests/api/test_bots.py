@@ -157,12 +157,12 @@ def test_auctions_close_once_everyone_and_the_bots_answered(register, dice, db):
     g = a.get(f"{API}/games/{gid}").json()
     bot = _bots(g)[0]
     assert g["auctions"][0]["responded"] == [bot["id"]]
-    # Ana's answer is the last one: it closes at once, and the bot's sealed 40 wins over 30
+    # Ana's answer is the last one: it closes at once, and the bot's sealed bid wins over 30
     g = a.post(f"{API}/games/{gid}/auctions/{auction['key']}/bid", json={"amount": 30}).json()
     assert g["auctions"] == []
     row = db.scalar(select(AuctionRow))
     db.refresh(row)
-    assert row.status == "resolved" and row.winner_participant_id == bot["id"] and row.price == 40
+    assert row.status == "resolved" and row.winner_participant_id == bot["id"] and 30 < row.price < 80
 
 
 def _give(db, gid, owners, cash=None):

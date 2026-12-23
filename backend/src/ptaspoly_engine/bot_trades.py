@@ -19,43 +19,15 @@ from collections.abc import Collection, Iterable
 from itertools import combinations
 
 from .actions import InvalidAction, TradeOffer
-from .board import Board, SquareType
-from .bots import reserve
-from .building import unmortgage_cost
+from .board import Board
+from .bot_value import RIVAL_SHARE, bonus, reserve, square_value
 from .state import GameState
 from .trades import check_trade, mortgage_interest
 
-COMPLETE_GROUP = 1.0  # a complete group is worth its price again: rents double and it can be built on
-ALMOST_GROUP = 0.2
-EXTRA_TRANSIT = 0.2
-BOTH_UTILITIES = 0.3
-RIVAL_SHARE = 0.5  # how much of the other side's bonus a bot wants for itself
 MARGIN = 0.05  # better off by at least this part of what it hands over
 MIN_MARGIN = 10
 ROUND_TO = 10  # the sums a bot asks for or offers
 MAX_CANDIDATES = 8  # squares it considers giving, in ones and in pairs
-
-
-def _bonus(board: Board, owned: Collection[str]) -> float:
-    total = 0.0
-    for group in board.groups:
-        streets = board.group_streets(group.id)
-        have = sum(s.id in owned for s in streets)
-        price = sum(s.price or 0 for s in streets)
-        if streets and have == len(streets):
-            total += COMPLETE_GROUP * price
-        elif have and have == len(streets) - 1:
-            total += ALMOST_GROUP * price
-    for kind, extra in ((SquareType.TRANSIT, EXTRA_TRANSIT), (SquareType.UTILITY, BOTH_UTILITIES)):
-        prices = [s.price or 0 for s in board.squares if s.type == kind and s.id in owned]
-        if len(prices) > 1:
-            total += extra * (len(prices) - 1) * sum(prices)
-    return total
-
-
-def _square_value(board: Board, state: GameState, square_id: str) -> int:
-    price = board.square(square_id).price or 0
-    return price - unmortgage_cost(board, state, square_id) if state.properties[square_id].mortgaged else price
 
 
 def _interest(board: Board, state: GameState, squares: Iterable[str]) -> int:
@@ -74,10 +46,10 @@ def trade_gain(board: Board, state: GameState, offer: TradeOffer, player_id: str
     if player_id == offer.to_player:
         give, receive, cash, cards, fee, other = receive, give, -cash, -cards, fee_to, offer.from_player
     mine, theirs = set(state.owned_by(player_id)), set(state.owned_by(other))
-    bonus = _bonus(board, mine - set(give) | set(receive)) - _bonus(board, mine)
-    rival = _bonus(board, theirs - set(receive) | set(give)) - _bonus(board, theirs)
-    squares = sum(_square_value(board, state, s) for s in receive) - sum(_square_value(board, state, s) for s in give)
-    return squares + bonus + cash + cards * state.rules.jail_fine - fee - RIVAL_SHARE * max(0.0, rival)
+    gained = bonus(board, mine - set(give) | set(receive)) - bonus(board, mine)
+    rival = bonus(board, theirs - set(receive) | set(give)) - bonus(board, theirs)
+    squares = sum(square_value(board, state, s) for s in receive) - sum(square_value(board, state, s) for s in give)
+    return squares + gained + cash + cards * state.rules.jail_fine - fee - RIVAL_SHARE * max(0.0, rival)
 
 
 def _margin(board: Board, state: GameState, squares: Iterable[str]) -> float:
@@ -168,7 +140,7 @@ def bot_proposal(
         theirs = set(state.owned_by(other)) - set(missing)
         loose = [s for s in board.squares if s.id in mine and s.group != group and s.group not in built | whole]
         # first what is worth more to them than its price
-        loose.sort(key=lambda s: _bonus(board, theirs) - _bonus(board, theirs | {s.id}))
+        loose.sort(key=lambda s: bonus(board, theirs) - bonus(board, theirs | {s.id}))
         spare = [s.id for s in loose[:MAX_CANDIDATES]]
         for give in ((), *combinations(spare, 1), *combinations(spare, 2)):
             deal = _priced(board, state, TradeOffer(from_player=player_id, to_player=other,

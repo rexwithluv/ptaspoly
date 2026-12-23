@@ -89,4 +89,6 @@
   .figures h3 { margin: 0; font-family: var(--f-label, var(--f-heading)); font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; }
   .figures p { margin: 0; }
   .to-summary { justify-self: center; }
+  /* on a phone the title takes the whole width: the seal is smaller and the title starts below it */
+  @media (max-width: 560px) { .seal { width: 40px; height: 40px; top: -14px; right: -6px; } .mast { padding-top: 16px; } }
 </style>

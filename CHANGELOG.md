@@ -13,6 +13,17 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.48.2] — 2026-12-23
+
+- **Si debes dinero, lo ves nada más entrar.** En el móvil y en la tableta, un botón abajo dice cuánto te toca pagar y te lleva a la tarjeta. También con la Noche de farolas y el Perdón divino.
+- **Arreglado: una partida que no se abre.** Si no existe, la app lo explica; si falla la conexión, puedes reintentar. Antes salía «404» o se quedaba en «Cargando…».
+- Al ganar, el final de la partida te dice «¡Ganaste!» en lugar de tu nombre.
+- En el móvil, «Te toca» en Inicio se lee mejor, con «Jugar» a todo el ancho, y el sello de O Xornal ya no tapa el título.
+- Al crear la cuenta, la ficha elegida se marca igual que en el Perfil.
+
+### Para quien administra
+- En «Usuarias», en el móvil, los botones ya no tapan el correo.
+
 ## [v2.48.1] — 2026-12-23
 
 - **Cartas con más sabor de aquí.** Algunas cartas de Suerte, del Tesoro Público y del Botellón cambian de texto, no de efecto: el dentista te encuentra una muela picada de tanto pan de millo, cae lluvia mojatontos y tu madre te grita por el táper. Las verás en las partidas nuevas; las que ya están en marcha siguen con sus cartas de siempre.

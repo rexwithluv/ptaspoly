@@ -272,7 +272,8 @@ const SCREENS = [
     await page.getByRole('link', { name: /^Mirar la partida/ }).first().waitFor({ timeout: 5000 }).catch(() => {});
   }],
   ['espectador', `/games/${auctionGame.id}?admin`],
-  ['farolas', `/games/${nightGame.id}`, null, nightGame.first]
+  ['farolas', `/games/${nightGame.id}`, null, nightGame.first],
+  ['partida-no-existe', '/games/noexiste']
 ];
 
 /** runs in the page: what is wrong with the layout right now */
@@ -398,7 +399,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'ajustes-musica']);
+const AXE_SCREENS = new Set(['sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'ajustes-avisos', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'ajustes-musica', 'partida-no-existe']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 
@@ -422,7 +423,7 @@ async function check([size, width, height], screens) {
     const late = (what) => (e) => console.error(`  (${size} ${screen}: ${what} not there: ${e.message.split('\n')[0]})`);
     // a game (/games/<public id>), not the new-game form nor the list of open rooms
     // nor a waiting room, nor a game watched from the panel: none of them has the history tab
-    if (/^\/games\/(?!new(\?|$)|public$)[^/?]+/.test(path) && ![`/games/${lobbyId}`, `/games/${botLobby.id}`].includes(path) && screen !== 'espectador') await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
+    if (/^\/games\/(?!new(\?|$)|public$)[^/?]+/.test(path) && ![`/games/${lobbyId}`, `/games/${botLobby.id}`].includes(path) && !['espectador', 'partida-no-existe'].includes(screen)) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
     else await page.locator('h1, main h2').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(late('heading'));
     await page.waitForTimeout(400);
     for (const label of ['Vale', 'Entendido', 'Ver el final', 'Ir a mi resumen']) {

@@ -27,7 +27,7 @@ Se sacas **dobres**, volves tirar. Pero con **tres dobres seguidos** vas directa
 ![Con todo o grupo o aluguer duplícase; con casiñas sobe moito máis. Constrúese de xeito parello e tras catro casiñas chega a igrexa](/help-img/grupo-gl.svg)
 
 - Con **todas as rúas dun grupo**, o aluguer sen construír **duplícase** e xa podes construír.
-- Constrúese **de xeito parello**: non podes poñer unha segunda casiña nunha rúa se outra do grupo aínda non ten a primeira.
+- Constrúese **de xeito parello**: non podes poñer unha segunda casiña nunha rúa se outra do grupo aínda non ten a primeira. Co botón **«+1 casiña en cada rúa»** constrúes en todo o grupo dunha vez.
 - Despois de **catro casiñas** chega a **igrexa**, o aluguer máis alto. No Campus USC é o **piso universitario**.
 - Non se pode construír se algunha rúa do grupo está hipotecada.
 - Ao **vender** unha casiña devólvenche a metade do que custou. Tamén se vende de xeito parello.

@@ -3,19 +3,20 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { groupColor } from '$lib/squares';
   import Piece from './Piece.svelte';
-  import type { Board, GameState, Participant } from '$lib/types';
+  import type { Board, GameState, GroupBuild, Participant } from '$lib/types';
+  import GroupBuildButton from './GroupBuild.svelte';
   import ActionButtons from './SquareActions.svelte';
   import Sheet from './Sheet.svelte';
   import SquareHints from './SquareHints.svelte';
   import TitleDeed from './TitleDeed.svelte';
 
-  let { board, state, participants, index, me = null, actions = [], busy = false, preview = false, onact, onclose }: {
+  let { board, state, participants, index, me = null, actions = [], groupBuild, busy = false, preview = false, onact, onclose }: {
     board: Board; state: GameState; participants: Participant[]; index: number;
     /** the «Boards» page (no game): the deed and its price, without owner, hints or actions */
     preview?: boolean;
     /** the reader's engine id: hints about a free square (would it complete a group?) */
     me?: string | null;
-    actions?: string[]; busy?: boolean; onact?: (type: string, square: string) => void; onclose: () => void;
+    actions?: string[]; groupBuild?: GroupBuild; busy?: boolean; onact?: (type: string, square: string) => void; onclose: () => void;
   } = $props();
 
   const square = $derived(board.squares[index]);
@@ -67,6 +68,9 @@
     {#if !prop?.owner && !preview}<SquareHints {board} {state} {me} squareId={square.id} {participants} rent={false} />{/if}
     {#if actions.length && onact}
       <ActionButtons {board} {state} squareId={square.id} {actions} {busy} {onact} />
+    {/if}
+    {#if groupBuild && square.group && onact}
+      <GroupBuildButton {board} group={square.group} step={groupBuild} {busy} {onact} />
     {/if}
   {:else}
     <h2 class="row"><Icon name={square.icon ?? 'go'} size="1.4em" />{loc(square.name)}</h2>

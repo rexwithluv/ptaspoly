@@ -717,6 +717,243 @@
   "board": "default"
  },
  {
+  "kind": "group_built",
+  "player": "p3",
+  "data": {
+   "group": "g1",
+   "squares": [
+    "s01"
+   ],
+   "level": 1,
+   "cost": 50
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p4",
+  "data": {
+   "group": "g8",
+   "squares": [
+    "s22"
+   ],
+   "level": 1,
+   "cost": 200
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p4",
+  "data": {
+   "group": "g8",
+   "squares": [
+    "s22"
+   ],
+   "level": 1,
+   "cost": 200
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p1",
+  "data": {
+   "group": "g1",
+   "squares": [
+    "s01"
+   ],
+   "level": 5,
+   "cost": 50
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p1",
+  "data": {
+   "group": "g1",
+   "squares": [
+    "s02"
+   ],
+   "level": 5,
+   "cost": 50
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p1",
+  "data": {
+   "group": "g1",
+   "squares": [
+    "s02"
+   ],
+   "level": 5,
+   "cost": 50
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p0",
+  "data": {
+   "group": "g2",
+   "squares": [
+    "s04",
+    "s05"
+   ],
+   "level": 2,
+   "cost": 100
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p0",
+  "data": {
+   "group": "g2",
+   "squares": [
+    "s04",
+    "s05"
+   ],
+   "level": 2,
+   "cost": 100
+  },
+  "board": "usc"
+ },
+ {
+  "kind": "group_built",
+  "player": "p3",
+  "data": {
+   "group": "g1",
+   "squares": [
+    "s01",
+    "s02"
+   ],
+   "level": 1,
+   "cost": 100
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p0",
+  "data": {
+   "group": "g2",
+   "squares": [
+    "s04",
+    "s05"
+   ],
+   "level": 5,
+   "cost": 100
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p0",
+  "data": {
+   "group": "g2",
+   "squares": [
+    "s04",
+    "s05"
+   ],
+   "level": 5,
+   "cost": 100
+  },
+  "board": "usc"
+ },
+ {
+  "kind": "group_built",
+  "player": "p1",
+  "data": {
+   "group": "g1",
+   "squares": [
+    "s01",
+    "s02"
+   ],
+   "level": 5,
+   "cost": 100
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p0",
+  "data": {
+   "group": "g2",
+   "squares": [
+    "s03",
+    "s04",
+    "s05"
+   ],
+   "level": 1,
+   "cost": 150
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p0",
+  "data": {
+   "group": "g2",
+   "squares": [
+    "s03",
+    "s04",
+    "s05"
+   ],
+   "level": 1,
+   "cost": 150
+  },
+  "board": "usc"
+ },
+ {
+  "kind": "group_built",
+  "player": "p1",
+  "data": {
+   "group": "g2",
+   "squares": [
+    "s03",
+    "s04",
+    "s05"
+   ],
+   "level": 1,
+   "cost": 150
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p0",
+  "data": {
+   "group": "g2",
+   "squares": [
+    "s03",
+    "s04",
+    "s05"
+   ],
+   "level": 5,
+   "cost": 150
+  },
+  "board": "default"
+ },
+ {
+  "kind": "group_built",
+  "player": "p0",
+  "data": {
+   "group": "g2",
+   "squares": [
+    "s03",
+    "s04",
+    "s05"
+   ],
+   "level": 5,
+   "cost": 150
+  },
+  "board": "usc"
+ },
+ {
   "kind": "left_jail",
   "player": "p0",
   "data": {

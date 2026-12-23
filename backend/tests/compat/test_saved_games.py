@@ -65,15 +65,16 @@ def test_saved_game_loads_and_keeps_playing(path):
             action = Action(type=ActionType.RESOLVE_AUCTION, player=SYSTEM_PLAYER, auction=key, bids=bids)
         else:
             pid = state.current_player.id
-            options = [o for o in allowed_actions(board, state, pid) if o != "resign"] or ["resign"]
+            options = [o for o in allowed_actions(board, state, pid) if o not in ("resign", "build_group")] or ["resign"]
             choice = rng.choice(options)
+            group = choice == "build" and rng.random() < 0.5  # the whole group: another way to build
             square = None
             if choice in MANAGEMENT:
                 owned = state.owned_by(pid)
                 if not owned:
                     continue
                 square = rng.choice(owned)
-            action = Action(type=ActionType(choice), player=pid, square=square)
+            action = Action(type=ActionType("build_group" if group and square else choice), player=pid, square=square)
         try:
             state = apply_action(board, state, action, dice).state
         except InvalidAction:

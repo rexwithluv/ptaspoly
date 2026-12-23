@@ -32,7 +32,8 @@ export function cashDelta(ev: GameEvent, player: string): number {
     case 'paid': return (own ? -(d.amount ?? 0) : 0) + (d.to === player ? d.amount ?? 0 : 0);
     case 'bought':
     case 'auction_won': return own ? -(d.price ?? 0) : 0;
-    case 'built': return own ? -(d.cost ?? 0) : 0;
+    case 'built':
+    case 'group_built': return own ? -(d.cost ?? 0) : 0;
     case 'building_sold': return own ? d.refund ?? 0 : 0;
     case 'mortgaged': return own ? d.amount ?? 0 : 0;
     case 'unmortgaged':

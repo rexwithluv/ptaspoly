@@ -43,6 +43,8 @@ def variant(ev) -> str:
     d = ev.data
     if ev.kind == "repairs":  # nothing built (nothing to pay) and a real bill read differently
         return "repairs.free" if not d["amount"] else "repairs.billed"
+    if ev.kind == "group_built":  # the whole group or only the streets behind, houses or churches
+        return f"group_built.{len(d['squares'])}.{'top' if d['level'] == 5 else 'house'}"
     extra = d.get("reason") or d.get("method") or d.get("outcome") or ("forced" if d.get("forced") else "")
     if d.get("free"):  # a night out by choice reads differently from a rescue
         extra = f"free.{extra}"
@@ -94,8 +96,9 @@ def play(board, seed: int, keep: dict[str, list]) -> None:
                     record(r.events)
                 except InvalidAction:
                     pass
-        options = [o for o in allowed_actions(board, state, pid) if o != "resign"] or ["resign"]
+        options = [o for o in allowed_actions(board, state, pid) if o not in ("resign", "build_group")] or ["resign"]
         choice = rng.choice(options)
+        group = choice == "build" and rng.random() < 0.5  # the whole group: another way to build
         if rng.random() < 0.04:
             choice = "timeout"
         if rng.random() < 0.002:
@@ -108,7 +111,7 @@ def play(board, seed: int, keep: dict[str, list]) -> None:
             square = rng.choice(owned)
         try:
             pick = rng.randint(0, 2) if choice == "pick_streetlight" else None
-            r = apply_action(board, state, Action(type=ActionType(choice), player=pid, square=square, choice=pick), dice)
+            r = apply_action(board, state, Action(type=ActionType("build_group" if group and square else choice), player=pid, square=square, choice=pick), dice)
         except InvalidAction:
             continue
         state = r.state
@@ -141,6 +144,19 @@ def streetlights(board, keep: dict[str, list]) -> None:
             bucket = keep.setdefault(variant(ev), [])
             if len(bucket) < PER_VARIANT:
                 bucket.append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
+
+
+def whole_groups(board, keep: dict[str, list]) -> None:
+    """A whole group built at once: random bots rarely get to the churches or leave a group uneven."""
+    group = next(g for g in board.groups if len(board.group_streets(g.id)) == 3)
+    streets = [s.id for s in board.group_streets(group.id)]
+    for levels in ((0, 0, 0), (2, 1, 1), (4, 4, 4), (5, 4, 4)):
+        dice = FixedDice([])
+        state = new_game(board, ["p0", "p1"], Rules(), dice).state
+        for sid, level in zip(streets, levels, strict=True):
+            state.properties[sid].owner, state.properties[sid].level = "p0", level
+        for ev in apply_action(board, state, Action(type=ActionType.BUILD_GROUP, player="p0", square=streets[0]), dice).events:
+            keep.setdefault(variant(ev), []).append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
 
 
 class _NoRobbery(FixedDice):
@@ -177,6 +193,8 @@ def divine_pardon(board, keep: dict[str, list]) -> None:
 
 def main() -> None:
     keep: dict[str, list] = {}
+    for board_id in ("default", "usc"):  # each with its own words
+        whole_groups(load_board(CONFIG, board_id), keep)
     for board_id in list_boards(CONFIG):
         board = load_board(CONFIG, board_id)
         for seed in range(120):

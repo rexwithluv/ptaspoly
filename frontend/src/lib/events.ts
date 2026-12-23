@@ -1,5 +1,6 @@
 import { ptas } from './money';
 import { loc, t } from './i18n/index.svelte';
+import { wholeGroup } from './groupbuild';
 import { CHIP } from './squares';
 import { deeds, found } from './prayer';
 import type { Board, GameEvent, Participant } from './types';
@@ -118,6 +119,11 @@ export function describeEvent(
     case 'auction_no_sale':
     case 'square_in_auction':
       return say(`ev.${ev.kind}`, { ...p, sq: sq(d.square) });
+    case 'group_built': {
+      const group = loc(board.groups.find((g) => g.id === d.group)?.name);
+      const key = wholeGroup(board, d.group, d.squares) ? 'ev.group_built' : 'ev.group_levelled';
+      return say(key, { ...p, group, list: d.squares.map((s: string) => sq(s)).join(', ') });
+    }
     case 'rule_changed':
       return t(`ev.rule_changed.${d.rule}`);
     case 'turn_started':
@@ -138,7 +144,7 @@ export function describeEvent(
 /** Events worth highlighting in the board centre and in "while you were away". */
 export const HIGHLIGHT_KINDS = new Set([
   'streetlights_visited',
-  'card_drawn', 'bought', 'paid', 'went_to_jail', 'bankrupt', 'built', 'game_finished', 'auction_won',
+  'card_drawn', 'bought', 'paid', 'went_to_jail', 'bankrupt', 'built', 'group_built', 'game_finished', 'auction_won',
   'auction_opened', 'trade_executed', 'turn_timed_out', 'passed_go', 'collected', 'mortgaged', 'resigned',
   'streetlights_offered', 'streetlights_picked', 'prayer_started', 'prayer_answered', 'prayer_unanswered',
   'rule_changed'

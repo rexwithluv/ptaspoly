@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from typing import NamedTuple
 
 from .actions import InvalidAction
 from .board import Board, SquareType
@@ -24,8 +25,8 @@ def _group_levels(board: Board, state: GameState, group_id: str) -> list[int]:
     return [state.properties[s.id].level for s in board.group_streets(group_id)]
 
 
-def check_build(board: Board, state: GameState, player_id: str, square_id: str | None) -> int:
-    """Validate a build and return its cost."""
+def _buildable(board: Board, state: GameState, player_id: str, square_id: str | None):
+    """The street, if its group can be built on: whole, yours and with nothing mortgaged."""
     square = _street(board, square_id)
     if square.type != SquareType.STREET or not square.group:
         raise InvalidAction("not_buildable", square=square.id)
@@ -36,6 +37,13 @@ def check_build(board: Board, state: GameState, player_id: str, square_id: str |
         raise InvalidAction("group_incomplete", square=square.id)
     if any(state.properties[s.id].mortgaged for s in board.group_streets(square.group)):
         raise InvalidAction("group_mortgaged", square=square.id)
+    return square
+
+
+def check_build(board: Board, state: GameState, player_id: str, square_id: str | None) -> int:
+    """Validate a build and return its cost."""
+    square = _buildable(board, state, player_id, square_id)
+    prop = state.properties[square.id]
     if prop.level >= HOTEL_LEVEL:
         raise InvalidAction("max_level", square=square.id)
     if prop.level > min(_group_levels(board, state, square.group)):
@@ -49,6 +57,43 @@ def check_build(board: Board, state: GameState, player_id: str, square_id: str |
         if prop.level < HOTEL_LEVEL - 1 and state.houses_left < 1:
             raise InvalidAction("no_houses_left")
     return cost
+
+
+class GroupStep(NamedTuple):
+    """Building once in every street of a group that is behind the others (all of them, if they are even)."""
+
+    squares: list[str]
+    level: int  # what those streets reach
+    cost: int
+    missing: int  # money the player lacks for all of them
+    blocked: str | None  # with limited buildings: the bank does not have enough
+
+
+def group_step(board: Board, state: GameState, player_id: str, square_id: str | None) -> GroupStep:
+    square = _buildable(board, state, player_id, square_id)
+    levels = {s.id: state.properties[s.id].level for s in board.group_streets(square.group)}
+    lowest = min(levels.values())
+    if lowest >= HOTEL_LEVEL:
+        raise InvalidAction("max_level", square=square.id)
+    squares = [sid for sid, level in levels.items() if level == lowest]
+    cost = board.group(square.group).build_cost * len(squares)
+    blocked = None
+    if state.rules.limited_buildings:
+        if lowest == HOTEL_LEVEL - 1:
+            blocked = "no_hotels_left" if state.hotels_left < len(squares) else None
+        elif state.houses_left < len(squares):
+            blocked = "no_houses_left"
+    return GroupStep(squares, lowest + 1, cost, max(0, cost - state.player(player_id).cash), blocked)
+
+
+def check_build_group(board: Board, state: GameState, player_id: str, square_id: str | None) -> GroupStep:
+    """All or nothing: with money or buildings for only some of the streets, none is built."""
+    step = group_step(board, state, player_id, square_id)
+    if step.missing:
+        raise InvalidAction("insufficient_funds", amount=step.cost)
+    if step.blocked:
+        raise InvalidAction(step.blocked)
+    return step
 
 
 def apply_build(state: GameState, square_id: str) -> None:

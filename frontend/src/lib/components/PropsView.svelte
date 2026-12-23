@@ -7,6 +7,7 @@
    * Not by colour alone: names, counts, «Hipotecada» and «Grupo completo» are always written.
    */
   import Icon from '$lib/icons/Icon.svelte';
+  import GroupBuild from './GroupBuild.svelte';
   import Piece from './Piece.svelte';
   import SquareActions from './SquareActions.svelte';
   import { ptas } from '$lib/money';
@@ -50,6 +51,11 @@
     <span class="muted small">{t('props.of', { have: g.have, total: g.items.length })}</span>
     {#if g.complete}<span class="small full"><Icon name="star" />{complete(g)}</span>{:else}<span class="small muted">{missing(g)}</span>{/if}
   </div>
+{/snippet}
+
+{#snippet buildAll(g: PropGroup)}
+  {@const step = g.group && game.group_builds?.[g.group.id]}
+  {#if step}<GroupBuild {board} group={g.group!.id} {step} {busy} {onact} />{/if}
 {/snippet}
 
 {#snippet face(g: PropGroup, i: PropItem)}
@@ -118,6 +124,7 @@
         {#if isOpen}
           <section class="opened" id="pile-{g.key}" aria-label={title(g)}>
             {@render head(g)}
+            {@render buildAll(g)}
             <div class="grid">{#each g.items as i (i.square.id)}{@render deed(g, i, true)}{/each}</div>
           </section>
         {/if}
@@ -130,6 +137,7 @@
         {#if view === 'deeds'}
           <div class="slide" data-slides>{#each g.items as i (i.square.id)}{@render deed(g, i, false)}{/each}</div>
         {:else}
+          {@render buildAll(g)}
           <!-- three or four stay in one row, which slides if it does not fit: in rows of two a single group filled a phone -->
           <div class={g.items.length > 2 ? 'slide one-row' : 'grid'} data-slides={g.items.length > 2 ? '' : undefined}>{#each g.items as i (i.square.id)}{@render deed(g, i, true)}{/each}</div>
         {/if}

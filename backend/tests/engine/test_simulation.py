@@ -42,8 +42,9 @@ def test_random_games_terminate(board, seed):
             break
         pid = state.current_player.id
         options = allowed_actions(board, state, pid)
-        options = [o for o in options if o != "resign"] or ["resign"]
+        options = [o for o in options if o not in ("resign", "build_group")] or ["resign"]
         choice = rng.choice(options)
+        group = choice == "build" and rng.random() < 0.5  # the whole group: another way to build
         if rng.random() < 0.05:
             choice = "timeout"
         square = None
@@ -54,7 +55,7 @@ def test_random_games_terminate(board, seed):
             square = rng.choice(owned)
         try:
             state = apply_action(
-                board, state, Action(type=ActionType(choice), player=pid, square=square), dice
+                board, state, Action(type=ActionType("build_group" if group and square else choice), player=pid, square=square), dice
             ).state
         except InvalidAction:
             continue
@@ -74,13 +75,14 @@ def test_every_board_plays_to_the_end(board_id, seed):
         if state.finished:
             break
         pid = state.current_player.id
-        options = [o for o in allowed_actions(board, state, pid) if o != "resign"] or ["resign"]
+        options = [o for o in allowed_actions(board, state, pid) if o not in ("resign", "build_group")] or ["resign"]
         choice = rng.choice(options)
+        group = choice == "build" and rng.random() < 0.5  # the whole group: another way to build
         square = rng.choice(state.owned_by(pid) or [None]) if choice in ("build", "sell_building", "mortgage", "unmortgage") else None
         if choice in ("build", "sell_building", "mortgage", "unmortgage") and square is None:
             continue
         try:
-            state = apply_action(board, state, Action(type=ActionType(choice), player=pid, square=square), dice).state
+            state = apply_action(board, state, Action(type=ActionType("build_group" if group and square else choice), player=pid, square=square), dice).state
         except InvalidAction:
             continue
         check_invariants(board, state)

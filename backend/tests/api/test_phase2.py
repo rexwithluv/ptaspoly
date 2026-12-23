@@ -189,6 +189,20 @@ def test_off_turn_management_and_square_actions(register, db):
     assert r.json()["game"]["state"]["properties"]["s09"]["mortgaged"]
 
 
+def test_build_a_whole_group_with_one_action(register, db):
+    gid, (a, b, c), game = setup_game(register)
+    for sid in ("s03", "s04", "s05"):
+        give_square(db, gid, sid, "Ana")
+    g = a.get(f"{API}/games/{gid}").json()
+    step = g["group_builds"]["g2"]
+    assert step == {"squares": ["s03", "s04", "s05"], "level": 1, "cost": 150, "missing": 0, "blocked": None}
+    assert b.get(f"{API}/games/{gid}").json()["group_builds"] == {}  # what you can do is only yours
+    r = act(a, gid, "build_group", g["version"], square="s03")
+    assert r.status_code == 200
+    assert [e["kind"] for e in r.json()["events"]] == ["group_built"]
+    assert [r.json()["game"]["state"]["properties"][s]["level"] for s in step["squares"]] == [1, 1, 1]
+
+
 def test_unread_and_seen(register, dice):
     gid, (a, b, c), game = setup_game(register)
     dice.queue = [(2, 4)]

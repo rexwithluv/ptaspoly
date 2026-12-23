@@ -17,6 +17,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - **Música también en los menús.** Si tienes puesta la música de fondo, ahora suena también en el inicio, Partidas, Amistades, la sala de espera y los Ajustes, con una pieza tranquila. Al entrar en una partida se va fundiendo con la de su tablero. Sigue viniendo apagada, y se pone y se le cambia el volumen donde siempre: en Ajustes.
 - **La música de subasta, solo si te toca pujar.** Suena mientras te quede alguna subasta sin contestar. En cuanto pujas o pasas en todas, vuelve la del tablero, aunque sigan abiertas.
+- **Arreglado: ajustes que no se guardaban.** Si cambiabas dos cosas muy seguidas en Ajustes, a veces se perdía la segunda.
 
 ## [v2.44.1] — 2026-12-23
 

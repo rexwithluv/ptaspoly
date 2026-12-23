@@ -11,6 +11,7 @@ from ptaspoly_engine import (
     bot_counter,
     bot_proposal,
     check_trade,
+    suggest_trade,
 )
 from ptaspoly_engine.actions import Action
 from ptaspoly_engine.bot_trades import trade_gain
@@ -120,6 +121,39 @@ def test_nothing_to_propose(table, board):
     assert bot_proposal(board, state, "a", {"b"}, {("b", frozenset([last]))}) is None  # asked before
     state.properties[last].owner = None
     assert bot_proposal(board, state, "a", {"b"}) is None  # still the bank's
+
+
+def test_suggests_a_deal_both_sides_gain_the_same_from(table, board):
+    *most, last = _streets(board, 2)
+    state, _ = table(a=most, b=[last], rules=Rules(two_sided_trades=True))
+    deal = suggest_trade(board, state, "a", last)
+    check_trade(board, state, deal)
+    assert deal.from_player == "a" and deal.to_player == "b" and deal.receive_squares == [last]
+    assert deal.give_cash > _price(board, last)  # it completes a's group: not for its bare price
+    gains = [trade_gain(board, state, deal, p) for p in "ab"]
+    assert min(gains) > 0 and abs(gains[0] - gains[1]) <= 20  # the sums go in tens
+    assert bot_accepts(board, state, deal, "b")
+    # the reserve is only touched when nothing else suits both
+    assert state.player("a").cash - deal.give_cash >= reserve(state)
+
+
+def test_suggests_squares_when_cash_is_not_enough(table, board):
+    x, y = _streets(board, 2), _streets(board, 3)
+    state, _ = table(a=[*x[:-1], y[-1]], b=[*y[:-1], x[-1]])
+    state.player("a").cash = 50
+    deal = suggest_trade(board, state, "a", x[-1])
+    assert deal.give_squares == [y[-1]] and deal.give_cash <= 50
+    assert bot_accepts(board, state, deal, "b")
+
+
+def test_suggests_nothing_without_a_fair_deal(table, board):
+    *most, last = _streets(board, 2)
+    state, _ = table(a=most, b=[last])
+    assert suggest_trade(board, state, "a", most[0]) is None  # hers already
+    assert suggest_trade(board, state, "a", _streets(board, 3)[0]) is None  # the bank's
+    assert suggest_trade(board, state, "a", "nowhere") is None
+    state.player("a").cash = 20
+    assert suggest_trade(board, state, "a", last) is None  # nothing to pay it with
 
 
 def test_deals_cannot_milk_a_bot_in_circles(table, board):

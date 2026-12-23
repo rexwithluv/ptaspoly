@@ -24,6 +24,7 @@ from ptaspoly_engine import (
     bot_counter,
     bot_proposal,
     check_trade,
+    suggest_trade,
 )
 
 from ..db import utcnow
@@ -129,6 +130,27 @@ def create_offer(db: Session, public_id: str, user: User, body: TradeIn, dice: D
                 f"trade_offer:{row.public_id}", game.id)
     refresh_side_tables(db, game)
     return row
+
+
+def suggest_offer(game: Game, user: User, square: str) -> dict[str, Any] | None:
+    """A fair deal to ask for someone's square, as the form would send it; None when there is none.
+    Nothing is saved or sent: whoever asked reviews it first."""
+    if game.status != "active":
+        raise error("game_not_active", status.HTTP_409_CONFLICT)
+    me = participant_of(game, user)
+    if not _active(me):
+        raise error("player_out")
+    assert me is not None
+    offer = suggest_trade(game_board(game), game_state(game), me.engine_id, square)
+    target = next((p for p in game.participants if offer and p.engine_id == offer.to_player), None)
+    if offer is None or not _active(target):
+        return None
+    assert target is not None
+    return {
+        "to": target.id,
+        "give": {"cash": offer.give_cash, "squares": offer.give_squares, "jail_cards": 0},
+        "receive": {"cash": offer.receive_cash, "squares": offer.receive_squares, "jail_cards": 0},
+    }
 
 
 def _bot_answers(db: Session, game: Game, row: TradeOfferRow, dice: Dice) -> None:

@@ -228,6 +228,22 @@ def test_a_bot_answers_a_trade_at_once(register, dice, db):
     assert not db.scalar(select(Notification).where(Notification.kind.in_(("trade_offer", "trade_result"))))
 
 
+def test_a_fair_deal_is_suggested_for_a_square(register, db):
+    a, gid, game, me, (bot,) = _table(register)
+    *owned, lacking = _streets(game, 2)
+    _give(db, gid, dict.fromkeys(owned, me["engine_id"]) | {lacking: bot["engine_id"]})
+    url = f"{API}/games/{gid}/trades/suggestion"
+    offer = a.get(url, params={"square": lacking}).json()["offer"]
+    assert offer["to"] == bot["id"] and offer["receive"]["squares"] == [lacking] and offer["give"]["cash"] > 0
+    assert a.get(f"{API}/games/{gid}/trades").json() == []  # a draft: nothing saved or sent
+    assert a.get(url, params={"square": owned[0]}).json() == {"offer": None}
+    assert a.get(url, params={"square": "nowhere"}).json() == {"offer": None}
+    assert register("Xenia").get(url, params={"square": lacking}).status_code == 404  # she does not play
+    # sent as it comes, the bot takes it
+    assert _trade(a, gid, bot, offer["give"], offer["receive"])["status"] == "accepted"
+    assert a.get(f"{API}/games/{gid}").json()["state"]["properties"][lacking]["owner"] == me["engine_id"]
+
+
 def _bot_turn(client, gid, dice, db):
     """Ana's turn, then the bot's, both to the tax square; the worker plays the second one."""
     dice.queue = [(1, 3), (1, 3)]

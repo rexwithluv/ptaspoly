@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.43.0] — 2026-12-23
+
 - **Imágenes en el chat.** Pega una captura con Ctrl+V (Cmd+V en Mac) en la caja del chat, o elige una foto con el botón de la imagen, que en el móvil abre la galería o la cámara. Antes de enviarla ves una miniatura que puedes quitar, y puede ir sola o con un texto. Se ven siempre en el chat y, al tocarlas, en grande. La foto se reduce en tu dispositivo y pierde por el camino los datos ocultos de la cámara, como el lugar donde se hizo. Solo la ven quienes juegan esa partida, y se puede denunciar como cualquier mensaje. Se borran 30 días después de que termine la partida: el mensaje se queda y, en lugar de la imagen, pone «Imagen caducada».
 - **Política de privacidad al día.** Explica las imágenes del chat (cómo se reducen y pierden los datos de la cámara, quién las ve y cuándo se borran) y las denuncias y bloqueos: qué guarda una denuncia, que la administración lee el mensaje denunciado, cuánto se conserva y que ni denunciar ni bloquear avisan a la otra persona. Al entrar te pedirá aceptarla de nuevo, una sola vez.
 
@@ -24,6 +26,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - El servidor comprueba la firma del archivo (solo JPEG, PNG y WebP; nunca se fía del tipo que dice el navegador), su tamaño en píxeles (4096 como mucho) y vuelve a quitar los metadatos (EXIF, XMP, textos).
 - API: `POST /api/games/{id}/messages` acepta `image` (base64) con texto o sin él, y cada mensaje trae `image: {width, height, type}`. `GET /api/games/{id}/messages/{mid}/image` sirve el archivo solo a quien tiene plaza en la partida, con `Cache-Control: private`; ni quien mira desde fuera ni la vista de espectador de la administración la reciben. Errores nuevos: `image_invalid` (422), `image_too_big` (413), `image_limit_game` e `image_storage_full` (409), `image_limit_day` (429).
 - Moderación: en «Denuncias», un mensaje con imagen la enseña (`GET /api/admin/messages/{mid}/image`, solo si alguien lo denunció) y tiene el botón «Borrar la imagen» (`DELETE /api/admin/messages/{mid}/image`), que la borra para siempre, oculta el mensaje y resuelve sus denuncias. Queda en el registro de seguridad como `admin_deleted_image`.
+
+## [v2.42.0] — 2026-12-23
+
+- **Tus tarjetas, en una fila y con el hueco de lo que te falta.** En la vista «Tarjetas con botones», cada grupo va en una sola fila, que se desliza hacia el lado si no cabe, con las tarjetas del tamaño de siempre. Donde te falta una propiedad sale su hueco: si está libre o de quién es.
+- **Tratos justos, ya hechos.** Al pulsar «Proponer trato» en un hueco, el juego te prepara un trato en el que las dos partes salen ganando lo mismo, con dinero o con alguna propiedad suelta tuya. Lo revisas, lo cambias si quieres y lo envías tú. Si no sale ninguno justo, te lo dice y propones el tuyo.
 
 ## [v2.41.1] — 2026-12-23
 

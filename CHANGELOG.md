@@ -24,6 +24,20 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - `ui_prefs.theme` ya no admite `duro` como tema propio: se guarda y se devuelve como `tradicional`, también si lo manda una app abierta de antes. Sin migración.
 - Los temas comparten una sola regla de botón y otra de tarjeta (`app.css`), con los valores de cada uno en `themes.css`. `e2e/contrast.mjs` comprueba más parejas de colores.
 
+## [v2.46.3] — 2026-12-23
+
+- **Inicio, Partidas y Amistades cargan antes**, sobre todo si has jugado muchas partidas.
+
+### Para quien administra
+
+- **Repaso de la base de datos.** La lista de partidas hacía varias consultas por cada partida y ahora hace doce en total. El panel de partidas ya no recorre el historial de todas. Medido con 500 partidas y 570.000 eventos: la lista pasa de 353 a 57 ms, Inicio de 517 a 154 ms y el panel de 666 a 67 ms.
+- **Migración nueva, solo de índices:** añade uno a `game_events` y quita cuatro repetidos. Se aplica sola al desplegar y no cambia ningún dato.
+
+## [v2.46.2] — 2026-12-23
+
+- **Tus ajustes, iguales en todos tus dispositivos.** El tema, el sonido, el chat y lo demás se aplican nada más entrar, y lo que cambias en el móvil llega al PC al volver a él, o en un minuto si ya lo estás usando.
+- **Arreglado: un ajuste que volvía atrás.** Tocar algo en un dispositivo ya no deshace lo que habías cambiado en otro.
+
 ## [v2.46.1] — 2026-12-23
 
 - **Arreglado: crear la cuenta a la vez que otra persona con el mismo nombre.** A una de las dos le salía un error. Ahora las dos entran, cada una con su `@nick`.

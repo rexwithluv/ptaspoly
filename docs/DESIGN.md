@@ -134,6 +134,16 @@ Si algún día interesa, `?since=` permite pasar a SSE sin tocar el modelo.
 
 Columnas nuevas de la fase 2: `games.activity`, `game_participants.last_seen_seq`, y en `users`: `ui_prefs`, `away_until`, `quiet_start`, `quiet_end` y `timezone`.
 
+### Rendimiento de la base de datos
+
+Repasado en la v2.46.3 con 300 cuentas, 500 partidas y 570.000 eventos inventados, y la misma configuración de MariaDB que en producción.
+
+- **El estado y el tablero van en JSON a propósito.** El motor es puro y lee y escribe el estado entero, y cada partida conserva las reglas con las que empezó. En tablas serían más consultas y más riesgo, sin nada a cambio. Cada partida ocupa unos 40 KB, casi todo su tablero.
+- **`game_events` es la tabla que crece.** Toda consulta suya filtra por `game_id`, y así usa `(game_id, seq)` o `(game_id, kind, created_at)`. Filtrar solo por `participant_id` la recorre entera.
+- **Una lista no pregunta por cada fila.** Lo que hay que contar de cada partida se cuenta de una vez para todas (`unread_counts`, `unread_by_game`) y las personas se cargan juntas (`selectinload`). `tests/api/test_query_count.py` lo vigila.
+- **Sin índices repetidos.** Una restricción de unicidad ya sirve para buscar por sus primeras columnas y para la clave foránea; la misma prueba lo comprueba.
+- **Descartado porque no compensa:** un índice por fecha en `rate_limit_hits`. Ahorraría una décima de segundo cada 6 horas y costaría en cada petición con límite.
+
 ## 6. Idiomas
 
 - **Interfaz** (`frontend/src/lib/i18n/{es,gl}.ts`): diccionarios tipados. Si a una clave le falta la traducción en gallego, el compilador da error.

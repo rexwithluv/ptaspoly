@@ -8,17 +8,26 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer, selectinload, undefer
 
 from ..models import Game, GameEvent, GameParticipant, User
 from .games import address_of, display_name, serialize_event
 
 
-def player_stats(db: Session, user: User, now: datetime) -> dict[str, Any]:
-    seats = db.execute(
+def _seats(db: Session, user: User) -> list[tuple[GameParticipant, Game]]:
+    """The user's running and finished games. Without their big columns (state, board): almost every
+    game is only counted here, and the one or two that need their board ask for it."""
+    return [(p, g) for p, g in db.execute(
         select(GameParticipant, Game).join(Game, Game.id == GameParticipant.game_id)
         .where(GameParticipant.user_id == user.id, Game.status.in_(("active", "finished")))
-    ).all()
+        .options(defer(Game.state), defer(Game.board_snapshot), defer(Game.settings))
+    )]
+
+
+def player_stats(
+    db: Session, user: User, now: datetime, seats: list[tuple[GameParticipant, Game]] | None = None,
+) -> dict[str, Any]:
+    seats = _seats(db, user) if seats is None else seats
     finished = [(p, g) for p, g in seats if g.status == "finished"]
     data: dict[str, Any] = {
         "games": {
@@ -61,7 +70,9 @@ def player_stats(db: Session, user: User, now: datetime) -> dict[str, Any]:
     mine = {p.id: g for p, g in seats}
     turns = db.execute(
         select(GameEvent.kind, GameEvent.participant_id, GameEvent.turn_number)
-        .where(GameEvent.participant_id.in_(mine), GameEvent.kind.in_(("turn_started", "turn_timed_out")))
+        # the games too, not just the seats: that is what the index on game_id, kind and created_at needs
+        .where(GameEvent.game_id.in_(me_in), GameEvent.participant_id.in_(mine),
+               GameEvent.kind.in_(("turn_started", "turn_timed_out")))
         .order_by(GameEvent.created_at.desc(), GameEvent.id.desc())
         .limit(500)
     )
@@ -100,10 +111,7 @@ def _newsworthy(e: GameEvent) -> bool:
 
 def home_feed(db: Session, user: User, now: datetime, limit: int = 8) -> dict[str, Any]:
     """Stats, the last day's highlights of your games and whether today's paper is still unread."""
-    seats = db.execute(
-        select(GameParticipant, Game).join(Game, Game.id == GameParticipant.game_id)
-        .where(GameParticipant.user_id == user.id, Game.status.in_(("active", "finished")))
-    ).all()
+    seats = _seats(db, user)
     games = {g.id: g for _, g in seats}
     highlights: list[dict[str, Any]] = []
     if games:
@@ -119,8 +127,12 @@ def home_feed(db: Session, user: User, now: datetime, limit: int = 8) -> dict[st
             if len(highlights) == limit:
                 break
     used = {h["game"] for h in highlights}
+    told = db.scalars(
+        select(Game).where(Game.id.in_([g.id for g in games.values() if g.public_id in used]))
+        .options(undefer(Game.board_snapshot), selectinload(Game.participants).selectinload(GameParticipant.user))
+    ).all() if used else []
     return {
-        "stats": player_stats(db, user, now),
+        "stats": player_stats(db, user, now, seats),
         "highlights": highlights,
         # just what the frontend needs to tell each highlight in words
         "games": {
@@ -132,7 +144,7 @@ def home_feed(db: Session, user: User, now: datetime, limit: int = 8) -> dict[st
                                   "address": address_of(p)} for p in g.participants],
                 "me": next((p.engine_id for p in g.participants if p.user_id == user.id), None),
             }
-            for g in games.values() if g.public_id in used
+            for g in told
         },
         "paper": user.last_paper_date != local_today(user, now),
     }

@@ -18,7 +18,7 @@ from typing import Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ptaspoly_engine import Dice
 
@@ -311,16 +311,17 @@ GAMES_PAGE = 50
 
 
 def _last_event_at():
+    """When something last happened in each game: its last event, looked up game by game (the index on
+    game_id and seq gives it at once) instead of going through the whole history of every game."""
     return (
-        select(GameEvent.game_id, func.max(GameEvent.created_at).label("at"))
-        .group_by(GameEvent.game_id)
-        .subquery()
+        select(GameEvent.created_at).where(GameEvent.game_id == Game.id)
+        .order_by(GameEvent.seq.desc()).limit(1).correlate(Game).scalar_subquery()
     )
 
 
 def _stuck(last, now: datetime):
     return (Game.status == "active") & Game.archived_at.is_(None) & (
-        (Game.turn_deadline < now - OVERDUE) | (func.coalesce(last.c.at, Game.started_at) < now - IDLE)
+        (Game.turn_deadline < now - OVERDUE) | (func.coalesce(last, Game.started_at) < now - IDLE)
     )
 
 
@@ -377,10 +378,8 @@ def games(
 ):
     """Every game, whoever plays it: one page of the chosen filter and how many each filter has."""
     now, last = utcnow(), _last_event_at()
-    base = select(Game).outerjoin(last, last.c.game_id == Game.id)
     counts = {
-        f: _count(db, _filtered(select(func.count()).select_from(Game).outerjoin(last, last.c.game_id == Game.id),
-                                f, last, now))
+        f: _count(db, _filtered(select(func.count()).select_from(Game), f, last, now))
         for f in GAME_FILTERS
     }
     order = {
@@ -392,7 +391,8 @@ def games(
         "archived": (Game.archived_at.desc(),),
     }[which]
     rows = db.execute(
-        _filtered(base.add_columns(last.c.at), which, last, now)
+        _filtered(select(Game, last), which, last, now)
+        .options(selectinload(Game.participants).selectinload(GameParticipant.user))
         .order_by(*order, Game.id.desc()).offset(offset).limit(GAMES_PAGE)
     ).all()
     return {

@@ -239,20 +239,21 @@ class LobbyRemoval(Base):
     """Someone the creator removed from a room before it started (#34): they cannot come back."""
 
     __tablename__ = "lobby_removals"
-    __table_args__ = (UniqueConstraint("game_id", "user_id"),)
+    __table_args__ = (UniqueConstraint("game_id", "user_id"),)  # also serves to look up by game
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
-    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), index=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class GameParticipant(Base):
     __tablename__ = "game_participants"
+    # the first one also serves to look up by game: no index of its own for game_id
     __table_args__ = (UniqueConstraint("game_id", "user_id"), UniqueConstraint("game_id", "seat"))
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
-    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), index=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
     # NULL once the account is deleted: the seat stays, anonymised
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     seat: Mapped[int | None] = mapped_column(Integer)
@@ -323,7 +324,8 @@ class GameMessageImage(Base):
 
 class GameEvent(Base):
     __tablename__ = "game_events"
-    __table_args__ = (UniqueConstraint("game_id", "seq"),)
+    # game, kind and date: the home screen looks for a few kinds of event across all your games
+    __table_args__ = (UniqueConstraint("game_id", "seq"), Index("ix_game_events_game_kind", "game_id", "kind", "created_at"))
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
     game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
@@ -442,10 +444,10 @@ class Friendship(Base):
     """
 
     __tablename__ = "friendships"
-    __table_args__ = (UniqueConstraint("user_a", "user_b"),)
+    __table_args__ = (UniqueConstraint("user_a", "user_b"),)  # also serves to look up by user_a
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
-    user_a: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user_a: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     user_b: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     requested_by: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -459,10 +461,10 @@ class UserBlock(Base):
     """Someone you blocked (#26): no requests or game invitations from them, and you stop being friends."""
 
     __tablename__ = "user_blocks"
-    __table_args__ = (UniqueConstraint("blocker_id", "blocked_id"),)
+    __table_args__ = (UniqueConstraint("blocker_id", "blocked_id"),)  # also serves to look up by blocker
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
-    blocker_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    blocker_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     blocked_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

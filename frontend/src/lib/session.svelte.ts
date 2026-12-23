@@ -1,4 +1,5 @@
 import { api, ApiError } from './api';
+import { adoptServerPrefs } from './theme.svelte';
 import { setLocale, setReaderAddress, type Locale } from './i18n/index.svelte';
 
 export type Me = {
@@ -40,6 +41,7 @@ export function setMe(me: Me | null) {
   session.loaded = true;
   if (me) setLocale(me.locale);
   setReaderAddress(me?.address);
+  adoptServerPrefs(me?.ui_prefs);
 }
 
 export async function loadMe(): Promise<Me | null> {

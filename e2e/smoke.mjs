@@ -793,7 +793,7 @@ log('game created on the USC board');
   assert(await filters.getByRole('button', { name: 'Con plazas' }).getAttribute('aria-pressed') === 'true', 'the «with seats» filter is on');
   await bea.page.getByRole('heading', { name: room }).waitFor();
   const card = bea.page.getByRole('listitem').filter({ has: bea.page.getByRole('heading', { name: room }) });
-  const itsBoard = (await card.getByRole('link').first().innerText()).trim();
+  const itsBoard = (await card.locator('.meta > span').first().innerText()).trim();
   const names = (await filters.getByRole('button').allInnerTexts()).map((s) => s.trim());
   const other = names.find((n) => !['Todas', 'Con plazas', itsBoard].includes(n));
   if (other) {

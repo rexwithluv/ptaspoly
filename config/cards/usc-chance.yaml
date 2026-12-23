@@ -64,8 +64,8 @@ cards:
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:
-      es: "Te toca pagar las tazas de ribeiro en el Franco antes del botellón. Paga 50 ptas a cada participante."
-      gl: "Tócache pagar as cuncas de ribeiro no Franco antes do botellón. Paga 50 ptas a cada participante."
+      es: "Te toca ir al súper a por refresco para el botellón. Paga 50 ptas a cada participante."
+      gl: "Tócache ir ao súper por refresco para o botellón. Paga 50 ptas a cada participante."
     effect: { type: pay_each, amount: 50 }
   - id: ch_ladeira
     text:

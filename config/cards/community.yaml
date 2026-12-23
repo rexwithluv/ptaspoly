@@ -9,8 +9,8 @@ cards:
     effect: { type: move_to, target: go }
   - id: cm_refund
     text:
-      es: "Aparece detrás de la lareira el sobre que escondió tu abuelo. Cobra 100 ptas."
-      gl: "Aparece detrás da lareira o sobre que agochou o teu avó. Cobra 100 ptas."
+      es: "Te devuelven la fianza del piso de estudiantes. Cobra 100 ptas."
+      gl: "Devólvenche a fianza do piso de estudantes. Cobra 100 ptas."
     effect: { type: collect, amount: 100 }
   - id: cm_birthday
     text:
@@ -34,8 +34,8 @@ cards:
     effect: { type: pay, amount: 60 }
   - id: cm_umbrella
     text:
-      es: "El nordés te rompe el tercer paraguas del mes. Paga 30 ptas."
-      gl: "O nordés rómpeche o terceiro paraugas do mes. Paga 30 ptas."
+      es: "Tercer paraguas roto este mes. Paga 30 ptas."
+      gl: "Terceiro paraugas roto este mes. Paga 30 ptas."
     effect: { type: pay, amount: 30 }
   - id: cm_gym
     text:
@@ -64,11 +64,11 @@ cards:
     effect: { type: collect, amount: 20 }
   - id: cm_monterreal
     text:
-      es: "Te invitan a la Festa da Arribada de Baiona. Avanza hasta la Carabela Pinta."
-      gl: "Convídante á Festa da Arribada de Baiona. Avanza ata a Carabela Pinta."
+      es: "Tu madre te grita desde la ventana: ¡que te dejaste el táper en la Carabela Pinta! Avanza hasta allí."
+      gl: "A túa nai bérrache dende a fiestra: ¡que deixaches o táper na Carabela Pinta! Avanza ata alí."
     effect: { type: move_to, target: s11 }
   - id: cm_back
     text:
-      es: "Tu madre te grita desde la ventana: ¡que te dejas el táper! Retrocede 2 casillas."
-      gl: "A túa nai bérrache dende a fiestra: ¡que te esqueces do táper! Retrocede 2 casas."
+      es: "Vuelves a por las llaves. Retrocede 2 casillas."
+      gl: "Volves polas chaves. Retrocede 2 casas."
     effect: { type: move_by, steps: -2 }

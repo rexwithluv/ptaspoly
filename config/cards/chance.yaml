@@ -34,8 +34,8 @@ cards:
     effect: { type: move_to_nearest, square_type: utility, dice_multiplier: 10 }
   - id: ch_back3
     text:
-      es: "Te dejaste el paraguas en el bar y cae orballo. Retrocede 3 casillas."
-      gl: "Deixaches o paraugas no bar e cae orballo. Retrocede 3 casas."
+      es: "Te dejaste el paraguas en el bar y cae lluvia mojatontos. Retrocede 3 casillas."
+      gl: "Deixaches o paraugas no bar e cae chuvia mollaparvos. Retrocede 3 casas."
     effect: { type: move_by, steps: -3 }
   - id: ch_cruising
     text:
@@ -69,11 +69,11 @@ cards:
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:
-      es: "Te toca pagar la ronda de cuncas en el furancho. Paga 50 ptas a cada participante."
-      gl: "Tócache pagar a rolda de cuncas no furancho. Paga 50 ptas a cada participante."
+      es: "Te toca pagar la ronda de vermú. Paga 50 ptas a cada participante."
+      gl: "Tócache pagar a rolda de vermú. Paga 50 ptas a cada participante."
     effect: { type: pay_each, amount: 50 }
   - id: ch_ladeira
     text:
       es: "Sale el sol después de tres semanas de lluvia. Avanza hasta Praia da Ladeira."
-      gl: "Sae o sol despois de tres semanas de choiva. Avanza ata Praia da Ladeira."
+      gl: "Sae o sol despois de tres semanas de chuvia. Avanza ata Praia da Ladeira."
     effect: { type: move_to, target: s09 }

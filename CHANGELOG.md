@@ -13,7 +13,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-- **Cartas con más sabor de aquí.** Muchas cartas de Suerte, del Tesoro Público y del Botellón cambian de texto, no de efecto: el dentista te encuentra una muela picada de tanto pan de millo, el nordés te rompe el paraguas y la ronda se paga en el furancho. Las verás en las partidas nuevas; las que ya están en marcha siguen con sus cartas de siempre.
+- **Cartas con más sabor de aquí.** Algunas cartas de Suerte, del Tesoro Público y del Botellón cambian de texto, no de efecto: el dentista te encuentra una muela picada de tanto pan de millo, cae lluvia mojatontos y tu madre te grita por el táper. Las verás en las partidas nuevas; las que ya están en marcha siguen con sus cartas de siempre.
 
 ## [v2.46.3] — 2026-12-23
 

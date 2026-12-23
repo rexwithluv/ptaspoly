@@ -2,7 +2,7 @@
   /*
    * Your properties, to look at (#184). Chosen in Ajustes; the list stays as the default.
    *  - deeds: each group is a row of small title deeds (it slides on a phone), with a gap for what you lack.
-   *  - cards: a grid of your deeds with what you can do now on each one.
+   *  - cards: the same with what you can do now on each one; groups of three or four are a row that slides.
    *  - table: a pile per group, as on a real table; a tap on a pile opens its deeds.
    * Not by colour alone: names, counts, «Hipotecada» and «Grupo completo» are always written.
    */
@@ -130,7 +130,8 @@
         {#if view === 'deeds'}
           <div class="slide" data-slides>{#each g.items as i (i.square.id)}{@render deed(g, i, false)}{/each}</div>
         {:else}
-          <div class="grid">{#each g.items.filter((i) => i.mine) as i (i.square.id)}{@render deed(g, i, true)}{/each}</div>
+          <!-- three or four stay in one row, which slides if it does not fit: in rows of two a single group filled a phone -->
+          <div class={g.items.length > 2 ? 'slide one-row' : 'grid'} data-slides={g.items.length > 2 ? '' : undefined}>{#each g.items as i (i.square.id)}{@render deed(g, i, true)}{/each}</div>
         {/if}
       </section>
     {/each}
@@ -160,6 +161,10 @@
     .slide { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); overflow: visible; padding: 0; }
     .slide > .deed { width: auto; }
   }
+  /* with their buttons: one row at any width. As wide as in the grid, so a button takes one line, and
+     the row reaches the edge of the panel for the next card to show */
+  .slide.one-row { display: flex; overflow-x: auto; margin: 0 -16px 0 -4px; padding: 4px 16px 8px 4px; }
+  .slide.one-row > .deed { flex: 1 0 152px; width: auto; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 10px; }
   .deed { display: flex; flex-direction: column; min-width: 0; border: 2px solid var(--text); border-radius: var(--radius-sm); overflow: hidden; background: var(--sq-bg); color: var(--text); }
   .open { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; min-height: 120px; padding: 0; text-align: left; font-weight: 400; color: var(--text); white-space: normal; }
@@ -173,9 +178,9 @@
   .body { flex: 1; display: grid; align-content: start; justify-items: start; gap: 4px; padding: 8px; }
   .rent { font-size: 1.2rem; }
   .level { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-  .does { padding: 6px; border-top: 1px solid var(--line); background: var(--sq-bg); }
+  .does { padding: 6px 4px; border-top: 1px solid var(--line); background: var(--sq-bg); }
   .does :global(.acts) { display: grid; }
-  .does :global(button) { width: 100%; min-height: 40px; padding: 6px 4px; white-space: normal; }
+  .does :global(button) { width: 100%; min-height: 40px; padding: 6px 2px; font-size: 0.78rem; letter-spacing: 0; white-space: normal; }
   /* mortgaged: face down, with the same stripes as its square on the board */
   .down { background-image: var(--mortgage-stripes); }
   .down .band { background: none; }
@@ -186,7 +191,7 @@
   .gap { border: 2px dashed var(--control); background: none; }
   .gap .open { align-items: center; justify-content: center; gap: 4px; padding: 8px; text-align: center; min-height: 80px; }
   .whose { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-  .gap .secondary { margin: 0 6px 8px; white-space: normal; }
+  .gap .secondary { margin: 0 4px 6px; min-height: 40px; padding: 6px 2px; font-size: 0.78rem; letter-spacing: 0; white-space: normal; }
   .piles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); grid-auto-flow: dense; gap: 12px; align-items: start; }
   .opened { grid-column: 1 / -1; padding: 10px 0; border-block: 2px solid var(--line); }
   .pile { position: relative; display: block; width: 100%; padding: calc(var(--n) * 5px) 0 0 calc(var(--n) * 6px); text-align: left; font-weight: 400; color: var(--text); white-space: normal; border-radius: var(--radius-sm); }

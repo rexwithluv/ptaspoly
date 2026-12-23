@@ -13,6 +13,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.42.0] — 2026-12-23
+
+- **Tus tarjetas, en una fila y con el hueco de lo que te falta.** En la vista «Tarjetas con botones», cada grupo va en una sola fila, que se desliza hacia el lado si no cabe, con las tarjetas del tamaño de siempre. Donde te falta una propiedad sale su hueco: si está libre o de quién es.
+- **Tratos justos, ya hechos.** Al pulsar «Proponer trato» en un hueco, el juego te prepara un trato en el que las dos partes salen ganando lo mismo, con dinero o con alguna propiedad suelta tuya. Lo revisas, lo cambias si quieres y lo envías tú. Si no sale ninguno justo, te lo dice y propones el tuyo.
+
 ## [v2.41.1] — 2026-12-23
 
 - **La barra, sin «Tableros».** Los tableros se ven al crear una partida, que es cuando hacen falta: eliges uno y pulsas «Ver el tablero». Desde ahí, «Volver» te lleva otra vez a la partida nueva con ese tablero elegido. También se quitan sus enlaces de la sala de espera, de Buscar partida y de «Cómo se juega».

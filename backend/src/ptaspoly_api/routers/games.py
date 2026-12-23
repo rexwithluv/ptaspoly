@@ -510,6 +510,15 @@ def list_trades(public_id: str, user: User = Depends(get_current_user), db: Sess
     return trade_svc.list_offers(_visible_game(db, public_id, user), user)
 
 
+@router.get("/games/{public_id}/trades/suggestion")
+def suggest_trade(
+    public_id: str, square: str = Query(max_length=64),
+    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    """A fair deal to ask for a square: only a draft for the form, nobody is told."""
+    return {"offer": trade_svc.suggest_offer(_visible_game(db, public_id, user), user, square)}
+
+
 @router.post("/games/{public_id}/trades", status_code=status.HTTP_201_CREATED)
 def create_trade(
     public_id: str, body: trade_svc.TradeIn, background: BackgroundTasks,

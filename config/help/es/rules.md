@@ -80,6 +80,7 @@ Al **tercer intento** sin dobles pagas el taxi y sales igualmente. Mientras est�
 Puedes proponer un trato **cuando quieras**, aunque no sea tu turno, en la pestaña **Tratos**:
 - se puede cambiar dinero, calles y cartas de Cruising, y **cada parte tiene que dar algo**: dar sin recibir nada es un regalo, no un trato (salvo si al crear la partida se marcó «Regalos en los tratos», o en partidas antiguas, creadas antes de esta regla);
 - la otra persona puede **aceptar**, **rechazar** o hacer una **contraoferta**;
+- desde el hueco de una propiedad que te falta (en **Propiedades**, si las ves como escrituras o tarjetas), **Proponer trato** te prepara uno justo para las dos partes: lo revisas, lo cambias si quieres y lo envías tú;
 - las ofertas caducan a los **dos días**;
 - no se pueden cambiar calles de un grupo que tenga casiñas: véndelas primero.
 
@@ -121,7 +122,7 @@ En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 - **Horas de silencio** (en Ajustes): los avisos esperan a que acaben.
 - Al volver a una partida, **Mientras no estabas** resume lo que pasó.
 - En Ajustes eliges la **velocidad de las animaciones** (también **paso a paso**) y si quieres **terminar el turno solo** cuando no queda nada que decidir.
-- En Ajustes eliges **cómo ver tus propiedades** en la partida: la lista de siempre, las escrituras por grupo (con lo que te falta y de quién es), tarjetas con sus botones o la mesa, con un montón por grupo.
+- En Ajustes eliges **cómo ver tus propiedades** en la partida: la lista de siempre, las escrituras por grupo (con lo que te falta y de quién es), tarjetas con sus botones (y el hueco de lo que te falta) o la mesa, con un montón por grupo.
 - En Ajustes puedes poner **música de fondo** (viene apagada) y elegir su volumen: suena la del tablero y cambia mientras estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta abierta y al final. Solo suena con la partida delante y calla si quitas los sonidos.
 
 ## En el móvil

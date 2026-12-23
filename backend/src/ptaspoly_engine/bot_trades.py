@@ -112,6 +112,53 @@ def _priced(board: Board, state: GameState, offer: TradeOffer) -> TradeOffer | N
     return priced if all(bot_accepts(board, state, priced, p) for p in (me, other)) else None
 
 
+def _balanced(board: Board, state: GameState, offer: TradeOffer, keep: int) -> tuple[float, TradeOffer] | None:
+    """The deal with the cash that leaves both sides equally better off, and by how much; or None.
+
+    The other side is measured as a bot would be; the one who offers ends with at least ``keep``."""
+    me, other = offer.from_player, offer.to_player
+    mine, theirs = trade_gain(board, state, offer, me), trade_gain(board, state, offer, other)
+    low = math.ceil((_margin(board, state, offer.receive_squares) - theirs) / ROUND_TO) * ROUND_TO
+    room = state.player(me).cash - _interest(board, state, offer.receive_squares) - keep
+    high = math.floor(min(mine - _margin(board, state, offer.give_squares), room) / ROUND_TO) * ROUND_TO
+    if low > high:
+        return None
+    even = round((mine - theirs) / 2 / ROUND_TO) * ROUND_TO
+    deal = _with_cash(offer, min(max(even, low), high))
+    if not bot_accepts(board, state, deal, other):
+        return None
+    return min(trade_gain(board, state, deal, p) for p in (me, other)), deal
+
+
+def suggest_trade(board: Board, state: GameState, player_id: str, square_id: str) -> TradeOffer | None:
+    """A fair deal for a person who wants someone else's square: cash, or up to two loose squares and
+    cash, so that both sides come out equally better off. None when nothing suits both.
+
+    It would rather leave them the reserve a bot keeps; if no deal does, it may use all their cash.
+    Everything it looks at (who owns what, and the cash) is in sight of the whole table."""
+    owner = state.properties[square_id].owner if square_id in state.properties else None
+    if state.finished or owner in (None, player_id):
+        return None
+    group = board.square(square_id).group
+    mine = set(state.owned_by(player_id))
+    built = {s.group for s in board.squares if s.group and state.properties[s.id].level}
+    whole = {g.id for g in board.groups if mine.issuperset(s.id for s in board.group_streets(g.id))}
+    loose = [s for s in board.squares if s.id in mine and (s.group is None or s.group not in {group, *built, *whole})]
+    theirs = set(state.owned_by(owner)) - {square_id}
+    loose.sort(key=lambda s: bonus(board, theirs) - bonus(board, theirs | {s.id}))
+    spare = [s.id for s in loose[:MAX_CANDIDATES]]
+    for keep in (reserve(state), 0):
+        best: tuple[float, TradeOffer] | None = None
+        for give in ((), *combinations(spare, 1), *combinations(spare, 2)):
+            found = _balanced(board, state, TradeOffer(from_player=player_id, to_player=owner, give_squares=list(give),
+                                                       receive_squares=[square_id]), keep)
+            if found and (best is None or found[0] > best[0]):
+                best = found
+        if best:
+            return best[1]
+    return None
+
+
 def bot_proposal(
     board: Board, state: GameState, player_id: str, partners: Collection[str],
     asked: Collection[tuple[str, frozenset[str]]] = (),

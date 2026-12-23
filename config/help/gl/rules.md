@@ -80,6 +80,7 @@ Ao **terceiro intento** sen dobres pagas o taxi e saes igualmente. Mentres está
 Podes propoñer un trato **cando queiras**, aínda que non sexa a túa quenda, na lapela **Tratos**:
 - pódense cambiar cartos, rúas e cartas de Cruising, e **cada parte ten que dar algo**: dar sen recibir nada é un agasallo, non un trato (agás se ao crear a partida se marcou «Agasallos nos tratos», ou en partidas antigas, creadas antes desta regra);
 - a outra persoa pode **aceptar**, **rexeitar** ou facer unha **contraoferta**;
+- desde o oco dunha propiedade que che falta (en **Propiedades**, se as ves como escrituras ou tarxetas), **Propoñer trato** prepárache un xusto para as dúas partes. Mírao, cámbiao se queres e envíao ti;
 - as ofertas caducan aos **dous días**;
 - non se poden cambiar rúas dun grupo que teña casiñas: véndeas primeiro.
 
@@ -121,7 +122,7 @@ Na lista de partidas abertas vese cales ten activadas cada sala.
 - **Horas de silencio** (en Axustes): os avisos agardan a que rematen.
 - Ao volver a unha partida, **Mentres non estabas** resume o que pasou.
 - En Axustes escolles a **velocidade das animacións** (tamén **paso a paso**) e se queres **rematar a quenda soa** cando non queda nada que decidir.
-- En Axustes escolles **como ver as túas propiedades** na partida: a lista de sempre, as escrituras por grupo (co que che falta e de quen é), tarxetas cos seus botóns ou a mesa, cun montón por grupo.
+- En Axustes escolles **como ver as túas propiedades** na partida: a lista de sempre, as escrituras por grupo (co que che falta e de quen é), tarxetas cos seus botóns (e o oco do que che falta) ou a mesa, cun montón por grupo.
 - En Axustes podes poñer **música de fondo** (vén apagada) e escoller o seu volume: soa a do taboleiro e cambia mentres estás de Cruising, na Noite de farolas, mentres rezas, cunha poxa aberta e ao final. Só soa coa partida diante e cala se quitas os sons.
 
 ## No móbil

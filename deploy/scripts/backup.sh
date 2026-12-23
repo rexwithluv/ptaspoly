@@ -8,8 +8,9 @@ dir="${BACKUP_DIR:-/backups}"
 name="$dir/${prefix}-$(date -u +%Y%m%d-%H%M%S).sql.gz"
 trap 'rm -f "$name.part"' EXIT
 # MYSQL_PWD keeps the password out of the process list
+# --hex-blob: the chat pictures (#253) are binary; as hex they load back byte for byte
 mariadb-dump -h "$DB_HOST" -u "$DB_USER" --single-transaction --quick --routines \
-  --no-tablespaces --default-character-set=utf8mb4 "$DB_NAME" | gzip -9 > "$name.part"
+  --no-tablespaces --hex-blob --default-character-set=utf8mb4 "$DB_NAME" | gzip -9 > "$name.part"
 # a dump that did not finish has no trailer: keep the previous copies and fail loudly
 gzip -dc "$name.part" | tail -n 1 | grep -q "Dump completed"
 mv "$name.part" "$name"

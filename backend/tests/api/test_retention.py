@@ -159,6 +159,7 @@ def test_privacy_policy_shows_the_configured_periods(client):
         text = client.get(f"{API}/legal/privacy", params={"locale": locale}).json()["markdown"]
         s = get_settings()
         for days in (s.retention_notification_days, s.retention_lobby_days, s.retention_unverified_days,
-                     s.retention_security_days, s.session_days):
+                     s.retention_security_days, s.session_days, s.retention_chat_image_days,
+                     s.retention_report_days):
             assert f"{days} d" in text, (locale, days)
         assert "{" not in text

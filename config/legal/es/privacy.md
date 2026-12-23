@@ -1,6 +1,6 @@
 # Política de privacidad
 
-_Última actualización: 21 de diciembre de 2026._
+_Última actualización: 22 de diciembre de 2026._
 
 **{app}** es un juego de mesa por turnos para jugar con tu gente: sin ánimo de lucro, sin publicidad y sin dinero real. Es solo para mayores de 18 años.
 
@@ -17,7 +17,9 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Nombre visible, ficha, color e idioma | Mostrarte en las partidas | Ejecución del servicio |
 | Nombre de usuario (@nick), cómo quieres que te tratemos y tus pronombres, si los pones (todo opcional) | Identificarte sin enseñar tu correo y hablarte como prefieres | Ejecución del servicio |
 | Partidas, jugadas e historial | Que el juego funcione | Ejecución del servicio |
-| Mensajes del chat de cada partida | Hablar con el resto de participantes de esa partida | Ejecución del servicio |
+| Mensajes del chat de cada partida, con las imágenes que envíes | Hablar con el resto de participantes de esa partida | Ejecución del servicio |
+| Denuncias que envías: qué denuncias (un mensaje del chat o a una persona), el motivo, lo que escribas y un extracto del mensaje tal como estaba | Que la administración revise el problema y cuide la convivencia | Interés legítimo en mantener un espacio seguro (art. 6.1.f RGPD) |
+| Personas que bloqueas | No ver sus mensajes en el chat ni coincidir en salas públicas | Ejecución del servicio |
 | Ajustes: tema, vista del tablero, sonido, animaciones, zona horaria, horas de silencio y modo vacaciones | Que la app funcione como la configuraste | Ejecución del servicio |
 | Invitaciones que creas | Invitar a otras personas | Ejecución del servicio |
 | Suscripción a los avisos del navegador (push) | Avisarte de que te toca | Consentimiento: lo das al pulsar «Activar avisos» y lo retiras desde tu perfil o el navegador |
@@ -27,21 +29,28 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 
 No usamos analítica, rastreadores, publicidad ni perfiles. No vendemos ni cedemos datos.
 
+**Imágenes del chat.** Antes de enviarla, tu dispositivo reduce la imagen y le quita los datos ocultos de la cámara, como el lugar donde se hizo, la fecha o el modelo del móvil; el servidor lo vuelve a comprobar. Se guarda en nuestra base de datos y solo la ven quienes juegan esa partida. Si alguien la denuncia, quien administra la ve para revisar la denuncia y puede borrarla.
+
+**Denuncias y bloqueos.** Puedes denunciar un mensaje del chat o a una persona, y bloquear a alguien. Quien administra lee el mensaje denunciado, y su imagen si la tiene, para revisar la denuncia; la denuncia guarda un extracto del mensaje tal como estaba. A la persona denunciada no se le avisa, y bloquear tampoco avisa a la otra persona.
+
 ## Con quién se comparten
 Solo con quien hace falta para que el servicio funcione (encargados del tratamiento):
 - El **proveedor del servidor** donde se aloja la aplicación.
 - El **proveedor de correo (SMTP)** que envía los emails.
 - Los **servicios de avisos del navegador** (Apple, Google o Mozilla, según tu dispositivo). Reciben el aviso **cifrado de extremo a extremo** y no pueden leerlo.
 
-El resto de participantes de una partida ven tu nombre visible, tu @nick y tus pronombres si los pusiste, tu ficha, tus jugadas y tus mensajes del chat en esa partida. Nunca ven tu correo.
+El resto de participantes de una partida ven tu nombre visible, tu @nick y tus pronombres si los pusiste, tu ficha, tus jugadas y tus mensajes del chat en esa partida, con sus imágenes. Nunca ven tu correo.
 
-Quien administra ve el nombre y el correo de las solicitudes de acceso para decidir si da paso.
+Quien administra ve el nombre y el correo de las solicitudes de acceso para decidir si da paso, y las denuncias (quién denuncia, a quién y el mensaje denunciado) para revisarlas.
 
 ## Cuánto tiempo los guardamos
 - Cuenta y partidas empezadas o terminadas: mientras tengas la cuenta, porque son tu historial y el del resto de participantes.
 - Salas que nunca empezaron: se borran tras {lobby_days} días sin actividad (si nadie entra ni escribe).
+- Imágenes del chat: se borran {chat_image_days} días después de que termine la partida (o de que se archive), y antes si borras el mensaje o tu cuenta. El texto del mensaje se queda; en lugar de la imagen pone «Imagen caducada».
 - Cuentas que nunca verificaron el correo ni jugaron ninguna partida: se borran a los {unverified_days} días.
 - Solicitudes de acceso: si no confirmas el correo, se borran a los {access_unconfirmed_days} días; si esperan respuesta, se guardan hasta tenerla; ya respondidas, se borran a los {access_decided_days} días.
+- Denuncias: hasta que se revisan; ya revisadas, se borran a los {report_days} días.
+- Bloqueos: hasta que los quitas o borras tu cuenta.
 - Sesiones: hasta que caducan ({session_days} días sin uso) o las cierras.
 - Registro de seguridad: {security_days} días.
 - Avisos ya enviados: {notification_days} días.
@@ -50,7 +59,7 @@ Quien administra ve el nombre y el correo de las solicitudes de acceso para deci
 
 La limpieza es automática y se hace varias veces al día.
 
-Si borras tu cuenta, eliminamos tus datos personales y el texto de tus mensajes del chat. En las partidas compartidas tu plaza queda como «Cuenta borrada», sin nada que te identifique, para que el historial del resto siga teniendo sentido.
+Si borras tu cuenta, eliminamos tus datos personales y el texto y las imágenes de tus mensajes del chat. Las denuncias que enviaste se quedan sin tu nombre, y las que hablaban de ti pierden el extracto de tu mensaje. En las partidas compartidas tu plaza queda como «Cuenta borrada», sin nada que te identifique, para que el historial del resto siga teniendo sentido.
 
 ## Tus derechos
 Puedes acceder a tus datos, rectificarlos, suprimirlos, oponerte a su tratamiento, limitarlo y llevártelos (portabilidad):

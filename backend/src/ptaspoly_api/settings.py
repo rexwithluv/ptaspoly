@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     retention_access_unconfirmed_days: int = 7  # waiting list requests whose e-mail was never confirmed
     retention_access_decided_days: int = 90  # waiting list requests already let in or declined
     retention_report_days: int = 365  # reports (#130) already resolved or dismissed
+    retention_chat_image_days: int = 30  # chat pictures (#253), counted from the end of their game
+    # pictures in the chat (#253), all of them together, in MB: they live in the database and in every
+    # backup copy (19 of them with the default CronJob and init container). 0 turns pictures off.
+    chat_images_max_mb: int = 60
     cookie_secure: bool = True
     # extra origins allowed for state-changing requests (comma separated), besides public_url
     extra_allowed_origins: str = ""

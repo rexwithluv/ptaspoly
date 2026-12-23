@@ -8,6 +8,9 @@
   import { ui } from '$lib/theme.svelte';
   import ChatText from './ChatText.svelte';
   import Icon from './Icon.svelte';
+  import ChatImage from './ChatImage.svelte';
+  import ChatImagePicker from './ChatImagePicker.svelte';
+  import { imageFromClipboard, looksLikeImage, prepareImage, type PreparedImage } from '$lib/chat-image';
   import MentionPicker from './MentionPicker.svelte';
   import Piece from './Piece.svelte';
   import ReportSheet from './ReportSheet.svelte';
@@ -59,12 +62,14 @@
   }
   async function send(e: SubmitEvent) {
     e.preventDefault();
-    if (!text.trim() || busy) return;
+    if ((!text.trim() && !draft) || busy || preparing) return;
     busy = true;
     try {
-      const m = await api<WallMessage>(`/games/${game.id}/messages`, { method: 'POST', body: { text } });
+      const body = draft ? { text, image: draft.base64 } : { text };
+      const m = await api<WallMessage>(`/games/${game.id}/messages`, { method: 'POST', body });
       messages = [...messages, m];
       text = '';
+      draft = null;
       toNewest();
     } catch (err) {
       toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
@@ -77,6 +82,27 @@
     if (!ok) return;
     await api(`/games/${game.id}/messages/${m.id}`, { method: 'DELETE' }).catch(() => {});
     await load();
+  }
+  /** a picture to send with the message (#253): pasted into the box or chosen with its button */
+  let draft = $state<PreparedImage | null>(null);
+  let preparing = $state(false);
+  async function attach(file: File) {
+    if (!looksLikeImage(file)) return toast(t('wall.image_not_image'), 'error');
+    preparing = true;
+    try {
+      draft = await prepareImage(file);
+    } catch {
+      toast(t('wall.image_failed'), 'error');
+    } finally {
+      preparing = false;
+    }
+    field?.focus();
+  }
+  function paste(e: ClipboardEvent) {
+    const file = imageFromClipboard(e.clipboardData?.items);
+    if (!file) return;
+    e.preventDefault();
+    attach(file);
   }
   /** reporting someone else's message (#130); the administration (a spectator) never gets here */
   let reporting = $state<WallMessage | null>(null);
@@ -149,15 +175,19 @@
       <div class="row">
         {#if box === 'bar' && mine}<span class="me" aria-hidden="true"><Piece piece={mine.piece} color={mine.color} size={26} /></span>{/if}
         <span class="field">
-          <textarea id="wall-text" bind:this={field} rows={box === 'bar' ? 1 : 2} maxlength={MAX} bind:value={text} onkeydown={keydown} oninput={grow}
+          <textarea id="wall-text" bind:this={field} rows={box === 'bar' ? 1 : 2} maxlength={MAX} bind:value={text} onkeydown={keydown} oninput={grow} onpaste={paste}
             aria-describedby="wall-help" placeholder={t('wall.placeholder')}
             role="combobox" aria-autocomplete="list" aria-expanded={mentioning} aria-controls={mentioning ? 'wall-mentions' : undefined}
             aria-activedescendant={mentionActive}></textarea>
           {#if box === 'bar' && MAX - text.length < 100}<span class="left" aria-hidden="true">{MAX - text.length}</span>{/if}
         </span>
-        <button type="submit" class="send" disabled={busy || !text.trim()}><span class="send-label">{t('wall.send')}</span> <Icon name="send" /></button>
+        <ChatImagePicker part="button" {draft} {preparing} disabled={busy} onpick={attach} onremove={() => (draft = null)} />
+        <button type="submit" class="send" disabled={busy || preparing || (!text.trim() && !draft)}><span class="send-label">{t('wall.send')}</span> <Icon name="send" /></button>
       </div>
       <MentionPicker {field} people={game.participants} id="wall-mentions" below={newFirst} bind:open={mentioning} bind:active={mentionActive} />
+      {#if draft || preparing}
+        <div class="attached"><ChatImagePicker part="preview" {draft} {preparing} onpick={attach} onremove={() => { draft = null; field?.focus(); }} /></div>
+      {/if}
       <span id="wall-help" class="muted help">{t('wall.help', { n: MAX - text.length })}{#if keyboard}<span class="keys">{` ${t(mentioning ? 'wall.keys_mention' : 'wall.keys')}`}</span>{/if}</span>
     </form>
   {/if}
@@ -187,7 +217,8 @@
           {:else if m.deleted}
             <p class="muted small"><em>{t('wall.deleted')}</em></p>
           {:else}
-            <p class="text"><ChatText text={m.text ?? ''} {board} people={game.participants} mine={m.mine} chips={withChips} /></p>
+            {#if m.text}<p class="text"><ChatText text={m.text ?? ''} {board} people={game.participants} mine={m.mine} chips={withChips} /></p>{/if}
+            {#if m.image}<ChatImage src={`/games/${game.id}/messages/${m.id}/image`} name={who?.name ?? '—'} width={m.image.width} height={m.image.height} expired={m.image.expired} />{/if}
           {/if}
         </li>
       {/each}
@@ -199,7 +230,8 @@
 {#if reporting}
   {@const who = author(reporting.author)}
   <ReportSheet
-    target={{ kind: 'wall_message', id: reporting.id, name: who?.name ?? '—', excerpt: reporting.text,
+    target={{ kind: 'wall_message', id: reporting.id, name: who?.name ?? '—',
+      excerpt: reporting.text || (reporting.image ? t('wall.image_alt', { name: who?.name ?? '—' }) : null),
       block: who?.username ? { nick: who.username } : null }}
     onclose={() => (reporting = null)}
     ondone={({ blocked }) => blocked && load()} />
@@ -246,6 +278,7 @@
   .cardbox .row { align-items: flex-end; padding: 8px 10px 10px 12px; }
   .cardbox textarea { min-height: 52px; }
   .cardbox .help { padding: 0 12px 8px; }
+  .cardbox .attached { padding: 0 12px 8px; }
   /* on a phone: the card puts its button under the text, the bar keeps only the round button with its icon */
   @media (max-width: 480px) {
     .cardbox .row { flex-wrap: wrap; }

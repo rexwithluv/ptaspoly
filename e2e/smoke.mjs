@@ -153,13 +153,15 @@ await axe(ana.page, 'lobby');
 for (const p of [bea, cris]) {
   await p.page.goto(gameUrl);
   await p.page.getByRole('button', { name: 'Unirme' }).click();
-  await p.page.getByText('Esperando a que quien creó').waitFor();
+  await p.page.getByText(/^Esperando a que Ana/).waitFor();
 }
 // links copy with a button, and a new invitation copies itself (#154)
 {
   const page = bea.page;
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
   const clip = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.getByRole('button', { name: 'Compartir enlace' }).click();
+  await page.getByRole('dialog', { name: 'Compartir enlace' }).waitFor();
   await page.getByRole('button', { name: 'Copiar' }).first().click();
   await page.getByRole('button', { name: '¡Copiado!' }).waitFor();
   if ((await clip()) !== gameUrl) throw new Error(`room link not copied: ${await clip()}`);
@@ -167,7 +169,13 @@ for (const p of [bea, cris]) {
   await page.getByText('Enlace copiado').waitFor();
   if (!/\/invite\/\w+/.test(await clip())) throw new Error(`invitation not copied: ${await clip()}`);
   if ((await page.getByLabel('Enlace de invitación').inputValue()) !== (await clip())) throw new Error('copied link differs from the box');
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   await axe(page, 'lobby: links');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
+  // the rules of this game, one touch away before it starts
+  await page.getByRole('button', { name: 'Ver todas las reglas' }).click();
+  await page.getByRole('dialog', { name: 'Reglas de esta partida' }).getByText('Manual completo').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
   log('room link and new invitation copied to the clipboard');
 }
 // Ana's lobby updates by itself (live stream): no reload
@@ -1004,7 +1012,7 @@ log('game created on the USC board');
   }
   await filters.getByRole('button', { name: 'Con plazas' }).click();
   await bea.page.getByRole('button', { name: `Unirme a ${room}` }).click();
-  await bea.page.getByText('Esperando a que quien creó').waitFor();
+  await bea.page.getByText(/^Esperando a que Ana/).waitFor();
   await ana.page.getByText('Bea', { exact: true }).waitFor({ timeout: 8000 });
   await axe(ana.page, 'lobby: public room');
   await ana.page.getByRole('button', { name: 'Quitar a Bea de la sala' }).click();
@@ -1023,7 +1031,7 @@ log('game created on the USC board');
   await bea.page.getByLabel('Nombre de la partida').fill('Con un bot');
   await bea.page.getByRole('button', { name: 'Crear partida' }).click();
   await bea.page.waitForURL(/\/games\/(?!new$)[\w-]+$/);
-  const badge = bea.page.locator('.players .badge', { hasText: 'bot' });
+  const badge = bea.page.locator('.players .tag', { hasText: 'bot' });
   await bea.page.getByRole('button', { name: 'Añadir bot' }).click();
   await badge.waitFor();
   await axe(bea.page, 'lobby: with a bot');
@@ -1240,7 +1248,7 @@ await axe(cris.page, 'news (gl)');
   await axe(ana.page, 'new game with friends');
   await ana.page.getByRole('button', { name: 'Crear partida' }).click();
   await ana.page.getByRole('button', { name: 'Invitar amistades' }).click();
-  assert(await ana.page.locator('.players li').count() === 3, 'the bot is already sitting in the room');
+  assert(await ana.page.locator('.players li:not(.free)').count() === 3, 'the bot is already sitting in the room');
   const sheet = ana.page.getByRole('dialog', { name: 'Invitar amistades' });
   await sheet.getByText('ya está en la sala').waitFor();
   await ana.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));

@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v2.53.0] — 2026-12-23
+
 - **Los filtros de las listas largas van en una sola fila que se desliza** en el móvil, en lugar de ocupar tres.
 
 ### Para quien administra
@@ -20,6 +22,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Resumen con lo que hay que hacer primero.** Solicitudes, denuncias, partidas atascadas y avisos sin enviar, cada una con su botón; o «Todo al día». Debajo, cuentas, partidas, avisos y seguridad en cuatro tarjetas.
 - **Las partidas paradas tres días también cuentan como atascadas en el Resumen.** Hasta ahora solo salían las que tenían el turno vencido.
 - **Usuarias y Partidas, más cómodas en el móvil.** Filas cortas: tocas una cuenta y se abre un panel con sus datos y sus acciones; tocas una partida y la miras. En el ordenador, las dos son tablas, y las partidas atascadas van primero.
+
+## [v2.52.0] — 2026-12-23
+
+- **La sala de espera, como una mesa.** Ves todos los asientos: quién está, con su ficha, y cuántos quedan libres. Debajo, tres botones iguales para llenarla: «Invitar amistades», «Añadir bot» y «Compartir enlace».
+- **Sabes a qué vas a jugar antes de empezar.** La sala enseña el tablero, el ritmo de los turnos, el dinero y las reglas elegidas, y «Ver todas las reglas» abre la lista completa. Quien llega con el enlace lo ve antes de unirse.
+- **«Empezar partida», siempre a mano.** En el móvil y en la tableta se queda fijo abajo; en el ordenador, a la derecha. Si aún falta gente, lo dice debajo.
 
 ## [v2.51.0] — 2026-12-23
 

@@ -68,7 +68,7 @@
       {#if m.count}
         <ul class="medals">
           {#each m.showcase as a, i (i)}
-            <li><Medal name={a.key} state="gold" size={72} /><strong>{a.key ? nameOf(a.key) : t('ach.secret')}</strong><span class="small muted">{a.key ? howOf(a.key) : t('showcase.secret')}</span></li>
+            <li><Medal name={a.key} state="gold" size={72} /><strong>{a.key ? nameOf(a.key) : t('ach.secret')}</strong><span class="small muted">{!a.key ? t('showcase.secret') : a.level > 1 ? t('ach.level_short', { n: a.level }) : howOf(a.key).split('. ')[0].replace(/\.$/, '')}</span></li>
           {/each}
         </ul>
       {:else}<p class="muted">{t(data.mine ? 'showcase.none.you' : 'showcase.none')}</p>{/if}
@@ -138,7 +138,7 @@
   .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
   .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
   .title .small { align-self: center; }
-  .medals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; }
+  .medals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; margin-top: 10px; }
   .medals li { display: grid; justify-items: center; align-content: start; gap: 5px; text-align: center; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
   .mine { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; }
   .new { padding: 0 8px; border-radius: var(--radius-tag); background: var(--accent); color: var(--accent-ink); font-size: 0.8rem; }

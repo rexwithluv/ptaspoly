@@ -202,6 +202,11 @@ const SCREENS = [
   ['revancha', `/games/new?revancha=${doneGame.id}`, async (page) => { await page.getByRole('checkbox', { name: /Bea/ }).waitFor({ timeout: 8000 }); }, ana],
   ['tableros', '/boards/default', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
   ['perfil', '/profile', async (page) => { await page.locator('.head h1').waitFor({ timeout: 8000 }); }],
+  ['logros', '/achievements', async (page) => { await page.locator('.line + .grid').first().waitFor({ timeout: 8000 }); }],
+  ['logros-uno', '/achievements', async (page) => {
+    await page.getByRole('button', { name: /^Horas de mesa/ }).click({ timeout: 8000 });
+    await page.getByRole('dialog', { name: 'Horas de mesa' }).waitFor({ timeout: 3000 });
+  }],
   ['perfil-escritura', '/profile', async (page) => {
     await page.getByRole('button', { name: 'Compartir' }).click({ timeout: 8000 });
     await page.getByRole('dialog').getByRole('img').waitFor({ timeout: 8000 });
@@ -447,7 +452,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['ayuda', 'perfil', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['ayuda', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

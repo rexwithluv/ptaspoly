@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { countText, didOf, lineOf, nameOf, progressOf, type Item } from './achievements';
+import { countText, didOf, levelsText, lineOf, nameOf, progressOf, type Item } from './achievements';
 import { headline, newsPath, newsPlace, type NewsItem, type Who } from './home';
 import { es } from './i18n/es';
 import { gl } from './i18n/gl';
@@ -42,8 +42,9 @@ describe('achievements (v3)', () => {
   it('the ones that are counted say what is counted', () => {
     const counted = [...families.matchAll(/(?:_n|_t|Def)\("(\w+)"[^\n]*/g)].filter((m) => /levels=\((?!1,\))|\(\d{2,}, |, \d+\),$/.test(m[0])).map((m) => m[1]);
     expect(counted.length).toBeGreaterThan(10);
-    const less = ['fast_lane'];
-    expect(counted.filter((k) => !less.includes(k) && !(`ach.unit.${k}` in es))).toEqual([]);
+    expect(counted.filter((k) => !(`ach.unit.${k}` in es))).toEqual([]);
+    expect(levelsText(item({ key: 'rents', goals: [10000, 50000, 200000] }))).toBe('Niveles: 10.000 · 50.000 · 200.000 ptas');
+    expect([levelsText(item({})), levelsText(item({ key: 'rainbow', goals: [8, 9] }))]).toEqual(['', '']);
     expect(countText('late_nights', 7, 15)).toBe('7 de 15 noches');
     expect(countText('rents', 12500, 50000)).toBe('12.500 de 50.000 ptas');
   });

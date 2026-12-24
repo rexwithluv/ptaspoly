@@ -93,7 +93,7 @@ Puedes proponer un trato **cuando quieras**, aunque no sea tu turno, en la pesta
 
 Si quien crea la partida la activa, **una vez por partida** una deuda que no podrías pagar ni vendiéndolo todo no te arruina al momento: sales a la calle y eliges una de **tres farolas**.
 - En dos te espera un cliente:
-  - el **generoso** paga tu deuda y te deja propina (lo normal, 500 ptas; con suerte, mucho más, y hay clientes VIP);
+  - el **generoso** paga tu deuda y te deja propina (lo normal, 500 ptas; con suerte, mucho más);
   - el **justo** paga lo que debías y ni un duro más.
 - En la otra te espera una **paliza**: acabas en el hospital y en bancarrota.
 - Qué hay detrás de cada farola se decide al elegir. Si no eliges a tiempo, se elige una al azar.
@@ -101,7 +101,7 @@ Si quien crea la partida la activa, **una vez por partida** una deuda que no pod
 **Cuando quiera.** Al crear la partida se puede elegir que a las farolas se vaya también **por gusto**: una vez por partida, en tu turno, aunque no debas nada (el botón «Ir a las farolas»). Es la misma noche, así que si la gastas así ya no te queda para la ruina.
 - El **cliente generoso** te deja su propina; el **cliente justo**, lo mismo que cobras por dar la vuelta (200 ptas en el tablero clásico).
 - La **paliza** no te arruina: te quitan lo que llevas y te quedas a **0 ptas**, pero sigues jugando con tus calles.
-- Muy de vez en cuando, tan raro como el cliente VIP, la paliza viene con **robo**: además, las casas vuelven al banco y **todas tus calles quedan hipotecadas**.
+- Muy de vez en cuando, la paliza viene con **robo**: además, las casas vuelven al banco y **todas tus calles quedan hipotecadas**.
 
 ## Perdón divino (regla opcional)
 ![Te confiesas en tres situaciones y rezas: si Dios te escucha, aparece el dinero que debes; si no, la deuda se cobra como siempre](fig:perdon)

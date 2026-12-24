@@ -19,6 +19,7 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Partidas, jugadas e historial | Que el juego funcione | Ejecución del servicio |
 | Lo que pasa en tus partidas (ganar, arruinarte, un alquiler grande, una iglesia…) y tus reacciones en «O Xornal» | Contarlo en el Inicio de quien juega contigo y de tus amistades | Ejecución del servicio |
 | Tu perfil: portada, frase (opcional), desde cuándo juegas, tus números y tus últimas partidas | Que lo vean tus amistades | Ejecución del servicio |
+| Tus logros: cuáles has conseguido, cuándo y con qué jugada (por ejemplo, la hora de un turno), y los premios que llevas puestos | Que veas tu progreso y que tus amistades vean los que has conseguido | Ejecución del servicio |
 | Mensajes del chat de cada partida, con las imágenes que envíes | Hablar con el resto de participantes de esa partida | Ejecución del servicio |
 | Denuncias que envías: qué denuncias (un mensaje del chat o a una persona), el motivo, lo que escribas y un extracto del mensaje tal como estaba | Que la administración revise el problema y cuide la convivencia | Interés legítimo en mantener un espacio seguro (art. 6.1.f RGPD) |
 | Personas que bloqueas | No ver sus mensajes en el chat ni coincidir en salas públicas | Ejecución del servicio |
@@ -34,6 +35,8 @@ No usamos analítica, rastreadores, publicidad ni hacemos perfiles comerciales. 
 **Imágenes del chat.** Antes de enviarla, tu dispositivo reduce la imagen y le quita los datos ocultos de la cámara, como el lugar donde se hizo, la fecha o el modelo del móvil; el servidor lo vuelve a comprobar. Se guarda en nuestra base de datos y solo la ven quienes juegan esa partida. Si alguien la denuncia, quien administra la ve para revisar la denuncia y puede borrarla.
 
 **Tu perfil.** Solo lo ven las personas con las que tienes amistad; nadie más puede abrirlo. Tus números y tus últimas partidas salen de las partidas que has jugado, y puedes ocultarlos cuando quieras desde el propio perfil. También ven cómo os va en las partidas que compartís. La imagen de tu escritura se hace en tu dispositivo y no se guarda en el servidor: solo la ve quien tú decidas.
+
+**Tus logros.** Se calculan con las jugadas de tus partidas, también las de antes de que existieran los logros. Tus amistades ven en tu perfil los que has conseguido, y «O Xornal» les cuenta los nuevos; en los que van de la hora, dice a qué hora jugaste. De los secretos solo ven que tienes uno, salvo que también lo hayan conseguido. Puedes ocultarlos desde el perfil: entonces no salen ni en tu perfil ni en «O Xornal».
 
 **El Inicio.** Quien juega contigo y tus amistades te ven en su plaza, por orden de quién espera su jugada, quién está jugando y quién entró hace menos; no se dice cuándo entraste. En «O Xornal» sale lo más sonado de tus partidas. A tus amistades que no juegan esa partida solo les cuenta lo que hiciste tú, sin decir qué partida es ni con quién jugabas, y puedes evitarlo ocultando tus últimas partidas en el perfil. De las reacciones se ve cuántas hay, no de quién son.
 

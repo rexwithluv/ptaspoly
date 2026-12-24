@@ -3,7 +3,7 @@
    * One achievement (v3): claiming it when it is waiting, trying on the prize that came with it, or
    * how far you are. Claiming never expires, so closing it changes nothing.
    */
-  import { countText, didOf, howOf, nameOf, prizeName, progressOf, waitingPrizes, type Item, type Page, type Prize } from '$lib/achievements';
+  import { countText, didOf, howOf, levelsText, nameOf, prizeName, progressOf, waitingPrizes, type Item, type Page, type Prize } from '$lib/achievements';
   import { api, ApiError } from '$lib/api';
   import { errorMessage, t } from '$lib/i18n/index.svelte';
   import { dayText, type Cover } from '$lib/profile';
@@ -82,7 +82,9 @@
       <p class="muted">{item.level ? didOf(item) : howOf(item.key)}</p>
       {#if item.at && !item.claim.length}<p class="muted small">{t('ach.done_on', { when: dayText(item.at) })}</p>{/if}
     </div>
-    {#if item.goals.length > 1 && item.level}<p class="level">{t('ach.level', { n: item.level, of: item.goals.length })}</p>{/if}
+    {#if item.goals.length > 1}
+      <p class="level">{#if item.level}<strong>{t('ach.level', { n: item.level, of: item.goals.length })}</strong>{/if}{#if levelsText(item)}<span class="muted">{levelsText(item)}</span>{/if}</p>
+    {/if}
     {#if item.claim.length}
       {#if waiting.length}
         {#each waiting as p (p.id)}
@@ -94,11 +96,8 @@
     {:else}
       {#if progress}
         <div class="so-far"><strong>{countText(item.key, progress.value, progress.goal)}</strong><Progress value={progress.value} goal={progress.goal} /></div>
-      {:else if item.less}
-        <div class="so-far">
-          {#if item.value}<strong>{t('ach.less', { best: item.value })}</strong>{/if}
-          {#if item.level < item.goals.length}<span class="muted">{t(item.level ? 'ach.less_next' : 'ach.less', { goal: item.goals[item.level] })}</span>{/if}
-        </div>
+      {:else if item.less && item.value}
+        <strong class="mark">{t('ach.less', { best: item.value })}</strong>
       {/if}
       {#if next}
         <div class="next">
@@ -115,7 +114,9 @@
   .x { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; z-index: 1; }
   .center { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 6px 40px 0; }
   .center h2, .center p, .level { margin: 0; }
-  .level { font-weight: 700; text-align: center; }
+  .center h2 { font-family: var(--f-display); font-weight: var(--display-weight); font-size: 1.7rem; line-height: 1.15; }
+  .level { display: grid; text-align: center; }
+  .mark { text-align: center; }
   figure { margin: 0; display: grid; gap: 6px; }
   .try { padding: 0; overflow: hidden; }
   .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

@@ -31,7 +31,8 @@
 
 <div class="cover" style="--cover: {back}; height: {height}px" aria-hidden="true">
   <svg viewBox="0 0 440 130" height={height} width={(440 * height) / 130} focusable="false">
-    {#if cover === 'arcoiris'}
+    {#if cover === 'farolas'}<path style="fill: #ffe9b0" d="M400 14a19 19 0 1 0 14 31a22 22 0 0 1-14-31z" />
+    {:else if cover === 'arcoiris'}
       {#each BOWS as c, i (i)}<circle cx="300" cy="150" r={142 - i * 22} style="fill: {c}" />{/each}
     {/if}
     <g>
@@ -53,7 +54,6 @@
         <path d="M222 130V92h28v38zM254 130V78h34v52zM292 130V96h30v34z" />
         <path class="hole" d="M230 100h5v8h-5zM238 112h5v8h-5zM261 88h6v9h-6zM274 88h6v9h-6zM261 104h6v9h-6zM300 104h5v8h-5zM309 114h5v8h-5z" />
       {:else if cover === 'farolas'}
-        <path style="fill: #ffe9b0" d="M400 14a19 19 0 1 0 14 31a22 22 0 0 1-14-31z" />
         {@render lamp(196)}{@render lamp(358)}{@render church(292, 0.95)}
       {:else if cover === 'fogueiras'}
         {@render flame(212, 2.5)}{@render flame(300, 4.4)}{@render flame(388, 2.5)}

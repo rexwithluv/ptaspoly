@@ -334,6 +334,8 @@ def test_playing_claiming_and_wearing_the_prize(table, db):
     _read(db)
     page = _achievements(ana)
     deed = _items(page)["first_deed"]
+    waiting = sum(1 for i in _items(page).values() if i["claim"])
+    assert ana.get(f"{API}/me").json()["to_claim"] == waiting > 0
     assert deed["level"] == 1 and deed["claim"] == [1] and deed["at"] and not page["reading"]
     # a move that was not read yet is read next time, without starting again
     row = db.get(GameFeats, table["game"].id)
@@ -363,7 +365,7 @@ def test_playing_claiming_and_wearing_the_prize(table, db):
     left = _achievements(ana)
     n = sum(len(i["claim"]) for i in _items(left).values())
     assert n and ana.post(f"{API}/me/achievements/claim", json={}).status_code == 200
-    assert not any(i["claim"] for i in _items(_achievements(ana)).values())
+    assert not any(i["claim"] for i in _items(_achievements(ana)).values()) and ana.get(f"{API}/me").json()["to_claim"] == 0
     assert ana.get(f"{API}/me/profile").json()["medals"]["count"] == left["got"]
     # what is reached stays, and is in the export; deleting the account takes it away
     export = ana.get(f"{API}/me/export").json()

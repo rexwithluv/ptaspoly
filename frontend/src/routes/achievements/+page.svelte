@@ -124,6 +124,7 @@
   header h1, header p, .head h2, .head ~ p { margin: 0; }
   ul { list-style: none; margin: 0; padding: 0; }
   .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  section:not(.card) { margin-top: 18px; }
   .line { padding-bottom: 4px; border-bottom: 2px solid var(--text); }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 8px; margin-top: 16px; }
   .one { display: grid; justify-items: center; align-content: start; gap: 5px; width: 100%; height: 100%; padding: 4px 0; text-align: center; line-height: 1.2; color: var(--text); font-weight: 400; border-radius: var(--radius-sm); overflow-wrap: break-word; hyphens: auto; }

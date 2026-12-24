@@ -170,6 +170,8 @@ await goto(ana, '/games');
 await shot('mis-partidas-vacia', ana.pages);
 await goto(ana, '/profile');
 await shot('perfil', ana.pages);
+await goto(ana, '/achievements');
+await shot('logros', ana.pages);
 await goto(ana, '/settings');
 await shot('ajustes', ana.pages);
 await goto(ana, '/games/new');

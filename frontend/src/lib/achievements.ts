@@ -32,6 +32,12 @@ export function countText(key: string, value: number, goal: number): string {
   return `${t('ach.count_of', { n: groupThousands(value), of: groupThousands(goal) })}${unit.startsWith('ach.') ? '' : ` ${unit}`}`;
 }
 
+/** «Niveles: 5 · 15 · 40 noches»; nothing when the levels are not more of the same */
+export function levelsText(i: Item): string {
+  const unit = t(`ach.unit.${i.key}`);
+  return i.goals.length < 2 || i.key === 'rainbow' || unit.startsWith('ach.') ? '' : t('ach.levels', { goals: i.goals.map((g) => groupThousands(g)).join(' · '), unit });
+}
+
 /** the count towards the next level, when counting says something: not for things done once, nor
  *  when the next level asks for something else than more of the same (Arco da vella) */
 export function progressOf(i: Item): { value: number; goal: number } | null {
@@ -44,7 +50,7 @@ export function progressOf(i: Item): { value: number; goal: number } | null {
 export function lineOf(i: Item): string {
   if (i.claim.length) return t('ach.to_claim');
   if (i.level === i.goals.length) return t('ach.done');
-  if (i.less && i.value) return t('ach.less', { best: groupThousands(i.value) });
+  if (i.less && i.value) return t('ach.less', { best: groupThousands(i.value) }); // winning in few turns
   const p = progressOf(i);
   return p && i.goals.length > 1 && p.value ? countText(i.key, p.value, p.goal) : howOf(i.key);
 }

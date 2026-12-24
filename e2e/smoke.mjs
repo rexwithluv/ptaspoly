@@ -697,7 +697,7 @@ await pick(bea.page, 'Claro u oscuro', 'Automático');
   await bea.page.waitForURL(/\/games\/new$/);
   await bar.locator('[aria-current]').waitFor();
   assert(await bar.locator('[aria-current]').innerText() === 'Partidas', 'an old link to the boards lands on the new game, inside Partidas');
-  for (const [path, name] of [['/games/new', 'Volver a Partidas'], ['/games/public', 'Volver a Partidas'], ['/boards/usc', 'Volver a Nueva partida'], ['/settings', 'Volver a Inicio'], ['/profile', 'Volver a Inicio'], ['/profile/edit', 'Volver a Perfil'], ['/help', 'Volver a Inicio'], ['/news', 'Volver a Inicio'], ['/privacy', 'Volver a Inicio']]) {
+  for (const [path, name] of [['/games/new', 'Volver a Partidas'], ['/games/public', 'Volver a Partidas'], ['/boards/usc', 'Volver a Nueva partida'], ['/settings', 'Volver a Inicio'], ['/profile', 'Volver a Inicio'], ['/profile/edit', 'Volver a Perfil'], ['/achievements', 'Volver a Perfil'], ['/help', 'Volver a Inicio'], ['/news', 'Volver a Inicio'], ['/privacy', 'Volver a Inicio']]) {
     await bea.page.goto(`${BASE}${path}`);
     await back(name).waitFor();
     assert(await back(name).count() === 1, `one «${name}» in ${path}`);
@@ -792,6 +792,31 @@ await bea.page.getByRole('button', { name: /^Lo ven tus amistades/ }).click();
   await axe(bea.page, 'profile: share your deed');
   await deed.getByRole('button', { name: 'Cerrar' }).click();
   log('profile: phrase, cover, hidden parts and the deed as a picture');
+}
+// an achievement: waiting to be claimed, its prize tried on and worn, and the showcase
+{
+  const p = bea.page, id = sql(`SELECT id FROM users WHERE email = 'bea.${stamp}@example.com'`).trim();
+  sql(`DELETE FROM achievements WHERE user_id = ${id} AND achievements.key = 'night_owl'`);
+  sql(`INSERT INTO achievements VALUES (NULL, ${id}, 'night_owl', 1, NOW(), NOW(), NULL, 0, NULL)`);
+  await p.goto(`${BASE}/profile`);
+  await p.getByRole('link', { name: /^Ver tus logros/ }).click();
+  await p.getByRole('heading', { level: 1, name: 'Logros' }).waitFor();
+  const medal = p.locator('.line + .grid').getByRole('button', { name: /^Ave nocturna/ });
+  await medal.waitFor();
+  await axe(p, 'achievements');
+  await medal.click();
+  await axe(p, 'achievement: to claim');
+  await p.getByRole('dialog', { name: 'Ave nocturna' }).getByRole('button', { name: 'Reclamar' }).click();
+  const prize = p.getByRole('dialog', { name: 'Farolas de noche' });
+  await prize.getByRole('button', { name: 'Ponérmela' }).waitFor();
+  await axe(p, 'achievement: trying on its prize');
+  await prize.getByRole('button', { name: 'Ponérmela' }).click();
+  await prize.waitFor({ state: 'detached' });
+  assert(sql(`SELECT cover FROM users WHERE id = ${id}`).trim() === 'farolas', 'the cover that was won is worn');
+  await p.goto(`${BASE}/profile`);
+  await p.getByRole('heading', { name: 'Vitrina', exact: true }).waitFor();
+  await axe(p, 'your profile with achievements');
+  log('achievements: claim one, wear its prize, and the showcase');
 }
 await open(ana, gameUrl);
 // on a phone «Jugadoras» is not a tab (#151): the money under the board opens the detail

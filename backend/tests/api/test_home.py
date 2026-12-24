@@ -41,7 +41,7 @@ def table(register, db):
 
 
 def test_new_account_has_an_empty_home(register):
-    assert _home(register("Nueva")) == {"started": False, "plaza": {"people": [], "more": 0}, "news": []}
+    assert _home(register("Nueva")) == {"started": False, "plaza": {"people": [], "more": 0}, "news": [], "almost": []}
 
 
 def test_news_of_your_games(table, db):

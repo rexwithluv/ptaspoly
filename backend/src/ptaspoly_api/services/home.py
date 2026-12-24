@@ -1,6 +1,7 @@
 """The home screen (v3): your people in the square and "O Xornal", the news of your games and your friends.
 
-Nobody writes anything here: every line comes from something that happened in a game. Of a game you
+Nobody writes anything here: every line comes from something that happened in a game, or from an
+achievement of yours or of a friend. Of a game you
 do not play you only learn what a friend did (won, went bankrupt...), never which game it was nor who
 else was in it, and nothing at all if they hide their games (`profile_hidden`).
 """
@@ -16,7 +17,8 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, defer, selectinload
 
-from ..models import Game, GameEvent, GameParticipant, NewsReaction, User
+from ..models import Achievement, Game, GameEvent, GameParticipant, NewsReaction, User
+from . import achievements
 from .friends import are_friends, blocked_either_way_ids, friend_ids, person
 from .games import address_of, display_name, error, player_colors
 
@@ -31,7 +33,7 @@ STARTED = ("active", "finished")
 OUTSIDE = ("game_finished", "bankrupt", "built", "group_built", "paid")
 KINDS = (*OUTSIDE, "resigned", "auction_won", "trade_executed")
 # the everyday ones must not fill the paper
-AT_MOST = {"auction_won": 1, "trade_executed": 2, "paid": 2}
+AT_MOST = {"auction_won": 1, "trade_executed": 2, "paid": 2, "achievement": 2}
 # the front page goes to the biggest story, not to the latest
 WEIGHT = {"game_finished": 5, "bankrupt": 4, "built": 3, "group_built": 3, "paid": 2}
 
@@ -45,7 +47,7 @@ def newsworthy(e: GameEvent) -> bool:
     return e.kind in KINDS and bool(p.get("player"))
 
 
-def _star(e: GameEvent) -> str | None:
+def star_of(e: GameEvent) -> str | None:
     """Whose news it is, as the engine names them: who collects a rent, not who pays it."""
     return e.payload.get("to") if e.kind == "paid" else e.payload.get("player")
 
@@ -66,7 +68,8 @@ def home(db: Session, user: User, now: datetime) -> dict[str, Any]:
     for n in news:
         for who in filter(None, (n["who"], n["other"])):
             del who["uid"]  # only to match the news with the people in the square
-    return {"started": bool(my_games), "plaza": plaza, "news": news}
+    return {"started": bool(my_games), "plaza": plaza, "news": news,
+            "almost": achievements.almost(db, user) if my_games else []}
 
 
 def _news(db: Session, user: User, friends: dict[int, User], mine: set[int], now: datetime) -> list[dict[str, Any]]:
@@ -88,26 +91,57 @@ def _news(db: Session, user: User, friends: dict[int, User], mine: set[int], now
             found += [e for e in db.scalars(
                 select(GameEvent).where(GameEvent.game_id.in_(seats), GameEvent.kind.in_(OUTSIDE),
                                         GameEvent.created_at >= since).order_by(*latest).limit(200)
-            ) if newsworthy(e) and _star(e) in seats[e.game_id]]
-    found.sort(key=lambda e: (e.created_at, e.id), reverse=True)
-    told: list[GameEvent] = []
+            ) if newsworthy(e) and star_of(e) in seats[e.game_id]]
+    showing = [user.id, *(uid for uid in open_friends if "medals" not in (friends[uid].profile_hidden or []))]
+    won = list(db.scalars(select(Achievement).where(
+        Achievement.user_id.in_(showing), Achievement.reached_at >= since, Achievement.quiet.is_(False),
+    ).order_by(Achievement.reached_at.desc(), Achievement.id.desc()).limit(20)))
+    told: list[Any] = []
     seen: Counter[str] = Counter()
-    for e in found:
-        if seen[e.kind] < AT_MOST.get(e.kind, NEWS):
-            seen[e.kind] += 1
-            told.append(e)
+    for n in sorted((*found, *won), key=lambda n: (_when(n), n.id), reverse=True):
+        kind = _kind(n)
+        if seen[kind] < AT_MOST.get(kind, NEWS):
+            seen[kind] += 1
+            told.append(n)
         if len(told) == NEWS:
             break
     if not told:
         return []
-    lead = max(told, key=lambda e: (WEIGHT.get(e.kind, 1), e.created_at, e.id))
-    told = [lead, *(e for e in told if e is not lead)]
+    lead = max(told, key=lambda n: (WEIGHT.get(_kind(n), 1), _when(n), n.id))
+    told = [lead, *(n for n in told if n is not lead)]
+    events, medals = ([n for n in told if isinstance(n, kind)] for kind in (GameEvent, Achievement))
     games = {g.id: g for g in db.scalars(
-        select(Game).where(Game.id.in_({e.game_id for e in told})).options(
+        select(Game).where(Game.id.in_({e.game_id for e in events})).options(
             defer(Game.state), defer(Game.settings),
-            selectinload(Game.participants).selectinload(GameParticipant.user)))}
-    reactions = reactions_of(db, user, [e.id for e in told])
-    return [{**_item(e, games[e.game_id], user, e.game_id in mine, friends), "reactions": reactions[e.id]} for e in told]
+            selectinload(Game.participants).selectinload(GameParticipant.user)))} if events else {}
+    reactions = reactions_of(db, user, NewsReaction.event_id, [e.id for e in events])
+    applause = reactions_of(db, user, NewsReaction.achievement_id, [a.id for a in medals])
+    known = achievements.known_secrets(db, user) if medals else set()
+    return [{**_medal(n, user if n.user_id == user.id else friends[n.user_id], user, known), "reactions": applause[n.id]}
+            if isinstance(n, Achievement) else
+            {**_item(n, games[n.game_id], user, n.game_id in mine, friends), "reactions": reactions[n.id]} for n in told]
+
+
+def _when(n: GameEvent | Achievement) -> datetime:
+    return n.reached_at if isinstance(n, Achievement) else n.created_at
+
+
+def _kind(n: GameEvent | Achievement) -> str:
+    return "achievement" if isinstance(n, Achievement) else n.kind
+
+
+def _medal(a: Achievement, who: User, user: User, known: set[str]) -> dict[str, Any]:
+    d = achievements.BY_KEY.get(a.key)
+    secret = bool(d and d.secret)
+    hide = d is None or (secret and a.key not in known)
+    return {
+        "id": f"a{a.id}", "kind": "achievement", "other": None, "game": None, "voice": "default", "square": None,
+        "count": a.level, "amount": 0, "at": a.reached_at.isoformat(),
+        "who": {"id": None if who is user else who.id, "uid": who.id, "me": who is user, "name": who.display_name,
+                "address": who.address, "piece": who.piece, "color": who.avatar_color},
+        # a secret one is told without saying which, unless you have it too
+        "achievement": {"key": None if hide else a.key, "secret": secret, "detail": None if hide else a.detail},
+    }
 
 
 def _item(e: GameEvent, game: Game, user: User, inside: bool, friends: dict[int, User]) -> dict[str, Any]:
@@ -129,9 +163,9 @@ def _item(e: GameEvent, game: Game, user: User, inside: bool, friends: dict[int,
     d = e.payload
     where = d.get("square") or next(iter(d.get("squares") or []), None)
     return {
-        "id": e.id,
+        "id": str(e.id),
         "kind": e.kind,
-        "who": who(_star(e)),
+        "who": who(star_of(e)),
         # who else was in it is only for who plays that game too
         "other": who(_other(e)) if inside else None,
         "game": {"id": game.public_id, "name": game.name} if inside else None,
@@ -193,52 +227,73 @@ def _plaza(db: Session, user: User, friends: dict[int, User], active: list[int],
 
 # ------------------------------------------------------------------ reactions
 
-def reactions_of(db: Session, user: User, event_ids: list[int]) -> dict[int, dict[str, Any]]:
-    out: dict[int, dict[str, Any]] = {i: {**dict.fromkeys(REACTIONS, 0), "mine": None} for i in event_ids}
-    for event_id, kind, n in db.execute(
-        select(NewsReaction.event_id, NewsReaction.kind, func.count())
-        .where(NewsReaction.event_id.in_(event_ids)).group_by(NewsReaction.event_id, NewsReaction.kind)
-    ):
-        out[event_id][kind] = n
-    for event_id, kind in db.execute(select(NewsReaction.event_id, NewsReaction.kind).where(
-            NewsReaction.event_id.in_(event_ids), NewsReaction.user_id == user.id)):
-        out[event_id]["mine"] = kind
+def reactions_of(db: Session, user: User, column: Any, ids: list[int]) -> dict[int, dict[str, Any]]:
+    """The reactions to these events or achievements, according to the `column` of NewsReaction."""
+    out: dict[int, dict[str, Any]] = {i: {**dict.fromkeys(REACTIONS, 0), "mine": None} for i in ids}
+    if not ids:
+        return out
+    for i, kind, n in db.execute(select(column, NewsReaction.kind, func.count())
+                                 .where(column.in_(ids)).group_by(column, NewsReaction.kind)):
+        out[i][kind] = n
+    for i, kind in db.execute(select(column, NewsReaction.kind).where(column.in_(ids), NewsReaction.user_id == user.id)):
+        out[i]["mine"] = kind
     return out
 
 
-def _news_for(db: Session, user: User, event_id: int) -> GameEvent:
-    """A piece of news this person can read and that is not about them; anything else does not exist."""
+def _news_for(db: Session, user: User, event_id: int) -> tuple[GameEvent, int | None]:
+    """A piece of news this person can read and that is not about them, and who it is about; anything
+    else does not exist."""
     e = db.get(GameEvent, event_id)
     if e is not None and newsworthy(e):
         seats = {p.engine_id: p for p in db.scalars(select(GameParticipant).where(GameParticipant.game_id == e.game_id))}
-        star = seats.get(_star(e) or "")
+        star = seats.get(star_of(e) or "")
         if star is not None and star.user_id != user.id:
             if any(p.user_id == user.id for p in seats.values()):
-                return e
+                return e, star.user_id
             if star.user_id is not None and e.kind in OUTSIDE and are_friends(db, user.id, star.user_id):
                 owner = db.get(User, star.user_id)
                 if owner and owner.disabled_at is None and "games" not in (owner.profile_hidden or []):
-                    return e
+                    return e, star.user_id
     raise error("news_not_found", status.HTTP_404_NOT_FOUND)
 
 
-def react(db: Session, user: User, event_id: int, kind: str | None) -> dict[str, Any]:
+def _medal_for(db: Session, user: User, achievement_id: int) -> tuple[Achievement, int]:
+    a = db.get(Achievement, achievement_id)
+    if a is not None and not a.quiet and a.user_id != user.id and are_friends(db, user.id, a.user_id):
+        owner = db.get(User, a.user_id)
+        if owner and owner.disabled_at is None and not {"games", "medals"} & set(owner.profile_hidden or []):
+            return a, a.user_id
+    raise error("news_not_found", status.HTTP_404_NOT_FOUND)
+
+
+def react(db: Session, user: User, news_id: str, kind: str | None) -> dict[str, Any]:
     """One reaction for each person and piece of news: another one replaces it, None takes it off."""
-    e = _news_for(db, user, event_id)
-    mine = select(NewsReaction).where(NewsReaction.event_id == e.id, NewsReaction.user_id == user.id)
+    about: GameEvent | Achievement
+    if news_id.startswith("a"):
+        about, star = _medal_for(db, user, int(news_id[1:]))
+        column = NewsReaction.achievement_id
+    else:
+        about, star = _news_for(db, user, int(news_id))
+        column = NewsReaction.event_id
+    mine = (column == about.id, NewsReaction.user_id == user.id)
     if kind is None:
-        db.execute(delete(NewsReaction).where(NewsReaction.event_id == e.id, NewsReaction.user_id == user.id))
-    elif row := db.scalar(mine):
+        db.execute(delete(NewsReaction).where(*mine))
+    elif row := db.scalar(select(NewsReaction).where(*mine)):
         row.kind = kind
     else:
         try:
             with db.begin_nested():
-                db.add(NewsReaction(event_id=e.id, user_id=user.id, kind=kind))
+                db.add(NewsReaction(**{column.key: about.id}, user_id=user.id, kind=kind))
         except IntegrityError:  # two taps at once: the other one got there first
-            if row := db.scalar(mine):
+            if row := db.scalar(select(NewsReaction).where(*mine)):
                 row.kind = kind
+        else:
+            # the two achievements about reactions do not come from any game
+            achievements.write_down(db, user, only=("loyal_reader",))
+            if star and (owner := db.get(User, star)):
+                achievements.write_down(db, owner, only=("front_page",))
     db.flush()
-    return reactions_of(db, user, [e.id])[e.id]
+    return reactions_of(db, user, column, [about.id])[about.id]
 
 
 def forget(db: Session, user: User) -> None:
@@ -246,5 +301,5 @@ def forget(db: Session, user: User) -> None:
 
 
 def export(db: Session, user: User) -> list[dict[str, Any]]:
-    return [{"news": r.event_id, "reaction": r.kind, "at": r.created_at.isoformat()}
+    return [{"news": r.event_id, "achievement": r.achievement_id, "reaction": r.kind, "at": r.created_at.isoformat()}
             for r in db.scalars(select(NewsReaction).where(NewsReaction.user_id == user.id).order_by(NewsReaction.id))]

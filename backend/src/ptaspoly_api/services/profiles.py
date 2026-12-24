@@ -14,11 +14,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer
 
 from ..models import Friendship, Game, GameEvent, GameParticipant, User
+from . import achievements
 from .friends import person
 from .stats import player_stats
 
-COVERS = ("vila", "ria", "noite", "campus")
-HIDEABLE = ("numbers", "games")
+COVERS = ("vila", "ria", "noite", "campus")  # everyone has these; others are won (services/achievements.py)
+HIDEABLE = ("numbers", "games", "medals")
 RECENT = 3
 STARTED = ("active", "finished")
 
@@ -27,13 +28,16 @@ def profile(db: Session, user: User, viewer: User, now: datetime, friendship: Fr
     mine = user.id == viewer.id
     hidden = [k for k in HIDEABLE if k in (user.profile_hidden or [])]
     return {
-        "person": {**person(user), "motto": user.motto, "cover": user.cover, "since": user.created_at.date().isoformat()},
+        "person": {**person(user), "motto": user.motto, "cover": user.cover,
+                   "frame": user.frame, "title": user.title, "since": user.created_at.date().isoformat()},
         "mine": mine,
         "friendship_id": friendship.id if friendship else None,
         # a friend is not told that there is something hidden: it is just not there
         "hidden": hidden if mine else [],
         "numbers": player_stats(db, user, now) if mine or "numbers" not in hidden else None,
         "recent": recent_games(db, user, viewer) if mine or "games" not in hidden else None,
+        "medals": achievements.medals(db, user, viewer) if mine or "medals" not in hidden else None,
+        "almost": achievements.almost(db, user) if mine else None,
         "versus": None if mine else versus(db, viewer, user),
     }
 

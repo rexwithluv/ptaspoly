@@ -4,10 +4,10 @@ import json
 import re
 import secrets
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, available_timezones
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, Path, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -31,6 +31,7 @@ from ..security import (
     revoke_sessions,
     verify_password,
 )
+from ..services import achievements
 from ..services import friends as friends_svc
 from ..services import home as home_svc
 from ..services import two_factor as tf
@@ -43,6 +44,7 @@ from ..services.accounts import (
 )
 from ..services.changelog import parse_version, unseen
 from ..services.games import AWAY_TURN_MINUTES, error
+from ..services.profiles import COVERS
 from ..settings import get_settings
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -131,6 +133,8 @@ def serialize_me(db: Session, user: User) -> dict:
         "motto": user.motto,
         "cover": user.cover,
         "profile_hidden": user.profile_hidden or [],
+        "frame": user.frame,
+        "title": user.title,
         "username": user.username,
         "username_suggestion": None if user.username else suggest_username(db, user),
         "two_factor": user.totp_enabled_at is not None,
@@ -196,8 +200,11 @@ class ProfileIn(BaseModel):
     pronouns: str | None = Field(default=None, max_length=20)  # "" clears them
     username: str | None = Field(default=None, max_length=20)
     motto: str | None = Field(default=None, max_length=80)  # "" clears it
-    cover: Literal["vila", "ria", "noite", "campus"] | None = None
-    profile_hidden: list[Literal["numbers", "games"]] | None = Field(default=None, max_length=8)
+    cover: str | None = Field(default=None, max_length=20)  # the four of everyone, or one that you have won
+    frame: str | None = Field(default=None, max_length=20)  # prizes of the achievements; "" takes them off
+    title: str | None = Field(default=None, max_length=20)
+    showcase: list[str] | None = Field(default=None, max_length=achievements.SHOWCASE)  # [] leaves it to the app
+    profile_hidden: list[Literal["numbers", "games", "medals"]] | None = Field(default=None, max_length=8)
 
 
 class PasswordIn(BaseModel):
@@ -255,15 +262,32 @@ def my_home(user: User = Depends(get_current_user), db: Session = Depends(get_db
     return home_svc.home(db, user, utcnow())
 
 
+@router.get("/achievements")
+def my_achievements(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """All of them, with how far you are, what waits to be claimed and the prizes you have."""
+    return achievements.page(db, user)
+
+
+class ClaimIn(BaseModel):
+    keys: list[Annotated[str, Field(max_length=30)]] | None = Field(default=None, min_length=1, max_length=100)  # None: all
+
+
+@router.post("/achievements/claim")
+def claim(body: ClaimIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    prizes = achievements.claim(db, user, body.keys)
+    db.commit()
+    return {"prizes": prizes, "page": achievements.page(db, user)}
+
+
 class ReactionIn(BaseModel):
     kind: Literal["viva", "jaja", "pesame"] | None = None  # None takes yours off
 
 
-@router.put("/news/{event_id}/reaction")
-def react(event_id: int, body: ReactionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+@router.put("/news/{news_id}/reaction")
+def react(news_id: Annotated[str, Path(pattern=r"^a?\d{1,18}$")], body: ReactionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_rate_limit(db, f"news:react:{user.id}", 60, 60)
     db.commit()
-    out = home_svc.react(db, user, event_id, body.kind)
+    out = home_svc.react(db, user, news_id, body.kind)
     db.commit()
     return out
 
@@ -314,7 +338,16 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
     if body.motto is not None:
         user.motto = " ".join(body.motto.split()) or None  # one line, however it was pasted
     if body.cover is not None:
-        user.cover = body.cover
+        if body.cover in COVERS:
+            user.cover = body.cover
+        else:
+            achievements.put_on(db, user, "cover", body.cover or COVERS[0])
+    if body.frame is not None:
+        achievements.put_on(db, user, "frame", body.frame)
+    if body.title is not None:
+        achievements.put_on(db, user, "title", body.title)
+    if body.showcase is not None:
+        achievements.set_showcase(db, user, body.showcase)
     if body.profile_hidden is not None:
         user.profile_hidden = sorted(set(body.profile_hidden))
     if body.username is not None:

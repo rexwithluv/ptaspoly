@@ -31,6 +31,10 @@ PIECES = (
 LOCALES = ("es", "gl")
 
 
+# the revision of the achievements (services/feats.py): a new account starts up to date
+FEATS_REV = 1
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -73,6 +77,12 @@ class User(Base):
     motto: Mapped[str | None] = mapped_column(String(80))
     cover: Mapped[str] = mapped_column(String(20), default="vila", server_default="vila")
     profile_hidden: Mapped[list[str] | None] = mapped_column(JSON)
+    # achievements (services/achievements.py): the prizes being worn, the medals chosen for the profile
+    # and the revision of the list with which this person's were last worked out (0 = never)
+    frame: Mapped[str | None] = mapped_column(String(20))
+    title: Mapped[str | None] = mapped_column(String(20))
+    showcase: Mapped[list[str] | None] = mapped_column(JSON)
+    feats_rev: Mapped[int] = mapped_column(Integer, default=FEATS_REV, server_default="0")
 
 
 class UserSession(Base):
@@ -342,14 +352,47 @@ class GameEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
-class NewsReaction(Base):
-    """A reaction to a piece of news of "O Xornal" (v3): one for each person and event."""
+class GameFeats(Base):
+    """What each player of a game has done so far, worked out from its events for the achievements (v3).
 
-    __tablename__ = "news_reactions"
-    __table_args__ = (UniqueConstraint("event_id", "user_id"),)  # also serves to look up by event
+    Only the worker writes it. It can be thrown away: it is worked out again from the first event."""
+
+    __tablename__ = "game_feats"
+
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), primary_key=True, autoincrement=False)
+    rev: Mapped[int] = mapped_column(Integer)  # of the code that worked it out (services/feats.py)
+    version: Mapped[int] = mapped_column(Integer)  # of the game: another one means that there is more to read
+    seq: Mapped[int] = mapped_column(Integer)  # the last event read
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class Achievement(Base):
+    """A level of an achievement that somebody has reached (v3). Never taken away."""
+
+    __tablename__ = "achievements"
+    __table_args__ = (UniqueConstraint("user_id", "key", "level"),)  # also serves to look up by person
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
-    event_id: Mapped[int] = mapped_column(ForeignKey("game_events.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(30))
+    level: Mapped[int] = mapped_column(Integer, default=1)
+    reached_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)  # when it was written down
+    happened_at: Mapped[datetime | None] = mapped_column(DateTime)  # when they did it, if it was one moment
+    detail: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    quiet: Mapped[bool] = mapped_column(Boolean, default=False)  # from before: it does not make the news
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class NewsReaction(Base):
+    """A reaction to a piece of news of "O Xornal" (v3): one for each person and event or achievement."""
+
+    __tablename__ = "news_reactions"
+    # they also serve to look up by event and by achievement
+    __table_args__ = (UniqueConstraint("event_id", "user_id"), UniqueConstraint("achievement_id", "user_id"))
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("game_events.id", ondelete="CASCADE"))
+    achievement_id: Mapped[int | None] = mapped_column(ForeignKey("achievements.id", ondelete="CASCADE"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     kind: Mapped[str] = mapped_column(String(10))  # viva|jaja|pesame
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

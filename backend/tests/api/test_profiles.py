@@ -28,7 +28,9 @@ def test_yours_with_a_phrase_and_a_cover(register):
     assert r.status_code == 200 and r.json()["motto"] == "Tranquila, que esta la gano yo."
     assert _profile(ana)["person"]["cover"] == "ria"
     assert ana.patch(f"{API}/me", json={"motto": ""}).json()["motto"] is None
-    for bad in ({"motto": "x" * 81}, {"cover": "playa"}, {"profile_hidden": ["email"]}):
+    r = ana.patch(f"{API}/me", json={"cover": "arcoiris"})  # one of the prizes, which she has not won
+    assert r.status_code == 403 and r.json()["detail"]["code"] == "prize_not_yours"
+    for bad in ({"motto": "x" * 81}, {"cover": "x" * 21}, {"profile_hidden": ["email"]}):
         assert ana.patch(f"{API}/me", json=bad).status_code == 422
     # nothing else of the account moves when it is not sent
     assert ana.patch(f"{API}/me", json={"display_name": "Ana"}).json()["cover"] == "ria"

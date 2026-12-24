@@ -26,7 +26,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Para quien administra
 
-- **Dos migraciones nuevas:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`), y `c7d9e1f3a5b8`, con la tabla `news_reactions`. No tocan los datos que ya hay.
+- **Dos migraciones nuevas:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`), y `681706e91f56`, con la tabla `news_reactions`. No tocan los datos que ya hay.
 - **Rutas nuevas de la API:** `GET /api/me/profile` y `GET /api/friends/{id}/profile`, que responde 404 a quien no tiene amistad con esa persona; y `PUT /api/me/news/{id}/reaction`.
 - **Cambia `GET /api/me/home`** (plaza y noticias, sin las cifras) y desaparece `POST /api/me/paper-seen`.
 - **Sube la versión del texto de privacidad (7),** así que cada cuenta la acepta al volver a entrar.
@@ -508,7 +508,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - Si alguien pide revancha de una partida antigua del tablero de Tui, la revancha se juega en la Diócesis Tui-Vigo.
 
 ### Para quien administra
-- **Migración automática** (`c7d9e1f3a5b8`). Al arrancar, `alembic upgrade head` renombra en las partidas guardadas los iconos de antes de la v1.10.0 (`disco` pasa a `lamp`, `clover` a `star`). No cambia el esquema y no hay que hacer nada.
+- **Migración automática** (`681706e91f56`). Al arrancar, `alembic upgrade head` renombra en las partidas guardadas los iconos de antes de la v1.10.0 (`disco` pasa a `lamp`, `clover` a `star`). No cambia el esquema y no hay que hacer nada.
 - **Fuera el tablero de Tui** (`config/boards/tui.yaml` y sus dos mazos). Llevaba retirado desde la v1.10.0, y sus partidas siguen jugándose con la copia del tablero que guarda cada una. Ya no se pueden crear partidas nuevas en Tui, tampoco por la API.
 - **Fuera el código viejo:**
   - la traducción de nombres de iconos y de temas antiguos en el navegador (los temas guardados ya se convirtieron en la v1.10.0);

@@ -1,6 +1,6 @@
 """news_reactions: a reaction for each person to a piece of news of "O Xornal"
 
-Revision ID: c7d9e1f3a5b8
+Revision ID: 681706e91f56
 Revises: b6c8d0e2f4a7
 Create Date: 2026-12-24 15:00:00
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 
-revision: str = 'c7d9e1f3a5b8'
+revision: str = '681706e91f56'
 down_revision: Union[str, Sequence[str], None] = 'b6c8d0e2f4a7'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

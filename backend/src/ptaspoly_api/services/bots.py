@@ -33,7 +33,16 @@ from ptaspoly_engine import (
 from ..db import utcnow
 from ..models import PIECES, AuctionBid, AuctionRow, Game, GameEvent, GameParticipant, User
 from .bot_names import BOT_NAMES
-from .games import GameSettings, _persist, bump_activity, end_game, error, game_board, game_state
+from .games import (
+    GameSettings,
+    _persist,
+    awaited_in_auctions,
+    bump_activity,
+    end_game,
+    error,
+    game_board,
+    game_state,
+)
 from .trades import bot_offers
 
 MAX_TURN_STEPS = 200  # more than a turn that builds everything on the board takes; only guards against a loop
@@ -131,7 +140,7 @@ def play_turn(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
 
 def bid_open_auctions(db: Session, dice: Dice, now: datetime | None = None, limit: int = 50) -> int:
     """Every bot still in answers every open auction of its game it has not answered yet; an
-    auction everyone has answered closes at once, as when a person sends the last bid."""
+    auction everyone awaited has answered closes at once, as when a person sends the last bid."""
     from .auctions import resolve  # noqa: PLC0415 - auctions imports games, as this module does
 
     now = now or utcnow()
@@ -169,7 +178,7 @@ def bid_open_auctions(db: Session, dice: Dice, now: datetime | None = None, limi
                 done += 1
         bump_activity(db, game)
         db.flush()
-        if {p.id for p in game.participants if p.status in ("active", "dormant")} <= answered:
+        if awaited_in_auctions(game, now) <= answered:
             resolve(db, game, auction, dice)
     db.commit()
     return done

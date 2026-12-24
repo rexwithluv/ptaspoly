@@ -1,11 +1,11 @@
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from ptaspoly_api.db import utcnow
-from ptaspoly_api.models import AuctionRow, Game, Notification, TradeOfferRow, User
+from ptaspoly_api.models import AuctionRow, Game, GameParticipant, Notification, TradeOfferRow, User
 from ptaspoly_api.notifications.dispatcher import Dispatcher, enqueue
-from ptaspoly_api.services.auctions import resolve_due
+from ptaspoly_api.services.auctions import resolve_answered, resolve_due
 from ptaspoly_api.services.trades import expire_offers
 
 from .conftest import API, FakeNotifier, ScriptedDice
@@ -75,6 +75,76 @@ def test_auction_resolved_by_worker_at_deadline(register, dice, db):
     g = a.get(f"{API}/games/{gid}").json()
     assert g["state"]["properties"]["s03"]["owner"] == ids(g)["Cris"]["engine_id"]
     assert db.scalar(select(AuctionRow)).status == "resolved"
+
+
+def _bid(client, gid, key, amount):
+    r = client.post(f"{API}/games/{gid}/auctions/{key}/bid", json={"amount": amount})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_an_auction_does_not_wait_for_who_is_on_autopilot(register, dice, db):
+    """#365: nobody answers for them, so it used to stay open until its deadline."""
+    gid, (a, b, c), game = setup_game(register)
+    c.post(f"{API}/games/{gid}/autopilot", json={"on": True})
+    g = _decline_s03(dice, a, gid, game)
+    (auction,) = g["auctions"]
+    assert auction["total"] == 2 and auction["responded"] == []
+    assert resolve_answered(db, dice) == 0  # Ana and Bea are still awaited
+    g = _bid(b, gid, auction["key"], 70)
+    assert len(g["auctions"]) == 1 and g["auctions"][0]["total"] == 2
+    g = _bid(a, gid, auction["key"], None)
+    assert g["auctions"] == []
+    assert g["state"]["properties"]["s03"]["owner"] == ids(g)["Bea"]["engine_id"]
+
+
+def test_who_is_on_autopilot_can_still_bid(register, dice, db):
+    gid, (a, b, c), game = setup_game(register)
+    c.post(f"{API}/games/{gid}/autopilot", json={"on": True})
+    g = _decline_s03(dice, a, gid, game)
+    key = g["auctions"][0]["key"]
+    g = _bid(c, gid, key, 90)
+    assert len(g["auctions"]) == 1 and g["auctions"][0]["total"] == 3  # hers counts too
+    _bid(a, gid, key, 80)
+    g = _bid(b, gid, key, None)
+    assert g["state"]["properties"]["s03"]["owner"] == ids(g)["Cris"]["engine_id"]
+
+
+def test_an_auction_closes_when_the_last_one_missing_stops_playing(register, dice, db):
+    """On autopilot by hand or by a timeout, on holiday or out of the game: the worker closes it."""
+    gid, (a, b, c), game = setup_game(register)
+    g = _decline_s03(dice, a, gid, game)
+    key = g["auctions"][0]["key"]
+    _bid(a, gid, key, None)
+    _bid(b, gid, key, 70)
+    assert resolve_answered(db, dice) == 0
+    c.patch(f"{API}/me", json={"away_until": (utcnow() + timedelta(days=3)).isoformat()})
+    assert resolve_answered(db, dice) == 1
+    assert resolve_answered(db, dice) == 0
+    g = a.get(f"{API}/games/{gid}").json()
+    assert g["auctions"] == [] and g["state"]["properties"]["s03"]["owner"] == ids(g)["Bea"]["engine_id"]
+
+
+def test_back_from_autopilot_or_holiday_the_auction_waits_again(register, dice, db):
+    gid, (a, b, c), game = setup_game(register)
+    c.patch(f"{API}/me", json={"away_until": (utcnow() + timedelta(days=3)).isoformat()})
+    g = _decline_s03(dice, a, gid, game)
+    assert g["auctions"][0]["total"] == 2
+    c.patch(f"{API}/me", json={"away_until": None})
+    key = g["auctions"][0]["key"]
+    _bid(a, gid, key, None)
+    g = _bid(b, gid, key, 70)
+    assert g["auctions"][0]["total"] == 3 and resolve_answered(db, dice) == 0
+
+
+def test_with_everyone_on_autopilot_the_street_stays_free(register, dice, db):
+    gid, (a, b, c), game = setup_game(register)
+    _decline_s03(dice, a, gid, game)
+    db.execute(update(GameParticipant).values(autopilot=True))
+    db.commit()
+    assert resolve_answered(db, dice) == 1
+    g = a.get(f"{API}/games/{gid}").json()
+    assert g["auctions"] == [] and g["state"]["properties"]["s03"]["owner"] is None
 
 
 def test_bidding_does_not_change_the_engine_version(register, dice):

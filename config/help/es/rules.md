@@ -39,7 +39,7 @@ Si sacas **dobles**, vuelves a tirar. Pero con **tres dobles seguidos** te vas d
 Cuando nadie compra una calle, sale a subasta.
 - Participa **todo el mundo**, también quien no la quiso comprar.
 - Cada cual **puja en secreto** o **pasa**. La puja mínima es de 10 ptas y puedes cambiarla hasta el cierre.
-- La subasta cierra al acabar su plazo (12 horas, salvo que la partida diga otra cosa), o antes si ya ha respondido todo el mundo.
+- La subasta cierra al acabar su plazo (12 horas, salvo que la partida diga otra cosa), o antes si ya ha respondido todo el mundo. A quien está en automático o de vacaciones **no se le espera**, pero puede pujar mientras siga abierta.
 - Gana la puja más alta. **Con empate, gana quien pujó antes.** Si quien gana ya no tiene ese dinero, pasa a la siguiente puja.
 - Al cerrar se ven todas las pujas. Si nadie pujó, la calle sigue libre.
 
@@ -126,7 +126,7 @@ En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 - **Jugar en automático** (junto al tablero; en el móvil, en la pestaña Tablero): la banca juega tus turnos de esa partida en cuanto te tocan, sin sacarte de ella. Se pone a mano o **solo, si se te pasa un turno**, para que la partida no espere un día entero cada vez. Quítalo cuando quieras. En la lista de partidas se ve en cuáles lo tienes.
 - **Bots**: quien crea la partida puede llenar los asientos libres con bots, al crearla o ya en la sala, que juega el servidor en cuanto les toca. Compran si les sobra dinero, y hasta hipotecan otra cosa si la calle les completa un grupo. En las subastas pujan según lo que les valga la calle, y no siempre lo mismo. Construyen en sus grupos completos, levantan sus hipotecas y pagan sus deudas, siempre guardando un colchón. De Cruising salen pagando o con su carta mientras quede bastante por comprar; después prefieren quedarse. Y si van a la ruina, rezan (si la partida tiene Perdón divino). También hacen tratos: contestan al momento (sí, no, o el mismo trato por otra cantidad), te proponen cambios para completar un grupo y los hacen entre ellos. Si lo que pides te completa un grupo, te lo cobran más caro. No escriben en el chat. Si en una partida solo quedan bots, termina y gana quien tenga más patrimonio.
 - En las partidas creadas antes de esto, si se te pasan dos turnos seguidos quedas **en pausa**: tus turnos tienen solo una hora hasta que vuelvas a jugar.
-- **Vacaciones** (en Ajustes): mientras dure, tus turnos se juegan solos a los diez minutos y no te llegan avisos.
+- **Vacaciones** (en Ajustes): mientras duren, tus turnos se juegan solos a los diez minutos, las subastas no te esperan y no te llegan avisos.
 - **Horas de silencio** (en Ajustes): los avisos esperan a que acaben.
 - Al volver a una partida, **Mientras no estabas** resume lo que pasó.
 - En Ajustes eliges la **velocidad de las animaciones** (también **paso a paso**) y si quieres **terminar el turno solo** cuando no queda nada que decidir.

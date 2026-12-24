@@ -13,6 +13,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Las subastas ya no se quedan congeladas cuando alguien está en automático.** Se cierran en cuanto responde el resto, sin esperar hasta 12 horas. Con quien está de vacaciones pasa lo mismo.
+- **En automático o de vacaciones puedes pujar igual,** mientras la subasta siga abierta. Si ya habías pujado, tu puja cuenta.
+- **«Han respondido 1 de 2» solo cuenta a quien se espera,** así se ve quién falta de verdad.
+
+### Para quien administra
+
+- **Las subastas que ya estaban congeladas se cierran solas** a los pocos segundos de actualizar, si solo faltaba gente en automático o de vacaciones. No hay migración ni pasos nuevos.
+
 ## [v2.54.0] — 2026-12-23
 
 - **Los dibujos de «Cómo se juega», nuevos.** Están hechos con las piezas del propio juego (fichas, calles, dados y botones) y con los colores de tu tema, también en modo oscuro.

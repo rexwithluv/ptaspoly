@@ -127,6 +127,9 @@ def serialize_me(db: Session, user: User) -> dict:
         "away_until": user.away_until.isoformat() if user.away_until else None,
         "address": user.address,
         "pronouns": user.pronouns,
+        "motto": user.motto,
+        "cover": user.cover,
+        "profile_hidden": user.profile_hidden or [],
         "username": user.username,
         "username_suggestion": None if user.username else suggest_username(db, user),
         "two_factor": user.totp_enabled_at is not None,
@@ -191,6 +194,9 @@ class ProfileIn(BaseModel):
     address: Literal["f", "m", "n"] | None = None
     pronouns: str | None = Field(default=None, max_length=20)  # "" clears them
     username: str | None = Field(default=None, max_length=20)
+    motto: str | None = Field(default=None, max_length=80)  # "" clears it
+    cover: Literal["vila", "ria", "noite", "campus"] | None = None
+    profile_hidden: list[Literal["numbers", "games"]] | None = Field(default=None, max_length=8)
 
 
 class PasswordIn(BaseModel):
@@ -232,6 +238,14 @@ def my_stats(user: User = Depends(get_current_user), db: Session = Depends(get_d
     from ..services.stats import player_stats
 
     return player_stats(db, user, utcnow())
+
+
+@router.get("/profile")
+def my_profile(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Your own profile, whole, with what your friends do not see marked in `hidden`."""
+    from ..services.profiles import profile
+
+    return profile(db, user, user, utcnow())
 
 
 @router.get("/home")
@@ -296,6 +310,12 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
         user.address = body.address
     if body.pronouns is not None:
         user.pronouns = body.pronouns.strip() or None
+    if body.motto is not None:
+        user.motto = " ".join(body.motto.split()) or None  # one line, however it was pasted
+    if body.cover is not None:
+        user.cover = body.cover
+    if body.profile_hidden is not None:
+        user.profile_hidden = sorted(set(body.profile_hidden))
     if body.username is not None:
         name = body.username.strip().lstrip("@").lower()
         if name != user.username:

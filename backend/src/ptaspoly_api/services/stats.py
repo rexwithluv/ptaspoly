@@ -38,6 +38,8 @@ def player_stats(
         },
         "rent": {"total": 0, "week": 0},
         "best_square": None,
+        "top_rent": 0,  # the most collected at once
+        "bankruptcies": sum(1 for p, _ in seats if p.status == "bankrupt"),
         "on_time_streak": 0,
     }
     if not seats:
@@ -56,6 +58,7 @@ def player_stats(
             continue
         amount = int(payload.get("amount") or 0)
         data["rent"]["total"] += amount
+        data["top_rent"] = max(data["top_rent"], amount)
         if created_at >= week_ago:
             data["rent"]["week"] += amount
         if payload.get("square"):

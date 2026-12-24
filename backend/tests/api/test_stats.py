@@ -14,7 +14,7 @@ from .test_games import setup_game
 def test_no_games_yet(register):
     data = register("Nueva").get(f"{API}/me/stats").json()
     assert data == {"games": {"played": 0, "active": 0, "finished": 0, "won": 0},
-                    "rent": {"total": 0, "week": 0}, "best_square": None, "on_time_streak": 0}
+                    "rent": {"total": 0, "week": 0}, "best_square": None, "top_rent": 0, "bankruptcies": 0, "on_time_streak": 0}
 
 
 def _add(db, game, participant_id, kind, payload, when, turn=1):
@@ -50,6 +50,7 @@ def test_rent_best_square_and_streak(register, db):
     assert data["games"] == {"played": 1, "active": 1, "finished": 0, "won": 0}
     assert data["rent"] == {"total": 190, "week": 90}
     assert data["best_square"]["amount"] == 130 and data["best_square"]["name"]["es"]
+    assert data["top_rent"] == 100
     assert data["on_time_streak"] >= 3  # plus any turn of hers already over in the real game
 
     bea_data = bea.get(f"{API}/me/stats").json()

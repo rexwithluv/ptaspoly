@@ -69,6 +69,10 @@ class User(Base):
     # friends (#26): a code to share so someone can send you a request without knowing your @nick;
     # made the first time it is needed and changed whenever you want (the old one stops working)
     friend_code: Mapped[str | None] = mapped_column(String(12), unique=True)
+    # the profile your friends see: a phrase, the drawing on top and the parts you hide (services/profiles.py)
+    motto: Mapped[str | None] = mapped_column(String(80))
+    cover: Mapped[str] = mapped_column(String(20), default="vila", server_default="vila")
+    profile_hidden: Mapped[list[str] | None] = mapped_column(JSON)
 
 
 class UserSession(Base):

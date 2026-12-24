@@ -56,17 +56,24 @@ const PLACES: Record<number, [number, number, number][]> = {
   1: [[50, 70, 54]],
   2: [[27, 66, 52], [73, 66, 52]],
   3: [[19, 65, 50], [81, 63, 48], [50, 74, 52]],
-  4: [[17, 64, 50], [82, 62, 46], [54, 72, 52], [35, 87, 38]],
-  5: [[17, 64, 50], [82, 62, 46], [53, 72, 52], [36, 87, 38], [69, 87, 38]]
+  4: [[17, 64, 50], [82, 62, 46], [54, 72, 52], [35, 81, 38]],
+  5: [[17, 64, 50], [82, 62, 46], [53, 72, 52], [36, 81, 38], [69, 81, 38]]
 };
 const VOICES = 3;
 
 /** Everyone in their place, with their line. The same all day long, so it does not jump at every visit. */
 export function place(people: PlazaPerson[], now: Date, night: boolean): Placed[] {
-  const say = (what: string, id: number) => t(`home.say.${what}.${hash(`${dayOf(now)}-${id}`) % SAYS[what]}`);
+  const said: Record<string, number> = {}; // two who say the same thing say it in other words
+  const say = (what: string, id: number) => {
+    said[what] ??= hash(`${dayOf(now)}-${id}`);
+    return t(`home.say.${what}.${said[what]++ % SAYS[what]}`);
+  };
   let left = VOICES;
+  const asked = new Set<string>(); // one voice for each game that waits for you: the others tell their own news
   const spoken = people.map((p) => {
-    const what = p.waits ? 'waits' : p.says && p.says in SAYS ? p.says : null;
+    const asks = p.waits && !asked.has(p.waits.id);
+    if (p.waits) asked.add(p.waits.id);
+    const what = asks ? 'waits' : p.says && p.says in SAYS ? p.says : null;
     return { ...p, line: what && left-- > 0 ? say(what, p.id) : '' };
   });
   // a quiet night: someone at a table of yours is up for more

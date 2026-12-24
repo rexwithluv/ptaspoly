@@ -61,6 +61,13 @@ describe('the square', () => {
     expect(place([person(1, { waits: T })], DAY, false)).toEqual(place([person(1, { waits: T })], new Date(2026, 11, 24, 20), false));
   });
 
+  it('one voice asks for each game, the others tell their news', () => {
+    const seen = place([person(1, { waits: T }), person(2, { waits: T }), person(3, { waits: T, says: 'bankrupt' })], DAY, false);
+    expect(seen.map((p) => p.id)).toEqual([1, 3, 2]);
+    expect(seen[1].line).toBe(es[`home.say.bankrupt.${seen[1].line === es['home.say.bankrupt.0'] ? 0 : 1}`]);
+    expect(seen[2].line).toBe('');
+  });
+
   it('is quiet without news, save for one voice at night from a table of yours', () => {
     expect(place([person(1), person(2, { shared: T })], DAY, false).every((p) => !p.line)).toBe(true);
     expect(place([person(1), person(2, { shared: T })], DAY, true).map((p) => [p.id, p.line])).toEqual([[2, '¿Una más?'], [1, '']]);

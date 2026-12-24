@@ -65,7 +65,7 @@
     <article class="lead">
       {#if isBuilding(lead) || icon}
         <div class="picture" aria-hidden="true">
-          {#if icon}<Icon name={icon} size="72px" />{:else}<Icon name="house" size="34px" /><Icon name={lead.voice === 'usc' ? 'hotel' : 'church'} size="78px" /><Icon name="house" size="34px" />{/if}
+          {#if icon}<Icon name={icon} size="84px" />{:else}<Icon name="house" size="34px" /><Icon name={lead.voice === 'usc' ? 'hotel' : 'church'} size="78px" /><Icon name="house" size="34px" />{/if}
           {#if lead.who}<span class="by"><Piece piece={lead.who.piece} color={lead.who.color} size={40} ring /></span>{/if}
         </div>
       {/if}
@@ -103,7 +103,7 @@
   .picture > :global(svg) { margin-bottom: -2px; }
   .by { position: absolute; right: 14px; top: 12px; }
   .react, .got { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
-  .react button { display: inline-flex; align-items: center; gap: 6px; padding-inline: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+  :global(:root[data-skin]) .react button.small.small { gap: 6px; padding-inline: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
   :global(:root[data-skin]) .react button.small.small:not(.mine) { border: 1.5px solid var(--control, var(--btn-edge-2)); background: transparent; box-shadow: none; }
   :global(:root[data-skin]) .react button.small.small.mine { border: 2px solid var(--accent); background: var(--surface-2); box-shadow: 0 0 0 1px var(--accent); font-weight: 800; }
   .got { gap: 14px; color: var(--muted); font-weight: 700; }

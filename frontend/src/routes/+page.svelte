@@ -98,7 +98,7 @@
   .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
   .cols > * { min-width: 0; margin: 0; }
   .start { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; order: 3; }
-  .start a { text-align: center; }
+  .start a { text-align: center; padding-inline: 6px; }
   @media (min-width: 900px) {
     .home { max-width: 1080px; }
     .cols { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }

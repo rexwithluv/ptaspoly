@@ -73,10 +73,10 @@
   .bubble { position: absolute; z-index: 1; bottom: calc(100% + 9px); left: 50%; transform: translateX(-50%); width: max-content; pointer-events: none;
     background: var(--surface); color: var(--text); border: 2px solid var(--text); border-radius: 8px; padding: 5px 9px; font-size: 0.92rem; line-height: 1.2; }
   .bubble::after { content: ''; position: absolute; left: calc(50% - 6px); bottom: -7px; width: 10px; height: 10px; background: inherit; border: solid var(--text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-  /* on a phone three at once would talk over each other */
-  @container (max-width: 480px) { .third .bubble { display: none; } li:only-child.third .bubble { display: block; } }
   .more { position: absolute; right: 10px; bottom: 10px; padding: 5px 10px; font-size: 0.92rem; font-weight: 700; text-decoration: none;
     background: var(--surface); color: var(--text); border: 1.5px solid var(--text); border-radius: var(--radius-sm); }
+  /* on a phone three at once would talk over each other, and the bottom corner is taken */
+  @container (max-width: 480px) { .third .bubble { display: none; } .more { top: 10px; bottom: auto; } }
   .invite { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); white-space: nowrap; }
   .invite:active { transform: translate(-50%, -50%) scale(0.97); }
 

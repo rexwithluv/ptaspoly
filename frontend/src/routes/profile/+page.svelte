@@ -99,8 +99,8 @@
 <style>
   .profile { max-width: 720px; }
   .top { padding: 0; overflow: hidden; }
-  .top :global(.actions > *) { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-  .seen { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 12px 18px; text-align: left; color: var(--text); background: var(--surface-2); }
+  .top :global(.actions > *) { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding-inline: 8px; text-align: center; }
+  .seen { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 12px 18px; text-align: left; color: var(--text); background: var(--surface-2); border-radius: var(--radius); }
   .seen > :global(svg) { flex: none; }
   .txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
   .txt .small { font-weight: 400; }

@@ -102,7 +102,8 @@ async function newPlayer(name, device, address = 'f') {
   await axe(page, 'welcome');
   await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
   await page.waitForURL(new RegExp(`${BASE}/?$`));
-  // home (#78): a new account gets no paper, just how to start; generic texts follow the form of address (#74)
+  // home (v3): a new account has nobody in the square yet, and is told how to start; generic texts follow the form of address (#74)
+  await page.getByRole('link', { name: 'Trae a tu gente' }).waitFor();
   await page.getByText(HOME_START[address]).waitFor({ timeout: 8000 });
   await axe(page, 'home (new account)');
   await page.getByRole('link', { name: 'Partidas', exact: true }).click();
@@ -656,27 +657,31 @@ await Promise.all([ana, bea].map(async (p) => {
 }));
 log('four themes in light and dark applied, captured and checked with axe (mobile and desktop)');
 
-// ---------------------------------------------------------------- home: "O Xornal" once a day, then the summary (#78)
+// ---------------------------------------------------------------- home: her people in the square and O Xornal (v3)
 await bea.page.goto(`${BASE}/`);
-await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
-await axe(bea.page, 'home: O Xornal');
-assert(!/quedan\s+quedan/i.test(await bea.page.locator('.xornal').innerText()), 'the headline says «quedan» once');
-await bea.page.getByRole('button', { name: 'Ir a mi resumen' }).click();
-await bea.page.getByRole('heading', { name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
-// her numbers come with the summary, a moment later. Only «partidas jugadas» is always there: rent, best street and
-// streak depend on the dice (and an expired turn resets the streak), so they are not counted on
-await bea.page.locator('.tile').first().waitFor({ timeout: 10000 });
-assert(await bea.page.locator('.tile', { hasText: /partidas? (jugadas?|ganadas)/ }).count() === 1, 'her numbers on the summary, as tiles');
-// the scene of the moment: the date, and a line for the time of day (#home C)
-assert(await bea.page.locator('header.scene .line').innerText() !== '', 'a line for the moment');
-assert(await bea.page.getByRole('navigation', { name: 'Atajos' }).getByRole('link').count() === 4, 'four shortcuts');
-await axe(bea.page, 'home: summary');
-await bea.page.reload();
-await bea.page.getByRole('heading', { name: /, Bea$/ }).waitFor();
-assert(await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).count() === 0, 'the paper only once a day');
-await bea.page.getByRole('button', { name: /Leer O Xornal/ }).click();
-await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
-log('home: O Xornal the first time of the day, then the summary; it can be read again');
+await bea.page.getByRole('heading', { level: 1, name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
+await bea.page.getByRole('heading', { name: 'O Xornal', exact: true }).waitFor();
+// whoever sits at a table with her is there, friends or not; with no friendship, their link goes to the game they share
+await bea.page.getByRole('region', { name: 'Tu gente' }).getByRole('link', { name: /^Ana/ }).waitFor();
+assert(/\/games\//.test(await bea.page.getByRole('region', { name: 'Tu gente' }).getByRole('link', { name: /^Ana/ }).getAttribute('href')), 'no profile of someone who is not a friend');
+assert(await bea.page.getByRole('navigation', { name: 'Empezar a jugar' }).getByRole('link').count() === 2, 'new game and find a game');
+await axe(bea.page, 'home');
+{
+  // a reaction: one each, it can be changed and taken off (the news depend on the dice: only if there is one that is not hers)
+  const buttons = bea.page.locator('.react').first().getByRole('button');
+  if (await buttons.count()) {
+    await buttons.nth(0).click();
+    await bea.page.locator('.react').first().locator('button[aria-pressed="true"]', { hasText: '1' }).waitFor();
+    await buttons.nth(1).click();
+    await bea.page.locator('.react').first().getByRole('button', { name: 'Jajá: 1', pressed: true }).waitFor();
+    assert(await bea.page.locator('.react').first().locator('button[aria-pressed="true"]').count() === 1, 'one reaction each');
+    await axe(bea.page, 'home with a reaction');
+    await buttons.nth(1).click();
+    await bea.page.locator('.react').first().getByRole('button', { name: 'Jajá', exact: true, pressed: false }).waitFor();
+    log('O Xornal: react, change it and take it off');
+  }
+}
+log('home: her people in the square, her turns and O Xornal');
 
 // ---------------------------------------------------------------- free properties, square chips, autopilot
 await bea.page.goto(`${BASE}/settings`);

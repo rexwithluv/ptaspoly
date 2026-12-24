@@ -35,6 +35,7 @@ from ..notifications.dispatcher import enqueue
 from ..security import log_security_event, new_token, token_hash
 from ..settings import get_settings
 from . import friends as friends_svc
+from . import home as home_svc
 from . import reports as reports_svc
 from .games import resign_everywhere
 
@@ -190,6 +191,7 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
         ],
         "games": games,
         "friends": friends_svc.export(db, user),
+        "news_reactions": home_svc.export(db, user),
         "reports_sent": reports_svc.export(db, user),
     }
 
@@ -214,6 +216,7 @@ def delete_account(db: Session, user: User, request: Request, dice: Dice) -> Non
         db.execute(delete(model).where(model.user_id == user.id))
     db.execute(SecurityEvent.__table__.delete().where(SecurityEvent.user_id == user.id))
     friends_svc.forget(db, user)
+    home_svc.forget(db, user)
     reports_svc.forget(db, user)
     log_security_event(db, request, "account_deleted", None)
     db.delete(user)

@@ -13,16 +13,22 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **El Inicio, nuevo: tu gente en una plaza.** Quien te espera, delante y con su frase; después, quien está jugando. La plaza cambia con la hora, algún día orballa y de noche se encienden las farolas. Toca a una amistad para abrir su perfil.
+- **«O Xornal» es ahora el tablón de noticias de tu gente.** Victorias, bancarrotas, iglesias y alquileres grandes de tus partidas y de tus amistades, con la más sonada en portada. Ya no sale solo una vez al día.
+- **Reacciona a las noticias** con «¡Viva!», «Jajá» o «Pésame». Una por noticia, y puedes cambiarla o quitarla.
+- **De una partida que no juegas** solo se cuenta lo que hizo tu amistad: ni qué partida es ni con quién. Si no quieres salir, oculta tus últimas partidas en tu perfil.
+- **Tus números ya no están en el Inicio:** ahora viven en tu perfil.
 - **Tu perfil es ahora una página que pueden visitar tus amistades.** Con una portada de tu color, tu ficha, una frase tuya, tus números y tus últimas partidas. Solo la ven ellas, y puedes ocultar los números y las partidas.
 - **El perfil de cada amistad.** Toca su nombre en «Amistades»: verás cómo os va cuando jugáis en la misma partida (victorias, alquileres, subastas y bancarrotas) y podrás retarla a una partida con un botón.
 - **Tu escritura, para compartir.** Una imagen con tu ficha, tu frase y tus números, para mandarla por donde quieras o guardarla. Si ocultas tus números, no salen.
 - **Cuatro portadas para elegir:** la villa, la ría, la noche y el campus. Y una frase de hasta 80 letras.
-- **Cambian los textos de privacidad:** al entrar te pedirá que los leas y los aceptes, porque ahora explican quién ve tu perfil.
+- **Cambian los textos de privacidad:** al entrar te pedirá que los leas y los aceptes, porque ahora explican quién ve tu perfil y qué sale en «O Xornal».
 
 ### Para quien administra
 
-- **Migración nueva** (`b6c8d0e2f4a7`): tres columnas en `users` (`motto`, `cover` y `profile_hidden`). No toca los datos que ya hay.
-- **Rutas nuevas de la API:** `GET /api/me/profile` y `GET /api/friends/{id}/profile`, que responde 404 a quien no tiene amistad con esa persona.
+- **Dos migraciones nuevas:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`), y `c7d9e1f3a5b8`, con la tabla `news_reactions`. No tocan los datos que ya hay.
+- **Rutas nuevas de la API:** `GET /api/me/profile` y `GET /api/friends/{id}/profile`, que responde 404 a quien no tiene amistad con esa persona; y `PUT /api/me/news/{id}/reaction`.
+- **Cambia `GET /api/me/home`** (plaza y noticias, sin las cifras) y desaparece `POST /api/me/paper-seen`.
 - **Sube la versión del texto de privacidad (7),** así que cada cuenta la acepta al volver a entrar.
 
 ## [v2.54.0] — 2026-12-23

@@ -59,7 +59,7 @@ class User(Base):
     address: Mapped[str] = mapped_column(String(1), default="n", server_default="n")
     pronouns: Mapped[str | None] = mapped_column(String(20))  # free text shown next to your name
     username: Mapped[str | None] = mapped_column(String(20), unique=True)  # @nick, lowercase
-    # the last day (in the player's own time zone) they saw "O Xornal" on the home screen (#78)
+    # until v3, the day they last saw "O Xornal"; not used any more (kept so that a rollback still works)
     last_paper_date: Mapped[date | None] = mapped_column(Date)
     # two-step verification (#129): the TOTP secret, encrypted with PTASPOLY_TOTP_KEY; on once confirmed
     totp_secret: Mapped[str | None] = mapped_column(String(255))
@@ -339,6 +339,19 @@ class GameEvent(Base):
     kind: Mapped[str] = mapped_column(String(40))
     payload: Mapped[dict[str, Any]] = mapped_column(JSON)
     auto: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class NewsReaction(Base):
+    """A reaction to a piece of news of "O Xornal" (v3): one for each person and event."""
+
+    __tablename__ = "news_reactions"
+    __table_args__ = (UniqueConstraint("event_id", "user_id"),)  # also serves to look up by event
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("game_events.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # viva|jaja|pesame
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

@@ -37,10 +37,3 @@ export function momentLine(d: Date, seed = ''): string {
   for (const c of `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${moment}-${seed}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return `home.line.${set}.${h % LINES[set]}`;
 }
-
-/** the outlines drawn at the foot of the scene, by moment */
-export const SKYLINE: Record<Moment, string[]> = {
-  morning: ['spark', 'church', 'house', 'ferry'],
-  afternoon: ['church', 'house', 'ferry', 'house'],
-  night: ['moon', 'lamp', 'church', 'lamp']
-};

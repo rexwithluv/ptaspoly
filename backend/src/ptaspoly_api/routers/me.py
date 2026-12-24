@@ -32,6 +32,7 @@ from ..security import (
     verify_password,
 )
 from ..services import friends as friends_svc
+from ..services import home as home_svc
 from ..services import two_factor as tf
 from ..services.accounts import (
     accept_legal,
@@ -250,21 +251,21 @@ def my_profile(user: User = Depends(get_current_user), db: Session = Depends(get
 
 @router.get("/home")
 def my_home(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Home screen (#78): your numbers, the last day's news of your games, and whether today's
-    "O Xornal" is still unread."""
-    from ..services.stats import home_feed
-
-    return home_feed(db, user, utcnow())
+    """Home screen (v3): who is in the square, and the news of your games and your friends."""
+    return home_svc.home(db, user, utcnow())
 
 
-@router.post("/paper-seen", status_code=status.HTTP_204_NO_CONTENT)
-def paper_seen(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Today's paper was read (or skipped): until tomorrow the home screen opens on the summary."""
-    from ..services.stats import local_today
+class ReactionIn(BaseModel):
+    kind: Literal["viva", "jaja", "pesame"] | None = None  # None takes yours off
 
-    user.last_paper_date = local_today(user, utcnow())
+
+@router.put("/news/{event_id}/reaction")
+def react(event_id: int, body: ReactionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_rate_limit(db, f"news:react:{user.id}", 60, 60)
     db.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    out = home_svc.react(db, user, event_id, body.kind)
+    db.commit()
+    return out
 
 
 @router.post("/news-seen")

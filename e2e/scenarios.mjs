@@ -570,6 +570,10 @@ const openLots = async (n) => assert(
 await api(L.second, 'POST', `/games/${L.gid}/autopilot`, { on: true });
 await openLots(1); // the worker closes the one already answered by everyone else
 const lone = L.first.page.locator('.auction.card');
+// whoever plays step by step (chosen earlier) taps to go on after seeing who won it
+const goOn = L.first.page.getByRole('button', { name: /^Siguiente/ });
+await lone.or(goOn).first().waitFor();
+if (await goOn.isVisible()) await goOn.click();
 await lone.getByText('han respondido 0 de 1').waitFor();
 await lone.getByRole('button', { name: 'Tu puja' }).click();
 await lone.getByRole('button', { name: 'Pasar' }).click(); // the last answer awaited: it closes at once

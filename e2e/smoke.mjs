@@ -1271,6 +1271,7 @@ await axe(cris.page, 'news (gl)');
   await bea.page.locator('.people').getByText('Ana', { exact: true }).first().waitFor();
   log('friends: Ana adds Bea by her code link, Bea sees the request in the bar and accepts');
   // a friend's profile: from the list, you against them, without what she hides; and the challenge
+  await ana.page.goto(`${BASE}/`); // from the list itself only the #part would change, and it would stay as it was
   await ana.page.goto(`${BASE}/friends#amistades`);
   await ana.page.getByRole('link', { name: /^Bea/ }).click();
   await ana.page.getByRole('heading', { level: 1, name: 'Bea' }).waitFor();

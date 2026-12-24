@@ -703,12 +703,12 @@ await pick(bea.page, 'Claro u oscuro', 'Automático');
     assert(await back(name).count() === 1, `one «${name}» in ${path}`);
   }
   await back('Volver a Inicio').click();
-  await bea.page.locator('header.scene').waitFor();
+  await bea.page.getByRole('heading', { name: 'O Xornal', exact: true }).waitFor();
   await bea.page.goto(`${BASE}/games/new`);
   await back('Volver a Partidas').click();
   await bea.page.getByRole('heading', { level: 1, name: 'Tus partidas' }).waitFor();
   await bar.getByRole('link', { name: 'Inicio', exact: true }).click();
-  await bea.page.locator('header.scene').waitFor();
+  await bea.page.getByRole('heading', { name: 'O Xornal', exact: true }).waitFor();
   log('the bar: Home is the coin, the sections say where you are, and «Volver» goes to Partidas, Inicio or the game being created');
 }
 // the account menu (#111): profile, settings and sign out; Escape closes it and gives the focus back

@@ -103,7 +103,8 @@ def versus(db: Session, me: User, other: User) -> dict[str, Any] | None:
                 totals[uid]["won"] += int(winner == seat.id)
     for gid, kind, participant_id, payload in db.execute(
         select(GameEvent.game_id, GameEvent.kind, GameEvent.participant_id, GameEvent.payload)
-        .where(GameEvent.game_id.in_(both), GameEvent.kind.in_(("paid", "auction_won", "bankrupt")))
+        .where(GameEvent.game_id.in_(both), GameEvent.kind.in_(("paid", "auction_won", "bankrupt")),
+               GameEvent.participant_id.in_([seat.id for pair in both.values() for seat in pair.values()]))
     ):
         for uid, rival in ((me.id, other.id), (other.id, me.id)):
             seat, their = both[gid][uid], both[gid][rival]

@@ -104,7 +104,7 @@ describe('the situation, read from the game', () => {
   });
 
   it('an open auction, only until you bid or pass; someone only looking keeps the board\'s music', () => {
-    const open = (my_bid: { amount: number | null } | null, key = 'a1') => ({ key, square: 's1', status: 'open', min_bid: 10, ends_at: '', opened_by: null, responded: [], my_bid });
+    const open = (my_bid: { amount: number | null } | null, key = 'a1') => ({ key, square: 's1', status: 'open', min_bid: 10, ends_at: '', opened_by: null, total: 2, responded: [], my_bid });
     const heard = (list: ReturnType<typeof open>[], who: string | null = 'p2') => situationOf(game({}, { auctions: list }), who)?.auction;
     expect(heard([open(null)])).toBe(true);
     expect(heard([open({ amount: 50 })])).toBe(false);

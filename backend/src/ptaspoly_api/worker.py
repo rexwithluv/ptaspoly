@@ -19,7 +19,7 @@ from .db import get_sessionmaker, utcnow
 from .logs import setup_logging
 from .notifications.dispatcher import Dispatcher
 from .services import access, bots, prayers, retention
-from .services.auctions import resolve_due
+from .services.auctions import resolve_answered, resolve_due
 from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
 from .settings import get_settings
@@ -68,7 +68,7 @@ class Worker:
             if n:
                 log.info("bots answered %d auction(s)", n)
         with self.sessions() as db:
-            n = resolve_due(db, self.dice)
+            n = resolve_due(db, self.dice) + resolve_answered(db, self.dice)
             if n:
                 log.info("closed %d auction(s)", n)
         with self.sessions() as db:

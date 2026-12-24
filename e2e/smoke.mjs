@@ -692,7 +692,7 @@ await pick(bea.page, 'Claro u oscuro', 'Automático');
   await bea.page.waitForURL(/\/games\/new$/);
   await bar.locator('[aria-current]').waitFor();
   assert(await bar.locator('[aria-current]').innerText() === 'Partidas', 'an old link to the boards lands on the new game, inside Partidas');
-  for (const [path, name] of [['/games/new', 'Volver a Partidas'], ['/games/public', 'Volver a Partidas'], ['/boards/usc', 'Volver a Nueva partida'], ['/settings', 'Volver a Inicio'], ['/profile', 'Volver a Inicio'], ['/help', 'Volver a Inicio'], ['/news', 'Volver a Inicio'], ['/privacy', 'Volver a Inicio']]) {
+  for (const [path, name] of [['/games/new', 'Volver a Partidas'], ['/games/public', 'Volver a Partidas'], ['/boards/usc', 'Volver a Nueva partida'], ['/settings', 'Volver a Inicio'], ['/profile', 'Volver a Inicio'], ['/profile/edit', 'Volver a Perfil'], ['/help', 'Volver a Inicio'], ['/news', 'Volver a Inicio'], ['/privacy', 'Volver a Inicio']]) {
     await bea.page.goto(`${BASE}${path}`);
     await back(name).waitFor();
     assert(await back(name).count() === 1, `one «${name}» in ${path}`);
@@ -721,17 +721,20 @@ await bea.page.getByRole('link', { name: 'Ajustes' }).waitFor({ state: 'hidden' 
 assert(await menuButton.evaluate((b) => b === document.activeElement), 'Escape gives the focus back to the menu button');
 await menuButton.click();
 await bea.page.getByRole('link', { name: 'Perfil' }).click();
-await bea.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+await bea.page.getByRole('heading', { level: 1, name: 'Bea' }).waitFor();
+await axe(bea.page, 'your profile (desktop)');
 // old links to moved sections land in Settings
 await bea.page.goto(`${BASE}/`);
 await bea.page.goto(`${BASE}/profile#p-security`);
 await bea.page.waitForURL(/\/settings#p-security$/, { waitUntil: 'commit' });
 await bea.page.goto(`${BASE}/profile`);
 // the router must be up before the hash changes, or nobody hears it
-await bea.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+await bea.page.getByRole('heading', { level: 1, name: 'Bea' }).waitFor();
 await bea.page.evaluate(() => { location.hash = '#p-notifications'; });
 await bea.page.waitForURL(/\/settings#p-notifications$/, { waitUntil: 'commit' });
 await bea.page.goto(`${BASE}/profile`);
+await bea.page.getByRole('link', { name: 'Editar perfil' }).click();
+await bea.page.getByRole('heading', { level: 1, name: 'Editar perfil' }).waitFor();
 log('account menu: open, Escape, profile; old links go to Settings');
 // #74 and #111: @nick checked while typing, pronouns and form of address, then seen by the others in the game
 const beaNick = `bea_${String(stamp).slice(-8)}`;
@@ -754,12 +757,37 @@ await bea.page.getByText(`@${beaNick} está libre.`).waitFor();
 assert(await bea.page.locator('.mine').getByText(`@${beaNick}`).count() === 1, 'how the others see you, live');
 await bea.page.getByLabel('Pronombres (opcional)').fill('ella');
 await pick(bea.page, /hablemos de ti/, 'En femenino');
+await bea.page.getByLabel('Tu frase (opcional)').fill('Compro primero y pregunto después.');
+await bea.page.getByRole('radio', { name: 'La ría' }).check();
+assert(await bea.page.locator('.mine').getByText('«Compro primero y pregunto después.»').count() === 1, 'the phrase, live');
 await bea.page.getByText('Cambios sin guardar').waitFor();
 await bea.page.getByRole('button', { name: 'Guardar', exact: true }).click();
 await bea.page.getByText('Guardado').first().waitFor();
 assert(await bea.page.getByText('Cambios sin guardar').count() === 0, 'the bar to save goes once saved');
 await axe(bea.page, 'profile with identity');
-await bea.page.locator('.tiles').getByText(/partidas? jugadas?/).waitFor(); // her own numbers
+// her profile, as her friends will see it: numbers, last games, what they see, and the deed to share
+await bea.page.locator('main').getByRole('link', { name: 'Volver a Perfil' }).click();
+await bea.page.getByText('«Compro primero y pregunto después.»').waitFor();
+await bea.page.locator('.tiles').getByText(/partidas? jugadas?/).waitFor();
+await bea.page.getByRole('button', { name: /^Lo ven tus amistades/ }).click();
+{
+  const seen = bea.page.getByRole('dialog', { name: 'Lo que ven tus amistades' });
+  await seen.getByRole('checkbox', { name: 'Tus últimas partidas' }).uncheck();
+  await bea.page.getByText('Guardado').first().waitFor();
+  await axe(bea.page, 'profile: what your friends see');
+  await seen.getByRole('button', { name: 'Cerrar' }).click();
+  await bea.page.getByText('Ocultas tus últimas partidas.').waitFor();
+  await bea.page.getByRole('button', { name: 'Compartir' }).click();
+  const deed = bea.page.getByRole('dialog', { name: 'Compartir tu escritura' });
+  const picture = deed.getByRole('img', { name: /^Escritura de propiedad de Bea\. «Compro primero y pregunto después\.»\. Partidas jugadas: \d+/ });
+  await picture.waitFor();
+  assert(await picture.evaluate(async (i) => { await i.decode(); return i.naturalWidth; }) === 1080, 'the picture is drawn');
+  const [file] = await Promise.all([bea.page.waitForEvent('download'), deed.getByRole('link', { name: 'Guardar' }).click()]);
+  assert(file.suggestedFilename() === `ptaspoly-${beaNick}.png`, `the deed is kept as a file (${file.suggestedFilename()})`);
+  await axe(bea.page, 'profile: share your deed');
+  await deed.getByRole('button', { name: 'Cerrar' }).click();
+  log('profile: phrase, cover, hidden parts and the deed as a picture');
+}
 await open(ana, gameUrl);
 // on a phone «Jugadoras» is not a tab (#151): the money under the board opens the detail
 await ana.page.locator('button.strip').click();
@@ -889,7 +917,10 @@ await axe(cris.page, 'settings');
 {
   const p = cris.page;
   await p.goto(`${BASE}/profile`);
-  await axe(p, 'profile (phone)');
+  await p.getByRole('heading', { level: 1, name: 'Cris' }).waitFor();
+  await axe(p, 'your profile (phone)');
+  await p.goto(`${BASE}/profile/edit`);
+  await axe(p, 'profile: edit (phone)');
   const row = p.getByRole('button', { name: /^Ficha y color/ });
   await row.click();
   const sheet = p.getByRole('dialog', { name: 'Ficha y color' });
@@ -1239,6 +1270,26 @@ await axe(cris.page, 'news (gl)');
   await bea.page.getByRole('heading', { name: /Tus amistades/ }).waitFor();
   await bea.page.locator('.people').getByText('Ana', { exact: true }).first().waitFor();
   log('friends: Ana adds Bea by her code link, Bea sees the request in the bar and accepts');
+  // a friend's profile: from the list, you against them, without what she hides; and the challenge
+  await ana.page.goto(`${BASE}/friends#amistades`);
+  await ana.page.getByRole('link', { name: /^Bea/ }).click();
+  await ana.page.getByRole('heading', { level: 1, name: 'Bea' }).waitFor();
+  await ana.page.getByText('«Compro primero y pregunto después.»').waitFor();
+  await ana.page.getByRole('row', { name: /subastas ganadas/ }).waitFor();
+  await ana.page.getByRole('heading', { name: 'Sus números' }).waitFor();
+  assert(await ana.page.getByRole('heading', { name: 'Últimas partidas' }).count() === 0, 'what she hides is not there');
+  await axe(ana.page, "a friend's profile (phone)");
+  await ana.page.getByRole('button', { name: 'Más opciones: Bea' }).click();
+  await ana.page.getByRole('button', { name: 'Bloquear', exact: true }).waitFor();
+  await axe(ana.page, "a friend's profile: menu (phone)");
+  await ana.page.keyboard.press('Escape');
+  await ana.page.getByRole('link', { name: 'Retar a una partida' }).click();
+  await ana.page.waitForURL(/\/games\/new\?friend=\d+$/);
+  await ana.page.waitForFunction(() => document.querySelector('input[type=checkbox]:checked[value]'));
+  assert(await ana.page.getByRole('group', { name: /^Invitar \(/ }).getByRole('checkbox', { name: /Bea/ }).isChecked(), 'the challenge starts with Bea invited');
+  await ana.page.goto(`${BASE}/friends/999999`);
+  await ana.page.getByText('Aquí no hay nadie. Solo puedes ver el perfil de tus amistades.').waitFor();
+  log("friends: Bea's profile, and a game with her in one tap");
   // Ana starts a room with Bea in it straight away
   await ana.page.goto(`${BASE}/games/new`);
   await ana.page.getByLabel('Nombre de la partida').fill('Os xoves');

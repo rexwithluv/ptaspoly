@@ -13,6 +13,18 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Tu perfil es ahora una página que pueden visitar tus amistades.** Con una portada de tu color, tu ficha, una frase tuya, tus números y tus últimas partidas. Solo la ven ellas, y puedes ocultar los números y las partidas.
+- **El perfil de cada amistad.** Toca su nombre en «Amistades»: verás cómo os va cuando jugáis en la misma partida (victorias, alquileres, subastas y bancarrotas) y podrás retarla a una partida con un botón.
+- **Tu escritura, para compartir.** Una imagen con tu ficha, tu frase y tus números, para mandarla por donde quieras o guardarla. Si ocultas tus números, no salen.
+- **Cuatro portadas para elegir:** la villa, la ría, la noche y el campus. Y una frase de hasta 80 letras.
+- **Cambian los textos de privacidad:** al entrar te pedirá que los leas y los aceptes, porque ahora explican quién ve tu perfil.
+
+### Para quien administra
+
+- **Migración nueva** (`b6c8d0e2f4a7`): tres columnas en `users` (`motto`, `cover` y `profile_hidden`). No toca los datos que ya hay.
+- **Rutas nuevas de la API:** `GET /api/me/profile` y `GET /api/friends/{id}/profile`, que responde 404 a quien no tiene amistad con esa persona.
+- **Sube la versión del texto de privacidad (7),** así que cada cuenta la acepta al volver a entrar.
+
 ## [v2.54.0] — 2026-12-23
 
 - **Los dibujos de «Cómo se juega», nuevos.** Están hechos con las piezas del propio juego (fichas, calles, dados y botones) y con los colores de tu tema, también en modo oscuro.

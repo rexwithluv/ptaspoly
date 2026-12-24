@@ -1,6 +1,6 @@
 # Política de privacidad
 
-_Última actualización: 22 de diciembre de 2026._
+_Última actualización: 24 de diciembre de 2026._
 
 **{app}** es un juego de mesa por turnos para jugar con tu gente: sin ánimo de lucro, sin publicidad y sin dinero real. Es solo para mayores de 18 años.
 
@@ -17,6 +17,7 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Nombre visible, ficha, color e idioma | Mostrarte en las partidas | Ejecución del servicio |
 | Nombre de usuario (@nick), cómo quieres que te tratemos y tus pronombres, si los pones (todo opcional) | Identificarte sin enseñar tu correo y hablarte como prefieres | Ejecución del servicio |
 | Partidas, jugadas e historial | Que el juego funcione | Ejecución del servicio |
+| Tu perfil: portada, frase (opcional), desde cuándo juegas, tus números y tus últimas partidas | Que lo vean tus amistades | Ejecución del servicio |
 | Mensajes del chat de cada partida, con las imágenes que envíes | Hablar con el resto de participantes de esa partida | Ejecución del servicio |
 | Denuncias que envías: qué denuncias (un mensaje del chat o a una persona), el motivo, lo que escribas y un extracto del mensaje tal como estaba | Que la administración revise el problema y cuide la convivencia | Interés legítimo en mantener un espacio seguro (art. 6.1.f RGPD) |
 | Personas que bloqueas | No ver sus mensajes en el chat ni coincidir en salas públicas | Ejecución del servicio |
@@ -27,9 +28,11 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Registro de seguridad (inicios de sesión, cambios de contraseña…) con la IP truncada | Detectar accesos indebidos | Interés legítimo |
 | Dirección IP completa, durante un día como máximo | Limitar los intentos de acceso y de registro para frenar abusos | Interés legítimo |
 
-No usamos analítica, rastreadores, publicidad ni perfiles. No vendemos ni cedemos datos.
+No usamos analítica, rastreadores, publicidad ni hacemos perfiles comerciales. No vendemos ni cedemos datos.
 
 **Imágenes del chat.** Antes de enviarla, tu dispositivo reduce la imagen y le quita los datos ocultos de la cámara, como el lugar donde se hizo, la fecha o el modelo del móvil; el servidor lo vuelve a comprobar. Se guarda en nuestra base de datos y solo la ven quienes juegan esa partida. Si alguien la denuncia, quien administra la ve para revisar la denuncia y puede borrarla.
+
+**Tu perfil.** Solo lo ven las personas con las que tienes amistad; nadie más puede abrirlo. Tus números y tus últimas partidas salen de las partidas que has jugado, y puedes ocultarlos cuando quieras desde el propio perfil. También ven cómo os va en las partidas que compartís. La imagen de tu escritura se hace en tu dispositivo y no se guarda en el servidor: solo la ve quien tú decidas.
 
 **Denuncias y bloqueos.** Puedes denunciar un mensaje del chat o a una persona, y bloquear a alguien. Quien administra lee el mensaje denunciado, y su imagen si la tiene, para revisar la denuncia; la denuncia guarda un extracto del mensaje tal como estaba. A la persona denunciada no se le avisa, y bloquear tampoco avisa a la otra persona.
 
@@ -40,6 +43,8 @@ Solo con quien hace falta para que el servicio funcione (encargados del tratamie
 - Los **servicios de avisos del navegador** (Apple, Google o Mozilla, según tu dispositivo). Reciben el aviso **cifrado de extremo a extremo** y no pueden leerlo.
 
 El resto de participantes de una partida ven tu nombre visible, tu @nick y tus pronombres si los pusiste, tu ficha, tus jugadas y tus mensajes del chat en esa partida, con sus imágenes. Nunca ven tu correo.
+
+Tus amistades ven además tu perfil, menos lo que hayas ocultado.
 
 Quien administra ve el nombre y el correo de las solicitudes de acceso para decidir si da paso, y las denuncias (quién denuncia, a quién y el mensaje denunciado) para revisarlas.
 

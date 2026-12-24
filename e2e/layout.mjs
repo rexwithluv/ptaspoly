@@ -201,10 +201,20 @@ const SCREENS = [
   ['nueva-partida', '/games/new'],
   ['revancha', `/games/new?revancha=${doneGame.id}`, async (page) => { await page.getByRole('checkbox', { name: /Bea/ }).waitFor({ timeout: 8000 }); }, ana],
   ['tableros', '/boards/default', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
-  ['perfil', '/profile'],
+  ['perfil', '/profile', async (page) => { await page.locator('.head h1').waitFor({ timeout: 8000 }); }],
+  ['perfil-escritura', '/profile', async (page) => {
+    await page.getByRole('button', { name: 'Compartir' }).click({ timeout: 8000 });
+    await page.getByRole('dialog').getByRole('img').waitFor({ timeout: 8000 });
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  }],
+  ['perfil-amistad', '/friends', async (page) => {
+    await page.getByRole('link', { name: /^Bea/ }).click({ timeout: 8000 });
+    await page.locator('.head h1').waitFor({ timeout: 8000 });
+  }, ana],
+  ['perfil-editar', '/profile/edit'],
   // a phone or a tablet opens a sheet from its row; a computer has everything in the page
-  ['perfil-ficha', '/profile', async (page) => {
-    await page.getByRole('heading', { name: 'Tu perfil' }).waitFor({ timeout: 5000 });
+  ['perfil-ficha', '/profile/edit', async (page) => {
+    await page.getByRole('heading', { name: 'Editar perfil' }).waitFor({ timeout: 5000 });
     const row = page.getByRole('button', { name: /^Ficha y color/ });
     if (await row.isVisible()) { await row.click(); await page.getByRole('dialog', { name: 'Ficha y color' }).waitFor({ timeout: 3000 }); }
   }],
@@ -437,7 +447,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['ayuda', 'perfil', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['ayuda', 'perfil', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

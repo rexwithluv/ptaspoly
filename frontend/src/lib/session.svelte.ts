@@ -25,6 +25,10 @@ export type Me = {
   away_until: string | null;
   address: 'f' | 'm' | 'n';
   pronouns: string | null;
+  /** your profile (v3): a phrase, the drawing on top, and the parts your friends do not see */
+  motto: string | null;
+  cover: import('./profile').Cover;
+  profile_hidden: import('./profile').Hideable[];
   username: string | null;
   /** a free @nick made from the display name, until the player picks one */
   username_suggestion: string | null;

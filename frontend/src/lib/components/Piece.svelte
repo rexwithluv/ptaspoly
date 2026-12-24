@@ -105,7 +105,7 @@
   export const LIGHT = '#fffaf0';
   export const DARK = '#1f1a14';
 
-  function luminance(hex: string): number {
+  export function luminance(hex: string): number {
     const m = /^#?([0-9a-f]{6})/i.exec(hex);
     if (!m) return 0;
     const n = parseInt(m[1], 16);

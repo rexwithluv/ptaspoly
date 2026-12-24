@@ -1,0 +1,61 @@
+/*
+ * Achievements (v3): the shapes of `/api/me/achievements` and how each one is told. The list, its
+ * goals and its prizes live in backend services/achievements.py; here only its words and pictures.
+ */
+import { t } from './i18n/index.svelte';
+import { groupThousands } from './money';
+
+export type PrizeKind = 'cover' | 'frame' | 'title';
+export type Prize = { kind: PrizeKind; id: string };
+/** one of somebody's, on their profile: without its name if it is a secret you have not found */
+export type Medal = { key: string | null; secret: boolean; level: number };
+export type Almost = { key: string; value: number; goal: number };
+export type Item = {
+  key: string; secret: boolean; goals: number[]; level: number; value: number;
+  /** the fewer the better (winning in few turns) */
+  less: boolean;
+  /** levels waiting to be claimed */
+  claim: number[]; prizes: (Prize & { level: number })[]; at: string | null; detail: Record<string, unknown> | null;
+};
+export type Hidden = { key: null; secret: true };
+export type Page = {
+  total: number; got: number; families: { id: string; items: (Item | Hidden)[] }[]; reading: boolean;
+  wear: { cover: string; frame: string | null; title: string | null; showcase: string[]; covers: string[]; frames: string[]; titles: string[] };
+};
+
+export const nameOf = (key: string) => t(`ach.${key}`);
+export const howOf = (key: string) => t(`ach.${key}.how`);
+
+/** «7 de 15 noches» */
+export function countText(key: string, value: number, goal: number): string {
+  const unit = t(`ach.unit.${key}`);
+  return `${t('ach.count_of', { n: groupThousands(value), of: groupThousands(goal) })}${unit.startsWith('ach.') ? '' : ` ${unit}`}`;
+}
+
+/** the count towards the next level, when counting says something: not for things done once, nor
+ *  when the next level asks for something else than more of the same (Arco da vella) */
+export function progressOf(i: Item): { value: number; goal: number } | null {
+  const goal = i.goals[i.level];
+  if (goal === undefined || goal === 1 || i.less || (i.key === 'rainbow' && i.level > 0)) return null;
+  return { value: i.value, goal };
+}
+
+/** the line under its name on the page */
+export function lineOf(i: Item): string {
+  if (i.claim.length) return t('ach.to_claim');
+  if (i.level === i.goals.length) return t('ach.done');
+  if (i.less && i.value) return t('ach.less', { best: groupThousands(i.value) });
+  const p = progressOf(i);
+  return p && i.goals.length > 1 && p.value ? countText(i.key, p.value, p.goal) : howOf(i.key);
+}
+
+/** what you did, when there is something more to tell than how it is done */
+export function didOf(i: Item): string {
+  const known = (i.key === 'night_owl' && i.detail?.time) || (i.key === 'palindrome' && i.detail?.cash);
+  return known ? t(`ach.${i.key}.did`, i.detail ?? {}) : howOf(i.key);
+}
+
+export const prizeName = (p: Prize, address: 'f' | 'm' | 'n' = 'n') => t(`${p.kind}.${p.id}`, { g: address });
+/** what comes with the levels waiting to be claimed */
+export const waitingPrizes = (i: Item) => i.prizes.filter((p) => i.claim.includes(p.level));
+export const isItem = (i: Item | Hidden): i is Item => i.key !== null;

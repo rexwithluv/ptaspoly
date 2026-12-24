@@ -11,6 +11,6 @@ export function backFrom(path: string, signedIn: boolean): BackTo {
   if (path.startsWith('/boards/')) return { path: `/games/new?board=${path.split('/')[2]}`, label: 'new.title' };
   if (path.startsWith('/games')) return { path: '/games', label: 'nav.games' };
   if (path.startsWith('/friends/')) return { path: '/friends', label: 'nav.friends' };
-  if (path === '/profile/edit') return { path: '/profile', label: 'nav.profile' };
+  if (path === '/profile/edit' || path === '/achievements') return { path: '/profile', label: 'nav.profile' };
   return { path: '/', label: 'nav.home' };
 }

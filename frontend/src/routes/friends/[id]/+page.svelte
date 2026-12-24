@@ -77,7 +77,7 @@
         </span>
       </ProfileHead>
     </section>
-    <ProfileCards {data} />
+    <ProfileCards bind:data />
   {/if}
 </div>
 

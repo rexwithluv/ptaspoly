@@ -5,16 +5,17 @@
    */
   import { base } from '$app/paths';
   import { api, ApiError } from '$lib/api';
-  import { agoText, headline, isBuilding, newsIcon, REACTIONS, type NewsItem, type Reaction, type Reactions } from '$lib/home';
+  import { agoText, headline, isBuilding, newsIcon, newsPath, newsPlace, REACTIONS, type NewsItem, type Reaction, type Reactions } from '$lib/home';
   import { errorMessage, i18n, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { toast } from '$lib/toast.svelte';
+  import Medal from './Medal.svelte';
   import Piece from './Piece.svelte';
 
   let { news = $bindable(), now, quiet }: { news: NewsItem[]; now: number; /** said when there is no news */ quiet: string } = $props();
 
   const date = $derived(new Intl.DateTimeFormat(i18n.locale === 'gl' ? 'gl-ES' : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(now)));
-  let busy = $state<number | null>(null);
+  let busy = $state<string | null>(null);
 
   async function react(n: NewsItem, kind: Reaction) {
     if (busy) return;
@@ -31,8 +32,9 @@
 </script>
 
 {#snippet story(n: NewsItem)}
-  <h3>{#if n.game}<a href="{base}/games/{n.game.id}">{headline(n)}</a>{:else}{headline(n)}{/if}</h3>
-  <p class="where">{n.game?.name ?? t('home.news.elsewhere')}{' · '}{agoText(n.at, now)}</p>
+  {@const path = newsPath(n)}
+  <h3>{#if path}<a href="{base}{path}">{headline(n)}</a>{:else}{headline(n)}{/if}</h3>
+  <p class="where">{[newsPlace(n), agoText(n.at, now)].filter(Boolean).join(' · ')}</p>
   {#if n.who?.me}
     {#if REACTIONS.some((r) => n.reactions[r.kind])}
       <ul class="got" aria-label={t('home.react.got')}>
@@ -63,9 +65,10 @@
     {@const [lead, ...rest] = news}
     {@const icon = newsIcon(lead)}
     <article class="lead">
-      {#if isBuilding(lead) || icon}
+      {#if isBuilding(lead) || icon || lead.achievement}
         <div class="picture" aria-hidden="true">
-          {#if icon}<Icon name={icon} size="84px" />{:else}<Icon name="house" size="34px" /><Icon name={lead.voice === 'usc' ? 'hotel' : 'church'} size="78px" /><Icon name="house" size="34px" />{/if}
+          {#if lead.achievement}<span class="medal-box"><Medal name={lead.achievement.key} state="gold" size={86} /></span>
+          {:else if icon}<Icon name={icon} size="84px" />{:else}<Icon name="house" size="34px" /><Icon name={lead.voice === 'usc' ? 'hotel' : 'church'} size="78px" /><Icon name="house" size="34px" />{/if}
           {#if lead.who}<span class="by"><Piece piece={lead.who.piece} color={lead.who.color} size={40} ring /></span>{/if}
         </div>
       {/if}
@@ -73,7 +76,7 @@
     </article>
     {#each rest as n (n.id)}
       <article class="brief">
-        <span class="who" aria-hidden="true">{#if n.who}<Piece piece={n.who.piece} color={n.who.color} size={44} ring />{/if}</span>
+        <span class="who" aria-hidden="true">{#if n.achievement}<Medal name={n.achievement.key} size={44} />{:else if n.who}<Piece piece={n.who.piece} color={n.who.color} size={44} ring />{/if}</span>
         <div>{@render story(n)}</div>
       </article>
     {/each}
@@ -101,6 +104,7 @@
   .picture { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 28px; height: 112px; margin-bottom: 10px; line-height: 0; color: var(--text);
     --sq-bg: var(--surface-2); background: var(--surface-2); border: 1px solid var(--line); border-bottom: 9px solid var(--g4); border-radius: var(--radius-sm); }
   .picture > :global(svg) { margin-bottom: -2px; }
+  .medal-box { align-self: center; }
   .by { position: absolute; right: 14px; top: 12px; }
   .react, .got { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
   :global(:root[data-skin]) .react button.small.small { gap: 6px; padding-inline: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 600; text-transform: none; letter-spacing: 0; }

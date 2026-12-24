@@ -2,15 +2,18 @@
  * Profiles (v3): the shapes of `/api/me/profile` and `/api/friends/{id}/profile`, and the small
  * texts both pages and the deed to share have in common.
  */
+import type { Almost, Medal } from './achievements';
 import { DARK, LIGHT, luminance } from './components/Piece.svelte';
 import type { Person } from './friends.svelte';
 import { i18n, loc, t } from './i18n/index.svelte';
 import { groupThousands, ptas } from './money';
 
-/** the same lists as COVERS and HIDEABLE in backend services/profiles.py */
+/** the same lists as COVERS and HIDEABLE in backend services/profiles.py: the covers for everybody */
 export const COVERS = ['vila', 'ria', 'noite', 'campus'] as const;
-export type Cover = (typeof COVERS)[number];
-export type Hideable = 'numbers' | 'games';
+/** and the ones that are won with an achievement (PRIZES in services/achievements.py) */
+export const PRIZE_COVERS = ['farolas', 'arcoiris', 'fogueiras', 'mapamundi', 'catedral'] as const;
+export type Cover = (typeof COVERS)[number] | (typeof PRIZE_COVERS)[number];
+export type Hideable = 'numbers' | 'games' | 'medals';
 
 export type Stats = {
   games: { played: number; active: number; finished: number; won: number }; rent: { total: number; week: number };
@@ -21,10 +24,11 @@ export type Recent = {
   result: 'won' | 'played' | 'bankrupt' | 'left'; place: number | null;
 };
 export type Tally = { won: number; rent: number; auctions: number; ruined: number };
-export type ProfilePerson = Person & { motto: string | null; cover: Cover; since: string };
+export type ProfilePerson = Person & { motto: string | null; cover: Cover; frame: string | null; title: string | null; since: string };
 export type Profile = {
   person: ProfilePerson; mine: boolean; friendship_id: number | null; hidden: Hideable[];
   numbers: Stats | null; recent: Recent[] | null;
+  medals: { count: number; total: number; showcase: Medal[]; all: Medal[] } | null; almost: Almost[] | null;
   versus: { games: number; finished: number; you: Tally; them: Tally } | null;
 };
 

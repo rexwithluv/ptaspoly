@@ -6,6 +6,8 @@
    * room for the whole of it, with how you look on the left, live, and one bar to save.
    */
   import { onMount } from 'svelte';
+  import { base } from '$app/paths';
+  import type { Page } from '$lib/achievements';
   import { api, ApiError } from '$lib/api';
   import { APP_NAME } from '$lib/brand';
   import BackLink from '$lib/components/BackLink.svelte';
@@ -13,6 +15,7 @@
   import Icon from '$lib/components/Icon.svelte';
   import NickField from '$lib/components/NickField.svelte';
   import Piece from '$lib/components/Piece.svelte';
+  import PieceFrame from '$lib/components/PieceFrame.svelte';
   import ProfileCover from '$lib/components/ProfileCover.svelte';
   import ProfileHead from '$lib/components/ProfileHead.svelte';
   import PiecePicker from '$lib/components/PiecePicker.svelte';
@@ -20,36 +23,44 @@
   import Sheet from '$lib/components/Sheet.svelte';
   import { errorMessage, t } from '$lib/i18n/index.svelte';
   import { normalizeNick } from '$lib/nick';
-  import { COVERS, type Cover } from '$lib/profile';
+  import { COVERS, PRIZE_COVERS, type Cover } from '$lib/profile';
   import { session, setMe, type Me } from '$lib/session.svelte';
   import { toast } from '$lib/toast.svelte';
 
   // signing out empties the session a moment before this page goes away
   let last = session.me!;
   const me = $derived((last = session.me ?? last));
-  type Form = { display_name: string; piece: string; avatar_color: string; username: string; pronouns: string; address: 'f' | 'm' | 'n'; motto: string; cover: Cover };
-  const FIELDS = ['display_name', 'piece', 'avatar_color', 'username', 'pronouns', 'address', 'motto', 'cover'] as const;
+  type Form = { display_name: string; piece: string; avatar_color: string; username: string; pronouns: string; address: 'f' | 'm' | 'n'; motto: string; cover: Cover; frame: string; title: string };
+  const FIELDS = ['display_name', 'piece', 'avatar_color', 'username', 'pronouns', 'address', 'motto', 'cover', 'frame', 'title'] as const;
   const from = (m: Me): Form => ({
     display_name: m.display_name, piece: m.piece, avatar_color: m.avatar_color,
-    username: m.username ?? m.username_suggestion ?? '', pronouns: m.pronouns ?? '', address: m.address ?? 'n', motto: m.motto ?? '', cover: m.cover
+    username: m.username ?? m.username_suggestion ?? '', pronouns: m.pronouns ?? '', address: m.address ?? 'n', motto: m.motto ?? '', cover: m.cover,
+    frame: m.frame ?? '', title: m.title ?? ''
   });
   let form = $state<Form>(from(session.me!));
   const nick = $derived(normalizeNick(form.username));
   /** what is not on the account yet (a @nick only suggested counts: it is not yours until you save it) */
   const changed = $derived(FIELDS.filter((k) => (k === 'username' ? !!nick && nick !== me.username : form[k] !== (me[k] ?? ''))));
 
+  /** the prizes claimed: they are chosen here, next to what everybody has */
+  let won = $state<Page['wear'] | null>(null);
+  const covers = $derived([...COVERS, ...((won?.covers ?? (COVERS.includes(me.cover as never) ? [] : [me.cover])) as Cover[])]);
+  const frames = $derived(won?.frames ?? (me.frame ? [me.frame] : []));
+  const titles = $derived(won?.titles ?? (me.title ? [me.title] : []));
+
   const PHONE_QUERY = '(max-width: 899px)';
   let phone = $state(typeof matchMedia === 'function' && matchMedia(PHONE_QUERY).matches);
-  type Row = 'piece' | 'name' | 'nick' | 'address' | 'pronouns' | 'motto' | 'cover';
+  type Row = 'piece' | 'name' | 'nick' | 'address' | 'pronouns' | 'motto' | 'cover' | 'frame' | 'title';
   let open = $state<Row | null>(null);
   const OF_ROW: Record<Row, (typeof FIELDS)[number][]> = {
-    piece: ['piece', 'avatar_color'], name: ['display_name'], nick: ['username'], address: ['address'], pronouns: ['pronouns'], motto: ['motto'], cover: ['cover']
+    piece: ['piece', 'avatar_color'], name: ['display_name'], nick: ['username'], address: ['address'], pronouns: ['pronouns'], motto: ['motto'], cover: ['cover'], frame: ['frame'], title: ['title']
   };
   const TITLE: Record<Row, string> = {
-    piece: 'profile.piece_color', name: 'profile.row_name', nick: 'profile.row_nick', address: 'profile.address', pronouns: 'profile.row_pronouns', motto: 'profile.row_motto', cover: 'profile.row_cover'
+    piece: 'profile.piece_color', name: 'profile.row_name', nick: 'profile.row_nick', address: 'profile.address', pronouns: 'profile.row_pronouns', motto: 'profile.row_motto', cover: 'profile.row_cover', frame: 'profile.row_frame', title: 'profile.row_title'
   };
 
   onMount(() => {
+    api<Page>('/me/achievements').then((p) => (won = p.wear)).catch(() => {}); // without them, what everybody has
     const mq = matchMedia(PHONE_QUERY);
     const onMedia = () => { phone = mq.matches; close(); };
     mq.addEventListener('change', onMedia);
@@ -105,7 +116,7 @@
 
 {#snippet coverPicker()}
   <div class="covers" role="radiogroup" aria-label={t('profile.row_cover')}>
-    {#each COVERS as c (c)}
+    {#each covers as c (c)}
       <label class="choice cover-opt" class:on={form.cover === c}>
         <input type="radio" name="cover" value={c} bind:group={form.cover} />
         <span class="thumb"><ProfileCover cover={c} color={form.avatar_color} height={64} strip={false} /></span>
@@ -113,6 +124,34 @@
       </label>
     {/each}
   </div>
+  {#if covers.length < COVERS.length + PRIZE_COVERS.length}<p class="small muted">{t('profile.cover_more')} <a href="{base}/achievements">{t('ach.see_mine')}</a></p>{/if}
+{/snippet}
+
+{#snippet framePicker()}
+  {#if frames.length}
+    <div class="prizes" role="radiogroup" aria-label={t('profile.row_frame')}>
+      {#each ['', ...frames] as f (f)}
+        <label class="choice prize" class:on={form.frame === f}>
+          <input type="radio" name="frame" value={f} bind:group={form.frame} />
+          <PieceFrame frame={f || null} piece={form.piece} color={form.avatar_color} size={f ? 76 : 56} />
+          <span>{t(`frame.${f || 'none'}`)}</span>
+        </label>
+      {/each}
+    </div>
+  {:else}<p class="muted">{t('profile.no_frames')} <a href="{base}/achievements">{t('ach.see_mine')}</a></p>{/if}
+{/snippet}
+
+{#snippet titlePicker()}
+  {#if titles.length}
+    <div class="prizes" role="radiogroup" aria-label={t('profile.row_title')}>
+      {#each ['', ...titles] as x (x)}
+        <label class="choice prize" class:on={form.title === x}>
+          <input type="radio" name="title" value={x} bind:group={form.title} />
+          <span class:worn={x}>{t(`title.${x || 'none'}`, { g: form.address })}</span>
+        </label>
+      {/each}
+    </div>
+  {:else}<p class="muted">{t('profile.no_titles')} <a href="{base}/achievements">{t('ach.see_mine')}</a></p>{/if}
 {/snippet}
 
 <div class="container stack profile">
@@ -124,7 +163,8 @@
       {#each [
         ['piece', t(`piece.${me.piece}`)], ['name', me.display_name], ['nick', me.username ? `@${me.username}` : t('profile.unset')],
         ['address', t(`profile.address_short.${me.address ?? 'n'}`)], ['pronouns', me.pronouns || t('profile.unset')],
-        ['motto', me.motto || t('profile.unset')], ['cover', t(`cover.${me.cover}`)]
+        ['motto', me.motto || t('profile.unset')], ['cover', t(`cover.${me.cover}`)],
+        ['frame', t(`frame.${me.frame ?? 'none'}`)], ['title', t(`title.${me.title ?? 'none'}`, { g: me.address })]
       ] as const as [row, value] (row)}
         <li><button type="button" class="plain row" aria-haspopup="dialog" onclick={() => show(row)}>
           <span class="label">{t(row === 'address' ? 'profile.row_address' : TITLE[row])}</span>
@@ -137,7 +177,8 @@
     <div class="cols">
       <section class="card mine" aria-label={t('profile.seen_title')}>
         <ProfileHead small title={false} who={{ name: form.display_name.trim() || me.display_name, piece: form.piece, color: form.avatar_color,
-          username: nick || null, pronouns: form.pronouns.trim() || null, motto: form.motto.trim() || null, cover: form.cover }} />
+          username: nick || null, pronouns: form.pronouns.trim() || null, motto: form.motto.trim() || null, cover: form.cover,
+          frame: form.frame || null, title: form.title || null, address: form.address }} />
       </section>
 
       <form class="edit" onsubmit={save}>
@@ -159,6 +200,10 @@
           {@render mottoField()}
           <h3>{t('profile.row_cover')}</h3>
           {@render coverPicker()}
+          <h3>{t('profile.row_frame')}</h3>
+          {@render framePicker()}
+          <h3>{t('profile.row_title')}</h3>
+          {@render titlePicker()}
         </section>
         <!-- one bar for everything, only while there is something to save -->
         {#if changed.length || error}
@@ -195,6 +240,10 @@
           {@render pronounsField()}
         {:else if open === 'motto'}
           {@render mottoField()}
+        {:else if open === 'frame'}
+          {@render framePicker()}
+        {:else if open === 'title'}
+          {@render titlePicker()}
         {:else}
           {@render coverPicker()}
         {/if}
@@ -211,6 +260,9 @@
   form h3 { margin: 10px 0 0; font-size: 1rem; }
   .covers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
   .cover-opt { display: grid; gap: 6px; padding: 8px; cursor: pointer; min-width: 0; }
+  .prizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px 12px; }
+  .prize { display: grid; justify-items: center; align-content: center; gap: 8px; padding: 10px 8px; cursor: pointer; text-align: center; }
+  .worn { color: var(--accent); font-style: italic; font-weight: 700; }
   .thumb { display: block; overflow: hidden; border-radius: var(--radius-sm); }
 
   /* a phone: a row for each thing */

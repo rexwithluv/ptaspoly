@@ -38,7 +38,7 @@
     api<Profile>('/me/profile').then((d) => (data = d)).catch((err) => (error = errorMessage(err instanceof ApiError ? err.code : undefined)));
   });
 
-  const PARTS: Hideable[] = ['numbers', 'games'];
+  const PARTS: Hideable[] = ['numbers', 'games', 'medals'];
   let saving = $state(false);
   async function show(part: Hideable, on: boolean) {
     if (!data || saving) return;
@@ -71,10 +71,10 @@
     </section>
     <button type="button" class="plain card seen" aria-haspopup="dialog" onclick={() => (sheet = 'seen')}>
       <Icon name="shield" size="1.4em" />
-      <span class="txt"><strong>{t('profile.seen_by')}</strong><span class="small muted">{data.hidden.length ? t('profile.seen_by_hidden', { what: data.hidden.map((k) => t(`profile.part_short.${k}`)).join(t('profile.and')) }) : t('profile.seen_by_help')}</span></span>
+      <span class="txt"><strong>{t('profile.seen_by')}</strong><span class="small muted">{data.hidden.length ? t('profile.seen_by_hidden', { what: data.hidden.map((k) => t(`profile.part_short.${k}`)).reduce((a, b, i, all) => a + (i === all.length - 1 ? t('profile.and') : ', ') + b) }) : t('profile.seen_by_help')}</span></span>
       <Icon name="next" />
     </button>
-    <ProfileCards {data} />
+    <ProfileCards bind:data />
   {/if}
 </div>
 

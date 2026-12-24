@@ -3,23 +3,30 @@
   import { base } from '$app/paths';
   import { loc, t } from '$lib/i18n/index.svelte';
   import { groupThousands, ptas } from '$lib/money';
-  import { dayText, resultText, type Profile, type Tally } from '$lib/profile';
+  import { dayText, resultText, type Hideable, type Profile, type Tally } from '$lib/profile';
   import { session } from '$lib/session.svelte';
+  import { howOf, nameOf } from '$lib/achievements';
+  import AlmostCard from './AlmostCard.svelte';
   import Icon from './Icon.svelte';
+  import Medal from './Medal.svelte';
   import Piece from './Piece.svelte';
+  import Sheet from './Sheet.svelte';
+  import ShowcaseSheet from './ShowcaseSheet.svelte';
 
-  let { data }: { data: Profile } = $props();
+  let { data = $bindable() }: { data: Profile } = $props();
+  let sheet = $state<'all' | 'choose' | null>(null);
+  const m = $derived(data.medals);
   const p = $derived(data.person);
   const v = $derived(data.versus);
   const s = $derived(data.numbers);
   const ICON = { won: 'trophy', played: 'dice', bankrupt: 'broke', left: 'back' } as const;
   const LINES: (keyof Tally)[] = ['rent', 'auctions', 'ruined'];
-  const hidden = (what: 'numbers' | 'games') => data.hidden.includes(what);
+  const hidden = (what: Hideable) => data.hidden.includes(what);
 </script>
 
-{#snippet tag(what: 'numbers' | 'games')}{#if hidden(what)}<span class="tag"><Icon name="shield" /> {t('profile.hidden_tag')}</span>{/if}{/snippet}
+{#snippet tag(what: Hideable)}{#if hidden(what)}<span class="tag"><Icon name="shield" /> {t('profile.hidden_tag')}</span>{/if}{/snippet}
 
-<div class="cards" class:one={!data.mine && !s && !data.recent}>
+<div class="cards" class:one={!data.mine && !s && !data.recent && !m}>
   {#if !data.mine}
     <section class="card versus" aria-labelledby="h-versus">
       <h2 id="h-versus">{t('profile.versus', { name: p.name })}</h2>
@@ -49,6 +56,26 @@
       {/if}
     </section>
   {/if}
+
+  {#if m}
+    <section class="card" aria-labelledby="h-showcase">
+      <div class="title">
+        <h2 id="h-showcase">{t('showcase.title')}</h2>
+        {#if hidden('medals')}{@render tag('medals')}{/if}
+        {#if m.count && data.mine}<button type="button" class="secondary small" aria-haspopup="dialog" onclick={() => (sheet = 'choose')}>{t('showcase.change')}</button>
+        {:else if m.count > m.showcase.length}<button type="button" class="secondary small" aria-haspopup="dialog" onclick={() => (sheet = 'all')}>{t('showcase.see_all', { n: m.count })}</button>{/if}
+      </div>
+      {#if m.count}
+        <ul class="medals">
+          {#each m.showcase as a, i (i)}
+            <li><Medal name={a.key} state="gold" size={72} /><strong>{a.key ? nameOf(a.key) : t('ach.secret')}</strong><span class="small muted">{a.key ? howOf(a.key) : t('showcase.secret')}</span></li>
+          {/each}
+        </ul>
+      {:else}<p class="muted">{t(data.mine ? 'showcase.none.you' : 'showcase.none')}</p>{/if}
+      {#if data.mine}<a class="btn secondary mine" href="{base}/achievements"><Icon name="trophy" /> {t('ach.see_mine')}{#if session.me?.to_claim}<span class="new">{session.me.to_claim}<span class="vh"> {t('ach.to_claim')}</span></span>{/if}</a>{/if}
+    </section>
+  {/if}
+  {#if data.mine && data.almost?.length}<AlmostCard almost={data.almost} />{/if}
 
   {#if s}
     <section class="card" aria-labelledby="h-numbers">
@@ -90,12 +117,32 @@
   {/if}
 </div>
 
+{#if m && sheet === 'all'}
+  <Sheet label={t('showcase.of', { name: p.name })} onclose={() => (sheet = null)}>
+    <div class="title">
+      <h2>{t('showcase.of', { name: p.name })}</h2>
+      <button type="button" class="plain x" aria-label={t('common.close')} onclick={() => (sheet = null)}><Icon name="close" size="1.3em" /></button>
+    </div>
+    <ul class="medals">
+      {#each m.all as a, i (i)}<li><Medal name={a.key} size={62} /><strong>{a.key ? nameOf(a.key) : t('ach.secret')}</strong>{#if a.level > 1}<span class="small muted">{t('ach.level_short', { n: a.level })}</span>{/if}</li>{/each}
+    </ul>
+  </Sheet>
+{:else if m && sheet === 'choose'}
+  <ShowcaseSheet medals={m} onsaved={(showcase) => { if (data.medals) data.medals.showcase = showcase; }} onclose={() => (sheet = null)} />
+{/if}
+
 <style>
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cards { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
   h2 { margin: 0 0 10px; }
   .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
   .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+  .title .small { align-self: center; }
+  .medals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; }
+  .medals li { display: grid; justify-items: center; align-content: start; gap: 5px; text-align: center; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
+  .mine { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; }
+  .new { padding: 0 8px; border-radius: var(--radius-tag); background: var(--accent); color: var(--accent-ink); font-size: 0.8rem; }
+  .x { flex: none; width: 44px; height: 44px; margin: -8px -8px -8px 0; }
   .card > p { margin: 0; }
   .big { display: block; font-family: var(--f-display); font-size: 1.4rem; line-height: 1.2; color: var(--text); }
   ul { list-style: none; margin: 0; padding: 0; }

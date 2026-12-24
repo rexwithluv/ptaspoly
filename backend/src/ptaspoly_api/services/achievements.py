@@ -547,6 +547,12 @@ def almost(db: Session, user: User) -> list[dict[str, Any]]:
     return sorted(found, key=lambda a: -a["value"] / a["goal"])[:ALMOST]
 
 
+def to_claim(db: Session, user: User) -> int:
+    """How many wait to be claimed, for the menu."""
+    return db.scalar(select(func.count(func.distinct(Achievement.key))).where(
+        Achievement.user_id == user.id, Achievement.claimed_at.is_(None))) or 0
+
+
 def claim(db: Session, user: User, keys: list[str] | None) -> list[dict[str, Any]]:
     """Take what is waiting (all of it without `keys`) and tell the prizes that came with it."""
     rows = list(db.scalars(select(Achievement).where(Achievement.user_id == user.id, Achievement.claimed_at.is_(None))

@@ -121,6 +121,7 @@ def serialize_me(db: Session, user: User) -> dict:
         "legal_pending": pending_legal(db, user),
         "news": [v["version"] for v in unseen(user.last_seen_version)],
         "friend_requests": friends_svc.requests_waiting(db, user),
+        "to_claim": achievements_svc.to_claim(db, user),
         "push_available": s.push_enabled,
         "email_available": s.email_enabled,
         "ui_prefs": {**DEFAULT_UI, **(user.ui_prefs or {}), "theme": known_skin((user.ui_prefs or {}).get("theme", "tradicional"))},

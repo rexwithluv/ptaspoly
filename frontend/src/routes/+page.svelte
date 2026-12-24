@@ -4,6 +4,7 @@
   import { APP_NAME } from '$lib/brand';
   import { api } from '$lib/api';
   import Icon from '$lib/icons/Icon.svelte';
+  import AlmostCard from '$lib/components/AlmostCard.svelte';
   import Plaza from '$lib/components/Plaza.svelte';
   import Xornal from '$lib/components/Xornal.svelte';
   import type { Home } from '$lib/home';
@@ -84,10 +85,13 @@
       {/if}
     </section>
 
-    <nav class="start" aria-label={t('home.begin')}>
-      <a class="btn secondary" href="{base}/games/new"><Icon name="dice" />{t('games.new')}</a>
-      <a class="btn secondary" href="{base}/games/public"><Icon name="people" />{t('home.tile.find')}</a>
-    </nav>
+    <div class="side">
+      <nav class="start" aria-label={t('home.begin')}>
+        <a class="btn secondary" href="{base}/games/new"><Icon name="dice" />{t('games.new')}</a>
+        <a class="btn secondary" href="{base}/games/public"><Icon name="people" />{t('home.tile.find')}</a>
+      </nav>
+      {#if home?.almost.length}<div class="almost"><AlmostCard almost={home.almost} link /></div>{/if}
+    </div>
 
     {#if home}<div class="paper-side"><Xornal bind:news={home.news} {now} {quiet} /></div>{/if}
   </div>
@@ -97,12 +101,15 @@
   .home { max-width: 760px; display: grid; gap: 16px; }
   .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
   .cols > * { min-width: 0; margin: 0; }
-  .start { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; order: 3; }
+  .start { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .side { order: 3; }
+  .almost { display: none; } /* a phone has it on the profile */
   .start a { text-align: center; padding-inline: 6px; }
   @media (min-width: 900px) {
     .home { max-width: 1080px; }
     .cols { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-    .start { order: 0; }
+    .side { order: 0; grid-row: 1 / span 2; grid-column: 2; display: grid; gap: 16px; }
+    .almost { display: block; }
     .turn, .paper-side { grid-column: 1; }
   }
 

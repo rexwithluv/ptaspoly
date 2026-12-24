@@ -6,7 +6,7 @@ import { i18n } from './i18n/index.svelte';
 
 const who = (name: string, me = false): Who => ({ id: 1, me, name, address: 'n', piece: 'polbo', color: '#0072b2' });
 const item = (kind: string, more: Partial<NewsItem> = {}): NewsItem => ({
-  id: 1, kind, who: who('Bea'), other: null, game: { id: 'g', name: 'Os xoves' }, voice: 'default', square: { es: 'Tide', gl: 'Tide' },
+  id: '1', kind, who: who('Bea'), other: null, game: { id: 'g', name: 'Os xoves' }, voice: 'default', square: { es: 'Tide', gl: 'Tide' },
   count: 1, amount: 450, at: '2026-12-24T10:00:00', reactions: { viva: 0, jaja: 0, pesame: 0, mine: null }, ...more
 });
 const person = (id: number, more: Partial<PlazaPerson> = {}): PlazaPerson => ({

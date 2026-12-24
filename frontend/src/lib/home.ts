@@ -2,6 +2,7 @@
  * The home screen (v3): the shapes of `/api/me/home`, the headlines of "O Xornal" and what the
  * people in the square say. Nobody writes any of it: it all comes from what happened in the games.
  */
+import { nameOf, type Almost } from './achievements';
 import { loc, t } from './i18n/index.svelte';
 import { dayText } from './profile';
 
@@ -12,8 +13,10 @@ export type Reactions = Record<Reaction, number> & { mine: Reaction | null };
 
 export type Who = { id: number | null; me: boolean; name: string; address: 'f' | 'm' | 'n'; piece: string; color: string };
 export type NewsItem = {
-  id: number; kind: string; who: Who | null; other: Who | null; game: { id: string; name: string } | null; voice: string;
+  id: string; kind: string; who: Who | null; other: Who | null; game: { id: string; name: string } | null; voice: string;
   square: Record<string, string> | null; count: number; amount: number; at: string; reactions: Reactions;
+  /** of an achievement (its level is `count`); without its name when it is a secret one you do not have */
+  achievement?: { key: string | null; secret: boolean; detail: Record<string, unknown> | null };
 };
 type Table = { id: string; name: string };
 export type PlazaPerson = {
@@ -21,13 +24,28 @@ export type PlazaPerson = {
   /** only a friend has a page to open; the rest lead to the game you share */
   friend: boolean; waits: Table | null; shared: Table | null; says: string | null;
 };
-export type Home = { started: boolean; plaza: { people: PlazaPerson[]; more: number }; news: NewsItem[] };
+export type Home = { started: boolean; plaza: { people: PlazaPerson[]; more: number }; news: NewsItem[]; almost: Almost[] };
 
 /** «Bea levanta una iglesia en la Rúa do Príncipe», or «Levantas…» when it is yours */
 export function headline(n: NewsItem): string {
+  if (n.achievement) {
+    const { key } = n.achievement;
+    const level = n.count > 1 ? t('ach.level_short', { n: n.count }) : '';
+    return t(`home.news.${key ? 'achievement' : 'secret'}${n.who?.me ? '.you' : ''}`, { who: n.who?.name ?? '', name: key ? nameOf(key) : '', level });
+  }
   const p = { who: n.who?.name ?? '', other: n.other?.name ?? null, sq: loc(n.square), game: n.game?.name ?? null, n: n.count, amount: n.amount, voice: n.voice };
   const kind = n.kind === 'group_built' && n.count < 2 ? 'built' : n.kind;
   return t(`home.news.${kind}${n.who?.me ? '.you' : n.other?.me ? '.to_you' : ''}`, p);
+}
+
+/** the page behind a piece of news: the game, or whose achievement it is */
+export const newsPath = (n: NewsItem) => (n.game ? `/games/${n.game.id}` : n.achievement ? (n.who?.me ? '/achievements' : n.who?.id ? `/friends/${n.who.id}` : null) : null);
+
+/** where it happened, or what they did to get it; nothing when there is nothing to add */
+export function newsPlace(n: NewsItem): string {
+  if (!n.achievement) return n.game?.name ?? t('home.news.elsewhere');
+  const time = n.achievement.key === 'night_owl' && n.achievement.detail?.time;
+  return time ? (n.who?.me ? t('ach.night_owl.did', { time }).replace(/\.$/, '') : t('home.news.did.night_owl', { time })) : '';
 }
 
 /** «hace 20 min», «hace 3 h», «ayer»: the server's times are UTC without saying so */
@@ -43,7 +61,7 @@ export const isBuilding = (n: NewsItem) => n.kind === 'built' || n.kind === 'gro
 
 /** how many ways there are of saying each thing (`home.say.<what>.<n>`) */
 export const SAYS: Record<string, number> = {
-  waits: 3, game_finished: 2, bankrupt: 2, built: 2, group_built: 2, paid: 2, resigned: 1, auction_won: 2, trade_executed: 2, night: 1
+  waits: 3, game_finished: 2, bankrupt: 2, built: 2, group_built: 2, paid: 2, resigned: 1, auction_won: 2, trade_executed: 2, achievement: 2, night: 1
 };
 
 const hash = (text: string) => { let h = 0; for (const c of text) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };

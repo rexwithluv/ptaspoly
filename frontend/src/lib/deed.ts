@@ -4,6 +4,8 @@
  * it is a title deed, wherever it ends up.
  */
 import { APP_NAME } from './brand';
+import { nameOf } from './achievements';
+import { ICON_OF, MEDAL_ICONS } from './icons/medals';
 import { DARK, LIGHT, parseDots, PIECE_GLYPHS, pieceInk } from './components/Piece.svelte';
 import { t } from './i18n/index.svelte';
 import { coverColor, deedRows, type Profile } from './profile';
@@ -37,6 +39,20 @@ function token(c: CanvasRenderingContext2D, piece: string, color: string, cx: nu
   c.restore();
 }
 
+/** the medals of the showcase, unless they are hidden; a secret one keeps its secret outside too */
+const medalsOf = (p: Profile) => (p.medals && !p.hidden.includes('medals') ? p.medals.showcase.map((m) => ({ key: m.secret ? null : m.key, name: m.key && !m.secret ? nameOf(m.key) : t('showcase.secret') })) : []);
+
+/** an achievement's drawing as a picture for the canvas; null if this browser will not */
+async function drawing(key: string, size: number): Promise<HTMLImageElement | null> {
+  const icon = ICON_OF[key];
+  const own = MEDAL_ICONS[icon];
+  const inner = own ? `<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${own}</g>` : document.getElementById(`i-${icon}`)?.innerHTML;
+  if (!inner) return null;
+  const img = new Image(size, size);
+  img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" style="color:${INK};--icon-sw:1.6;--icon-2:#8c1c2c;--icon-fill:#fff3d0;--surface:${LIGHT}">${inner}</svg>`)}`;
+  return img.decode().then(() => img, () => null);
+}
+
 /** the text in lines no wider than `max`; a word that does not fit by itself is cut */
 export function wrap(text: string, max: number, width: (s: string) => number): string[] {
   const lines: string[] = [];
@@ -58,11 +74,11 @@ export function wrap(text: string, max: number, width: (s: string) => number): s
 /** what the picture says, for whoever cannot see it */
 export function deedText(p: Profile): string {
   const rows = p.numbers && !p.hidden.includes('numbers') ? deedRows(p.numbers) : [];
-  return [t('my_deed.of', { name: p.person.name }), p.person.motto ? `«${p.person.motto}»` : '', ...rows.map((r) => `${r.label}: ${r.value}`)].filter(Boolean).join('. ');
+  return [t('my_deed.of', { name: p.person.name }), p.person.motto ? `«${p.person.motto}»` : '', ...rows.map((r) => `${r.label}: ${r.value}`), ...medalsOf(p).map((m) => m.name)].filter(Boolean).join('. ');
 }
 
 export async function drawDeed(p: Profile, site: string): Promise<{ blob: Blob; preview: string }> {
-  await Promise.all([`90px ${DISPLAY}`, `40px ${TEXT}`, `italic 40px ${TEXT}`, `600 40px ${LABEL}`].map((f) => document.fonts.load(f).catch(() => [])));
+  await Promise.all([`90px ${DISPLAY}`, `40px ${TEXT}`, `italic 40px ${TEXT}`, `600 38px ${TEXT}`, `600 40px ${LABEL}`].map((f) => document.fonts.load(f).catch(() => [])));
   const { person } = p;
   const rows = p.numbers && !p.hidden.includes('numbers') ? deedRows(p.numbers) : [];
   const canvas = document.createElement('canvas');
@@ -70,8 +86,11 @@ export async function drawDeed(p: Profile, site: string): Promise<{ blob: Blob; 
   const measure = (font: string) => (s: string) => { c.font = font; return c.measureText(s).width; };
   const MOTTO = `italic 46px ${TEXT}`;
   const motto = person.motto ? wrap(`«${person.motto}»`, W - 220, measure(MOTTO)) : [];
+  const NAME = `600 38px ${TEXT}`;
+  const medals = await Promise.all(medalsOf(p).map(async (m) => ({ lines: wrap(m.name, 280, measure(NAME)), icon: m.key ? await drawing(m.key, 92) : null })));
+  const MEDALS = medals.length ? 230 + 44 * Math.max(...medals.map((m) => m.lines.length)) : 0;
   const HEAD = 620, ROW = 92;
-  const H = 60 + HEAD + (motto.length ? 50 + motto.length * 58 : 0) + (rows.length ? 40 + rows.length * ROW : 0) + 160;
+  const H = 60 + HEAD + (motto.length ? 50 + motto.length * 58 : 0) + (rows.length ? 40 + rows.length * ROW : 0) + MEDALS + 160;
   canvas.width = W;
   canvas.height = H;
 
@@ -118,6 +137,13 @@ export async function drawDeed(p: Profile, site: string): Promise<{ blob: Blob; 
       for (let x = from; x < to; x += 13) { c.beginPath(); c.arc(x, base - 4, 2.4, 0, Math.PI * 2); c.fill(); }
     }
   }
+  medals.forEach((m, i) => {
+    const cx = W / 2 + (i - (medals.length - 1) / 2) * 316, cy = y + 130;
+    for (const [r, fill] of [[80, INK], [76, '#efd9a0'], [68, '#8a6414'], [65, '#efd9a0']] as const) { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = fill; c.fill(); }
+    if (m.icon) c.drawImage(m.icon, cx - 46, cy - 46, 92, 92);
+    else text('?', cx, cy + 24, `70px ${DISPLAY}`, INK);
+    m.lines.forEach((line, n) => text(line, cx, cy + 128 + n * 44, NAME, INK));
+  });
   c.fillStyle = INK; c.fillRect(60, H - 128, W - 120, 4);
   text(APP_NAME, 84, H - 66, `44px ${DISPLAY}`, INK, 'left');
   text(site, W - 84, H - 68, `38px ${TEXT}`, SOFT, 'right');

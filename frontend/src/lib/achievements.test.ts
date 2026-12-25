@@ -12,7 +12,7 @@ import { COVERS, PRIZE_COVERS } from './profile';
 const read = (...path: string[]) => readFileSync(join(import.meta.dirname, ...path), 'utf8');
 const server = read('..', '..', '..', 'backend', 'src', 'ptaspoly_api', 'services', 'achievements.py');
 const families = server.slice(server.indexOf('FAMILIES:'), server.indexOf('BY_KEY ='));
-const KEYS = [...families.matchAll(/(?:_n|_t|Def|_wins)\("(\w+)"/g)].map((m) => m[1]);
+const KEYS = [...families.matchAll(/(?:_n|_t|Def|_wins|_berry)\("(\w+)"/g)].map((m) => m[1]);
 const FAMILIES = [...families.matchAll(/^ {4}"(\w+)": \[/gm)].map((m) => m[1]);
 const PRIZES = [...server.matchAll(/\("\w+", \d\): \("(\w+)", "(\w+)"\)/g)].map((m) => [m[1], m[2]]);
 const sprite = read('icons', 'IconSprite.svelte');
@@ -23,7 +23,7 @@ afterEach(() => { i18n.locale = 'es'; });
 describe('achievements (v3)', () => {
   it('each one of the server has its name, its explanation and its drawing', () => {
     expect(KEYS.length).toBeGreaterThan(80);
-    expect(FAMILIES.length).toBe(8);
+    expect(FAMILIES.length).toBe(9);
     for (const dict of [es, gl] as Record<string, unknown>[]) {
       expect(KEYS.filter((k) => !dict[`ach.${k}`] || !dict[`ach.${k}.how`])).toEqual([]);
       expect(FAMILIES.filter((f) => !dict[`ach.family.${f}`])).toEqual([]);

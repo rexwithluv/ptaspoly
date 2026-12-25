@@ -4,13 +4,16 @@
    * with an achievement bring their own sky), and the strip with the colours of the board. The drawing hugs the right, so a phone cuts it on the left,
    * behind the token.
    */
+  import { BOYBERRY_WORD } from '$lib/icons/boyberry-word';
   import { coverColor, type Cover } from '$lib/profile';
 
   let { cover, color, height = 130, strip = true }: { cover: Cover; color: string; height?: number; strip?: boolean } = $props();
   const SKY: Partial<Record<Cover, string>> = {
-    farolas: 'linear-gradient(#141c38, #2b3d6b)', arcoiris: '#3f86b0', fogueiras: 'linear-gradient(#2b1a2e, #7a2f1c)', mapamundi: '#1f6f6b', catedral: '#5b3a6b'
+    farolas: 'linear-gradient(#141c38, #2b3d6b)', arcoiris: '#3f86b0', fogueiras: 'linear-gradient(#2b1a2e, #7a2f1c)', mapamundi: '#1f6f6b', catedral: '#5b3a6b',
+    boyberry: 'radial-gradient(circle at 70% 60%, #2a3390, #141a46 60%)', cortina: 'repeating-linear-gradient(90deg, #fd0274 0 14px, #c20058 14px 28px)'
   };
   const back = $derived(SKY[cover] ?? coverColor(color));
+  const BERRIES = [[8.4, 10], [12, 9.8], [15.6, 10], [7.4, 13.4], [10.5, 13.2], [13.6, 13.2], [16.6, 13.4], [9, 16.6], [12, 16.6], [15, 16.6], [10.5, 19.6], [13.5, 19.6]];
   const BOWS = ['#c0392b', '#e08a2e', '#ecc94b', '#4b9b5a', '#3f86b0'];
 </script>
 
@@ -34,6 +37,12 @@
     {#if cover === 'farolas'}<path style="fill: #ffe9b0" d="M400 14a19 19 0 1 0 14 31a22 22 0 0 1-14-31z" />
     {:else if cover === 'arcoiris'}
       {#each BOWS as c, i (i)}<circle cx="300" cy="150" r={142 - i * 22} style="fill: {c}" />{/each}
+    {:else if cover === 'boyberry'}
+      <g class="own" transform="translate(238 25) scale(3)">
+        {#each BERRIES as [cx, cy], i (i)}<circle {cx} {cy} r="2" style="fill: #fd0274; stroke: #fffaf0; stroke-width: 0.6" />{/each}
+        <path d="M12 7.6q-2.6.6-4.4-1.6 2.6-1.6 4.4.6 1.8-2.2 4.4-.6-1.8 2.2-4.4 1.6zM12 7.4q-.2-3 2.2-5" style="fill: none; stroke: #c0ed21; stroke-width: 0.9; stroke-linecap: round" />
+      </g>
+      <svg x="300" y="40" width="126" height="50" viewBox="17.65 -738 2634.09 972" class="word"><path d={BOYBERRY_WORD} /></svg>
     {/if}
     <g>
       {#if cover === 'vila'}
@@ -78,6 +87,9 @@
   .cover { position: relative; overflow: hidden; background: var(--cover); }
   svg { position: absolute; right: 0; bottom: 0; display: block; }
   g { fill: #fffaf0; stroke: none; opacity: 0.42; }
+  .own { opacity: 1; }
+  .word { position: static; overflow: visible; }
+  .word path { fill: none; stroke: #c0ed21; stroke-width: 26; stroke-linejoin: round; }
   .hole { fill: var(--cover); }
   .line { fill: none; stroke: #fffaf0; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   .strip { display: grid; grid-template-columns: repeat(8, 1fr); height: 12px; border-block: 2px solid var(--text); }

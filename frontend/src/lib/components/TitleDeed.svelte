@@ -40,7 +40,7 @@
   .head { background: var(--gc); color: var(--text); padding: 10px; text-align: center; }
   /* the name sits on a paper label so it reads on any group colour */
   .head > * { background: var(--sq-bg); padding: 0 8px; border-radius: 3px; display: inline-block; }
-  :global(:root[data-skin='tradicional']) .head { border-bottom: 2px solid var(--text); }
+  :global(:root:is([data-skin='tradicional'], [data-skin='boyberry'])) .head { border-bottom: 2px solid var(--text); }
   .head small { display: table; margin: 0 auto 4px; font-family: var(--f-label); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; opacity: 0.95; }
   .head b { font-family: var(--f-display); font-weight: var(--display-weight); font-size: 1.25rem; text-transform: var(--display-case); }
   table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }

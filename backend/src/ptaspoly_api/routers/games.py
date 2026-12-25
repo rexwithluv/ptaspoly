@@ -24,6 +24,7 @@ from ..services import games as svc
 from ..services import images
 from ..services import messages as messages_svc
 from ..services import trades as trade_svc
+from ..services.pieces import is_free, seat_piece
 from ..settings import get_settings
 from .background import dispatch_now
 
@@ -356,6 +357,19 @@ def join_game(public_id: str, body: JoinIn, user: User = Depends(get_current_use
     return svc.serialize_game(game, user, include_board=True)
 
 
+class PieceIn(BaseModel):
+    piece: str = Field(max_length=20)
+
+
+@router.post("/games/{public_id}/piece")
+def choose_piece(public_id: str, body: PieceIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Another token in the room, on the boards that have their own, until the game starts."""
+    game = svc.get_game(db, public_id, lock=True)
+    svc.choose_piece(game, user, body.piece)
+    db.commit()
+    return svc.serialize_game(game, user, include_board=True, db=db)
+
+
 @router.post("/games/{public_id}/participants/{participant_id}/remove", status_code=status.HTTP_204_NO_CONTENT)
 def remove_participant(
     public_id: str, participant_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db),
@@ -545,10 +559,14 @@ def rematch(public_id: str, body: RematchIn | None = None, user: User = Depends(
         # rules the old game did not have yet are not in the settings sent back: create_game gives
         # them their value for new games, as for any other new game
         name, board_id, settings, public, invite = body.name, body.board_id, body.settings, body.public, set(body.invite)
-    game = svc.create_game(db, user, name, board_id, settings, me.piece if me else None, public=public)
+    game = svc.create_game(db, user, name, board_id, settings, None, public=public)
+    # everyone keeps their token of the old game if this board has it too, else their usual one or a free one
+    if me and is_free(game, me.piece):
+        game.participants[0].piece = me.piece
     for p in old.participants:
         if p.user and p.user_id != user.id and (invite is None or p.id in invite):
-            game.participants.append(GameParticipant(game_id=game.id, user_id=p.user_id, piece=p.piece))
+            game.participants.append(GameParticipant(game_id=game.id, user_id=p.user_id,
+                                                     piece=seat_piece(game, p.piece, p.user.piece)))
             enqueue(db, p.user_id, "game_invite",
                     {"game_public_id": game.public_id, "game_name": game.name, "from_name": user.display_name},
                     f"game_invite:{game.id}:{p.user_id}", game.id)

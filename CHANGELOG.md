@@ -13,6 +13,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Tablero nuevo: BoyBerry.** Una noche en el local, de la calle Valverde a los sofás, con el letrero en neón y la bola de espejos en el centro. Después de cuatro casiñas llega el gloryhole. Los precios y los alquileres son los de siempre.
+- **Y con su propio aspecto.** Mientras tienes abierta una partida del BoyBerry, toda la pantalla se viste de noche y de neón, sea cual sea tu tema. Al salir vuelve el tuyo.
+- **Once fichas que solo salen en ese tablero,** cada una con su color: mora, abanico, bola de espejos, cóctel, antifaz, labios, candado, berenjena, melocotón, salpicadura y tacón. En la sala, «Cambiar ficha» te deja elegir entre las libres.
+- **Cada carta del BoyBerry tiene dos frases,** y sale una u otra. En «Tableros» puedes leer las dos.
+- **Siete logros que solo se consiguen en el BoyBerry,** con dos portadas, un marco de neón y un título de premio.
+- **Música propia: perreo.** Con su bajo gordo y una voz robótica que suelta algún «uah». Como toda la música, está apagada hasta que la actives en Ajustes.
 - **El Inicio, nuevo: tu gente en una plaza.** Quien te espera, delante y con su frase; después, quien está jugando. La plaza cambia con la hora, algún día orballa y de noche se encienden las farolas. Toca a una amistad para abrir su perfil.
 - **«O Xornal» es ahora el tablón de noticias de tu gente.** Victorias, bancarrotas, iglesias y alquileres grandes de tus partidas y de tus amistades, con la más sonada en portada. Ya no sale solo una vez al día.
 - **Reacciona a las noticias** con «¡Viva!», «Jajá» o «Pésame». Una por noticia, y puedes cambiarla o quitarla.
@@ -22,7 +28,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **El perfil de cada amistad.** Toca su nombre en «Amistades»: verás cómo os va cuando jugáis en la misma partida (victorias, alquileres, subastas y bancarrotas) y podrás retarla a una partida con un botón.
 - **Tu escritura, para compartir.** Una imagen con tu ficha, tu frase y tus números, para mandarla por donde quieras o guardarla. Si ocultas tus números, no salen.
 - **Cuatro portadas para elegir:** la villa, la ría, la noche y el campus. Y una frase de hasta 80 letras.
-- **Logros: 84, y nueve son secretos.** Por madrugar, por levantar iglesias, por quedarte sin blanca, por ganar en pocos turnos... Algunos tienen varios niveles. Están en «Logros», en el menú de tu cuenta y en tu perfil, con lo que llevas de cada uno.
+- **Logros: 91, y nueve son secretos.** Por madrugar, por levantar iglesias, por quedarte sin blanca, por ganar en pocos turnos... Algunos tienen varios niveles. Están en «Logros», en el menú de tu cuenta y en tu perfil, con lo que llevas de cada uno.
 - **Los de tus partidas de antes también cuentan.** La primera vez puedes encontrarte unos cuantos por reclamar.
 - **Reclámalos y llévate el premio:** portadas nuevas para el perfil, marcos para tu ficha y títulos bajo tu nombre. Te los pones al momento o cuando quieras, en «Editar perfil».
 - **Tu vitrina.** Elige tres logros para enseñarlos en tu perfil y en tu escritura. En «Te falta poco» ves los que tienes más cerca.
@@ -36,6 +42,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Rutas nuevas de la API:** `GET /api/me/profile` y `GET /api/friends/{id}/profile`, que responde 404 a quien no tiene amistad con esa persona; `GET /api/me/achievements`, `POST /api/me/achievements/claim` y `PUT /api/me/news/{id}/reaction`.
 - **Cambia `GET /api/me/home`** (plaza y noticias, sin las cifras) y desaparece `POST /api/me/paper-seen`.
 - **Sube la versión del texto de privacidad (7),** así que cada cuenta la acepta al volver a entrar.
+- **Las fichas del BoyBerry se guardan por partida,** como hasta ahora: no necesitan migración.
 
 ## [v2.54.1] — 2026-12-24
 

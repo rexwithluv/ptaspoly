@@ -24,7 +24,7 @@ describe('the board piece', () => {
   });
 
   it('any other board, or none known, sounds like Tui-Vigo', () => {
-    expect(trackFor('boyberry', calm)).toBe('tui');
+    expect(trackFor('sen-lista', calm)).toBe('tui');
     expect(trackFor(undefined, calm)).toBe('tui');
     expect(trackFor('', calm)).toBe('tui');
   });

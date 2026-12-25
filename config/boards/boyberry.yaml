@@ -1,0 +1,65 @@
+# BoyBerry (#251): a night in the BoyBerry: the bar upstairs, a shop, and the cruising club
+# downstairs (labyrinth, cabins, dark room with screens, sofas and beds). Same prices and rents as
+# default.yaml (same balance); its own places, cards and pieces. See default.yaml for the format.
+id: boyberry
+version: 1
+# the app's texts on this board: a gloryhole after four casiñas, doors instead of streetlights, a mirror ball that answers prayers
+voice: boyberry
+emblem: berry
+name: { es: "BoyBerry", gl: "BoyBerry" }
+
+decks:
+  chance: boyberry-chance.yaml
+  community: boyberry-community.yaml
+
+groups:
+  - { id: g1, color: "#c0ed21", build_cost: 50,  name: { es: "Calle Valverde",   gl: "Rúa Valverde" } }
+  - { id: g2, color: "#e58a06", build_cost: 50,  name: { es: "Barra de arriba",  gl: "Barra de arriba" } }
+  - { id: g3, color: "#c7411a", build_cost: 100, name: { es: "La tienda",        gl: "A tenda" } }
+  - { id: g4, color: "#fd0274", build_cost: 100, name: { es: "Escaleras abajo",  gl: "Escaleiras abaixo" } }
+  - { id: g5, color: "#03b4d9", build_cost: 150, name: { es: "El laberinto",     gl: "O labirinto" } }
+  - { id: g6, color: "#3a5bfb", build_cost: 150, name: { es: "Las cabinas",      gl: "As cabinas" } }
+  - { id: g7, color: "#cb72fa", build_cost: 200, name: { es: "Cuarto oscuro",    gl: "Cuarto escuro" } }
+  - { id: g8, color: "#a0a9b4", build_cost: 200, name: { es: "Sofás y camas",    gl: "Sofás e camas" } }
+
+squares:
+  - { id: go, icon: go, short: { es: "Salida", gl: "Saída" }, type: go, name: { es: "Salida: calle de Valverde, 3", gl: "Saída: rúa de Valverde, 3" } }
+  - { id: s01, short: { es: "Cola", gl: "Cola" }, type: street, group: g1, price: 70, rents: [5, 25, 70, 190, 250, 320], name: { es: "La cola en la acera (disimulando)", gl: "A cola na beirarrúa (disimulando)" } }
+  - { id: cm1, icon: chest, short: { es: "Bote", gl: "Bote" }, type: community, name: { es: "Bote", gl: "Bote" } }
+  - { id: s02, short: { es: "Las tres", gl: "Ás tres" }, type: street, group: g1, price: 80, rents: [6, 30, 85, 230, 300, 385], name: { es: "Chueca a las tres (de la mañana)", gl: "Chueca ás tres (da mañá)" } }
+  - { id: tx1, icon: coins, short: { es: "Entrada", gl: "Entrada" }, type: tax, amount: 200, name: { es: "La entrada (con consumición)", gl: "A entrada (con consumición)" } }
+  - { id: t01, icon: train, short: { es: "Chueca", gl: "Chueca" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Metro de Chueca", gl: "Metro de Chueca" } }
+  - { id: s03, short: { es: "Cubata", gl: "Cubata" }, type: street, group: g2, price: 110, rents: [8, 40, 110, 305, 400, 510], name: { es: "Cubata bien cargado", gl: "Cubata ben cargado" } }
+  - { id: ch1, icon: star, short: { es: "Guiño", gl: "Chiscadela" }, type: chance, name: { es: "Guiño", gl: "Chiscadela" } }
+  - { id: s04, short: { es: "Taburetes", gl: "Tallos" }, type: street, group: g2, price: 110, rents: [8, 40, 110, 305, 400, 510], name: { es: "Taburetes con vistas", gl: "Tallos con vistas" } }
+  - { id: s05, short: { es: "Sex on the Beach", gl: "Sex on the Beach" }, type: street, group: g2, price: 130, rents: [9, 45, 125, 340, 450, 575], name: { es: "Cóctel «Sex on the Beach»", gl: "Cóctel «Sex on the Beach»" } }
+  - { id: jail, icon: lamp, short: { es: "Cruising", gl: "Cruising" }, type: jail, name: { es: "Cruising (solo mirando desde la barra)", gl: "Cruising (só mirando dende a barra)" } }
+  - { id: s06, short: { es: "Toallitas", gl: "Toalliñas" }, type: street, group: g3, price: 150, rents: [11, 55, 155, 420, 550, 705], name: { es: "Pañuelos y toallitas (nunca sobran)", gl: "Panos e toalliñas (nunca sobran)" } }
+  - { id: u01, icon: condom, short: { es: "Condones", gl: "Condóns" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "Condones (coge, que invita la casa)", gl: "Condóns (colle, que convida a casa)" } }
+  - { id: s07, short: { es: "Juguetes", gl: "Xoguetes" }, type: street, group: g3, price: 150, rents: [11, 55, 155, 420, 550, 705], name: { es: "Juguetes con pilas", gl: "Xoguetes con pilas" } }
+  - { id: s08, short: { es: "Arneses", gl: "Arneses" }, type: street, group: g3, price: 170, rents: [12, 60, 170, 455, 600, 770], name: { es: "Arneses (tallas grandes)", gl: "Arneses (tallas grandes)" } }
+  - { id: t02, icon: bus, short: { es: "Búho", gl: "Búho" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Búho de Cibeles (con la camiseta del revés)", gl: "Búho de Cibeles (coa camiseta do revés)" } }
+  - { id: s09, short: { es: "Escalera", gl: "Escaleira" }, type: street, group: g4, price: 190, rents: [13, 65, 180, 495, 650, 830], name: { es: "La escalera (solo de bajada)", gl: "A escaleira (só de baixada)" } }
+  - { id: cm2, icon: chest, short: { es: "Bote", gl: "Bote" }, type: community, name: { es: "Bote", gl: "Bote" } }
+  - { id: s10, short: { es: "Taquillas", gl: "Armarios" }, type: street, group: g4, price: 190, rents: [13, 65, 180, 495, 650, 830], name: { es: "Taquillas (del armario se sale aquí)", gl: "Armarios (dos que se sae aquí)" } }
+  - { id: s11, short: { es: "Cortina", gl: "Cortina" }, type: street, group: g4, price: 210, rents: [15, 75, 210, 570, 750, 960], name: { es: "La cortina de tiras", gl: "A cortina de tiras" } }
+  - { id: free, icon: bottle, short: { es: "Lounge", gl: "Lounge" }, type: free, name: { es: "El lounge (un cigarrito y sigo)", gl: "O lounge (un pitillo e sigo)" } }
+  - { id: s12, short: { es: "Laberinto", gl: "Labirinto" }, type: street, group: g5, price: 230, rents: [16, 80, 225, 610, 800, 1025], name: { es: "Entrada al laberinto (suelta migas)", gl: "Entrada ao labirinto (solta migallas)" } }
+  - { id: ch2, icon: star, short: { es: "Guiño", gl: "Chiscadela" }, type: chance, name: { es: "Guiño", gl: "Chiscadela" } }
+  - { id: s13, short: { es: "Callejón", gl: "Calello" }, type: street, group: g5, price: 230, rents: [16, 80, 225, 610, 800, 1025], name: { es: "Callejón sin salida (o sí)", gl: "Calello sen saída (ou si)" } }
+  - { id: s14, short: { es: "Sin luz", gl: "Sen luz" }, type: street, group: g5, price: 250, rents: [18, 90, 250, 685, 900, 1150], name: { es: "El rincón sin luz", gl: "O recanto sen luz" } }
+  - { id: t03, icon: train, short: { es: "G. Vía", gl: "G. Vía" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Metro de Gran Vía", gl: "Metro de Gran Vía" } }
+  - { id: s15, short: { es: "C. doble", gl: "C. dobre" }, type: street, group: g6, price: 270, rents: [19, 95, 265, 720, 950, 1215], name: { es: "Cabina doble (caben cinco)", gl: "Cabina dobre (caben cinco)" } }
+  - { id: s16, short: { es: "Agujero", gl: "Burato" }, type: street, group: g6, price: 270, rents: [19, 95, 265, 720, 950, 1215], name: { es: "Cabina con agujero", gl: "Cabina con burato" } }
+  - { id: u02, icon: lube, short: { es: "Lube", gl: "Lube" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "Lubricante a granel", gl: "Lubricante a granel" } }
+  - { id: s17, short: { es: "Pestillo", gl: "Pecho" }, type: street, group: g6, price: 290, rents: [20, 100, 280, 760, 1000, 1280], name: { es: "Cabina con pestillo (que no cierra)", gl: "Cabina con pecho (que non pecha)" } }
+  - { id: gtj, icon: taxi, short: { es: "¡Trakatrá!", gl: "¡Trakatrá!" }, type: go_to_jail, name: { es: "¡TRAKATRÁ!", gl: "¡TRAKATRÁ!" } }
+  - { id: s18, short: { es: "Pantallas", gl: "Pantallas" }, type: street, group: g7, price: 310, rents: [22, 110, 310, 835, 1100, 1410], name: { es: "Las pantallas (nadie las mira)", gl: "As pantallas (ninguén as mira)" } }
+  - { id: s19, short: { es: "Proyección", gl: "Proxección" }, type: street, group: g7, price: 310, rents: [22, 110, 310, 835, 1100, 1410], name: { es: "Proyección sin argumento", gl: "Proxección sen argumento" } }
+  - { id: cm3, icon: chest, short: { es: "Bote", gl: "Bote" }, type: community, name: { es: "Bote", gl: "Bote" } }
+  - { id: s20, short: { es: "C. oscuro", gl: "C. escuro" }, type: street, group: g7, price: 330, rents: [23, 115, 320, 875, 1150, 1470], name: { es: "El cuarto oscuro (cuidado con el escalón)", gl: "O cuarto escuro (coidado co chanzo)" } }
+  - { id: t04, icon: taxi, short: { es: "Taxi", gl: "Taxi" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Taxi de las seis (sin preguntas)", gl: "Taxi das seis (sen preguntas)" } }
+  - { id: ch3, icon: star, short: { es: "Guiño", gl: "Chiscadela" }, type: chance, name: { es: "Guiño", gl: "Chiscadela" } }
+  - { id: s21, short: { es: "Sofás", gl: "Sofás" }, type: street, group: g8, price: 360, rents: [25, 125, 350, 950, 1250, 1600], name: { es: "Los sofás (pegajosos)", gl: "Os sofás (pegañentos)" } }
+  - { id: tx2, icon: ticket, short: { es: "Ropero", gl: "Roupeiro" }, type: tax, amount: 100, name: { es: "El ropero (se paga aparte)", gl: "O roupeiro (págase á parte)" } }
+  - { id: s22, short: { es: "Cama redonda", gl: "Cama redonda" }, type: street, group: g8, price: 410, rents: [29, 145, 405, 1100, 1450, 1855], name: { es: "La cama redonda (hay lista de espera)", gl: "A cama redonda (hai lista de espera)" } }

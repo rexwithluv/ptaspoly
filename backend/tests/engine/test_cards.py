@@ -91,3 +91,35 @@ def test_cruising_card(board, game):
     state, dice = game()
     s = roll_onto_card(board, state, dice, "ch_cruising").state
     assert s.player("a").in_jail and s.phase == Phase.MANAGE
+
+
+def test_the_second_phrase_of_a_card_is_optional():
+    from ptaspoly_engine import load_board
+    from ptaspoly_engine.board import Board
+
+    from .conftest import CONFIG_DIR
+
+    boyberry = load_board(CONFIG_DIR, "boyberry")
+    cards = [c for d in boyberry.decks.values() for c in d.cards]
+    assert len(cards) == 28
+    assert all(c.alt and set(c.alt) == {"es", "gl"} and c.alt != c.text for c in cards)
+    # games saved before it existed load the same
+    saved = load_board(CONFIG_DIR, "default").model_dump(mode="json")
+    for deck in saved["decks"].values():
+        for card in deck["cards"]:
+            assert card.pop("alt") is None
+    assert Board.model_validate(saved) == load_board(CONFIG_DIR, "default")
+
+
+def test_boyberry_plays_like_the_default_board():
+    """Its own places and words, with the same money: prices, rents and what the cards do."""
+    from ptaspoly_engine import load_board
+
+    from .conftest import CONFIG_DIR
+
+    a, b = load_board(CONFIG_DIR, "default"), load_board(CONFIG_DIR, "boyberry")
+    for x, y in zip(a.squares, b.squares, strict=True):
+        assert (x.type, x.group, x.price, x.rents, x.amount, x.multipliers) == (y.type, y.group, y.price, y.rents, y.amount, y.multipliers)
+    for deck in ("chance", "community"):
+        kinds = [sorted(c.effect.type for c in z.decks[deck].cards) for z in (a, b)]
+        assert kinds[0] == kinds[1], deck

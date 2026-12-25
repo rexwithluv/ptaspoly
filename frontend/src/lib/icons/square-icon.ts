@@ -11,3 +11,14 @@ export function iconOf(square: { icon?: string | null; type: string }): string {
 export function deckIcon(squares: { icon?: string | null; type: string }[], deck: string): string {
   return iconOf(squares.find((s) => s.type === deck) ?? { type: deck });
 }
+
+/** What stands on a street after four casiñas, drawn: a church, unless the board's voice says something else. */
+const TOP_BUILDING: Record<string, string> = { usc: 'hotel', boyberry: 'gloryhole' };
+export function topBuildingIcon(voice: string | null | undefined): string {
+  return TOP_BUILDING[voice ?? ''] ?? 'church';
+}
+
+/** What you pick one of three of in «Noche de farolas»: a streetlight, or a door downstairs in the BoyBerry. */
+export function lampIcon(voice: string | null | undefined): string {
+  return voice === 'boyberry' ? 'gloryhole' : 'lamp';
+}

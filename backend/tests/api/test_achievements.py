@@ -18,7 +18,7 @@ from .conftest import API, PASSWORD
 from .test_friends import _befriend, _me
 from .test_games import act, setup_game
 
-BOARDS = {b: load_board(CONFIG_DIR, b).model_dump(mode="json") for b in ("default", "usc")}
+BOARDS = {b: load_board(CONFIG_DIR, b).model_dump(mode="json") for b in ("default", "usc", "boyberry")}
 NOON = datetime(2026, 5, 6, 10, 0)  # a Wednesday, midday in Madrid
 SQ = {b: [s["id"] for s in snap["squares"]] for b, snap in BOARDS.items()}
 STREETS = [s["id"] for s in BOARDS["default"]["squares"] if s["type"] == "street"]
@@ -317,6 +317,38 @@ def table(register, db, dice):
             "seat": {p.user.display_name: p for p in db.scalars(select(GameParticipant).where(GameParticipant.game_id == game.id))}}
 
 
+def test_boyberry_ones_only_count_on_its_board():
+    """The squares they name are those, and the same thing on another board gives nothing."""
+    names = {s["id"]: s["name"]["es"].lower() for s in BOARDS["boyberry"]["squares"]}
+    assert ["taquillas" in names["s10"], "laberinto" in names["s12"], "cuarto oscuro" in names["s20"], "cama redonda" in names["s22"]] == [True] * 4
+    where = SQ["boyberry"].index
+
+    def walk(*squares, player="a"):
+        path = [where(s) for s in squares]
+        return [ev("moved", player, **{"from": a, "to": b, "steps": 1}) for a, b in zip([0, *path], path, strict=False)]
+
+    gloryhole = [*buy("s01"), ev("built", square="s01", level=5, cost=50)]
+    fine = [ev("left_jail", method="forced_fine", amount=50)]
+    everyone = [e for who in "abc" for e in walk("s22", player=who)]
+    cases = {
+        "trakatra": ([], None),
+        "with_views": (gloryhole, [*buy("s01"), ev("built", square="s01", level=4, cost=50)]),
+        "after_hours": (turn(at=at(5, 30)), turn(at=at(6, 1))),
+        "closet": (buy("s10"), buy("s11")),
+        "overbooking": (everyone, walk("s22")),
+        "maze": (fine, [ev("left_jail", method="fine", amount=50)]),
+        "full_route": (walk("s10", "s12", "s20", "s22"), walk("s10", "s12", "s20")),
+    }
+    assert set(cases) == {d.key for d in svc.FAMILIES["boyberry"]}
+    for key, (yes, no) in cases.items():
+        assert value(key, played(*yes, board="boyberry")) == 1, key
+        assert value(key, played(*yes)) == 0, key
+        if no is not None:
+            assert value(key, played(*no, board="boyberry")) == 0, key
+    assert value("trakatra", played(board="boyberry", won=False)) == 0
+    assert value("church", played(*gloryhole, board="boyberry")) == 0
+
+
 def test_the_list_makes_sense():
     keys = [d.key for defs in svc.FAMILIES.values() for d in defs]
     assert len(keys) == len(set(keys)) and all(len(k) <= 30 for k in keys)
@@ -324,7 +356,8 @@ def test_the_list_makes_sense():
     assert len(set(svc.PRIZES.values())) == len(svc.PRIZES)
     covered = {*CASES, "round_on_me", "first_out", "flat", "table_hours", "iron_seat", "fast_lane", "winner", "streak", "resurrected",
                "thrashing", "express", "marathon", "machines", "minimalist", "comeback", "silver", "full_table", "inseparable",
-               "nemesis", "globetrotter", "tourist", "full_deck", "full_showcase", "loyal_reader", "front_page"}
+               "nemesis", "globetrotter", "tourist", "full_deck", "full_showcase", "loyal_reader", "front_page",
+               *(d.key for d in svc.FAMILIES["boyberry"])}
     assert covered == set(keys)  # a new achievement comes with its test
 
 

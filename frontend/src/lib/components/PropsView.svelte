@@ -6,6 +6,7 @@
    *  - table: a pile per group, as on a real table; a tap on a pile opens its deeds.
    * Not by colour alone: names, counts, «Hipotecada» and «Grupo completo» are always written.
    */
+  import { topBuildingIcon } from '$lib/icons/square-icon';
   import Icon from '$lib/icons/Icon.svelte';
   import GroupBuild from './GroupBuild.svelte';
   import Piece from './Piece.svelte';
@@ -73,7 +74,7 @@
       <strong class="rent num">{rent(i)}</strong>
       {#if g.group}
         <span class="small level">
-          {#if i.level === 5}<Icon name={board.voice === 'usc' ? 'hotel' : 'church'} />{:else}{#each { length: i.level } as _, n (n)}<Icon name="house" size="1em" />{/each}{/if}
+          {#if i.level === 5}<Icon name={topBuildingIcon(board.voice)} />{:else}{#each { length: i.level } as _, n (n)}<Icon name="house" size="1em" />{/each}{/if}
           {i.level ? t('game.level', { n: i.level }) : t('props.no_houses')}
         </span>
       {/if}

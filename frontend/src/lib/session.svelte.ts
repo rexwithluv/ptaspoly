@@ -21,6 +21,8 @@ export type Me = {
   friend_requests: number;
   /** achievements waiting to be claimed (v3) */
   to_claim: number;
+  /** answers in the mailbox not read yet */
+  feedback_replies: number;
   push_available: boolean;
   email_available: boolean;
   ui_prefs: import('./theme.svelte').UiPrefs;

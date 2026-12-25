@@ -7,6 +7,7 @@ export type Overview = {
   last_24h: { failed_notifications: number; failed_logins: number };
   access_requests: { pending: number };
   reports?: { open: number };
+  feedback?: { open: number };
   /** the running games the «Atascadas» filter shows: how many, and the name of the first */
   stuck_games: { count: number; first: string | null };
 };
@@ -23,3 +24,6 @@ export type GameRow = { id: string; name: string; status: string; board_colors: 
 export const FILTERS = ['active', 'stuck', 'lobby', 'finished', 'abandoned', 'archived'] as const;
 export type Filter = (typeof FILTERS)[number];
 export type GamesPage = { counts: Record<Filter, number>; games: GameRow[]; more: boolean };
+export const FEEDBACK_FILTERS = ['open', 'answered', 'archived', 'all'] as const;
+export type FeedbackFilter = (typeof FEEDBACK_FILTERS)[number];
+export type FeedbackStatus = Exclude<FeedbackFilter, 'all'>;

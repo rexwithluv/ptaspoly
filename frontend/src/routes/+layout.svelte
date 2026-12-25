@@ -267,6 +267,7 @@
 {#if !inGame}
 <footer class="muted small">
   <a href="{base}/help">{t('nav.help')}</a> ·
+  {#if session.me && !locked}<a href="{base}/feedback">{t('feedback.title')}</a> ·{/if}
   <a href="{base}/privacy">{t('legal.privacy')}</a> ·
   <a href="{base}/terms">{t('legal.terms')}</a> ·
   <a href="{base}/cookies">{t('legal.cookies')}</a> ·

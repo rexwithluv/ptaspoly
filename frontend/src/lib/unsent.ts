@@ -1,14 +1,15 @@
 /*
  * What somebody is still making in a game (a trade, a message) and has not sent yet. The tabs of a game
  * take their forms away when you go and look at the board, so it is kept here meanwhile: in this window,
- * and until it is sent or cancelled.
+ * and until it is sent or cancelled. The message for the mailbox too, under «me».
  */
+import type { FeedbackKind } from './feedback';
 import type { TradeSide } from './types';
 
 export type UnsentTrade =
   | { kind: 'new'; target: number | null; give: TradeSide; receive: TradeSide; note: string; step: number }
   | { kind: 'counter'; offer: string; get: TradeSide; give: TradeSide; note: string };
-type What = { trade: UnsentTrade; message: string };
+type What = { trade: UnsentTrade; message: string; feedback: { kind: FeedbackKind; text: string } };
 
 const key = (what: keyof What, game: string) => `ptaspoly:unsent:${what}:${game}`;
 

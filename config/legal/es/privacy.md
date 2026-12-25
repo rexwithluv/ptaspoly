@@ -11,7 +11,7 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Dato | Para qué | Base legal |
 |---|---|---|
 | Correo electrónico | Iniciar sesión, recuperar la contraseña y, si lo activas, avisarte de tu turno | Ejecución del servicio que pides (art. 6.1.b RGPD) |
-| Si pides acceso sin invitación: correo, nombre, idioma y fechas de la solicitud | Que confirmes que el correo es tuyo y, si te damos paso, enviarte el enlace para crear la cuenta | Medidas precontractuales a petición tuya (art. 6.1.b RGPD) |
+| Si el registro está cerrado y pides acceso: correo, nombre, idioma y fechas de la solicitud | Que confirmes que el correo es tuyo y, si te damos paso, enviarte el enlace para crear la cuenta | Medidas precontractuales a petición tuya (art. 6.1.b RGPD) |
 | Contraseña (solo un *hash* argon2id, nunca la contraseña en claro) | Proteger tu cuenta | Ejecución del servicio |
 | Si activas la verificación en dos pasos: la clave de tu app de autenticación (cifrada) y tus códigos de recuperación (solo un *hash*) | Comprobar que eres tú al entrar | Ejecución del servicio |
 | Nombre visible, ficha, color e idioma | Mostrarte en las partidas | Ejecución del servicio |

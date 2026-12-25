@@ -1270,6 +1270,12 @@ await axe(cris.page, 'news (gl)');
   };
   const newcomer = await browser.newContext({ ...devices['iPhone 13'], locale: 'es-ES' });
   const np = await newcomer.newPage();
+  // the waiting list is for when the administration closes the registration (v3)
+  await ana.page.goto(`${BASE}/admin?tab=requests`);
+  await ana.page.getByRole('checkbox', { name: 'Registro abierto' }).uncheck();
+  await ana.page.waitForFunction(() => fetch('/api/public/registration').then((r) => r.json()).then((r) => !r.open));
+  await np.goto(`${BASE}/register`);
+  await np.waitForURL(/\/join$/); // closed: it is the waiting list
   await np.goto(`${BASE}/login`);
   await np.getByRole('link', { name: 'Pide acceso' }).click();
   await np.waitForURL(/\/join$/);
@@ -1304,8 +1310,66 @@ await axe(cris.page, 'news (gl)');
   await np.waitForURL(/\/welcome/);
   await ana.page.reload();
   await ana.page.locator('li', { hasText: who }).getByText('Ya tiene cuenta').waitFor();
+  await ana.page.getByRole('checkbox', { name: 'Registro abierto' }).check();
+  await ana.page.waitForFunction(() => fetch('/api/public/registration').then((r) => r.json()).then((r) => r.open));
   await newcomer.close();
   log('waiting list: ask for access (18+), confirm by e-mail, the administration lets her in, she registers with the link');
+}
+// ---------------------------------------------------------------- open registration and confirming the address (v3)
+{
+  const MAIL = process.env.MAILPIT_URL ?? 'http://localhost:8025';
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'es-ES' }), p = await ctx.newPage();
+  const typo = `noa.mal.${stamp}@example.com`, right = `noa.${stamp}@example.com`;
+  await p.goto(`${BASE}/login`);
+  await p.getByRole('link', { name: 'Crear cuenta' }).click();
+  await p.getByLabel('Nombre visible').fill('Noa');
+  await p.getByLabel('Correo electrónico').fill(`ana.${stamp}@example.com`); // somebody has it already
+  await p.getByLabel('Contraseña').fill('una frase bastante larga');
+  for (const box of await p.getByRole('checkbox').all()) await box.check();
+  await axe(p, 'create account');
+  await p.getByRole('button', { name: 'Crear cuenta' }).click();
+  await p.getByText('Ese correo ya tiene cuenta.').waitFor();
+  assert(await p.getByLabel('Correo electrónico').evaluate((el) => el === document.activeElement && el.getAttribute('aria-invalid') === 'true'), 'the error is next to its field, and the cursor in it');
+  await axe(p, 'create account: a field with its error');
+  await p.getByLabel('Correo electrónico').fill(typo);
+  await p.getByRole('button', { name: 'Crear cuenta' }).click();
+  await p.waitForURL(/\/welcome/);
+  await p.goto(`${BASE}/`);
+  await p.getByRole('heading', { name: 'Confirma tu correo' }).waitFor(); // a notice, and the game goes on
+  await p.getByRole('link', { name: 'Nueva partida' }).waitFor();
+  await axe(p, 'home: address not confirmed yet');
+  // three days later
+  await p.evaluate(() => fetch('/api/test/confirm-days-over', { method: 'POST', headers: { 'X-Requested-With': 'ptaspoly' } }));
+  await p.goto(`${BASE}/games`);
+  await p.getByRole('button', { name: 'Ya lo he confirmado' }).click();
+  await p.getByText('Aún no está confirmado.').waitFor();
+  await axe(p, 'confirm your address');
+  await p.getByRole('button', { name: 'Cambiar el correo' }).click();
+  await p.getByLabel('Correo nuevo').fill(right);
+  await p.getByLabel('Contraseña actual').fill('no es esta');
+  await p.getByRole('button', { name: 'Guardar y enviar el enlace' }).click();
+  await p.getByText('La contraseña actual no es correcta.').waitFor();
+  await p.getByLabel('Contraseña actual').fill('una frase bastante larga');
+  await p.getByRole('button', { name: 'Guardar y enviar el enlace' }).click();
+  await p.getByText(`Enlace enviado a ${right}`).waitFor();
+  let link = null;
+  for (let i = 0; i < 60 && !link; i++) {
+    const found = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${right}"`)}`)).json();
+    if (found.messages?.length) link = (await (await fetch(`${MAIL}/api/v1/message/${found.messages[0].ID}`)).json()).Text.match(/https?:\/\/\S+/)[0];
+    else await p.waitForTimeout(500);
+  }
+  assert(link, 'the link arrives at the corrected address');
+  // opened on another device; here «Ya lo he confirmado» is enough
+  const other = await (await browser.newContext({ locale: 'es-ES' })).newPage();
+  await other.goto(link);
+  await other.getByText('¡Correo confirmado!').waitFor();
+  await other.context().close();
+  // coming back to the app notices it too: the button may be gone already
+  await p.getByRole('button', { name: 'Ya lo he confirmado' }).click({ timeout: 3000 }).catch(() => {});
+  await p.getByRole('link', { name: 'Nueva partida' }).first().waitFor();
+  assert(await p.getByRole('heading', { name: 'Confirma tu correo' }).count() === 0, 'back to the games');
+  await ctx.close();
+  log('open registration: an account without a code, the error next to its field, and after three days the address has to be confirmed');
 }
 // ---------------------------------------------------------------- friends (#26)
 {
@@ -1437,7 +1501,7 @@ await axe(cris.page, 'news (gl)');
   await visitor.getByRole('heading', { name: 'Compra calles, construye casiñas y arruina a tu gente' }).waitFor();
   await visitor.getByRole('heading', { name: 'Campus USC (Santiago)' }).waitFor();
   assert(!/boyberry/i.test(await visitor.content()), 'the boards for adults are not on the front page');
-  assert(await visitor.getByRole('link', { name: 'Pide acceso' }).count() === 2, 'the waiting list (#27), at the top and at the end');
+  assert(await visitor.getByRole('link', { name: 'Crear cuenta' }).count() === 2, 'the way in, at the top and at the end');
   await axe(visitor, 'front page');
   await visitor.screenshot({ path: `${SHOTS}/portada.png`, fullPage: true });
   await visitor.getByRole('link', { name: 'Tengo un código de invitación' }).first().click();

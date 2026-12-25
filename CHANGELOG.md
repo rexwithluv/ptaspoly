@@ -25,6 +25,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ### Inicio y «O Xornal»
 
 - **El Inicio, nuevo: tu gente en una plaza.** Quien te espera, delante y con su frase; después, quien está jugando. La plaza cambia con la hora, algún día orballa y de noche se encienden las farolas. Toca a una amistad para abrir su perfil.
+- **El juego se viste en las fiestas.** En Navidad nieva, hay luces bajo la barra y tu gente lleva gorro; en la noche de Reis, corona. También en Entroido, San Xoán, el Orgullo y Samaín. Empieza y acaba solo, según la fecha. Se apaga en Ajustes, «Apariencia», «Decorar en las fiestas».
 - **«O Xornal» es ahora el tablón de noticias de tu gente.** Victorias, bancarrotas, iglesias y alquileres grandes de tus partidas y de tus amistades, con la más sonada en portada. Ya no sale solo una vez al día.
 - **Reacciona a las noticias** con «¡Viva!», «Jajá» o «Pésame». Una por noticia, y puedes cambiarla o quitarla.
 - **De una partida que no juegas** solo se cuenta lo que hizo tu amistad: ni qué partida es ni con quién. Si no quieres salir, oculta tus últimas partidas en tu perfil.
@@ -108,6 +109,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ### Para quien administra
 
 - **Las solicitudes de acceso se leen bien en el móvil:** los botones van debajo del correo.
+- **La decoración de las fiestas** va por la fecha del dispositivo, sin nada que configurar (`frontend/src/lib/season.ts`). La preferencia es `ui_prefs.festive`, sin migración.
 - **Copias cifradas fuera del servidor,** preparadas y apagadas. Se encienden poniendo cuatro claves en el Secret (`docs/DEPLOY.md`, sección 6). Con el registro abierto conviene, igual que los avisos por si algo se para (sección 7).
 - **Cuentas, por páginas.** «Usuarias» dice cuántas hay y tiene «Ver más», filtros («Sin confirmar» y «Desactivadas») y búsqueda por @nick. Antes se cortaba en 100 sin avisar.
 - **Confirmar un correo a mano,** para quien no reciba el mensaje. Queda en el registro de seguridad.

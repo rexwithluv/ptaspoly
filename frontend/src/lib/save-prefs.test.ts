@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const w = vi.hoisted(() => {
   const g = globalThis as Record<string, unknown>;
   const node = { dataset: {}, setAttribute: () => {} };
-  g.document = { documentElement: node, querySelector: () => null };
+  g.document = { documentElement: node, querySelector: () => null, addEventListener: () => {} };
   g.getComputedStyle = () => ({ getPropertyValue: () => '' });
   const kept = new Map<string, string>();
   g.localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };

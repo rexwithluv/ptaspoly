@@ -14,6 +14,8 @@ html, body {
 }
 
 html { font-size: 16px; }
+/* the ground is html's, so that what falls on a holiday (SeasonFall) goes over it and behind the page */
+body { background: none; isolation: isolate; }
 /* no double-tap zoom on the phone (a quick second tap used to zoom the page): taps act at once.
    Pinch-zoom stays, for whoever needs it bigger. */
 html, body, button, a, input, select, textarea, label, summary, [role='button'], [role='tab'] { touch-action: manipulation; }

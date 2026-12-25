@@ -39,7 +39,7 @@ Se sacas **dobres**, volves tirar. Pero con **tres dobres seguidos** vas directa
 Cando ninguén merca unha rúa, sae a poxa.
 - Participa **todo o mundo**, tamén quen non a quixo mercar.
 - Cada quen **poxa en segredo** ou **pasa**. A poxa mínima é de 10 ptas e podes cambiala ata o peche.
-- A poxa pecha ao acabar o seu prazo (12 horas, agás que a partida diga outra cousa), ou antes se xa respondeu todo o mundo.
+- A poxa pecha ao acabar o seu prazo (12 horas, agás que a partida diga outra cousa), ou antes se xa respondeu todo o mundo. A quen está en automático ou de vacacións **non se lle agarda**, pero pode poxar mentres siga aberta.
 - Gaña a poxa máis alta. **Con empate, gaña quen poxou antes.** Se quen gaña xa non ten ese diñeiro, pasa á seguinte poxa.
 - Ao pechar vense todas as poxas. Se ninguén poxou, a rúa segue libre.
 
@@ -126,7 +126,7 @@ Na lista de partidas abertas vese cales ten activadas cada sala.
 - **Xogar en automático** (xunto ao taboleiro; no móbil, na lapela Taboleiro): a banca xoga as túas quendas desa partida en canto che tocan, sen sacarte dela. Ponse a man ou **soa, se se che pasa unha quenda**, para que a partida non agarde un día enteiro cada vez. Quítao cando queiras. Na lista de partidas vese en cales o tes.
 - **Bots**: quen crea a partida pode encher os asentos libres con bots, ao creala ou xa na sala, que xoga o servidor en canto lles toca. Mercan se lles sobra diñeiro, e ata hipotecan outra cousa se a rúa lles completa un grupo. Nas poxas puxan segundo o que lles valla a rúa, e non sempre o mesmo. Constrúen nos seus grupos completos, levantan as súas hipotecas e pagan as súas débedas, sempre gardando un colchón. De Cruising saen pagando ou coa súa carta mentres quede bastante por mercar; despois prefiren quedar. E se van á ruína, rezan (se a partida ten Perdón divino). Tamén fan tratos: contestan ao momento (si, non, ou o mesmo trato por outra cantidade), propóñenche cambios para completar un grupo e fanos entre eles. Se o que pides che completa un grupo, cóbrancho máis caro. Non escriben no chat. Se nunha partida só quedan bots, remata e gaña quen teña máis patrimonio.
 - Nas partidas creadas antes disto, se se che pasan dúas quendas seguidas quedas **en pausa**: as túas quendas teñen só unha hora ata que volvas xogar.
-- **Vacacións** (en Axustes): mentres duren, as túas quendas xóganse soas aos dez minutos e non che chegan avisos.
+- **Vacacións** (en Axustes): mentres duren, as túas quendas xóganse soas aos dez minutos, as poxas non te agardan e non che chegan avisos.
 - **Horas de silencio** (en Axustes): os avisos agardan a que rematen.
 - Ao volver a unha partida, **Mentres non estabas** resume o que pasou.
 - En Axustes escolles a **velocidade das animacións** (tamén **paso a paso**) e se queres **rematar a quenda soa** cando non queda nada que decidir.

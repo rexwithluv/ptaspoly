@@ -187,6 +187,22 @@ def test_auctions_close_once_everyone_and_the_bots_answered(register, dice, db):
     assert row.status == "resolved" and row.winner_participant_id == bot["id"] and 30 < row.price < 80
 
 
+def test_bots_and_someone_on_autopilot_do_not_hold_an_auction(register, dice, db):
+    """#365: with only bots left to answer, theirs is the last answer."""
+    a = register("Ana")
+    gid = _room(a)
+    a.post(f"{API}/games/{gid}/bots")
+    game = a.post(f"{API}/games/{gid}/start").json()
+    dice.queue = [(1, 2)]
+    g = a.post(f"{API}/games/{gid}/actions", json={"type": "roll", "version": game["version"]}).json()["game"]
+    a.post(f"{API}/games/{gid}/actions", json={"type": "decline", "version": g["version"]})
+    a.post(f"{API}/games/{gid}/autopilot", json={"on": True})
+    bots.bid_open_auctions(db, dice)
+    db.expire_all()
+    row = db.scalar(select(AuctionRow))
+    assert row.status == "resolved" and row.winner_participant_id == _bots(a.get(f"{API}/games/{gid}").json())[0]["id"]
+
+
 def _give(db, gid, owners, cash=None):
     """Hand squares out: {square: engine id}."""
     db.expire_all()

@@ -77,6 +77,7 @@ export type Auction = {
   ends_at: string;
   opened_by: number | null;
   responded: number[];
+  total: number; // how many answers close it: who is on autopilot or on holiday is not waited for
   my_bid: { amount: number | null } | null;
 };
 

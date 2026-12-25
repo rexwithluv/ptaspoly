@@ -310,7 +310,7 @@
       </article>
     {/each}
     {#if past.length}
-      <h3 class="lbl">{t('trade.history')}</h3>
+      <h3 class="lbl before">{t('trade.history')}</h3>
       <ul class="past">
         {#each past as o (o.id)}
           {@const m = mine(o)}
@@ -408,13 +408,15 @@
   .badge2.no { border-color: var(--bad); color: var(--bad); }
   .badge2 :global(svg) { width: 1em; height: 1em; }
   .lanes { display: grid; gap: 6px; margin: 0; }
-  .lane { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px; align-items: start; padding: 8px; border-radius: var(--radius-sm, 6px); background: var(--surface-2); }
+  .lane { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px; border-radius: var(--radius-sm, 6px); background: var(--surface-2); }
+  @media (max-width: 420px) { .lane { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
   .lane dd { display: grid; gap: 6px; }
   .line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
   .line em { font-style: normal; font-size: 0.82rem; font-weight: 800; color: var(--good); }
   .replaced, .past p { margin: 0; }
   .past p { line-height: 1.6; }
   .note { margin: 0; font-style: italic; color: var(--muted); }
+  .trades > .before { margin-top: 12px; }
   .past { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .past li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); background: var(--surface); font-size: 0.88rem; }
   .steps { display: flex; gap: 4px; }

@@ -284,7 +284,7 @@ await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s04: { owner:
 log(`${P.name} sees what is theirs under the board`);
 
 // ---------------------------------------------------------------- a trade with the new form (#183): table on a computer, steps on a phone
-await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s01: { owner: pid }, s02: { owner: qid } } });
+await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s01: { owner: pid }, s02: { owner: qid }, s09: { owner: pid } } });
 await open(P, A.gid);
 await P.page.getByRole('tab', { name: /Tratos/ }).click();
 const pbox = P.page.locator('.trades');
@@ -294,27 +294,47 @@ await pbox.getByRole('button', { name: 'Añadir 10' }).first().click();
 await pbox.getByText('Completas Tui vello.').first().waitFor();
 await pbox.getByRole('button', { name: new RegExp(`Enviar oferta a ${Q.name}`) }).click();
 await P.page.getByText('Oferta enviada').waitFor();
-// the other player, on a phone: a counter-offer opens on the last step, already filled in and with the hint for them
+// the other player, on a phone: the counter-offer is the offer received, to change it, on a single screen
 await Q.page.setViewportSize({ width: 375, height: 800 });
 await open(Q, A.gid);
 await Q.page.getByRole('tab', { name: /Tratos/ }).click();
 const qbox = Q.page.locator('.trades');
 await qbox.getByText(`${P.name} completa Tui vello.`).first().waitFor();
 await qbox.getByRole('button', { name: 'Contraoferta' }).click();
-assert(await qbox.locator('.steps [aria-current=step]').innerText().then((x) => /Enviar/.test(x)), 'a counter-offer opens on the last step');
-await qbox.getByRole('button', { name: 'Atrás' }).click();
-await qbox.getByRole('button', { name: 'Añadir 10' }).first().click(); // ask 10 ptas more: 20 in all
-await qbox.getByRole('button', { name: 'Siguiente' }).click();
-assert((await qbox.locator('.sum').innerText()).includes('20 ptas'), 'the counter-offer asks for 20 ptas');
-await qbox.getByRole('button', { name: /Enviar oferta/ }).click();
-await Q.page.getByText('Oferta enviada').waitFor();
+await qbox.getByRole('heading', { name: `Contraoferta a ${P.name}` }).waitFor();
+const sendCounter = qbox.getByRole('button', { name: 'Enviar contraoferta' });
+assert(await sendCounter.isDisabled(), 'the same trade is not a counter-offer');
+const get = qbox.getByRole('region', { name: 'Recibes' }), give = qbox.getByRole('region', { name: 'Das' });
+await get.getByRole('button', { name: 'Añadir 10' }).click(); // 10 ptas more: 20 in all
+await get.getByText('antes 10').waitFor();
+await give.getByRole('button', { name: /Quitar Catedral de Tui/ }).click();
+await give.getByText('quitada').waitFor();
+assert(await sendCounter.isDisabled(), 'with nothing on one side it would be a gift');
+await give.getByRole('button', { name: /Deshacer/ }).click();
+await get.getByRole('button', { name: `Añadir algo de ${P.name}` }).click();
+await get.getByRole('button', { name: /Praia da Ladeira/ }).click();
+await get.getByRole('button', { name: 'Cerrar' }).click();
+await get.getByText('añadida').waitFor();
+await qbox.getByText(/Pides también\s*Praia da Ladeira\s*y 10 ptas más\./).waitFor();
+await Q.page.screenshot({ path: `${SHOTS}/scenario-counter-phone.png`, fullPage: true });
+await sendCounter.click();
+await Q.page.getByText('Contraoferta enviada').waitFor();
+await qbox.getByText(`Tu contraoferta a ${P.name}`).waitFor();
 await Q.page.setViewportSize({ width: 1280, height: 900 });
 await open(P, A.gid);
 await P.page.getByRole('tab', { name: /Tratos/ }).click();
+// it says it is a counter-offer and what changes; what was offered before is still there to read
+const answer = pbox.locator('.offer.in');
+await answer.getByText(`${Q.name} te hace una contraoferta`).waitFor();
+await answer.getByText('nueva').waitFor();
+await answer.getByText('antes 10').waitFor();
+await pbox.locator('.past li').first().getByText('Con contraoferta').waitFor();
+await pbox.locator('.past li').first().getByText(/Dabas 10 ptas/).waitFor();
+await P.page.screenshot({ path: `${SHOTS}/scenario-counter-answer.png` });
 await pbox.getByRole('button', { name: 'Aceptar' }).click();
 await P.page.getByRole('alertdialog').getByRole('button', { name: 'Aceptar' }).click();
 assert(await until(async () => (await stateOf(P, A.gid)).properties.s02.owner === pid, 8000), 'the trade went through');
-log(`${P.name} and ${Q.name} traded with the new form, with a counter-offer from a phone`);
+log(`${P.name} and ${Q.name} traded: an offer from a computer, a counter-offer on a phone with what changes in words, and yes`);
 
 // tapping a street names who has each one of its colour, and says when someone has the whole group
 await open(P, A.gid);

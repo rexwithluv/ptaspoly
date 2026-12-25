@@ -86,6 +86,7 @@ Quien crea la partida puede cambiar Cruising por **la casa de la abuela** o por 
 Puedes proponer un trato **cuando quieras**, aunque no sea tu turno, en la pestaña **Tratos**:
 - se puede cambiar dinero, calles y cartas de Cruising, y **cada parte tiene que dar algo**: dar sin recibir nada es un regalo, no un trato (salvo si al crear la partida se marcó «Regalos en los tratos», o en partidas antiguas, creadas antes de esta regla);
 - la otra persona puede **aceptar**, **rechazar** o hacer una **contraoferta**;
+- la **contraoferta** parte de lo que te ofrecen: quitas o añades cosas, cambias el dinero y la envías. Sustituye a la oferta recibida, y a la otra persona le sale marcado lo que cambia;
 - desde el hueco de una propiedad que te falta (en **Propiedades**, si las ves como escrituras o tarjetas), **Proponer trato** te prepara uno justo para las dos partes: lo revisas, lo cambias si quieres y lo envías tú;
 - las ofertas caducan a los **dos días**;
 - no se pueden cambiar calles de un grupo que tenga casiñas: véndelas primero.

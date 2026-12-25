@@ -86,6 +86,8 @@ async function mailLink(to, subject) {
   }
   throw new Error(`no e-mail «${subject}» for ${to}`);
 }
+/** the dice that come next: one queue for the whole server, so the walks that use it ask for the same */
+const rolls = (page, list) => api(page, 'POST', '/test/dice', { rolls: list });
 const seen = new Set();
 /** a screen that matters: its accessibility and, if asked for, its picture */
 async function look(page, device, name) {
@@ -379,6 +381,68 @@ const flows = {
     await page.goto(`${BASE}/login`);
     await signIn(page, email);
     await page.getByText('Correo o contraseña incorrectos').waitFor();
+  },
+
+  // -------------------------------------------------------------- the room and the game
+  /** leaving a room you made: it says who keeps it, or that it goes */
+  async leaving(device) {
+    const ana = await member(device, 'Ana'), bea = await member(device, 'Bea');
+    const id = await room(ana);
+    let joins = 0;
+    await bea.page.route('**/join', async (r) => { joins++; await new Promise((ok) => setTimeout(ok, 500)); await r.continue(); });
+    await bea.page.goto(`${BASE}/games/${id}`);
+    await bea.page.getByRole('button', { name: /^Unirme/ }).dblclick();
+    await bea.page.getByText(/^Esperando a que Ana/).waitFor();
+    assert(joins === 1, `pressed twice, asked once (${joins})`);
+    await ana.page.goto(`${BASE}/games/${id}`);
+    await ana.page.getByText('Bea', { exact: true }).waitFor();
+    await ana.page.getByRole('button', { name: 'Salir de la sala' }).click();
+    const box = ana.page.getByRole('alertdialog');
+    await box.getByText('la lleva Bea').waitFor();
+    await look(ana.page, device, 'salir-de-la-sala');
+    await box.getByRole('button', { name: 'Salir de la sala' }).click();
+    await ana.page.waitForURL(/\/games$/);
+    // hers now: she can start it, and if she leaves there is nobody left
+    await bea.page.reload();
+    await bea.page.getByRole('button', { name: 'Empezar partida' }).waitFor();
+    await bea.page.getByRole('button', { name: 'Salir de la sala' }).click();
+    await bea.page.getByRole('alertdialog').getByRole('button', { name: 'Salir y borrar la sala' }).click();
+    await bea.page.waitForURL(/\/games$/);
+    await ana.page.goto(`${BASE}/games/${id}`);
+    await ana.page.getByRole('heading', { name: 'No puedes ver esta partida' }).waitFor();
+  },
+
+  /** an auction waiting for your bid: on a phone the bar takes you to it */
+  async auction(device) {
+    const ana = await member(device, 'Ana'), bea = await member(device, 'Bea');
+    const id = await room(ana);
+    await api(bea.page, 'POST', `/games/${id}/join`, {});
+    const game = await api(ana.page, 'POST', `/games/${id}/start`);
+    const [first, second] = game.participants.find((p) => p.id === game.current_participant_id).is_me ? [ana, bea] : [bea, ana];
+    // straight onto a property nobody has: declined, it goes to auction
+    const act = async (type) => api(first.page, 'POST', `/games/${id}/actions`, { type, version: (await api(first.page, 'GET', `/games/${id}`)).version });
+    await rolls(first.page, [[1, 2]]);
+    await act('roll');
+    await act('decline');
+    const { page } = second;
+    await page.goto(`${BASE}/games/${id}`);
+    await page.getByRole('tab', { name: /Historial/ }).waitFor();
+    for (const label of ['Vale', 'Entendido']) {
+      const b = page.getByRole('button', { name: label, exact: true });
+      if (await b.isVisible().catch(() => false)) await b.click();
+    }
+    const card = page.locator('.auction').first();
+    const above = await page.evaluate(() => document.querySelector('.auction').getBoundingClientRect().top < document.querySelector('.autopilot').getBoundingClientRect().top);
+    assert(above, 'the auction goes before «Jugar en automático»');
+    if (device === 'phone') {
+      const bar = page.getByRole('button', { name: 'Te falta 1 puja' });
+      await bar.waitFor();
+      await look(page, device, 'subasta-en-la-barra');
+      await bar.click();
+      await page.waitForFunction(() => { const r = document.querySelector('.auction').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * 0.7; });
+      await bar.waitFor({ state: 'detached' });
+    }
+    await card.waitFor();
   },
 
   // -------------------------------------------------------------- the administration

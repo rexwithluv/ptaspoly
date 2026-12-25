@@ -189,15 +189,18 @@
       (allowed.has('roll') || allowed.has('end_turn') || allowed.has('buy'))
   );
   /**
-   * Phones: a debt, the farolas or a prayer are answered in a card under the board, which can start
-   * below the screen (always on a tablet). Until it is in view, the bar says so and takes you there.
+   * Phones: a debt, the farolas, a prayer or an auction are answered in a card under the board, which can
+   * start below the screen (always on a tablet). Until it is in view, the bar says so and takes you there.
    */
   const task = $derived.by(() => {
-    if (!phone || !game || !gs || game.status !== 'active' || !game.my_turn || spectating) return null;
-    if (gs.phase === 'raising_funds' && gs.debt) return { text: t('game.task_debt', { n: gs.debt.amount }), icon: 'coins' };
-    if (gs.phase === 'streetlights') return { text: t('game.task_lamps'), icon: 'night' };
-    if (gs.phase === 'prayer' && gs.prayer?.player === myId) return { text: t('game.task_prayer'), icon: 'pray' };
-    return null;
+    if (!phone || !game || !gs || game.status !== 'active' || spectating || actionBar) return null;
+    const bids = me?.autopilot || !myPlayer || myPlayer.bankrupt ? 0 : game.auctions.filter((a) => a.my_bid == null).length;
+    const auctions = bids ? { text: t('auction.waiting', { n: bids }), icon: 'gavel', auctions: true } : null;
+    if (!game.my_turn) return auctions;
+    if (gs.phase === 'raising_funds' && gs.debt) return { text: t('game.task_debt', { n: gs.debt.amount }), icon: 'coins', auctions: false };
+    if (gs.phase === 'streetlights') return { text: t('game.task_lamps'), icon: 'night', auctions: false };
+    if (gs.phase === 'prayer' && gs.prayer?.player === myId) return { text: t('game.task_prayer'), icon: 'pray', auctions: false };
+    return auctions;
   });
   let taskSeen = $state(false);
   $effect(() => {
@@ -860,7 +863,7 @@
         </div>
       {/if}
 
-      {#if task}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
+      {#if task && !task.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
       {#if game.my_turn && gs.phase === 'prayer' && gs.prayer && gs.prayer.player === myId}
         {@const pr = gs.prayer}
         <PrayerCard questions={pr.questions} amount={pr.debt.amount} to={nameOf(pr.debt.creditor)} busy={busy || animating}
@@ -977,6 +980,10 @@
         </div>
       {/if}
 
+      <!-- what waits for an answer goes before the settings -->
+      {#if task?.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
+      <AuctionList {game} {board} onchanged={(g) => applyUpdate(g)} />
+
       {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me && (!game.practice || me.autopilot)}
         <div class="card autopilot" class:auto-on={me.autopilot}>
           {#if me.autopilot_reason === 'timeout'}
@@ -989,8 +996,6 @@
           <p id="autopilot-help" class="muted small">{t('game.autopilot_help')}</p>
         </div>
       {/if}
-
-      <AuctionList {game} {board} onchanged={(g) => applyUpdate(g)} />
 
       <div class="tabs" role="tablist" aria-label={t('game.sections')} tabindex="-1" onkeydown={tabKeys}>
         {#each TABS as key (key)}
@@ -1109,7 +1114,7 @@
     </div>
   {/if}
   {#if taskBar && task}
-    <div class="actionbar" bind:offsetHeight={barHeight} role="group" aria-label={t('game.your_turn')} inert={playersOpen && phone}>
+    <div class="actionbar" bind:offsetHeight={barHeight} role="group" aria-label={task.auctions ? t('auction.many', { n: game.auctions.length }) : t('game.your_turn')} inert={playersOpen && phone}>
       <button onclick={goToTask}><Icon name={task.icon} /> {task.text}</button>
     </div>
   {/if}

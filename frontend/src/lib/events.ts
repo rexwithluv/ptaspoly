@@ -1,5 +1,5 @@
 import { ptas } from './money';
-import { loc, t } from './i18n/index.svelte';
+import { boardVoice, loc, t } from './i18n/index.svelte';
 import { wholeGroup } from './groupbuild';
 import { cardText } from './boards';
 import { CHIP } from './squares';
@@ -43,11 +43,11 @@ export function describeEvent(
     }
     return t(key, params);
   };
-  const p: Record<string, unknown> = { who: name(ev.player), ...d, voice: board.voice ?? 'default' };
+  const p: Record<string, unknown> = { who: name(ev.player), ...d, voice: boardVoice(board) };
   const items = (side: Side) => {
     const parts = [...(side.squares ?? []).map((s) => sq(s))];
     if (side.cash) parts.push(ptas(side.cash));
-    if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards, voice: board.voice ?? 'default' }));
+    if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards, voice: boardVoice(board) }));
     return parts.length ? parts.join(', ') : t('common.nothing');
   };
 

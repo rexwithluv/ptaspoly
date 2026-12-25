@@ -1,6 +1,6 @@
 import { ptas } from './money';
 import { describeEvent } from './events';
-import { loc, t } from './i18n/index.svelte';
+import { boardVoice, loc, t } from './i18n/index.svelte';
 import { CHIP } from './squares';
 import type { Board, GameEvent, Participant } from './types';
 
@@ -17,7 +17,7 @@ export function narrate(ev: GameEvent, board: Board, participants: Participant[]
     return chips ? CHIP(s.id) : loc(s.name);
   };
   const d = ev.data as Record<string, any>;
-  const p = { who: name(ev.player), to: name(d.to ?? d.creditor), sq: sq(d.square), pick: Math.abs(ev.seq ?? 0), money: ptas(d.amount ?? d.price ?? 0), voice: board.voice ?? 'default' };
+  const p = { who: name(ev.player), to: name(d.to ?? d.creditor), sq: sq(d.square), pick: Math.abs(ev.seq ?? 0), money: ptas(d.amount ?? d.price ?? 0), voice: boardVoice(board) };
   let key: string | null = null;
   switch (ev.kind) {
     case 'dice_rolled': key = d.doubles ? 'narr.doubles' : null; break;

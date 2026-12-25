@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer, selectinload
 
-from ptaspoly_engine import Dice, list_boards, load_board, net_worth
+from ptaspoly_engine import Dice, list_boards, list_jails, load_board, net_worth
 
 from ..db import get_db, utcnow
 from ..deps import get_dice
@@ -78,6 +78,19 @@ def _seat_bots(db: Session, game: Game, user: User, n: int) -> None:
         bots_svc.add_bot(db, game, user)
 
 
+def _jails(config_dir, board) -> list[dict]:
+    """The jails to choose from on this board (#294): its own first (id null), with its two corners."""
+    def corner(sq) -> dict:
+        return {"icon": sq.icon, "short": sq.short or sq.name}
+
+    own = {s.type: s for s in board.squares if s.type in ("jail", "go_to_jail")}
+    out = [{"id": None, "name": own["jail"].short or own["jail"].name, "help": None,
+            "corners": [corner(own[k]) for k in ("jail", "go_to_jail") if k in own]}]
+    for jail_id, j in list_jails(config_dir, board.id).items():
+        out.append({"id": jail_id, "name": j.name, "help": j.help, "corners": [corner(j.jail), corner(j.go_to_jail)]})
+    return out
+
+
 @router.get("/boards")
 def boards(user: User = Depends(get_current_user)):
     """Boards to choose from when creating a game, with enough data for a small preview."""
@@ -96,6 +109,7 @@ def boards(user: User = Depends(get_current_user)):
             "emblem": board.emblem,
             "groups": [{"id": g.id, "color": g.color, "name": g.name} for g in board.groups],
             "squares": [{"type": s.type, "group": s.group, "name": s.name} for s in board.squares],
+            "jails": _jails(cfg.config_dir, board),
         })
     # the default board first, then by name
     return sorted(result, key=lambda b: (not b["default"], b["name"].get("es", b["id"])))
@@ -554,6 +568,8 @@ def rematch(public_id: str, body: RematchIn | None = None, user: User = Depends(
         # a board that is gone (Tui, retired in v1.10.0) gives way to the default one
         board_id = old.board_id if old.board_id in list_boards(get_settings().config_dir) else None
         settings, public = svc.GameSettings.model_validate(old.settings), bool(old.public)
+        if settings.jail not in list_jails(get_settings().config_dir, board_id or get_settings().default_board):
+            settings = settings.model_copy(update={"jail": None})  # nor is its jail there any more
         invite = None
     else:
         # rules the old game did not have yet are not in the settings sent back: create_game gives

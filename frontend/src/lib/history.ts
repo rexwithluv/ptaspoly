@@ -5,7 +5,7 @@
  * or lost. Pure: the game page renders it.
  */
 import { describeEvent } from './events';
-import { t } from './i18n/index.svelte';
+import { boardVoice, t } from './i18n/index.svelte';
 import { groupThousands } from './money';
 import { CHIP } from './squares';
 import type { Board, GameEvent, Participant } from './types';
@@ -50,7 +50,7 @@ export function cashDelta(ev: GameEvent, player: string): number {
 const CARD_MONEY = (ev: GameEvent) => (ev.kind === 'collected' || ev.kind === 'paid') && (ev.data as Record<string, any>).reason === 'card';
 
 export function historyTurns(events: GameEvent[], board: Board, participants: Participant[], me: string | null): HistoryTurn[] {
-  const voice = board.voice ?? 'default';
+  const voice = boardVoice(board);
   const name = (id: string | null | undefined) => participants.find((p) => p.engine_id === id)?.name ?? '—';
   const say = (ev: GameEvent) => describeEvent(ev, board, participants, me, true);
   const turns: HistoryTurn[] = [];

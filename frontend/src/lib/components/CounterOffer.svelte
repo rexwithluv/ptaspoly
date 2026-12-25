@@ -10,6 +10,7 @@
   import { groupColor } from '$lib/squares';
   import { changeText, isSame, sideChange, tradeable, tradeHints } from '$lib/trade';
   import type { Board, Game, Participant, TradeOffer, TradeSide } from '$lib/types';
+  import { stillThere, type UnsentTrade } from '$lib/unsent';
   import BotBadge from './BotBadge.svelte';
   import Piece from './Piece.svelte';
   import RichText from './RichText.svelte';
@@ -17,9 +18,11 @@
   import TradeStepper from './TradeStepper.svelte';
   import TradeTiles from './TradeTiles.svelte';
 
-  let { game, board, offer, busy = false, onsend, oncancel }: {
+  let { game, board, offer, busy = false, onsend, oncancel, kept = null, onkeep }: {
     game: Game; board: Board; offer: TradeOffer; busy?: boolean;
     onsend: (give: TradeSide, receive: TradeSide, note: string) => void; oncancel: () => void;
+    /** how it was before going to another tab, and where to keep it */
+    kept?: Extract<UnsentTrade, { kind: 'counter' }> | null; onkeep?: (now: UnsentTrade) => void;
   } = $props();
 
   type Kind = 'get' | 'give';
@@ -28,7 +31,7 @@
   const was: Record<Kind, TradeSide> = untrack(() => ({ get: copy(offer.give), give: copy(offer.receive) }));
   let now = $state<Record<Kind, TradeSide>>({ get: copy(was.get), give: copy(was.give) });
   let adding = $state<Record<Kind, boolean>>({ get: false, give: false });
-  let note = $state('');
+  let note = $state(untrack(() => kept?.note ?? ''));
   let addButton = $state<Record<Kind, HTMLButtonElement | null>>({ get: null, give: null });
   let closeButton = $state<Record<Kind, HTMLButtonElement | null>>({ get: null, give: null });
   let title = $state<HTMLElement | null>(null);
@@ -44,6 +47,10 @@
   const oneSided = $derived(!!st.rules.two_sided_trades && (isEmpty(now.get) || isEmpty(now.give)));
   const hints = $derived(tradeHints(board, st, me.engine_id, them.engine_id, now.give, now.get));
   const mortgaged = $derived(now.get.squares.some((id) => st.properties[id]?.mortgaged));
+
+  const has = (p: Participant) => ({ squares: tradeable(board, st, p.engine_id).map((s) => s.id), cash: player(p)?.cash ?? 0, jail_cards: player(p)?.jail_cards.length ?? 0 });
+  untrack(() => { if (kept) now = { get: stillThere(kept.get, has(them)), give: stillThere(kept.give, has(me)) }; });
+  $effect(() => onkeep?.({ kind: 'counter', offer: offer.id, get: now.get, give: now.give, note }));
 
   /** the squares of the offer stay in their place, also the ones taken out; the new ones go after */
   const rows = (k: Kind) => [...was[k].squares, ...change[k].added].map((id) => ({

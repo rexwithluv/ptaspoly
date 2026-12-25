@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { api, ApiError } from '$lib/api';
   import { askConfirm } from '$lib/confirm.svelte';
   import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
@@ -15,6 +15,7 @@
   import MentionPicker from './MentionPicker.svelte';
   import Piece from './Piece.svelte';
   import ReportSheet from './ReportSheet.svelte';
+  import { keepUnsent, unsent } from '$lib/unsent';
 
   /**
    * The game wall. Plain text only (Svelte escapes it); "#Teis" style mentions of a square
@@ -27,7 +28,10 @@
   let { game, board, visible, onread }: { game: Game; board: Board; visible: boolean; onread: () => void } = $props();
   const MAX = 500;
   let messages = $state<WallMessage[]>([]);
-  let text = $state('');
+  // half a message is still there after a look at another tab
+  const gid = untrack(() => game.id);
+  let text = $state(unsent('message', gid) ?? '');
+  $effect(() => keepUnsent('message', gid, text || null));
   let busy = $state(false);
   let list: HTMLOListElement | undefined = $state();
   const lastId = $derived(messages.length ? messages[messages.length - 1].id : 0);

@@ -37,6 +37,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Un aviso cuando hay versión nueva.** Solo si trae novedades de verdad, una vez por versión y nunca en tus horas de silencio. Se apaga en Ajustes, en «Avisos».
 - **Contraofertas mucho más claras.** Se abre lo que te ofrecen y lo cambias en una sola pantalla: quitas, añades o tocas el dinero. Lo que cambias queda marcado («antes 200», «añadida», «quitada») y la otra persona lo ve al recibirla. En «Anteriores» ahora se lee qué se ofrecía en cada trato.
 - **Arreglado:** una contraoferta podía acabar en otra persona y cerraba la oferta original.
+- **Un trato a medias ya no se pierde.** Mira el tablero o el chat y, al volver, sigue como lo dejaste. También las contraofertas y el mensaje que estabas escribiendo.
 - **La cárcel, a tu gusto.** Cruising sigue siendo la de siempre, pero al crear la partida puedes cambiarla por la casa de la abuela o por la cárcel de toda la vida. Cambian el nombre, los dibujos y las cartas; las reglas son las mismas.
 - **Se ve para quién es cada tablero.** «Para todo el público», «Subidito de tono» o «+18», al crear la partida, al buscarla y en la sala antes de unirte. Con la casa de la abuela o la cárcel de siempre, el tablero de Tui-Vigo pasa a ser para todo el público.
 - **Y puedes quitar lo +18.** En Ajustes, «Al jugar», marca «Ocultar lo +18» y no lo verás al crear ni al buscar partida. Las que ya juegas siguen ahí.

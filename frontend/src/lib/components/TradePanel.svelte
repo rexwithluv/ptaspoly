@@ -18,6 +18,7 @@
   import { play } from '$lib/sound';
   import { toast } from '$lib/toast.svelte';
   import type { Board, Game, Participant, TradeOffer, TradeSide } from '$lib/types';
+  import { keepUnsent, stillThere, unsent, type UnsentTrade } from '$lib/unsent';
   import Piece from './Piece.svelte';
   import BotBadge from './BotBadge.svelte';
   import CounterOffer from './CounterOffer.svelte';
@@ -73,8 +74,35 @@
   const oneSided = $derived(!!st.rules.two_sided_trades && (!hasSomething(give) || !hasSomething(receive)));
 
   async function load() {
-    offers = await api<TradeOffer[]>(`/games/${game.id}/trades`).catch(() => offers);
+    const list = await api<TradeOffer[]>(`/games/${game.id}/trades`).catch(() => null);
+    if (!list) return;
+    offers = list;
+    // a counter-offer half made, before going to another tab
+    if (kept?.kind !== 'counter' || answering || composing) return;
+    answering = list.find((o) => o.id === (kept as { offer: string }).offer && o.status === 'pending') ?? null;
+    if (!answering) { kept = null; toast(t('err.offer_closed'), 'info'); }
   }
+
+  /* What you are making is still there after a look at the board: this panel goes away with its tab */
+  const gid = untrack(() => game.id);
+  let kept = $state.raw<UnsentTrade | null>(unsent('trade', gid));
+  const has = (p: Participant | null | undefined) => ({ squares: p ? tradeable(board, st, p.engine_id).map((s) => s.id) : [], cash: cashOf(p ?? null), jail_cards: cardsOf(p ?? null) });
+  untrack(() => {
+    if (kept?.kind !== 'new') return;
+    const { target: to, note: words, step: at, ...sides } = kept;
+    composing = true;
+    target = others.some((p) => p.id === to) ? to : null;
+    give = stillThere(sides.give, has(me));
+    receive = stillThere(sides.receive, has(targetP));
+    note = words;
+    step = target == null ? firstStep : at;
+  });
+  $effect(() => {
+    if (composing) keepUnsent('trade', gid, { kind: 'new', target, give, receive, note, step });
+    else if (!answering && kept?.kind !== 'counter') keepUnsent('trade', gid, null);
+  });
+  /** no longer answering: sent, cancelled or closed by the other person */
+  function stopAnswering() { answering = null; kept = null; }
   $effect(() => {
     void game.activity;
     load();
@@ -82,7 +110,7 @@
 
   function start(to: number | null = null) {
     composing = true;
-    answering = null;
+    stopAnswering();
     target = to ?? (others.length === 1 ? others[0].id : null);
     give = empty();
     receive = empty();
@@ -93,13 +121,20 @@
   // whoever made it took it back, or its time ran out, while you were changing it
   $effect(() => {
     if (!answering || busy || offers.some((o) => o.id === answering!.id && o.status === 'pending')) return;
-    answering = null;
+    stopAnswering();
     toast(t('err.offer_closed'), 'info');
   });
   $effect(() => {
     if (!propose) return;
     const { to, square } = propose;
     untrack(() => {
+      // already making a trade with them: one more thing to ask for
+      if (composing && target === to && suggestion !== 'loading') {
+        if (!receive.squares.includes(square)) receive.squares = [...receive.squares, square];
+        step = 3;
+        onproposed?.();
+        return;
+      }
       start(to);
       receive = { ...empty(), squares: [square] };
       onproposed?.();
@@ -143,7 +178,7 @@
   const send = (body: { to: number | null; give: TradeSide; receive: TradeSide; note: string; counter_of?: string }) => run(async () => {
     const sent = await api<TradeOffer>(`/games/${game.id}/trades`, { method: 'POST', body: { ...body, note: body.note || null } });
     composing = false;
-    answering = null;
+    stopAnswering();
     // a bot (#250) answers at once: yes, no, or the same trade for another sum
     if (sent.status === 'accepted') toast(t('trade.done'), 'good');
     else if (sent.status === 'countered') toast(t('trade.bot_countered', { name: nameOf(sent.to) }), 'info', 6000);
@@ -277,7 +312,8 @@
 <div class="stack trades">
   {#if answering}
     {@const o = answering}
-    {#key o.id}<CounterOffer {game} {board} offer={o} {busy} oncancel={() => (answering = null)}
+    {#key o.id}<CounterOffer {game} {board} offer={o} {busy} oncancel={stopAnswering}
+      kept={kept?.kind === 'counter' && kept.offer === o.id ? kept : null} onkeep={(k) => keepUnsent('trade', gid, k)}
       onsend={(give, receive, note) => send({ to: o.from, give, receive, note, counter_of: o.id })} />{/key}
   {:else if !composing}
     <button class="secondary" onclick={() => start()} disabled={!others.length}><Icon name="swap" />{t('trade.new')}</button>

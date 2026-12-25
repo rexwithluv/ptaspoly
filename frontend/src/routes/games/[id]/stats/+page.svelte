@@ -89,6 +89,8 @@
           </table>
         </section>
       {/each}
+      <!-- nobody rolled: nothing to tell about the board -->
+      {#if stats.visited || stats.earned || stats.sums.some(Boolean)}
       <section class="card" aria-labelledby="h-squares">
         <h2 id="h-squares"><Icon name="board" size="1.3em" /> {t('gs.squares')}</h2>
         <dl>
@@ -97,6 +99,7 @@
         </dl>
         {#if stats.sums.some(Boolean)}<DiceSums sums={stats.sums} />{/if}
       </section>
+      {/if}
     </div>
   {/if}
 </div>

@@ -1,0 +1,76 @@
+# "Guiño" deck for the BoyBerry board (the chance deck: same effects as chance.yaml). See chance.yaml for the format.
+# «gloryhole» is the proposed name for the building after four casiñas (the iglesia elsewhere).
+# The cards that quote public people use their own public words (see the proposal's «Guiños»).
+id: chance
+name: { es: "Guiño", gl: "Chiscadela" }
+cards:
+  - id: ch_go
+    text:
+      es: "Sales a la calle Valverde a que te dé el aire. Vas directamente a la Salida."
+      gl: "Saes á rúa Valverde a que che dea o aire. Vas directamente á Saída."
+    effect: { type: move_to, target: go }
+  - id: ch_bed
+    text:
+      es: "Te hacen sitio en la cama redonda. Avanza hasta allí y no preguntes de quién es cada pierna."
+      gl: "Fanche sitio na cama redonda. Avanza ata alí e non preguntes de quen é cada perna."
+    effect: { type: move_to, target: s22 }
+  - id: ch_latch
+    text:
+      es: "Por fin una cabina libre con pestillo. Avanza hasta ella (no cierra, y lo sabes)."
+      gl: "Por fin unha cabina libre con pecho. Avanza ata ela (non pecha, e sábelo)."
+    effect: { type: move_to, target: s17 }
+  - id: ch_transit
+    text:
+      es: "Encienden las luces a las seis y te ves la cara. Corres al transporte más cercano; si ya es de alguien, paga el doble por la vergüenza."
+      gl: "Acenden as luces ás seis e vésche a cara. Corres ao transporte máis próximo; se xa é de alguén, paga o dobre pola vergoña."
+    effect: { type: move_to_nearest, square_type: transit, rent_multiplier: 2 }
+  - id: ch_utility
+    text:
+      es: "Se te empañan las gafas en el laberinto. Ve al servicio más cercano; si ya es de alguien, paga 10 veces los dados."
+      gl: "Embázanseche as lentes no labirinto. Vai ao servizo máis próximo; se xa é de alguén, paga 10 veces os dados."
+    effect: { type: move_to_nearest, square_type: utility, dice_multiplier: 10 }
+  - id: ch_back3
+    text:
+      es: "Vuelves a la taquilla: te dejaste los calzoncillos. Retrocede 3 casillas."
+      gl: "Volves ao armario: deixaches os calzóns. Retrocede 3 casas."
+    effect: { type: move_by, steps: -3 }
+  - id: ch_cruising
+    text:
+      es: "Grabas tu reseña de la Casa de Campo y la cierras con «¿Queréis que vaya por la noche a grabar? ¡Decidme en los comentarios!». ¡Te fuiste de Cruising! Sin pasar por la Salida."
+      gl: "Gravas a túa recensión da Casa de Campo e péchala con «¿Queréis que vaya por la noche a grabar? ¡Decidme en los comentarios!». ¡Marchaches de Cruising! Sen pasar pola Saída."
+    effect: { type: go_to_jail }
+  - id: ch_out
+    text:
+      es: "Te sellan la mano para volver a entrar. Guarda esta carta para salir de Cruising."
+      gl: "Sélanche a man para volver entrar. Garda esta carta para saír de Cruising."
+    effect: { type: get_out_card }
+  - id: ch_galicia
+    text:
+      es: "Le explicas al camarero que «todos en Galicia somos así» y te invita a un licor café. Cobra 50 ptas."
+      gl: "Explícaslle ao camareiro que «todos en Galicia somos así» e convídate a un licor café. Cobra 50 ptas."
+    effect: { type: collect, amount: 50 }
+  - id: ch_final_boss
+    text:
+      es: "Pinchan «FINAL BOSS», de Mia Skylar, y ganas el concurso de baile de la barra. Cobra 150 ptas."
+      gl: "Pinchan «FINAL BOSS», de Mia Skylar, e gañas o concurso de baile da barra. Cobra 150 ptas."
+    effect: { type: collect, amount: 150 }
+  - id: ch_shot
+    text:
+      es: "Pides «algo que entre bien» y te ponen un chupito de tequila. Paga 15 ptas."
+      gl: "Pides «algo que entre ben» e póñenche un chupito de tequila. Paga 15 ptas."
+    effect: { type: pay, amount: 15 }
+  - id: ch_repairs
+    text:
+      es: "Revisión de cabinas: alguien ha vuelto a agrandar un agujero. Paga 25 ptas por casiña y 100 ptas por gloryhole."
+      gl: "Revisión de cabinas: alguén volveu agrandar un burato. Paga 25 ptas por casiña e 100 ptas por gloryhole."
+    effect: { type: repairs, per_house: 25, per_hotel: 100 }
+  - id: ch_round
+    text:
+      es: "Te toca invitar a todo el cuarto oscuro, aunque no sepas a quién. Paga 50 ptas a cada participante."
+      gl: "Tócache convidar a todo o cuarto escuro, aínda que non saibas a quen. Paga 50 ptas a cada participante."
+    effect: { type: pay_each, amount: 50 }
+  - id: ch_stairs
+    text:
+      es: "Bajas «solo a mirar». Avanza hasta La escalera."
+      gl: "Baixas «só a mirar». Avanza ata A escaleira."
+    effect: { type: move_to, target: s09 }

@@ -262,7 +262,7 @@
           </label></li>
         {/each}
       </ul>
-      <button onclick={inviteFriends} disabled={busy || !picked.length}>{t('friends.invite_n', { n: picked.length })}</button>
+      <button onclick={inviteFriends} disabled={busy || !picked.length}>{picked.length ? t('friends.invite_n', { n: picked.length }) : t('friends.invite_who')}</button>
       <p class="small muted center">{t('friends.seats_left', { n: seatsLeft })}</p>
     {/if}
   </Sheet>
@@ -282,7 +282,7 @@
   /* the seats: two or three across, taken ones first; a free one says so and has a dashed edge */
   .players { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(148px, 30%), 1fr)); gap: 8px; }
   .players li {
-    display: flex; align-items: center; gap: 8px; min-height: 58px; min-width: 0; padding: 6px 4px 6px 8px;
+    display: flex; align-items: center; gap: 6px; min-height: 58px; min-width: 0; padding: 6px 0 6px 8px;
     border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2);
   }
   .players :global(svg) { flex: none; }
@@ -291,7 +291,7 @@
   .who { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
   .who strong { overflow-wrap: anywhere; }
   .tag { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.85rem; }
-  .remove { flex: none; width: 36px; height: 44px; color: var(--muted); }
+  .remove { flex: none; width: 28px; margin-left: -8px; height: 44px; color: var(--muted); }
   .remove:hover { color: var(--text); }
 
   /* the ways to fill the table, all the same size */

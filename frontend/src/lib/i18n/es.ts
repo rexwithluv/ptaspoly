@@ -1634,6 +1634,7 @@ export const es = {
   'friends.room_help': 'Entran directamente en la sala y les llega un aviso. Si no les apetece, pueden salir.',
   'friends.invite_friends': 'Invitar amistades',
   'friends.in_room': 'ya está en la sala',
+  'friends.invite_who': 'Elige a quién invitar',
   'friends.invite_n': (p: P) => `Invitar a ${p.n}`,
   'friends.seats_left': (p: P) => (p.n === 1 ? 'Queda 1 sitio.' : `Quedan ${p.n} sitios.`),
   'err.already_friends': 'Ya tenéis amistad.',

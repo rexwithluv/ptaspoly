@@ -1262,5 +1262,44 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   log('the practice game: advice read once, bots that answer at once, no clock, and it leaves nothing behind');
 }
 
+// ---------------------------------------------------------------- «Terminar el turno solo», after the dice or after anything else; and «Libres»
+{
+  const prefs = async (on) => { for (const p of [ana, bea]) await api(p, 'PATCH', '/me', { ui_prefs: { ...(await api(p, 'GET', '/me')).ui_prefs, auto_end: on } }); };
+  await prefs(true);
+  const E = await startGame([ana, bea]), who = E.first, page = who.page, mine = async () => (await api(who, 'GET', `/games/${E.gid}`)).my_turn;
+  await api(who, 'POST', '/test/dice', { rolls: [[1, 2], [1, 3], [2, 3]] });
+  await open(who, E.gid);
+  await act(page, 'Tirar los dados');
+  await page.getByRole('button', { name: /^Comprar/ }).first().waitFor();
+  await page.waitForTimeout(4000);
+  assert(await mine(), 'with something on offer the turn waits for you');
+  await page.getByRole('button', { name: /^Comprar/ }).first().click();
+  assert(await until(async () => !(await mine()), 12000), 'bought: nothing left to decide, and the turn ends by itself');
+  log('the turn ends by itself after buying too');
+  // stopped by hand, it stays stopped, also after opening the game again
+  await api(E.second, 'POST', `/games/${E.gid}/actions`, { type: 'roll', version: (await api(E.second, 'GET', `/games/${E.gid}`)).version });
+  await api(E.second, 'POST', `/games/${E.gid}/actions`, { type: 'end_turn', version: (await api(E.second, 'GET', `/games/${E.gid}`)).version }).catch(() => {});
+  assert(await until(mine, 8000), 'their turn again');
+  await api(who, 'POST', `/test/games/${E.gid}/state`, { players: { [E.eid[who.name]]: { position: 5 } } }); // 5 + 5: Cruising, just visiting
+  await open(who, E.gid);
+  await act(page, 'Tirar los dados');
+  await page.locator('.auto-end').getByRole('button', { name: 'Cancelar' }).click({ timeout: 12000 });
+  await open(who, E.gid);
+  await page.waitForTimeout(4500);
+  assert(await mine(), 'stopped by hand, the turn is yours to end');
+  log('stopping the countdown lasts the whole turn');
+  await prefs(false);
+  // every property with an owner: «Libres» has nothing to say
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.getByRole('radio', { name: /^Libres/ }).waitFor();
+  const all = Object.keys((await api(who, 'GET', `/games/${E.gid}`)).state.properties);
+  await api(who, 'POST', `/test/games/${E.gid}/state`, { properties: Object.fromEntries(all.map((s, i) => [s, { owner: E.eid[i % 2 ? who.name : E.second.name] }])) });
+  await open(who, E.gid);
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.getByRole('radio', { name: /^Mías|^Tuyas|^Mis/ }).waitFor();
+  assert((await page.getByRole('radio', { name: /^Libres/ }).count()) === 0, 'no filter for free properties when none is left');
+  log('«Libres» goes away when everything has an owner');
+}
+
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

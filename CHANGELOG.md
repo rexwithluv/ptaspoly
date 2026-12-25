@@ -93,7 +93,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - Si un enlace del correo ha caducado, ahí mismo puedes pedir otro.
 - Si algo falla al activar los avisos, al aceptar las condiciones o al pedir más partidas terminadas, la app lo dice.
 - En el Inicio, si te toca jugar, eso va lo primero.
-- Las subastas que esperan tu puja van antes que «Jugar en automático» y, en el móvil, la barra de abajo te lleva a ellas.
+- Las subastas que esperan tu puja van antes que lo demás y, en el móvil, la barra de abajo te lleva a ellas.
+- **«Terminar el turno solo» ya funciona siempre.** Antes solo contaba justo después de tirar, así que si comprabas algo o volvías a abrir la partida, no terminaba. Ahora la cuenta atrás sale en cuanto no te queda nada que decidir. Si la paras, o te pones a edificar o a hipotecar, ese turno lo terminas tú.
+- **«Jugar en automático» ya no ocupa media pantalla.** Está al final de la lista de jugadoras (en el móvil, toca la franja del dinero) y, mientras lo tienes puesto, es una sola línea.
+- En «Propiedades», el filtro «Libres» desaparece cuando ya no queda ninguna libre.
 - Al salir de una sala que has creado, la app pregunta antes y dice quién se queda con ella, o que se borra.
 - En la sala, pulsar dos veces seguidas ya no repite la acción.
 - En el móvil, si la partida acaba mientras miras otra pestaña, la barra de abajo te lo dice y te lleva al final.

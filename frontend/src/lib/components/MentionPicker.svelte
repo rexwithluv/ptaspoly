@@ -69,6 +69,22 @@
     field.focus();
   }
 
+  /*
+   * A finger chooses when it is lifted. A phone takes the focus (and its keyboard) away between the
+   * touch and the click, and with the focus gone the list closes before the click gets to it (#383):
+   * taking the touch for ourselves, none of that happens. A finger that moves is scrolling the list.
+   */
+  let from: { x: number; y: number } | null = null;
+  const touchstart = (e: TouchEvent) => (from = { x: e.touches[0].clientX, y: e.touches[0].clientY });
+  function touchend(e: TouchEvent, p: Participant) {
+    const at = e.changedTouches[0];
+    const still = from !== null && Math.hypot(at.clientX - from.x, at.clientY - from.y) < 10;
+    from = null;
+    if (!still || !e.cancelable) return;
+    e.preventDefault();
+    choose(p);
+  }
+
   function keydown(e: KeyboardEvent) {
     if (!open || e.isComposing) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -113,7 +129,8 @@
       <!-- the keys are the box's (aria-activedescendant): the options take only taps and clicks -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <li id={optionId(p)} role="option" aria-selected={i === index} class:active={i === index}
-        onpointerdown={(e) => e.preventDefault()} onclick={() => choose(p)} onpointerenter={() => (index = i)}>
+        onmousedown={(e) => e.preventDefault()} onclick={() => choose(p)} ontouchstart={touchstart} ontouchend={(e) => touchend(e, p)}
+        onpointerenter={(e) => { if (e.pointerType === 'mouse') index = i; }}>
         <span class="piece" aria-hidden="true"><Piece piece={p.piece} color={p.color} size={24} /></span>
         <span class="name">{p.name}</span>
         <span class="nick">@{p.username}</span>

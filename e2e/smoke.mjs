@@ -488,7 +488,10 @@ log('chat: the card box from Ajustes; Intro sends, Mayús+Intro starts a new lin
   assert(await option.getAttribute('aria-selected') === 'true', 'the first match is the active option');
   assert(await list.getByRole('option', { name: /Ana/ }).count() === 0, 'you are not in your own list');
   await axe(ana.page, 'wall: mention list');
+  // a phone takes the focus and its keyboard away after a touch, unless the page keeps the touch for itself (#383)
+  await ana.page.evaluate(() => addEventListener('touchend', (e) => { window.keptTouch = e.defaultPrevented; }, { once: true }));
   await option.tap();
+  assert(await ana.page.evaluate(() => window.keptTouch) && await anaBox.evaluate((el) => el === document.activeElement), 'choosing with a finger leaves the keyboard open');
   assert((await anaBox.inputValue()) === `Te la compro, @${beaAt} `, 'choosing puts «@nick » in the text');
   assert(await list.count() === 0 && await anaBox.getAttribute('aria-expanded') === 'false', 'the list closes');
   await anaBox.press('Enter');

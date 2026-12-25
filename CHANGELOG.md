@@ -88,6 +88,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - Si un enlace del correo ha caducado, ahí mismo puedes pedir otro.
 - Si algo falla al activar los avisos, al aceptar las condiciones o al pedir más partidas terminadas, la app lo dice.
 - En el Inicio, si te toca jugar, eso va lo primero.
+- Las subastas que esperan tu puja van antes que «Jugar en automático» y, en el móvil, la barra de abajo te lleva a ellas.
+- Al salir de una sala que has creado, la app pregunta antes y dice quién se queda con ella, o que se borra.
+- En la sala, pulsar dos veces seguidas ya no repite la acción.
 - Una sala completa lo dice, en lugar de enseñar un «Unirme» que no funcionaba.
 - Con la verificación en dos pasos, cambiar la contraseña desde el correo ya no te deja entrar sin el código.
 

@@ -6,8 +6,8 @@
   import { goto, onNavigate } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import { api, UNCONFIRMED } from '$lib/api';
-  import { i18n, setLocale, t } from '$lib/i18n/index.svelte';
+  import { api, ApiError, UNCONFIRMED } from '$lib/api';
+  import { errorMessage, i18n, setLocale, t } from '$lib/i18n/index.svelte';
   import { loadMe, session, setMe } from '$lib/session.svelte';
   import AccountMenu from '$lib/components/AccountMenu.svelte';
   import ConfirmEmail from '$lib/components/ConfirmEmail.svelte';
@@ -19,6 +19,7 @@
   import IconSprite from '$lib/icons/IconSprite.svelte';
   import { setMenuMusic } from '$lib/music';
   import { MENU_TRACK } from '$lib/soundtrack';
+  import { toast } from '$lib/toast.svelte';
   import { applyTheme, ui } from '$lib/theme.svelte';
   import { turns, waitsForYou, watchTurns } from '$lib/turns.svelte';
   import { watchFriends } from '$lib/friends.svelte';
@@ -130,12 +131,27 @@
   // not inside a game, where it pushed the board down: there the account menu says «nueva»
   const showNews = $derived(!!session.me?.news.length && !isPublic && !session.me.legal_pending.length && !inGame && !locked);
   async function dismissNews() {
-    setMe(await api('/me/news-seen', { method: 'POST' }));
+    try {
+      setMe(await api('/me/news-seen', { method: 'POST' }));
+    } catch (e) {
+      toast(errorMessage(e instanceof ApiError ? e.code : undefined), 'error');
+    }
   }
 
+  let accepting = $state(false);
+  let legalError = $state<string | null>(null);
+  let legalTitle = $state<HTMLElement>();
+  $effect(() => legalTitle?.focus());
   async function acceptLegal() {
-    const me = await api('/me/legal-acceptances', { method: 'POST', body: { documents: session.me?.legal_pending } });
-    setMe(me);
+    accepting = true;
+    legalError = null;
+    try {
+      setMe(await api('/me/legal-acceptances', { method: 'POST', body: { documents: session.me?.legal_pending } }));
+    } catch (e) {
+      legalError = errorMessage(e instanceof ApiError ? e.code : undefined);
+    } finally {
+      accepting = false;
+    }
   }
 </script>
 
@@ -218,15 +234,19 @@
 
 {#if session.me && session.me.legal_pending.length && !isPublic && !locked}
   <div class="modal-backdrop">
-    <div class="card dialog modal stack" role="dialog" aria-modal="true">
-      <h2>{t('legal.update_title')}</h2>
+    <div class="card dialog modal stack" role="dialog" aria-modal="true" aria-labelledby="legal-title">
+      <h2 id="legal-title" tabindex="-1" bind:this={legalTitle}>{t('legal.update_title')}</h2>
       <p>{t('legal.update_text')}</p>
       <ul>
         {#each session.me.legal_pending as doc}
           <li><a href="{base}/{doc}" target="_blank" rel="noopener">{t(`legal.${doc}`)}</a></li>
         {/each}
       </ul>
-      <button onclick={acceptLegal}>{t('legal.accept')}</button>
+      {#if legalError}<p class="error" role="alert">{legalError}</p>{/if}
+      <div class="row">
+        <button onclick={acceptLegal} disabled={accepting}>{t('legal.accept')}</button>
+        <button class="quiet" onclick={logout}>{t('nav.logout')}</button>
+      </div>
     </div>
   </div>
 {/if}

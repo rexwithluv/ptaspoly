@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toast } from '$lib/toast.svelte';
   /*
    * Settings (#111): how the app works for you. Who you are lives in the profile.
    * A phone opens on an index that already says how each thing is set; each row leads to its own
@@ -176,8 +177,8 @@
   const deleteAccount = (e: SubmitEvent) => send(e, delErrors, async () => {
     await api('/me', { method: 'DELETE', body: { password: del } });
     setMe(null);
-    alert(t('profile.deleted'));
-    goto(`${base}/login`);
+    toast(t('profile.deleted'), 'good');
+    goto(`${base}/hello`);
   });
 
   onMount(() => {

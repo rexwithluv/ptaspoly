@@ -30,7 +30,6 @@
   <div class="go"><a class="btn big" href="#x">Pide acceso</a><a class="btn big secondary" href="#x">Entrar</a></div>
   <p class="code"><a class="btn quiet small" href="#x"><Icon name="ticket" />Tengo un código de invitación</a></p>
 {/snippet}
-{#snippet free()}<ul class="free">{#each ['Gratis', 'Sin anuncios', 'Sin dinero real'] as x}<li><Icon name="check" size="18px" />{x}</li>{/each}</ul>{/snippet}
 
 {#if v === 'w'}
   <div class="narrow stack m">
@@ -52,7 +51,7 @@
         <div class="say">
           <h1>Compra calles, construye casiñas y arruina a tu gente</h1>
           <p>Un juego de mesa por turnos, en castellano y en gallego. Cada quien juega cuando puede: no hace falta quedar a una hora.</p>
-          {@render go()}{@render free()}
+          {@render go()}
         </div>
         <div class="show" aria-hidden="true">
           <Board board={board as any} state={st} participants={P as any} positions={at} activeId="p0" onselect={() => {}}>
@@ -66,7 +65,7 @@
         <div class="say">
           <h1>La plaza de siempre, para jugar con tu gente</h1>
           <p>Comprad calles, construid casiñas y arruinaos con cariño. Cada quien juega su turno cuando puede: no hace falta quedar a una hora.</p>
-          {@render go()}{@render free()}
+          {@render go()}
         </div>
       </section>
     {/if}
@@ -97,7 +96,6 @@
   .hero { display: grid; gap: 20px; }
   .say { display: grid; gap: 14px; font-size: 1.1rem; min-width: 0; }
   .go { display: flex; flex-wrap: wrap; gap: 10px; } .go .btn { flex: 1 1 140px; text-align: center; justify-content: center; }
-  .free { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 1rem; font-weight: 700; } .free li { display: flex; gap: 5px; align-items: center; color: var(--good); }
   .mid { height: 100%; display: grid; place-content: center; justify-items: center; font-family: var(--f-display); font-size: 1.5rem; gap: 6px; text-align: center; } .mid p { font-family: var(--f-body, inherit); font-size: 1rem; line-height: 1.2; max-width: 12em; }
   .how, .two { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
   .how li { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; align-items: center; margin: 0; }

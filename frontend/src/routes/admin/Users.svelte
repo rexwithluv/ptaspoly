@@ -81,7 +81,8 @@
 {#snippet actions(u: UserRow, small: boolean)}
   {#if u.id !== session.me?.id && (!u.is_admin || u.two_factor || !u.verified)}
     <div class="actions" class:line={small}>
-      {#if !u.verified}<button class="secondary confirm" class:small onclick={() => confirmEmail(u)}>{t('admin.u.confirm')}</button>{/if}
+      <!-- (the table has it next to the address) -->
+      {#if !u.verified && !small}<button class="secondary" onclick={() => confirmEmail(u)}>{t('admin.u.confirm')}</button>{/if}
       {#if u.two_factor}<button class="secondary" class:small onclick={() => resetTwoFactor(u)}>{t('admin.tfa_reset')}</button>{/if}
       {#if !u.is_admin}<button class={u.disabled || small ? 'secondary' : 'quiet danger'} class:small onclick={() => toggle(u)}>{#if !u.disabled && !small}<Icon name="alert" />{/if}{u.disabled ? t('admin.enable') : t('admin.disable')}</button>{/if}
     </div>
@@ -114,7 +115,7 @@
           {#each users as u (u.id)}
             <tr data-user-row>
               <th scope="row"><strong>{u.display_name}</strong>{#if u.username}{' '}<span class="muted small nick">@{u.username}</span>{/if}{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}</th>
-              <td class="mail">{u.email.split('@')[0]}<wbr />@{u.email.split('@').slice(1).join('@')}{#if !u.verified}<br /><span class="muted small">{t('admin.unverified')}</span>{/if}</td>
+              <td class="mail">{u.email.split('@')[0]}<wbr />@{u.email.split('@').slice(1).join('@')}{#if !u.verified}<span class="unsure"><span class="muted small">{t('admin.unverified')}</span><button class="secondary small" onclick={() => confirmEmail(u)}>{t('admin.u.confirm')}</button></span>{/if}</td>
               <td class="num">{u.games}</td>
               <td>{seen(u)}</td>
               <td>{#if u.disabled}<span class="badge">{t('admin.disabled')}</span>{:else}{t('admin.active')}{/if}</td>
@@ -166,7 +167,7 @@
   .find { display: flex; align-items: flex-end; gap: 8px; }
   .find label { flex: 1; min-width: 0; }
   .pick { min-width: 0; padding-top: 8px; }
-  .actions .confirm { white-space: nowrap; }
+  .unsure { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
   .nick { font-weight: 400; font-family: var(--font-body, inherit); }
   .list { list-style: none; margin: 0; padding: 0; }
   .list li + li { border-top: 1px solid var(--line); }

@@ -6,6 +6,9 @@ export type Me = {
   id: number;
   email: string;
   email_verified: boolean;
+  /** the day the days to confirm the address end, while it is pending, and whether they are over (v3) */
+  verify_by: string | null;
+  must_verify: boolean;
   display_name: string;
   piece: string;
   avatar_color: string;

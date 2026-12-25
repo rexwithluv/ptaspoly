@@ -84,6 +84,12 @@ export function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
+/** A day and its month, for a date some days away: «lunes, 28 de diciembre». */
+export function dayOf(iso: string): string {
+  return new Date(iso.endsWith('Z') ? iso : iso + 'Z')
+    .toLocaleDateString(i18n.locale === 'gl' ? 'gl-ES' : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
 /** How long is left: «2 d 3 h», «1 h 5 min», «12 min», and in the last minute «42 s» (#164). */
 export function formatDuration(ms: number, { seconds = true }: { seconds?: boolean } = {}): string {
   if (ms <= 0) return t('time.up');

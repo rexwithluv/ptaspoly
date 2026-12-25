@@ -4,7 +4,7 @@
   import { page } from '$app/state';
   import { api } from '$lib/api';
   import { t } from '$lib/i18n/index.svelte';
-  import { loadMe } from '$lib/session.svelte';
+  import { loadMe, session } from '$lib/session.svelte';
 
   let status = $state<'pending' | 'ok' | 'bad'>('pending');
   onMount(async () => {
@@ -23,5 +23,5 @@
   {#if status === 'pending'}<p class="muted">{t('common.loading')}</p>
   {:else if status === 'ok'}<div class="notice">{t('auth.verify_ok')}</div>
   {:else}<div class="error">{t('auth.verify_bad')}</div>{/if}
-  <a class="btn" href="{base}/">{t('welcome.continue')}</a>
+  <a class="btn" href="{base}/">{t(session.me ? 'welcome.continue' : 'auth.login')}</a>
 </div>

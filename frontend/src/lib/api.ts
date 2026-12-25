@@ -2,6 +2,8 @@ import { base } from '$app/paths';
 
 export const API = `${base}/api`;
 
+export const UNCONFIRMED = 'ptaspoly:unconfirmed';
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public details: Record<string, unknown> = {}) {
     super(code);
@@ -42,6 +44,8 @@ export async function api<T = any>(path: string, opts: Options = {}): Promise<T>
   if (!res.ok) {
     const detail = data?.detail;
     const code = typeof detail === 'object' && detail?.code ? detail.code : res.status === 422 ? 'validation' : 'generic';
+    // the days to confirm the address ended while the app was open: the layout asks who you are again
+    if (code === 'email_unconfirmed') window.dispatchEvent(new Event(UNCONFIRMED));
     throw new ApiError(res.status, code, typeof detail === 'object' ? detail : {});
   }
   return data as T;

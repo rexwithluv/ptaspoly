@@ -6,6 +6,7 @@
   import { page } from '$app/state';
   import { api, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import { askDoor, door } from '$lib/door.svelte';
   import { errorMessage, t } from '$lib/i18n/index.svelte';
   import { setMe } from '$lib/session.svelte';
 
@@ -22,7 +23,7 @@
 
   // «Tengo un código de invitación», on the front page, comes straight to its field
   let codeInput = $state<HTMLInputElement | null>(null);
-  onMount(() => { if (page.url.hash === '#code') codeInput?.focus(); });
+  onMount(() => { askDoor(); if (page.url.hash === '#code') codeInput?.focus(); });
 
   function safeNext(): string {
     const next = page.url.searchParams.get('next') ?? '';
@@ -98,7 +99,7 @@
     <label>{t('login.have_code')}<input bind:this={codeInput} autocomplete="off" autocapitalize="characters" maxlength="32" placeholder={t('login.code')} bind:value={code} /></label>
     <button class="secondary" type="submit" disabled={!code.trim()}>{t('login.use_code')}</button>
   </form>
-  <p class="center small">{t('auth.no_account')} <a href="{base}/join">{t('auth.ask_access')}</a></p>
+  <p class="center small">{t(door.open ? 'auth.no_account_yet' : 'auth.no_account')} <a href="{base}/{door.open ? 'register' : 'join'}">{t(door.open ? 'auth.create_account' : 'auth.ask_access')}</a></p>
   <p class="center small"><a href="{base}/hello">{t('front.what', { app: APP_NAME })}</a></p>
 </div>
 

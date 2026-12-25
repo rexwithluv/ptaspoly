@@ -15,6 +15,7 @@
   import { ANA, BEA, CRIS, DANI } from '$lib/components/help/people';
   import Piece from '$lib/components/Piece.svelte';
   import ToneBadge from '$lib/components/ToneBadge.svelte';
+  import { askDoor, door } from '$lib/door.svelte';
   import { loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { session } from '$lib/session.svelte';
@@ -24,6 +25,7 @@
   let boards = $state<Shown[] | null>(null);
   let failed = $state(false);
   onMount(async () => {
+    askDoor();
     try {
       boards = await api<Shown[]>('/public/boards');
     } catch {
@@ -50,7 +52,7 @@
 
 {#snippet go()}
   <div class="go">
-    <a class="btn" href="{base}/join">{t('auth.ask_access')}</a>
+    <a class="btn" href="{base}/{door.open ? 'register' : 'join'}">{t(door.open ? 'auth.create_account' : 'auth.ask_access')}</a>
     <a class="btn secondary" href="{base}/login">{t('auth.login')}</a>
   </div>
   <a class="btn quiet small" href="{base}/login#code"><Icon name="ticket" />{t('front.have_code')}</a>

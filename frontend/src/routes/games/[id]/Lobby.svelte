@@ -182,7 +182,7 @@
     <!-- who arrives with the link sees first what they are joining -->
     {#if me}{@render table()}{@render about()}{:else}{@render about()}{@render table()}{/if}
     {#if me}<button class="quiet danger small leave" onclick={leave} disabled={busy}><Icon name="alert" />{t('lobby.leave')}</button>{/if}
-    <div class="dock" bind:clientHeight={dockHeight}>
+    <div class="dock" data-dock bind:clientHeight={dockHeight}>
       <ErrorBox message={error} />
       {#if !me && seatsLeft <= 0}
         <p><strong>{t('lobby.full')}</strong></p>

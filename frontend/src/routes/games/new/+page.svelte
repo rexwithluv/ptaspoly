@@ -327,7 +327,7 @@
         </details>
       </div>
 
-      <section class="card sum" aria-labelledby="sum-title">
+      <section class="card sum" data-dock aria-labelledby="sum-title">
         <h2 id="sum-title">{t('new.summary')}</h2>
         {#if tone?.tone}<p class="tone-line" aria-live="polite"><ToneBadge tone={tone.tone} />{#if toneWhy}<span class="muted small">{t('tone.why', { name: toneWhy })}</span>{/if}</p>{/if}
         <ul class="small">{#each summary as line}<li>{line}</li>{/each}</ul>

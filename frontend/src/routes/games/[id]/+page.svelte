@@ -1007,7 +1007,7 @@
         </div>
       {/if}
 
-      <div class="tabs" role="tablist" aria-label={t('game.sections')} tabindex="-1" onkeydown={tabKeys}>
+      <div class="tabs" data-dock role="tablist" aria-label={t('game.sections')} tabindex="-1" onkeydown={tabKeys}>
         {#each TABS as key (key)}
           <button class="tab" role="tab" id="tab-{key}" aria-controls={key === 'board' ? 'board-col' : 'tabpanel'} class:active={tab === key} aria-selected={tab === key}
             tabindex={tab === key ? 0 : -1} onclick={() => chooseTab(key)}>

@@ -101,6 +101,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - Una sala completa lo dice, en lugar de enseñar un «Unirme» que no funcionaba.
 - Con el tema Burbuja, las casillas del tablero y los botones altos ya no salen ovalados.
 - En la sala, los nombres cortos de los bots caben en una línea en el móvil. Y al invitar amistades, el botón pide que elijas a alguien en lugar de decir «Invitar a 0».
+- Con la letra «Muy grande» en un móvil pequeño, el botón «Jugar» de tus partidas ya no se sale de la pantalla.
+- Con el teclado, lo que tienes seleccionado ya no queda escondido debajo de las barras fijas.
 - Con la verificación en dos pasos, cambiar la contraseña desde el correo ya no te deja entrar sin el código.
 
 ### Para quien administra

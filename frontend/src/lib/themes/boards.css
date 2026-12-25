@@ -1,0 +1,9 @@
+/*
+ * Boards with colours of their own, in every theme (the rest take the theme's). `data-board` goes on
+ * <html> while you are on the page of a game or a board, so its deeds, chips and lists match, and on
+ * each drawing of a board, so a small one among others has its colours too.
+ */
+:root[data-skin][data-board='boyberry'],
+:root[data-skin] [data-board='boyberry'] {
+  --g1: #c0ed21; --g2: #ffb800; --g3: #ff7a2f; --g4: #fd0274; --g5: #03b4d9; --g6: #2f5bea; --g7: #8a3ffc; --g8: #141a46;
+}

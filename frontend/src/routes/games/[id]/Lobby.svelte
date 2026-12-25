@@ -83,6 +83,13 @@
     const names = chosen.filter((f) => r.added.includes(f.id)).map((f) => f.name).join(', ');
     toast(names ? t('friends.invited_ok', { game: game.name, names }) : t('friends.invited_none'), names ? 'good' : 'info', 6000);
   });
+  /* a board with tokens of its own: swap yours for one nobody holds, until the game starts */
+  let piecesOpen = $state(false);
+  const holder = (piece: string) => game.participants.find((p) => p.piece === piece);
+  const choosePiece = (piece: string) => run(async () => {
+    onchange(await api(`/games/${game.id}/piece`, { method: 'POST', body: { piece } }));
+    piecesOpen = false;
+  });
   const INVITE = { max_uses: 5, expires_days: 7 };
   const createInvite = () => run(async () => {
     invite = (await api('/invitations', { method: 'POST', body: { ...INVITE, game_id: game.id } })).link;
@@ -112,6 +119,12 @@
         <li class="free"><span class="ring" aria-hidden="true"></span>{t('lobby.free')}</li>
       {/each}
     </ul>
+    {#if me && game.pieces?.length}
+      <button class="secondary mine" onclick={() => (piecesOpen = true)}>
+        <span aria-hidden="true" class="token"><Piece piece={me.piece} color={me.color} size={34} ring /></span>
+        <span>{t('lobby.change_piece')}<span class="small muted">{t('lobby.your_piece')}: {t(`piece.${me.piece}`)}</span></span>
+      </button>
+    {/if}
     {#if me}
       <div class="fill">
         {#if seatsLeft > 0}
@@ -128,7 +141,7 @@
   <section class="card about" aria-labelledby="lobby-game">
     <h2 id="lobby-game">{t('lobby.this_game')}</h2>
     <div class="board">
-      <span class="mini"><BoardPreview squares={board.squares} groups={board.groups} emblem={board.emblem} /></span>
+      <span class="mini"><BoardPreview squares={board.squares} groups={board.groups} emblem={board.emblem} board={board.id} /></span>
       <div>
         <strong>{loc(board.name)}</strong>
         {#each basics as line (line.key)}<span class="muted">{t(line.key, ruleParams(line.params))}</span>{/each}
@@ -165,6 +178,26 @@
 </div>
 
 {#if rulesOpen}<RulesSheet {rules} turnMinutes={minutes} onclose={() => (rulesOpen = false)} />{/if}
+
+{#if piecesOpen && game.pieces}
+  <Sheet label={t('lobby.pieces_title')} onclose={() => (piecesOpen = false)}>
+    <div class="title">
+      <h2>{t('lobby.pieces_title')}</h2>
+      <button type="button" class="plain x" aria-label={t('common.close')} onclick={() => (piecesOpen = false)}><Icon name="close" size="1.3em" /></button>
+    </div>
+    <p class="muted">{t('lobby.pieces_help')}</p>
+    <ErrorBox message={error} />
+    <ul class="pieces">
+      {#each game.pieces as p (p.piece)}
+        {@const who = holder(p.piece)}
+        <li><button type="button" class="plain piecebtn" class:on={who?.is_me} aria-pressed={!!who?.is_me} disabled={!!who && !who.is_me} onclick={() => choosePiece(p.piece)}>
+          <span aria-hidden="true" class="token"><Piece piece={p.piece} color={p.color} size={46} ring /></span>
+          <span class="names"><strong>{t(`piece.${p.piece}`)}</strong>{#if who}<span class="small muted">{who.is_me ? t('common.you') : who.name}</span>{/if}</span>
+        </button></li>
+      {/each}
+    </ul>
+  </Sheet>
+{/if}
 
 {#if shareOpen}
   <Sheet label={t('lobby.share_link')} onclose={() => (shareOpen = false)}>
@@ -236,6 +269,19 @@
   .remove:hover { color: var(--text); }
 
   /* the ways to fill the table, all the same size */
+  .mine { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; padding: 8px 12px; text-align: left; }
+  .mine > span:last-child { display: grid; gap: 1px; }
+  .mine .small { font-family: var(--f-body); font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .pieces { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .piecebtn {
+    display: grid; justify-items: center; align-content: start; gap: 6px; width: 100%; height: 100%; min-height: 104px; padding: 10px 4px; color: var(--text);
+    border: 2px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  }
+  .piecebtn .names { display: grid; justify-items: center; min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 0.9rem; line-height: 1.2; text-align: center; }
+  .piecebtn.on { border-color: var(--accent); }
+  /* someone holds it: the drawing fades, never its name or whose it is */
+  .piecebtn:disabled { opacity: 1; border-style: dashed; background: none; cursor: default; }
+  .piecebtn:disabled .token { opacity: 0.4; }
   .fill { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
   .fill button { flex-direction: column; gap: 5px; min-height: 76px; padding: 8px 4px; font-size: 0.88rem; line-height: 1.15; text-align: center; }
 

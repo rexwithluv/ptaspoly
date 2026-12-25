@@ -172,7 +172,7 @@
             {#each boards as b (b.id)}
               <label class="board-option choice" class:on={boardId === b.id}>
                 <input type="radio" name="board" value={b.id} bind:group={boardId} />
-                <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} emblem={b.emblem} /></span>
+                <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} emblem={b.emblem} board={b.id} /></span>
                 <span class="info">
                   <strong>{loc(b.name)}</strong>
                   <span class="muted small">{t('new.board_info', { n: b.size, min: b.price_min, max: b.price_max })}</span>

@@ -1,6 +1,7 @@
 import { ptas } from './money';
 import { loc, t } from './i18n/index.svelte';
 import { wholeGroup } from './groupbuild';
+import { cardText } from './boards';
 import { CHIP } from './squares';
 import { deeds, found } from './prayer';
 import type { Board, GameEvent, Participant } from './types';
@@ -57,7 +58,7 @@ export function describeEvent(
     case 'card_drawn': {
       const deck = board.decks[d.deck];
       const card = deck?.cards.find((c) => c.id === d.card);
-      return say('ev.card_drawn', { ...p, deckName: loc(deck?.name), text: loc(card?.text) });
+      return say('ev.card_drawn', { ...p, deckName: loc(deck?.name), text: loc(cardText(card, ev.seq)) });
     }
     case 'went_to_jail':
       return say(`ev.went_to_jail.${d.reason}`, p);

@@ -4,7 +4,7 @@
 
   type PreviewSquare = { type: string; group?: string | null; name: Record<string, string> };
   /** Small picture of a board: its squares around the edge, coloured by group. Decorative. */
-  let { squares, groups, emblem = null }: { squares: PreviewSquare[]; groups: { id: string; color: string }[]; emblem?: string | null } = $props();
+  let { squares, groups, emblem = null, board }: { squares: PreviewSquare[]; groups: { id: string; color: string }[]; emblem?: string | null; /** its id, for the boards with colours of their own */ board?: string } = $props();
   const side = $derived(squares.length / 4);
   const color = (sq: PreviewSquare) => {
     const i = groups.findIndex((g) => g.id === sq.group);
@@ -19,7 +19,7 @@
   }
 </script>
 
-<div class="mini" style="--n:{side + 1}" aria-hidden="true">
+<div class="mini" data-board={board} style="--n:{side + 1}" aria-hidden="true">
   {#each squares as sq, i (i)}
     {@const c = cell(i)}
     <i style="grid-row:{c.row};grid-column:{c.col};{color(sq) ? `background:${color(sq)}` : ''}" class:corner={i % side === 0} title={loc(sq.name)}></i>

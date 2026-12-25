@@ -147,6 +147,8 @@ CardEffect = Annotated[
 class Card(BaseModel):
     id: str
     text: LocalizedText
+    # a second way of saying the same card; the app picks one by the number of the play. No rule depends on it
+    alt: LocalizedText | None = None
     effect: CardEffect
 
 

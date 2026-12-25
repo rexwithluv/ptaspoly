@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import { loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import { iconOf } from '$lib/icons/square-icon';
+  import { iconOf, topBuildingIcon } from '$lib/icons/square-icon';
   import type { Board, GameState, Participant, Square } from '$lib/types';
   import Piece from './Piece.svelte';
 
@@ -104,7 +104,7 @@
 </script>
 
 {#if board.squares.length === 4 * SIDE}
-  <div class="board-wrap">
+  <div class="board-wrap" data-board={board.id}>
     <div class="board paper" role="group" aria-label={loc(board.name)}>
       {#each board.squares as square, i (square.id)}
         {@const c = cell(i)}
@@ -131,7 +131,7 @@
                 <span class="price">{square.price}</span>
                 {#if prop?.level}
                   <span class="levels" class:top={prop.level === 5} aria-hidden="true">
-                    {#if prop.level === 5}<Icon name={board.voice === 'usc' ? 'hotel' : 'church'} size="1.3em" />{:else}<Icon name="house" size="1.05em" />{#if prop.level > 1}<span class="count">{prop.level}</span>{/if}{/if}
+                    {#if prop.level === 5}<Icon name={topBuildingIcon(board.voice)} size="1.3em" />{:else}<Icon name="house" size="1.05em" />{#if prop.level > 1}<span class="count">{prop.level}</span>{/if}{/if}
                   </span>
                 {/if}
               </span>

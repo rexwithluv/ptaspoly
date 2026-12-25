@@ -31,9 +31,10 @@ from ptaspoly_engine import (
 )
 
 from ..db import utcnow
-from ..models import PIECES, AuctionBid, AuctionRow, Game, GameEvent, GameParticipant, User
+from ..models import AuctionBid, AuctionRow, Game, GameEvent, GameParticipant, User
 from .bot_names import BOT_NAMES
 from .games import GameSettings, _persist, bump_activity, end_game, error, game_board, game_state
+from .pieces import is_free, pieces_of, seat_piece
 from .trades import bot_offers
 
 MAX_TURN_STEPS = 200  # more than a turn that builds everything on the board takes; only guards against a loop
@@ -56,7 +57,7 @@ def add_bot(db: Session, game: Game, user: User) -> GameParticipant:
         raise error("game_full", status.HTTP_409_CONFLICT)
     taken = _taken_names(game)
     names = [n for n in BOT_NAMES if n.casefold() not in taken]
-    pieces = [p for p in PIECES if p not in {x.piece for x in game.participants}]
+    pieces = [p for p in pieces_of(game.board_id) if is_free(game, p)]
     if not names or not pieces:  # pragma: no cover - more names and pieces than seats
         raise error("game_full", status.HTTP_409_CONFLICT)
     rng = secrets.SystemRandom()
@@ -70,17 +71,15 @@ def add_bot(db: Session, game: Game, user: User) -> GameParticipant:
 
 
 def rematch_bots(game: Game, old: Game, invite: set[int] | None = None) -> None:
-    """A rematch seats the bots of the finished game again, with the same name and piece: all of
+    """A rematch seats the bots of the finished game again, with the same name and, on the same kind of board, the same piece: all of
     them, or only the ones picked in «Nueva partida» (``invite``, participant ids of the old game)."""
-    taken = {p.piece for p in game.participants}
     seats = GameSettings.model_validate(game.settings).max_players
     for p in old.participants:
         if len(game.participants) >= seats:
             break
-        if p.is_bot and p.piece not in taken and (invite is None or p.id in invite):
+        if p.is_bot and (invite is None or p.id in invite) and (piece := seat_piece(game, p.piece)):
             game.participants.append(GameParticipant(game_id=game.id, user_id=None, is_bot=True,
-                                                     bot_name=p.bot_name, piece=p.piece))
-            taken.add(p.piece)
+                                                     bot_name=p.bot_name, piece=piece))
 
 
 def humans_in(game: Game) -> bool:

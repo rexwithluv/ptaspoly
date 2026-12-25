@@ -298,10 +298,24 @@ await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s01: { owner:
 await open(P, A.gid);
 await P.page.getByRole('tab', { name: /Tratos/ }).click();
 const pbox = P.page.locator('.trades');
+// the one begun from «Propiedades» is still there, also after loading the page again (#382)
+await pbox.getByText('Praza do Concello').first().waitFor();
+await pbox.getByRole('button', { name: 'Cancelar' }).click();
 await pbox.getByRole('button', { name: /Proponer intercambio/ }).click();
 await pbox.getByRole('button', { name: /Catedral de Tui/ }).click();
 await pbox.getByRole('button', { name: 'Añadir 10' }).first().click();
 await pbox.getByText('Completas Tui vello.').first().waitFor();
+// half made, a look at something else, and back (#382)
+await pbox.getByLabel('Nota').fill('Piénsalo');
+await P.page.getByRole('tab', { name: /Chat/ }).click();
+await P.page.getByLabel('Escribe en el chat').fill('Mira el trato que');
+await P.page.getByRole('tab', { name: /Tratos/ }).click();
+await pbox.getByText('Completas Tui vello.').first().waitFor();
+assert(await pbox.getByLabel('Nota').inputValue() === 'Piénsalo', 'the trade being made is still there after another tab');
+await P.page.getByRole('tab', { name: /Chat/ }).click();
+assert(await P.page.getByLabel('Escribe en el chat').inputValue() === 'Mira el trato que', 'and so is half a message');
+await P.page.getByLabel('Escribe en el chat').fill('');
+await P.page.getByRole('tab', { name: /Tratos/ }).click();
 await pbox.getByRole('button', { name: new RegExp(`Enviar oferta a ${Q.name}`) }).click();
 await P.page.getByText('Oferta enviada').waitFor();
 // the other player, on a phone: the counter-offer is the offer received, to change it, on a single screen
@@ -325,6 +339,12 @@ await get.getByRole('button', { name: `Añadir algo de ${P.name}` }).click();
 await get.getByRole('button', { name: /Praia da Ladeira/ }).click();
 await get.getByRole('button', { name: 'Cerrar' }).click();
 await get.getByText('añadida').waitFor();
+// on a phone the board is another tab: what was changed waits here (#382)
+await Q.page.getByRole('tab', { name: /Tablero/ }).click();
+await Q.page.locator('.trades').waitFor({ state: 'detached' });
+await Q.page.getByRole('tab', { name: /Tratos/ }).click();
+await get.getByText('añadida').waitFor();
+await get.getByText('antes 10').waitFor();
 await qbox.getByText(/Pides también\s*Praia da Ladeira\s*y 10 ptas más\./).waitFor();
 await Q.page.screenshot({ path: `${SHOTS}/scenario-counter-phone.png`, fullPage: true });
 await sendCounter.click();

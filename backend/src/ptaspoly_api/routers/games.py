@@ -14,7 +14,7 @@ from ptaspoly_engine import Dice, list_boards, list_jails, load_board, net_worth
 
 from ..db import get_db, utcnow
 from ..deps import get_dice
-from ..models import AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, TradeOfferRow, User
+from ..models import COUNTS, AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, TradeOfferRow, User
 from ..notifications.dispatcher import enqueue
 from ..security import check_rate_limit, get_current_user
 from ..services import auctions as auction_svc
@@ -23,6 +23,7 @@ from ..services import friends as friends_svc
 from ..services import games as svc
 from ..services import images
 from ..services import messages as messages_svc
+from ..services import practice as practice_svc
 from ..services import tone as tone_svc
 from ..services import trades as trade_svc
 from ..services.pieces import is_free, seat_piece
@@ -187,6 +188,7 @@ def _game_row(g: Game, user: User, news: dict[str, int]) -> dict:
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
         "board_emblem": svc.board_emblem(g),
         "public": bool(g.public),
+        "practice": bool(g.practice),
         "winner": svc.display_name(
             next((p for p in g.participants if p.id == g.winner_participant_id), None), user.locale
         ) if g.winner_participant_id else None,
@@ -209,7 +211,7 @@ def _mine(user: User):
 
 def _finished_page(db: Session, user: User, offset: int, limit: int) -> list[Game]:
     return list(db.scalars(
-        _mine(user).where(Game.status.in_(("finished", "abandoned")))
+        _mine(user).where(Game.status.in_(("finished", "abandoned")), COUNTS)
         .order_by(Game.created_at.desc(), Game.id.desc()).offset(offset).limit(limit)
         .options(defer(Game.state))  # a finished game's row does not need it
     ))
@@ -247,6 +249,25 @@ def create_game(body: CreateGameIn, user: User = Depends(get_current_user), db: 
     _seat_bots(db, game, user, body.bots)
     db.commit()
     return svc.serialize_game(game, user, include_board=True)
+
+
+# ------------------------------------------------------------------ practice game
+
+
+@router.post("/games/practice", status_code=status.HTTP_201_CREATED)
+def start_practice(user: User = Depends(get_current_user), db: Session = Depends(get_db), dice: Dice = Depends(get_dice)):
+    """A game to learn: you and two bots, already started. It takes the place of the one you had."""
+    check_rate_limit(db, f"game:practice:{user.id}", 10, 3600)
+    game = practice_svc.start(db, user, dice)
+    db.commit()
+    return svc.serialize_game(game, user, include_board=True, db=db)
+
+
+@router.delete("/games/{public_id}/practice", status_code=status.HTTP_204_NO_CONTENT)
+def leave_practice(public_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    practice_svc.leave(db, _visible_game(db, public_id, user))
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ------------------------------------------------------------------ public rooms (#34)
@@ -446,6 +467,8 @@ def submit_action(
     game, events = svc.submit_action(
         db, public_id, user, body.type, body.square, body.version, dice, body.choice, list(body.answers or []) or None
     )
+    if game.practice:  # nobody waits for the worker there: the bots play now
+        events = events + practice_svc.advance(db, game, dice)
     db.commit()
     background.add_task(dispatch_now)
     return {"game": svc.serialize_game(game, user, db=db), "events": [svc.serialize_event(e) for e in events]}
@@ -565,7 +588,7 @@ def rematch(public_id: str, body: RematchIn | None = None, user: User = Depends(
     """New lobby with the same players. Without a body, with the same settings too (they can leave if
     they don't want to); with one, as chosen in «Nueva partida»: the players picked, and any friends."""
     old = _visible_game(db, public_id, user)
-    if old.status != "finished" or svc.participant_of(old, user) is None:
+    if old.status != "finished" or old.practice or svc.participant_of(old, user) is None:
         raise svc.error("game_not_finished", status.HTTP_409_CONFLICT)
     check_rate_limit(db, f"game:create:{user.id}", 20, 86400)
     me = svc.participant_of(old, user)
@@ -670,6 +693,8 @@ def bid(
 ):
     check_rate_limit(db, f"bid:{user.id}", 60, 600)
     game = auction_svc.place_bid(db, public_id, key, user, body.amount, dice)
+    if game.practice:
+        practice_svc.advance(db, game, dice)
     db.commit()
     background.add_task(dispatch_now)
     return svc.serialize_game(game, user, db=db)

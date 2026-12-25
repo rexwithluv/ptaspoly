@@ -17,7 +17,7 @@ from ptaspoly_engine import Dice
 
 from ..db import get_db, utcnow
 from ..deps import get_dice
-from ..models import PIECES, Game, GameParticipant, NotificationPreference, User, UserSession
+from ..models import COUNTS, PIECES, Game, GameParticipant, NotificationPreference, User, UserSession
 from ..notifications.dispatcher import GAME_KINDS, preferences
 from ..security import (
     check_rate_limit,
@@ -389,7 +389,7 @@ def set_away(db: Session, user: User, until: datetime | None) -> None:
         return
     rows = db.scalars(
         select(Game).join(GameParticipant, GameParticipant.id == Game.current_participant_id)
-        .where(Game.status == "active", GameParticipant.user_id == user.id)
+        .where(Game.status == "active", COUNTS, GameParticipant.user_id == user.id)
     )
     for game in rows:
         deadline = now + timedelta(minutes=AWAY_TURN_MINUTES)

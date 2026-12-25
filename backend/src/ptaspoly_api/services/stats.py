@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, defer
 
-from ..models import Game, GameEvent, GameParticipant, User
+from ..models import COUNTS, Game, GameEvent, GameParticipant, User
 
 
 def _seats(db: Session, user: User) -> list[tuple[GameParticipant, Game]]:
@@ -17,7 +17,7 @@ def _seats(db: Session, user: User) -> list[tuple[GameParticipant, Game]]:
     game is only counted here, and the one or two that need their board ask for it."""
     return [(p, g) for p, g in db.execute(
         select(GameParticipant, Game).join(Game, Game.id == GameParticipant.game_id)
-        .where(GameParticipant.user_id == user.id, Game.status.in_(("active", "finished")))
+        .where(GameParticipant.user_id == user.id, Game.status.in_(("active", "finished")), COUNTS)
         .options(defer(Game.state), defer(Game.board_snapshot), defer(Game.settings))
     )]
 

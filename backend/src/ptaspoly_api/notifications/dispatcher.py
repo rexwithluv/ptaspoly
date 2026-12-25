@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from ..db import utcnow
 from ..i18n import t
-from ..models import GameParticipant, Notification, NotificationPreference, PushSubscription, User
+from ..models import Game, GameParticipant, Notification, NotificationPreference, PushSubscription, User
 from ..settings import Settings, get_settings
 from .base import Delivery, Message, Notifier, Recipient
 from .email import EmailNotifier
@@ -93,11 +93,15 @@ def enqueue(
     """Add a notification to the outbox in the caller's transaction (deduplicated).
 
     Nothing about a game where the bank plays for you («Jugar en automático»): no «your turn»,
-    no auctions, no trades. Only its end, so you find out how it went."""
-    if game_id is not None and kind in GAME_KINDS and kind not in STILL_ON_AUTOPILOT and db.scalar(
-        select(GameParticipant.autopilot).where(GameParticipant.game_id == game_id, GameParticipant.user_id == user_id)
-    ):
-        return None
+    no auctions, no trades. Only its end, so you find out how it went. And nothing at all about a
+    practice game."""
+    if game_id is not None and kind in GAME_KINDS:
+        seat = db.execute(
+            select(GameParticipant.autopilot, Game.practice).join(Game, Game.id == GameParticipant.game_id)
+            .where(GameParticipant.game_id == game_id, GameParticipant.user_id == user_id)
+        ).first()
+        if seat and (seat.practice or (seat.autopilot and kind not in STILL_ON_AUTOPILOT)):
+            return None
     existing = db.scalar(select(Notification.id).where(Notification.dedup_key == dedup_key))
     if existing:
         return None

@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session, defer
 from ptaspoly_engine import list_boards
 
 from ..db import utcnow
-from ..models import Achievement, Game, GameEvent, GameFeats, GameParticipant, NewsReaction, User
+from ..models import COUNTS, Achievement, Game, GameEvent, GameFeats, GameParticipant, NewsReaction, User
 from ..settings import get_settings
 from .feats import REV, Ev, fold, new_facts
 from .games import error
@@ -373,7 +373,7 @@ def _goals(d: Def, t: Totals) -> tuple[int, ...]:
 
 def _behind() -> Any:
     """Games with something that has not been read yet."""
-    return and_(Game.status.in_(STARTED),
+    return and_(Game.status.in_(STARTED), COUNTS,
                 or_(GameFeats.game_id.is_(None), GameFeats.version != Game.version, GameFeats.rev != REV))
 
 
@@ -431,7 +431,7 @@ def _read_game(db: Session, game_id: int) -> set[int]:
 
 def totals(db: Session, user: User) -> Totals:
     seats = {p.game_id: p for p in db.scalars(select(GameParticipant).join(Game, Game.id == GameParticipant.game_id)
-                                              .where(GameParticipant.user_id == user.id, Game.status.in_(STARTED)))}
+                                              .where(GameParticipant.user_id == user.id, Game.status.in_(STARTED), COUNTS))}
     people: dict[int, list[GameParticipant]] = {}
     for p in db.scalars(select(GameParticipant).where(GameParticipant.game_id.in_(seats))) if seats else ():
         people.setdefault(p.game_id, []).append(p)

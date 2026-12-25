@@ -8,9 +8,8 @@
   import { needsInstallForPush } from '$lib/push';
   import { session } from '$lib/session.svelte';
 
-  const remember = () => { try { localStorage.setItem('ptaspoly.onboarding', 'done'); } catch { /* ignore */ } };
   function done() {
-    remember();
+    try { localStorage.setItem('ptaspoly.onboarding', 'done'); } catch { /* ignore */ }
     const next = page.url.searchParams.get('next') ?? '';
     goto(next.startsWith(base + '/') && !next.startsWith('//') ? next : `${base}/`);
   }
@@ -22,7 +21,7 @@
     <h1>{t('welcome.title', { g: session.me?.address })}</h1>
     <p>{t('welcome.intro')}</p>
   </div>
-  <PracticeCard onlater={done} onstart={remember} />
+  <PracticeCard onlater={done} />
   <div class="card stack">
     <h2>{t('welcome.how_title')}</h2>
     <PushSetup />

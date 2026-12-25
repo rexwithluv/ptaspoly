@@ -11,7 +11,7 @@
   import type { Game } from '$lib/types';
   import Piece from './Piece.svelte';
 
-  let { going = null, onlater, onstart }: { going?: string | null; onlater?: () => void; onstart?: () => void } = $props();
+  let { going = null, onlater }: { going?: string | null; onlater?: () => void } = $props();
   let busy = $state(false);
 
   async function start() {
@@ -19,7 +19,8 @@
     busy = true;
     try {
       const g = await api<Game>('/games/practice', { method: 'POST' });
-      onstart?.();
+      // whoever is already playing does not need the welcome any more
+      try { localStorage.setItem('ptaspoly.onboarding', 'done'); } catch { /* ignore */ }
       await goto(`${base}/games/${g.id}`);
     } catch (err) {
       toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');

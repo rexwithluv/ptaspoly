@@ -264,6 +264,12 @@ const SCREENS = [
     await page.getByRole('link', { name: /^Bea/ }).click({ timeout: 8000 });
     await page.locator('.head h1').waitFor({ timeout: 8000 });
   }, ana],
+  ['estadisticas', '/profile/numbers', async (page) => { await page.getByRole('heading', { name: 'Suerte' }).waitFor({ timeout: 8000 }); }],
+  ['estadisticas-amistad', '/friends', async (page) => {
+    await page.getByRole('link', { name: /^Bea/ }).click({ timeout: 8000 });
+    await page.getByRole('link', { name: 'Ver todas las estadísticas' }).click({ timeout: 8000 });
+    await page.getByRole('heading', { name: 'Suerte' }).waitFor({ timeout: 8000 });
+  }, ana],
   ['perfil-editar', '/profile/edit'],
   // a phone or a tablet opens a sheet from its row; a computer has everything in the page
   ['perfil-ficha', '/profile/edit', async (page) => {
@@ -528,7 +534,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['portada', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['portada', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

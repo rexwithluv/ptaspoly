@@ -2139,7 +2139,7 @@ export const gl: Dict = {
   'ach.samain.how': 'Xoga a noite do 31 de outubro.',
   'ach.palindrome': 'Capicúa',
   'ach.palindrome.how': 'Remata unha quenda con catro cifras capicúas, como 1.221 ptas.',
-  'ach.trakatra': 'Trakatra',
+  'ach.trakatra': 'Trakatrá',
   'ach.trakatra.how': 'Gaña unha partida no BoyBerry.',
   'ach.with_views': 'Con vistas',
   'ach.with_views.how': 'Abre un gloryhole.',

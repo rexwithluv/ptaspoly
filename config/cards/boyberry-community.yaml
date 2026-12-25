@@ -96,8 +96,8 @@ cards:
       es: "Encuentras 20 ptas en unos pantalones que no son tuyos. Cobra 20 ptas y no preguntes."
       gl: "Atopas 20 ptas nuns pantalóns que non son teus. Cobra 20 ptas e non preguntes."
     alt:
-      es: "Aparecen 20 ptas entre los cojines del sofá. Mejor no mires qué más hay. Cobra 20 ptas."
-      gl: "Aparecen 20 ptas entre os coxíns do sofá. Mellor non mires que máis hai. Cobra 20 ptas."
+      es: "Shipeas a Trakatrá con Orslok y fundas su club de fans. Cobra 20 ptas en cuotas."
+      gl: "Shipeas a Trakatrá con Orslok e fundas o seu club de fans. Cobra 20 ptas en cotas."
     effect: { type: collect, amount: 20 }
   - id: cm_curtain
     text:
@@ -109,8 +109,8 @@ cards:
     effect: { type: move_to, target: s11 }
   - id: cm_nose
     text:
-      es: "Pides en la barra hablando con la nariz y la boca cerrada. No te entienden. Retrocede 2 casillas."
-      gl: "Pides na barra falando co nariz e a boca pechada. Non te entenden. Retrocede 2 casas."
+      es: "Pides en la barra con la nariz y la boca cerrada, como Mia Skylar en su vídeo. No te entienden. Retrocede 2 casillas."
+      gl: "Pides na barra co nariz e a boca pechada, coma Mia Skylar no seu vídeo. Non te entenden. Retrocede 2 casas."
     alt:
       es: "Saludas con mucha efusión a quien no era. Retrocede 2 casillas."
       gl: "Saúdas con moita efusión a quen non era. Retrocede 2 casas."

@@ -199,6 +199,8 @@ class Dispatcher:
         kind = note.kind
         if kind == "trade_result":
             kind = f"trade_result.{p.get('result', 'rejected')}"
+        elif kind == "trade_offer" and p.get("counter"):
+            kind = "trade_offer.counter"
         title = t(loc, f"{kind}.title")
         body = t(loc, f"{kind}.body", **params)
         url = f"{base}/games/{p['game_public_id']}" if p.get("game_public_id") else f"{base}/"

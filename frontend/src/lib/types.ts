@@ -91,6 +91,8 @@ export type TradeOffer = {
   incoming: boolean;
   give: TradeSide;
   receive: TradeSide;
+  /** a counter-offer: the offer it answers, seen from this one's side */
+  answers?: { give: TradeSide; receive: TradeSide } | null;
   note: string | null;
   status: string;
   reason: string | null;

@@ -52,6 +52,7 @@
   import { reducedMotion, ui } from '$lib/theme.svelte';
   import { toast } from '$lib/toast.svelte';
   import type { Board as BoardT, Game, GameEvent, GameState } from '$lib/types';
+  import GameEnd from '$lib/components/GameEnd.svelte';
   import PracticeEnd from '$lib/components/PracticeEnd.svelte';
   import PracticeTip from '$lib/components/PracticeTip.svelte';
   import { memory, outcomeOf, tipFor, type Tip } from '$lib/practice';
@@ -721,6 +722,10 @@
   </span>
 {/snippet}
 
+{#snippet ending()}
+  {#if game}<GameEnd {game} title={winnerText} look={page.url.searchParams.get('look') === 'podium' ? 'podium' : 'list'} onrematch={spectating ? undefined : rematch} onhistory={() => chooseTab('history')} />{/if}
+{/snippet}
+
 {#snippet playersList()}
   {#if game && gs}
     <ul class="card players">
@@ -804,6 +809,8 @@
 {:else if gs}
   <div class="layout container" class:has-bar={actionBar || !!task} class:has-tip={!!tip} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating} inert={playersOpen && phone}>
     <section class="board-col" id="board-col">
+      <!-- on a phone it goes first: under the board nobody would see it -->
+      {#if game.status === 'finished' && !game.practice && phone}<div class="ending">{@render ending()}</div>{/if}
       <div class="head">
         <div class="row">{@render tools()}</div>
       </div>
@@ -862,11 +869,8 @@
       {#if task && !task.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
       {#if game.status === 'finished' && game.practice && !spectating}
         <PracticeEnd how={outcomeOf(game, events)} />
-      {:else if game.status === 'finished'}
-        <div class="card status">
-          <strong>{winnerText}</strong>
-          {#if !spectating}<button class="small" onclick={rematch}>{t('game.rematch')}</button>{/if}
-        </div>
+      {:else if game.status === 'finished' && !phone}
+        {@render ending()}
       {/if}
 
       {#if game.my_turn && gs.phase === 'prayer' && gs.prayer && gs.prayer.player === myId}
@@ -1169,8 +1173,8 @@
   .head { margin-bottom: 8px; }
   .tool { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 10px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
   .tool.rules-btn { width: auto; padding: 0 12px; gap: 6px; display: inline-flex; align-items: center; color: var(--text); font-weight: 600; }
+  .ending { margin-bottom: 12px; }
   .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-content: start; }
-  .status { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .debt { border-left: 4px solid var(--bad); }
   .debt h2, .debt p { margin: 0; }
   .debt .short { color: var(--bad); }

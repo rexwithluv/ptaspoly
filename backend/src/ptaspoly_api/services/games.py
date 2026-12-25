@@ -39,6 +39,7 @@ from ptaspoly_engine import (
     list_boards,
     list_jails,
     load_board,
+    net_worth,
     new_game,
     square_actions,
     with_jail,
@@ -894,9 +895,48 @@ def serialize_game(
         from .messages import unread_messages  # noqa: PLC0415 - messages imports this module
 
         data["unread_messages"] = unread_messages(db, game, me) if me else 0
+        if game.status == "finished":
+            data["standings"] = final_standings(db, game)
     if include_board:
         data["board"] = game.board_snapshot
     return data
+
+
+def final_standings(db: Session, game: Game) -> dict[str, Any]:
+    """How a finished game ended: everybody's place and what they had left (v3).
+
+    Worked out from the last state and the events, so it is there for games of any age. First the winner,
+    then whoever was still in by what they had, and the ones who went out from the last to the first."""
+    board, state = game_board(game), game_state(game)
+    seats = {p.engine_id: p for p in game.participants}
+    reason: str | None = None
+    outs: list[int] = []
+    resigned: set[int] = set()
+    for kind, who, payload in db.execute(
+        select(GameEvent.kind, GameEvent.participant_id, GameEvent.payload)
+        .where(GameEvent.game_id == game.id, GameEvent.kind.in_(("bankrupt", "resigned", "game_finished")))
+        .order_by(GameEvent.seq)
+    ):
+        if kind == "game_finished":
+            reason = payload.get("reason")
+        elif kind == "resigned":
+            resigned.add(who)
+        elif who not in outs:
+            outs.append(who)
+    worth = {seats[p.id].id: net_worth(board, state, p.id) for p in state.players if not p.bankrupt and p.id in seats}
+    winner = game.winner_participant_id
+    rows = [{
+        "participant_id": pid,
+        # the winner first, whatever they had; the others share a place when they had the same
+        "place": 1 if pid == winner else max(2 if winner else 1, 1 + sum(v > have for v in worth.values())),
+        "worth": have, "out": None,
+    } for pid, have in worth.items()]
+    rows.sort(key=lambda r: (r["place"], -r["worth"]))
+    gone = [seats[p.id].id for p in state.players if p.bankrupt and p.id in seats]
+    gone.sort(key=lambda pid: outs.index(pid) if pid in outs else -1, reverse=True)
+    rows += [{"participant_id": pid, "place": len(rows) + i, "worth": 0,
+              "out": "resigned" if pid in resigned else "bankrupt"} for i, pid in enumerate(gone, 1)]
+    return {"reason": reason, "round": state.round, "rows": rows}
 
 
 def _worth_telling(me_id: Any):

@@ -157,6 +157,13 @@ export type GroupBuild = {
   blocked: 'no_houses_left' | 'no_hotels_left' | null;
 };
 
+/** How a finished game ended (v3): everybody's place, first to last. */
+export type Standings = {
+  reason: 'last_standing' | 'max_rounds' | 'ended_by_admin' | null;
+  round: number;
+  rows: { participant_id: number; place: number; worth: number; out: 'bankrupt' | 'resigned' | null }[];
+};
+
 export type Game = {
   id: string;
   name: string;
@@ -168,6 +175,8 @@ export type Game = {
   turn_deadline: string | null;
   current_participant_id: number | null;
   winner_participant_id: number | null;
+  /** only in a finished game */
+  standings?: Standings;
   participants: Participant[];
   me: number | null;
   my_turn: boolean;

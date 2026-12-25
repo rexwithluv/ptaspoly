@@ -119,10 +119,15 @@ def enqueue(
 
 
 def tell_admins(db: Session, kind: str, waiting: int) -> None:
-    """One of ADMIN_KINDS, at most once a day per admin: «there are N waiting»."""
+    """One of ADMIN_KINDS, at most once a day per admin: «there are N waiting».
+
+    Commits what the caller has done first, and then each notice on its own: two people writing at
+    once tell the same administrators, and holding several of those rows would end in a deadlock."""
+    db.commit()
     admins = db.scalars(select(User.id).where(User.is_admin.is_(True), User.disabled_at.is_(None))).all()
     for admin_id in admins:
         enqueue(db, admin_id, kind, {"n": waiting}, f"{kind}:{admin_id}:{utcnow().date().isoformat()}")
+        db.commit()
 
 
 def preferences(db: Session, user_id: int) -> dict[tuple[str, str], bool]:

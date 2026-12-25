@@ -4,7 +4,7 @@ import typing
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 
 from ptaspoly_api.db import utcnow
 from ptaspoly_api.models import Feedback, Notification, SecurityEvent, User
@@ -134,6 +134,24 @@ def test_two_answers_at_once_only_one_counts(register, db):
     assert sorted(codes) == [200, 409]
     db.rollback()
     assert len(db.scalars(select(Notification).where(Notification.kind == "feedback_reply")).all()) == 1
+
+
+def test_several_people_writing_at_once_and_the_first_notice_of_the_day(register, db):
+    """Each one tells the same administrators at the same moment: nobody gets an error."""
+    # 9 and 10 go the other way round as text, which is how the notices are told apart: that is what clashed
+    admins = [User(id=i, email=f"{i}@example.com", display_name=str(i), password_hash="x", is_admin=True) for i in (999, 1000, 1001)]
+    db.add_all(admins)
+    db.commit()
+    people = [register(f"Persoa{i}") for i in range(4)]
+    at_once = 1 if db.get_bind().dialect.name == "sqlite" else len(people)  # one connection at a time there
+    with ThreadPoolExecutor(at_once) as pool:
+        for _ in range(svc.PER_DAY):  # the clash needs some luck
+            db.execute(delete(Notification))
+            db.commit()
+            assert [r.status_code for r in pool.map(_send, people)] == [201] * len(people)
+            told = db.scalars(select(Notification.user_id).where(Notification.kind == "feedback")).all()
+            db.commit()
+            assert len(told) == len(admins)
 
 
 def test_notices_once_a_day_for_admins_and_one_for_the_answer(register, db):

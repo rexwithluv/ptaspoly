@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   /* The mailbox: say what you want about the game. Only the administration reads it, and it can answer here. */
   import BackLink from '$lib/components/BackLink.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
@@ -43,8 +44,9 @@
   async function send(e: SubmitEvent) {
     e.preventDefault();
     if (busy) return;
+    const form = e.currentTarget as HTMLFormElement;
     problem = text.trim() ? null : t('feedback.empty');
-    if (problem) return (e.currentTarget as HTMLFormElement).querySelector('textarea')?.focus();
+    if (problem) return fix(form);
     busy = true;
     try {
       const mine = await api<MyFeedback>('/feedback', { method: 'POST', body: { kind, text: text.trim() } });
@@ -54,9 +56,15 @@
       sentTitle?.focus();
     } catch (err) {
       problem = err instanceof ApiError && err.code === 'rate_limited' ? t('feedback.rate_limited') : why(err);
+      fix(form);
     } finally {
       busy = false;
     }
+  }
+  /** to the box with the problem written under it, which is then read out */
+  async function fix(form: HTMLFormElement) {
+    await tick();
+    form.querySelector('textarea')?.focus();
   }
   async function remove(m: MyFeedback) {
     if (!(await askConfirm({ title: t('feedback.delete_title'), body: t(m.reply ? 'feedback.delete_body_reply' : 'feedback.delete_body'), confirm: t('feedback.delete'), danger: true }))) return;

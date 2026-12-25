@@ -685,7 +685,8 @@ const flows = {
     assert(await page.getByLabel('¿Qué te gusta?').inputValue() === idea, 'the draft is still there');
     await page.route('**/api/feedback', (r) => r.request().method() === 'POST' ? r.abort() : r.continue());
     await page.getByRole('button', { name: 'Enviar', exact: true }).click();
-    await page.locator('form').getByRole('alert').waitFor();
+    await page.locator('form .problem').waitFor();
+    assert(await page.locator('form textarea[aria-invalid=true]').evaluate((el) => el === document.activeElement), 'and it goes to the box, where it is read out');
     assert(await page.getByLabel('¿Qué te gusta?').inputValue() === idea, 'a failure loses nothing');
     await page.unroute('**/api/feedback');
     await page.getByRole('button', { name: 'Enviar', exact: true }).click();

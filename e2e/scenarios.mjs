@@ -1117,7 +1117,7 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   // «Ocultar lo +18»: the BoyBerry leaves «Nueva partida» and «Buscar partida», and a game of yours stays
   const night = (await api(ana, 'POST', '/games', { name: 'Noite de sábado', board_id: 'boyberry', public: true, settings: {} })).id;
   await bea.page.goto(`${BASE}/games/public`);
-  await bea.page.locator('.room', { hasText: 'Noite de sábado' }).getByText('+18').waitFor();
+  await bea.page.locator('.room', { hasText: 'Noite de sábado' }).first().getByText('+18').waitFor();
   await bea.page.goto(`${BASE}/settings#p-play`);
   const hide = bea.page.getByRole('checkbox', { name: 'Ocultar lo +18' });
   await hide.check();

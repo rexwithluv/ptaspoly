@@ -42,18 +42,24 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Y puedes quitar lo +18.** En Ajustes, «Al jugar», marca «Ocultar lo +18» y no lo verás al crear ni al buscar partida. Las que ya juegas siguen ahí.
 - **Las versiones antiguas, recogidas.** «Novedades» abre con lo último y guarda el resto en «Versiones anteriores».
 - **En el móvil, «Buscar partida» y «Nueva partida» van juntos** debajo del título de tus partidas.
-- **Cambian los textos de privacidad:** al entrar te pedirá que los leas y los aceptes, porque ahora explican quién ve tu perfil y tus logros y qué sale en «O Xornal».
+- **Cambian las condiciones y la privacidad:** al entrar te pedirá que las leas y las aceptes. Ahora explican cómo se crea la cuenta, quién ve tu perfil y tus logros y qué sale en «O Xornal».
 - **Aprende jugando.** Una partida de práctica con dos bots que contestan al momento, sin reloj y con un consejo la primera vez que pasa cada cosa. Diez rondas, y la dejas cuando quieras. Se ofrece al crear la cuenta, en el Inicio si aún no has jugado, y en «Cómo se juega». No cuenta para tus números ni para los logros, ni manda avisos.
-- **Una portada para quien aún no tiene cuenta.** Cuenta de qué va el juego, con el tablero y los pasos para empezar, y desde ella se pide acceso o se entra. Al compartir la dirección sale una tarjeta con su imagen.
+- **Una portada para quien aún no tiene cuenta.** Cuenta de qué va el juego, con el tablero y los pasos para empezar, y desde ella se crea la cuenta o se entra. Al compartir la dirección sale una tarjeta con su imagen.
 - **Toca cualquier casilla del tablero y te cuenta qué pasa ahí.** En la cárcel ves quién está dentro, cuántos intentos lleva, quién está solo de visita y cómo se sale. También la Salida, los impuestos, las cartas y el Furancho. Y en todas, quién está ahí ahora.
 - **El perfil de tus amistades, desde la partida.** Toca su nombre en la lista de la partida.
 - **Arreglado:** la casilla «Salida» se cortaba en el móvil.
+- **Ya no hace falta invitación.** Cualquiera crea su cuenta y empieza a jugar al momento. Las invitaciones siguen funcionando y llevan directas a su partida.
+- **Confirma tu correo.** Hay tres días para hacerlo mientras juegas. Si se pasan, la app te lo pide antes de seguir, y ahí mismo puedes pedir otro enlace o corregir el correo. Si tu cuenta es de antes y no lo confirmaste, tienes siete días.
+- **Crear la cuenta es más corto,** y si algo está mal te lo dice junto a su campo.
+- **Las imágenes del chat** se pueden enviar en cuanto confirmas tu correo.
 
 ### Para quien administra
 
 - **Al desplegar no hay que hacer nada especial:** `git pull` y `kubectl apply -k .`, como siempre. Se ha ensayado desde la v2.54.1 con partidas reales, también la vuelta atrás.
 - **`scripts/rehearse-release.sh`,** nuevo: ensaya en tu ordenador la actualización desde la versión publicada, y la vuelta atrás.
-- **Cinco migraciones nuevas:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`); `681706e91f56`, con la tabla `news_reactions`; `5e9c1a7b3d04`, con las tablas `achievements` y `game_feats` y las columnas de los premios en `users`; `c4e7a1d2b9f6`, con la columna `notified_version`; y `a8d3f0c61e57`, con la columna `games.practice`. No tocan los datos que ya hay.
+- **El registro queda abierto al actualizar.** Se cierra en Administración, «Solicitudes», quitando «Registro abierto»; entonces vuelve «Pide acceso». A partir de 200 cuentas nuevas en 24 horas se para solo hasta el día siguiente (`PTASPOLY_OPEN_REGISTRATIONS_PER_DAY`).
+- **Confirmar el correo** solo se exige si hay SMTP configurado, y nunca a las cuentas de administración. Migración `d5b9e3a7c182`: `users.verify_by` (siete días para las cuentas sin confirmar que ya existen) y la tabla `server_settings`.
+- **Cinco migraciones más:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`); `681706e91f56`, con la tabla `news_reactions`; `5e9c1a7b3d04`, con las tablas `achievements` y `game_feats` y las columnas de los premios en `users`; `c4e7a1d2b9f6`, con la columna `notified_version`; y `a8d3f0c61e57`, con la columna `games.practice`. No tocan los datos que ya hay.
 - **Tipo de aviso nuevo `new_version`:** push activado y correo desactivado por defecto. Lo manda el worker al arrancar con una versión `vX.Y.0`; los parches no avisan.
 - **Las contraofertas,** en la API: `answers` trae la oferta a la que responden. `POST /api/games/{id}/trades` rechaza las que no cambian nada (`counter_same`) y las que van a otra persona (`counter_other`).
 - **Las cárceles se definen en `config/jails.yaml`,** y sus frases en `lib/i18n/*.ts` con la clave `…@<id>`. No hay migración: cada partida guarda la suya en su copia del tablero.

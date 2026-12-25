@@ -29,7 +29,7 @@
   import { PROPS_VIEWS } from '$lib/propsview';
   import { currentSubscription, pushSupported } from '$lib/push';
   import { serialQueue } from '$lib/serial';
-  import { session, setMe } from '$lib/session.svelte';
+  import { loadMe, session, setMe } from '$lib/session.svelte';
   import { sectionOf, SECTIONS, type SectionId } from '$lib/settings';
   import { setUi, SKINS, ui, type UiPrefs } from '$lib/theme.svelte';
 
@@ -155,7 +155,7 @@
   let del = $state('');
   let invite = $state<string | null>(null);
   const changePassword = () => run(async () => { await api('/me/password', { method: 'PUT', body: pw }); pw = { current_password: '', new_password: '' }; sessions = await api('/me/sessions'); }, 'profile.saved');
-  const changeEmail = () => run(async () => { await api('/me/email', { method: 'PUT', body: em }); }, 'profile.email_change_sent');
+  const changeEmail = () => run(async () => { await api('/me/email', { method: 'PUT', body: em }); if (!me.email_verified) await loadMe(); }, 'profile.email_change_sent');
   const resend = () => run(() => api('/me/resend-verification', { method: 'POST' }), 'welcome.verify_email');
   const closeOthers = () => run(async () => { await api('/me/sessions/close-others', { method: 'POST' }); sessions = sessions.filter((s) => s.current); }, 'profile.saved');
   const closeSession = (id: number) => run(async () => { await api(`/me/sessions/${id}`, { method: 'DELETE' }); sessions = sessions.filter((s) => s.id !== id); });

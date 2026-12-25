@@ -16,6 +16,7 @@ from ptaspoly_engine import Dice
 
 from ..db import utcnow
 from ..models import (
+    AccessRequest,
     EmailToken,
     GameEvent,
     GameMessage,
@@ -41,7 +42,7 @@ from . import reports as reports_svc
 from .games import resign_everywhere
 
 TOKEN_LIFETIMES = {
-    "verify": timedelta(hours=48),
+    "verify": timedelta(days=7),
     "change_email": timedelta(hours=48),
     "reset": timedelta(hours=1),
     "login_2fa": timedelta(minutes=5),  # between the password and the code (#129); never e-mailed
@@ -93,6 +94,22 @@ def send_email_token(db: Session, user: User, purpose: str, address: str | None 
         {"link": link, "email": address or user.email},
         f"{purpose}:{token_hash(token)}",
     )
+
+
+def confirm_address(db: Session, user: User) -> None:
+    """The address is theirs: no more hurry, and their place in the waiting list, if any, goes."""
+    user.email_verified_at = utcnow()
+    user.verify_by = None
+    db.execute(delete(AccessRequest).where(
+        AccessRequest.email == user.email, AccessRequest.status.in_(("unconfirmed", "pending"))))
+
+
+def correct_address(db: Session, user: User, address: str) -> None:
+    """An address never confirmed (a typo, as a rule) is replaced at once, and the links sent to the
+    old one stop working: whoever reads that inbox has nothing to do with this account."""
+    db.execute(delete(EmailToken).where(EmailToken.user_id == user.id, EmailToken.purpose != "login_2fa"))
+    user.email = address
+    send_email_token(db, user, "verify")
 
 
 def consume_token(db: Session, token: str, purposes: tuple[str, ...]) -> EmailToken | None:

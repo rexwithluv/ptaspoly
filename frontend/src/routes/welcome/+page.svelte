@@ -4,7 +4,7 @@
   import { page } from '$app/state';
   import PracticeCard from '$lib/components/PracticeCard.svelte';
   import PushSetup from '$lib/components/PushSetup.svelte';
-  import { t } from '$lib/i18n/index.svelte';
+  import { dayOf, t } from '$lib/i18n/index.svelte';
   import { needsInstallForPush } from '$lib/push';
   import { session } from '$lib/session.svelte';
 
@@ -27,7 +27,7 @@
     <PushSetup />
   </div>
   {#if session.me?.email_available && !session.me.email_verified}
-    <p class="muted small">{t('welcome.verify_email')}</p>
+    <p class="muted small">{session.me.verify_by ? t('welcome.verify_until', { day: dayOf(session.me.verify_by) }) : t('welcome.verify_email')}</p>
   {/if}
   <!-- an iPhone has to install the app to get notices: what happens if you go on without it -->
   {#if needsInstallForPush()}<button class="secondary" onclick={done}>{t(session.me?.email_available ? 'welcome.skip_install' : 'welcome.skip_install_no_email')}</button>{/if}

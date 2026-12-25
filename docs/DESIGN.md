@@ -119,7 +119,8 @@ Si algún día interesa, `?since=` permite pasar a SSE sin tocar el modelo.
 | `users` | Cuenta: email, hash argon2id, nombre visible, ficha, color e idioma |
 | `sessions` | Sesiones en servidor. Se guarda el sha256 del token, nunca el token |
 | `invitations`, `invitation_uses` | Registro con invitación (usos máximos y caducidad; opcionalmente ligada a una partida) |
-| `access_requests` | Lista de espera (#27): quien no tiene invitación pide acceso, confirma el correo y la administración le da paso con una invitación de un uso |
+| `server_settings` | Lo que la administración cambia desde la app para todo el servidor, como `registration_open` |
+| `access_requests` | Lista de espera (#27), con el registro cerrado: quien no tiene invitación pide acceso, confirma el correo y la administración le da paso con una invitación de un uso |
 | `email_tokens` | Enlaces de un solo uso: verificar correo, recuperar contraseña, cambiar correo |
 | `legal_acceptances` | Qué versión de los términos y la privacidad aceptó cada usuaria y cuándo |
 | `notification_preferences` | Canal (push o email) por tipo de aviso |

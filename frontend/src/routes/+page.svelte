@@ -7,6 +7,7 @@
   import AlmostCard from '$lib/components/AlmostCard.svelte';
   import Plaza from '$lib/components/Plaza.svelte';
   import PracticeCard from '$lib/components/PracticeCard.svelte';
+  import VerifyNotice from '$lib/components/VerifyNotice.svelte';
   import Xornal from '$lib/components/Xornal.svelte';
   import type { Home } from '$lib/home';
   import { t, timeLeft as leftText } from '$lib/i18n/index.svelte';
@@ -62,6 +63,7 @@
   <h1 class="for-reader">{greeting}</h1>
   <Plaza plaza={home?.plaza ?? null} {now} />
 
+  <VerifyNotice />
   <div class="cols">
     {#if practice || (home && !home.started)}<div class="learn"><PracticeCard going={practice} /></div>{/if}
     <section class="turn card" aria-labelledby="home-turn">

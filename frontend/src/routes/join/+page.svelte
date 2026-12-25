@@ -6,6 +6,7 @@
   import { api, ApiError } from '$lib/api';
   import { APP_NAME } from '$lib/brand';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import { askDoor } from '$lib/door.svelte';
   import { errorMessage, i18n, setLocale, t } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
 
@@ -16,7 +17,11 @@
   let error = $state<string | null>(null);
   let done: HTMLElement | undefined = $state();
 
-  onMount(() => { if (session.me) goto(`${base}/`); });
+  // with the registration open there is nothing to wait for (v3)
+  onMount(async () => {
+    if (session.me) goto(`${base}/`);
+    else if (await askDoor()) goto(`${base}/register`, { replaceState: true });
+  });
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();

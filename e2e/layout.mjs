@@ -29,6 +29,8 @@ const SIZES = [
   ['desktop-1280', 1280, 800], ['desktop-1440', 1440, 900], ['desktop-1920', 1920, 1080]
 ];
 const ONLY = process.env.LAYOUT_SIZES?.split(',');
+/** LAYOUT_SCREENS=crear-cuenta,entrar: only those, while working on them */
+const ONLY_SCREENS = process.env.LAYOUT_SCREENS?.split(',');
 
 sql('DELETE FROM rate_limit_hits');
 const browser = await chromium.launch();
@@ -127,6 +129,10 @@ await api(ana.page, 'POST', `/games/${botLobby.id}/bots`);
 // the practice game (v3): somebody who has just arrived, with the first advice on screen
 const pau = await register('Pau');
 const { id: practiceId } = await api(pau.page, 'POST', '/games/practice');
+
+// somebody whose days to confirm the address are over (v3)
+const late = await register('Tarde');
+await api(late.page, 'POST', '/test/confirm-days-over');
 
 /** another started game between the two, and who plays first in it */
 async function another(name, settings = undefined) {
@@ -300,7 +306,15 @@ const SCREENS = [
   ['admin-solicitudes', '/admin?tab=requests', null, ana],
   ['portada', '/hello', async (page) => { await page.locator('.show .board').waitFor(); }, guest],
   ['entrar', '/login', null, guest],
-  ['pedir-acceso', '/join', null, guest],
+  ['crear-cuenta', '/register', async (page) => { await page.getByRole('button', { name: 'Crear cuenta' }).waitFor({ timeout: 8000 }); }, guest],
+  ['confirmar-correo', '/', async (page) => { await page.getByRole('button', { name: 'Cambiar el correo' }).click({ timeout: 8000 }); }, late],
+  // the waiting list only shows with the registration closed (v3)
+  ['pedir-acceso', '/join', async (page) => {
+    await page.route('**/api/public/registration', (r) => r.fulfill({ json: { open: false } }));
+    await page.goto(`${BASE}/join`);
+    await page.getByRole('button', { name: 'Pedir acceso' }).waitFor({ timeout: 8000 });
+    await page.unroute('**/api/public/registration');
+  }, guest],
   ['buscar-partida', '/games/public', null, bea],
   ['menu-cuenta', '/', async (page) => {
     await page.getByRole('button', { name: /menú de tu cuenta$/ }).click();
@@ -514,7 +528,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['portada', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['portada', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 
@@ -571,6 +585,7 @@ async function check([size, width, height], screens) {
 const sizes = SIZES.filter(([s]) => !ONLY || ONLY.includes(s));
 const unknown = (ONLY ?? []).filter((s) => !SIZES.some(([n]) => n === s));
 if (unknown.length) throw new Error(`unknown LAYOUT_SIZES: ${unknown.join(', ')}`);
+const wanted = (screen) => !ONLY_SCREENS || ONLY_SCREENS.includes(screen);
 const LIMIT = Math.max(1, Number(process.env.LAYOUT_CONCURRENCY) || 3);
 const started = Date.now();
 const results = new Map(sizes.map(([s]) => [s, []]));
@@ -580,14 +595,14 @@ const results = new Map(sizes.map(([s]) => [s, []]));
   const worker = async () => {
     for (let s = queue.shift(); s; s = queue.shift()) {
       const t = Date.now();
-      results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => !SHARED.has(n))));
+      results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => !SHARED.has(n) && wanted(n))));
       console.error(`  (${s[0]} checked in ${Math.round((Date.now() - t) / 1000)} s)`);
     }
   };
   await Promise.all(Array.from({ length: Math.min(LIMIT, sizes.length) }, worker));
 }
 // ...then what changes the account, one size after another
-for (const s of sizes) results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => SHARED.has(n))));
+for (const s of sizes) results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => SHARED.has(n) && wanted(n))));
 // #266: the chat's keyboard help (Intro sends) only with a fine pointer and hover; the sizes above are
 // all a desktop browser, so a touch phone gets a look of its own, signed in as the same person
 const keyProblems = [];

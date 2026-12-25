@@ -6,10 +6,11 @@
   import { goto, onNavigate } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import { api } from '$lib/api';
+  import { api, UNCONFIRMED } from '$lib/api';
   import { i18n, setLocale, t } from '$lib/i18n/index.svelte';
   import { loadMe, session, setMe } from '$lib/session.svelte';
   import AccountMenu from '$lib/components/AccountMenu.svelte';
+  import ConfirmEmail from '$lib/components/ConfirmEmail.svelte';
   import ConfirmHost from '$lib/components/ConfirmHost.svelte';
   import Toasts from '$lib/components/Toasts.svelte';
   import InstallBanner from '$lib/components/InstallBanner.svelte';
@@ -26,11 +27,13 @@
   import TurnStrip from '$lib/components/TurnStrip.svelte';
 
   let { children } = $props();
-  const PUBLIC = ['/hello', '/login', '/join', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
+  const PUBLIC = ['/hello', '/login', '/register', '/join', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
   const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)));
+  /** the days to confirm the address are over (v3): one screen, and nothing else is asked to the server */
+  const locked = $derived(!!session.me?.must_verify);
   // the menus' music, with the same setting as the game's: only once you are in, and never on the
   // entrance or the legal pages. A game that is being played puts its own on top (lib/music.ts)
-  const menuTrack = $derived(ui.music && ui.sound && session.me && !isPublic ? MENU_TRACK : null);
+  const menuTrack = $derived(ui.music && ui.sound && session.me && !isPublic && !locked ? MENU_TRACK : null);
   $effect(() => setMenuMusic(menuTrack, ui.music_volume / 100));
   let loadError = $state(false);
 
@@ -46,6 +49,12 @@
     }
   });
 
+  onMount(() => {
+    const again = () => { if (!session.me?.must_verify) loadMe().catch(() => {}); };
+    window.addEventListener(UNCONFIRMED, again);
+    return () => window.removeEventListener(UNCONFIRMED, again);
+  });
+
   // smooth page changes where the browser supports View Transitions
   onNavigate((navigation) => {
     if (!document.startViewTransition || navigation.from?.url.pathname === navigation.to?.url.pathname) return;
@@ -59,7 +68,7 @@
 
   // your games, live, for the "your turn elsewhere" indicator and sound (issue #53)
   const onScreen = () => page.params.id ?? null;
-  const userId = $derived(session.me?.id);
+  const userId = $derived(locked ? undefined : session.me?.id);
   $effect(() => {
     if (userId) return watchTurns(onScreen);
   });
@@ -118,7 +127,7 @@
 
   // "what's new" notice: a card above the page, never in the way of playing (issue #62)
   // not inside a game, where it pushed the board down: there the account menu says «nueva»
-  const showNews = $derived(!!session.me?.news.length && !isPublic && !session.me.legal_pending.length && !inGame);
+  const showNews = $derived(!!session.me?.news.length && !isPublic && !session.me.legal_pending.length && !inGame && !locked);
   async function dismissNews() {
     setMe(await api('/me/news-seen', { method: 'POST' }));
   }
@@ -142,7 +151,7 @@
           {:else if gameBar.sub}<p class="sub">{gameBar.sub}</p>{/if}
         </div>
       </div>
-    {:else if session.me}
+    {:else if session.me && !locked}
       <nav aria-label={t('nav.sections')}>
         <a class="coin" href="{base}/" title={t('nav.home')} aria-current={onHome ? 'page' : undefined}>
           <svg width="32" height="32" aria-hidden="true"><use href="#i-logo" /></svg><span class="vh">{t('nav.home')}</span>
@@ -162,7 +171,7 @@
       </a>
     {/if}
     <div class="tools">
-      {#if session.me}
+      {#if session.me && !locked}
         {#if waiting.length && !onList && !onHome}
           <a class="turns" href={waiting.length === 1 ? `${base}/games/${waiting[0].id}` : `${base}/games`}
             title={waiting.length === 1 ? waiting[0].name : undefined}>
@@ -199,12 +208,12 @@
       </aside>
     {/if}
     <!-- only on the games list: inside a game it would push the board down -->
-    {#if session.me && onHome}<InstallBanner />{/if}
-    {@render children()}
+    {#if session.me && onHome && !locked}<InstallBanner />{/if}
+    {#if locked && !isPublic}<ConfirmEmail onlogout={logout} />{:else}{@render children()}{/if}
   {/if}
 </main>
 
-{#if session.me && session.me.legal_pending.length && !isPublic}
+{#if session.me && session.me.legal_pending.length && !isPublic && !locked}
   <div class="modal-backdrop">
     <div class="card dialog modal stack" role="dialog" aria-modal="true">
       <h2>{t('legal.update_title')}</h2>

@@ -14,7 +14,7 @@
   "email.open_link": "Abrir {app}",
   "email.footer": "Recibes este correo porque tes unha conta en {app}. Podes cambiar os teus avisos en Axustes.",
   "verify_email.subject": "Confirma o teu correo en {app}",
-  "verify_email.body": "Para confirmar o teu enderezo de correo, abre esta ligazón (caduca en 48 horas):\n\n{link}\n\nSe non te rexistraches ti, ignora esta mensaxe.",
+  "verify_email.body": "Para confirmar o teu enderezo de correo, abre esta ligazón (caduca en 7 días):\n\n{link}\n\nSe non te rexistraches ti, ignora esta mensaxe.",
   "password_reset.subject": "Recuperar o teu contrasinal de {app}",
   "password_reset.body": "Alguén (seguramente ti) pediu cambiar o teu contrasinal. Abre esta ligazón na próxima hora:\n\n{link}\n\nSe non o pediches ti, ignora esta mensaxe: o teu contrasinal non cambiará.",
   "change_email.subject": "Confirma o teu novo correo en {app}",

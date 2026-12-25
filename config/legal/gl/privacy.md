@@ -11,7 +11,7 @@ Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{
 | Dato | Para que | Base legal |
 |---|---|---|
 | Correo electrónico | Iniciar sesión, recuperar o contrasinal e, se o activas, avisarte da túa quenda | Execución do servizo que pides (art. 6.1.b RXPD) |
-| Se pides acceso sen invitación: correo, nome, idioma e datas da solicitude | Que confirmes que o correo é teu e, se che damos paso, enviarche a ligazón para crear a conta | Medidas precontractuais por petición túa (art. 6.1.b RXPD) |
+| Se o rexistro está pechado e pides acceso: correo, nome, idioma e datas da solicitude | Que confirmes que o correo é teu e, se che damos paso, enviarche a ligazón para crear a conta | Medidas precontractuais por petición túa (art. 6.1.b RXPD) |
 | Contrasinal (só un *hash* argon2id, nunca o contrasinal en claro) | Protexer a túa conta | Execución do servizo |
 | Se activas a verificación en dous pasos: a clave da túa app de autenticación (cifrada) e os teus códigos de recuperación (só un *hash*) | Comprobar que es ti ao entrar | Execución do servizo |
 | Nome visible, ficha, cor e idioma | Amosarte nas partidas | Execución do servizo |

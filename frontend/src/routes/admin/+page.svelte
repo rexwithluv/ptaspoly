@@ -15,6 +15,7 @@
   import { api, ApiError } from '$lib/api';
   import { askConfirm } from '$lib/confirm.svelte';
   import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
+  import CheckRow from '$lib/components/CheckRow.svelte';
   import { session } from '$lib/session.svelte';
   import { toast } from '$lib/toast.svelte';
 
@@ -84,7 +85,7 @@
   // two-step verification is mandatory for the administration (#129): nothing loads without it
   const canAdmin = $derived(!!session.me?.is_admin && !session.me.two_factor_required);
   $effect(() => { if (canAdmin) load(); });
-  $effect(() => { if (canAdmin && tab === 'requests') loadRequests(); });
+  $effect(() => { if (canAdmin && tab === 'requests') { loadRequests(); loadDoor(); } });
   $effect(() => { if (canAdmin && tab === 'reports') loadReports(reportFilter); });
 
   async function loadReports(which: ReportFilter, append = false) {
@@ -135,6 +136,16 @@
   async function dismiss(r: ReportRow) {
     if (!(await askConfirm({ title: t('admin.rep.dismiss_title'), body: t('admin.rep.dismiss_body'), confirm: t('admin.rep.dismiss') }))) return;
     await moderate(r, `/admin/reports/${r.id}/dismiss`, undefined, t('admin.rep.dismissed_toast'));
+  }
+
+  /* who can create an account (v3): anybody, or only with an invitation or from the waiting list */
+  let registration = $state<{ open: boolean; today: number; per_day: number } | null>(null);
+  async function loadDoor() {
+    try { registration = await api('/admin/registration'); } catch (err) { error = errorMessage(err instanceof ApiError ? err.code : undefined); }
+  }
+  async function setDoor(open: boolean) {
+    if (registration) registration.open = open;
+    try { registration = await api('/admin/registration', { method: 'PUT', body: { open } }); } catch (err) { await loadDoor(); error = errorMessage(err instanceof ApiError ? err.code : undefined); }
   }
 
   /* waiting list (#27): confirmed requests, oldest first */
@@ -211,6 +222,13 @@
     {#if tab === 'summary' && overview}
       <Summary {overview} onrequests={() => show('requests')} onreports={() => show('reports', filter, 'open')} onstuck={() => show('games', 'stuck')} />
     {:else if tab === 'requests'}
+      <section class="card stack" aria-labelledby="door-title">
+        <h2 id="door-title" class="sub">{t('admin.door.title')}</h2>
+        {#if registration}
+          <CheckRow label={t('admin.door.open')} help={t('admin.door.help')} checked={registration.open} onchange={setDoor} />
+          <p class="muted small">{t('admin.door.today', { n: registration.today, max: registration.per_day })}</p>
+        {:else}<p class="muted">{t('common.loading')}</p>{/if}
+      </section>
       <section class="card stack" aria-labelledby="req-title">
         <h2 id="req-title" class="sub">{t('admin.req.title')}</h2>
         <p class="muted small">{t('admin.req.help')}</p>

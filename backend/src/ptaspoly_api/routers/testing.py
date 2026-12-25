@@ -15,9 +15,9 @@ from sqlalchemy.orm import Session
 
 from ptaspoly_engine import Dice, GameState, SecureDice, check_invariants
 
-from ..db import get_db
+from ..db import get_db, utcnow
 from ..models import User
-from ..security import get_current_user
+from ..security import get_account_user, get_current_user
 from ..services import games as svc
 
 router = APIRouter(prefix="/test", tags=["testing"])
@@ -52,6 +52,13 @@ def queue_dice(body: DiceIn, user: User = Depends(get_current_user)):
             raise svc.error("bad_dice")
     dice.queue.clear()
     dice.queue.extend(body.rolls)
+
+
+@router.post("/confirm-days-over", status_code=status.HTTP_204_NO_CONTENT)
+def confirm_days_over(user: User = Depends(get_account_user), db: Session = Depends(get_db)):
+    """The days to confirm your address ended a moment ago (v3)."""
+    user.verify_by = utcnow()
+    db.commit()
 
 
 class PlayerPatch(BaseModel):

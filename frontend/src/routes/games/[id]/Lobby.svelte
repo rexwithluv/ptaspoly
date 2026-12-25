@@ -10,6 +10,7 @@
   import Piece from '$lib/components/Piece.svelte';
   import RulesSheet from '$lib/components/RulesSheet.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
+  import ToneBadge from '$lib/components/ToneBadge.svelte';
   import type { FriendRow, Overview } from '$lib/friends.svelte';
   import { toast } from '$lib/toast.svelte';
   import { askConfirm } from '$lib/confirm.svelte';
@@ -144,9 +145,11 @@
       <span class="mini"><BoardPreview squares={board.squares} groups={board.groups} emblem={board.emblem} board={board.id} /></span>
       <div>
         <strong>{loc(board.name)}</strong>
+        {#if game.tone}<ToneBadge tone={game.tone} />{/if}
         {#each basics as line (line.key)}<span class="muted">{t(line.key, ruleParams(line.params))}</span>{/each}
       </div>
     </div>
+    {#if game.tone === 'adult'}<p class="small adults">{t('tone.adult_help')}</p>{/if}
     <ul class="house">
       {#each houseRules(rules, minutes) as line (line.key)}<li><Icon name={line.icon} size="1.3em" />{t(line.key, ruleParams(line.params))}</li>{/each}
     </ul>
@@ -284,6 +287,7 @@
   .board { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: center; }
   .board > div { display: grid; gap: 2px; }
   .board strong { font-size: 1.05rem; }
+  .adults { margin: 10px 0 0; }
   .house { list-style: none; margin: 0; padding: 12px 0 0; display: grid; gap: 6px; border-top: 1px solid var(--line); }
   .house li { display: flex; align-items: center; gap: 8px; }
   .about > button { justify-self: start; }

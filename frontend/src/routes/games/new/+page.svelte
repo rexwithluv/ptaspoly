@@ -13,16 +13,22 @@
   import BotBadge from '$lib/components/BotBadge.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import type { FriendRow, Overview } from '$lib/friends.svelte';
-  import type { Game, Participant } from '$lib/types';
+  import ToneBadge from '$lib/components/ToneBadge.svelte';
+  import { ui } from '$lib/theme.svelte';
+  import { toneOf } from '$lib/tone';
+  import type { Game, Participant, Tone } from '$lib/types';
 
   type BoardOption = {
-    id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number; emblem?: string | null;
+    id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number; emblem?: string | null; tone?: Tone | null;
     groups: { id: string; color: string; name: Record<string, string> }[];
     squares: { type: string; group: string | null; name: Record<string, string> }[];
     /** the jails to choose from (#294): the board's own first, with no id; some boards have only that one */
-    jails: { id: string | null; name: Record<string, string>; help: Record<string, string> | null; corners: { icon: string | null; short: Record<string, string> }[] }[];
+    jails: { id: string | null; name: Record<string, string>; help: Record<string, string> | null; tone?: Tone | null; corners: { icon: string | null; short: Record<string, string> }[] }[];
   };
-  let boards = $state<BoardOption[]>([]);
+  let all = $state<BoardOption[]>([]);
+  // «Ocultar lo +18» (#23), unless you come from that board or from a game on it
+  let keep = $state<string | null>(null);
+  const boards = $derived(all.filter((b) => !ui.hide_adult || b.tone !== 'adult' || b.id === keep));
   let name = $state('');
   let boardId = $state('default');
   let timeout = $state(1440);
@@ -70,7 +76,7 @@
       const r = s.rules;
       old = g;
       name = g.name.endsWith('(revancha)') ? g.name : `${g.name.slice(0, 48)} (revancha)`;
-      if (boards.some((b) => b.id === g.board_id)) boardId = g.board_id;
+      if (all.some((b) => b.id === g.board_id)) boardId = keep = g.board_id;
       timeout = s.turn_timeout_minutes ?? 1440;
       cash = (r.starting_cash as number) ?? 1500;
       maxRounds = (r.max_rounds as number | null) ?? null;
@@ -93,9 +99,10 @@
       const rival = Number(page.url.searchParams.get('friend'));
       if (friends.some((f) => f.id === rival) && !picked.includes(rival)) picked = [...picked, rival];
     }).catch(() => {});
-    boards = await api<BoardOption[]>('/boards');
+    all = await api<BoardOption[]>('/boards');
     // «Crear partida con este tablero» from a board arrives with ?board=
     const asked = page.url.searchParams.get('board');
+    keep = asked;
     boardId = boards.find((b) => b.id === asked)?.id ?? boards.find((b) => b.default)?.id ?? boards[0]?.id ?? 'default';
     if (rematchOf) await loadRematch(rematchOf);
   });
@@ -150,6 +157,8 @@
   const chosenBoard = $derived(boards.find((b) => b.id === boardId));
   // one this board does not have gives way to the board's own, and comes back with the board
   const jail = $derived(chosenBoard?.jails.find((j) => j.id === jailId) ?? chosenBoard?.jails[0]);
+  const tone = $derived(chosenBoard ? toneOf(chosenBoard, jail, streetlights) : null);
+  const toneWhy = $derived(tone?.why === 'jail' && jail ? loc(jail.name) : tone?.why === 'streetlights' ? t('new.streetlights') : null);
   const ruleNames = $derived([
     streetlights ? (lampsAnytime ? t('new.streetlights_anytime_short') : t('new.streetlights')) : '',
     divinePardon ? t('new.divine_pardon') : '',
@@ -188,6 +197,7 @@
                 <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} emblem={b.emblem} board={b.id} /></span>
                 <span class="info">
                   <strong>{loc(b.name)}</strong>
+                  {#if b.tone}<ToneBadge tone={toneOf(b, b.jails.find((j) => j.id === jailId), streetlights).tone ?? b.tone} />{/if}
                   <span class="muted small">{t('new.board_info', { n: b.size, min: b.price_min, max: b.price_max })}</span>
                   <span class="muted small sample">{streets(b).slice(0, 4).join(' · ')}…</span>
                 </span>
@@ -319,6 +329,7 @@
 
       <section class="card sum" aria-labelledby="sum-title">
         <h2 id="sum-title">{t('new.summary')}</h2>
+        {#if tone?.tone}<p class="tone-line" aria-live="polite"><ToneBadge tone={tone.tone} />{#if toneWhy}<span class="muted small">{t('tone.why', { name: toneWhy })}</span>{/if}</p>{/if}
         <ul class="small">{#each summary as line}<li>{line}</li>{/each}</ul>
         <p class="small muted line">{summary.join(' · ')}</p>
         <button type="submit" class="big" disabled={busy}>{old ? t('new.rematch_create') : t('new.create')}</button>
@@ -397,6 +408,7 @@
 
   .sum { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 2; padding: 10px 14px; }
   .sum h2, .sum ul { display: none; }
+  .tone-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; }
   .sum .line { margin: 0 0 8px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   /* phones: the rules and who in two columns, titles only (the summary says the rest) */
   @media (max-width: 599px) {

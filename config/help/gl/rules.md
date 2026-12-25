@@ -80,6 +80,8 @@ Ao **terceiro intento** sen dobres pagas o taxi e saes igualmente. Mentres está
 
 Quen crea a partida pode cambiar Cruising pola **casa da avoa** ou polo **cárcere de sempre**, en «Regras da casa». Cambian o nome, os debuxos e as cartas; éntrase e sáese igual. No BoyBerry sempre é Cruising.
 
+Cada taboleiro di **para quen é**: «Para todos os públicos», «Subidiño de ton» ou «+18». O de Tui-Vigo é subidiño de ton por Cruising; con outro cárcere é para todos os públicos. A Noite de farolas súbelle o ton a calquera, e o BoyBerry é sempre +18. En Axustes podes **agochar o +18**.
+
 ## Tratos
 ![Ana ofrece unha rúa e Bea dá diñeiro; Bea ten dous días para aceptar, facer unha contraoferta ou rexeitar](fig:tratos)
 

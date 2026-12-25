@@ -5,6 +5,7 @@ version: 1
 # the app's texts on this board: «Revisión de exámenes», tasas and Matrícula instead of Cruising, taxi and Salida
 voice: usc
 emblem: cap
+tone: all
 name: { es: "Campus USC (Santiago)", gl: "Campus USC (Santiago)" }
 
 decks:

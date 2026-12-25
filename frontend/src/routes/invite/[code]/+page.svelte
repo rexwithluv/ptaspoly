@@ -8,13 +8,15 @@
   import { page } from '$app/state';
   import { api, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import ToneBadge from '$lib/components/ToneBadge.svelte';
+  import type { Tone } from '$lib/types';
   import Piece from '$lib/components/Piece.svelte';
   import { errorMessage, i18n, setLocale, setReaderAddress, t } from '$lib/i18n/index.svelte';
   import { session, setMe } from '$lib/session.svelte';
 
   const PIECES = ['octopus', 'empanada', 'bagpipe', 'scallop', 'umbrella', 'granary'];
   const code = page.params.code ?? '';
-  let info = $state<{ invited_by: string | null; game_name: string | null } | null>(null);
+  let info = $state<{ invited_by: string | null; game_name: string | null; game_tone?: Tone | null } | null>(null);
   let invalid = $state(false);
   let form = $state({
     email: '', password: '', display_name: '', piece: 'octopus', accept_legal: false, adult: false,
@@ -63,7 +65,7 @@
     <div class="center">
       <h1>{t('auth.register_title')}</h1>
       {#if info.invited_by}<p>{t('auth.invited_by', { name: info.invited_by })}</p>{/if}
-      {#if info.game_name}<p class="muted">{t('auth.invited_to_game', { game: info.game_name })}</p>{/if}
+      {#if info.game_name}<p class="muted">{t('auth.invited_to_game', { game: info.game_name })}</p>{#if info.game_tone}<ToneBadge tone={info.game_tone} />{/if}{/if}
     </div>
     <form class="card stack" onsubmit={submit}>
       <ErrorBox message={error} />

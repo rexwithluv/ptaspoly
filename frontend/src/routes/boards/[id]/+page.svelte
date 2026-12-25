@@ -19,11 +19,15 @@
   import SquareSheet from '$lib/components/SquareSheet.svelte';
   import { errorMessage, i18n, loc, t } from '$lib/i18n/index.svelte';
   import { groupThousands, ptas } from '$lib/money';
-  import type { Board, Square } from '$lib/types';
+  import ToneBadge from '$lib/components/ToneBadge.svelte';
+  import { ui } from '$lib/theme.svelte';
+  import type { Board, Square, Tone } from '$lib/types';
 
-  type BoardOption = { id: string; name: Record<string, string>; default: boolean };
+  type BoardOption = { id: string; name: Record<string, string>; default: boolean; tone?: Tone | null };
 
   let boards = $state<BoardOption[]>([]);
+  // «Ocultar lo +18» (#23), unless it is the one you are looking at
+  const shownBoards = $derived(boards.filter((b) => !ui.hide_adult || b.tone !== 'adult' || b.id === id));
   let board = $state<Board | null>(null);
   let error = $state<string | null>(null);
   let selected = $state<number | null>(null);
@@ -63,9 +67,9 @@
   <BackLink />
   <div class="head">
     <h1>{t('boards.title')}</h1>
-    {#if boards.length > 1}
+    {#if shownBoards.length > 1}
       <nav class="tabs" aria-label={t('boards.title')}>
-        {#each boards as b (b.id)}
+        {#each shownBoards as b (b.id)}
           <a href="{base}/boards/{b.id}" class="choice" class:on={b.id === id} aria-current={b.id === id ? 'page' : undefined}>{loc(b.name)}</a>
         {/each}
       </nav>
@@ -93,6 +97,7 @@
       <section class="side">
         <div class="card stack">
           <h2>{loc(board.name)}</h2>
+          {#if board.tone}<ToneBadge tone={board.tone} />{/if}
           <p class="facts">
             <span>{t('boards.squares', { n: facts.squares })}</span>
             <span>{t('boards.streets_in_groups', { n: facts.streets, groups: facts.groups })}</span>

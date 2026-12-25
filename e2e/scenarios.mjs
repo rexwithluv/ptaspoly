@@ -1054,7 +1054,16 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await ana.page.getByLabel('Nombre de la partida').fill('Domingo en familia');
   const jails = ana.page.getByRole('group', { name: 'La cárcel de esta partida' });
   assert(await jails.getByRole('radio', { name: /^Cruising/ }).isChecked(), 'Cruising, unless you say otherwise');
+  // who it is for (#23): it changes with the jail and the streetlights, and says why
+  const sum = ana.page.locator('.sum');
+  await sum.getByText('Subidito de tono').waitFor();
+  await sum.getByText('por Cruising').waitFor();
   await jails.getByRole('radio', { name: /^Casa de la abuela/ }).check({ force: true });
+  await sum.getByText('Para todo el público').waitFor();
+  const lamps = ana.page.getByRole('checkbox', { name: /^Noche de farolas/ });
+  await lamps.check();
+  await sum.getByText('por Noche de farolas').waitFor();
+  await lamps.uncheck();
   await jails.getByText('¡A comer!').waitFor();
   await ana.page.getByRole('radio', { name: /^BoyBerry/ }).check({ force: true });
   await jails.waitFor({ state: 'detached' }); // the BoyBerry keeps its own
@@ -1075,6 +1084,24 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await who.page.locator('.history').getByText('¡Te fuiste a comer a casa de la abuela!').first().waitFor({ timeout: 10000 });
   await who.page.screenshot({ path: `${SHOTS}/scenario-jail.png` });
   assert(!/Cruising/.test(await who.page.locator('main').innerText()), 'Cruising is nowhere in this game');
+  // «Ocultar lo +18»: the BoyBerry leaves «Nueva partida» and «Buscar partida», and a game of yours stays
+  const night = (await api(ana, 'POST', '/games', { name: 'Noite de sábado', board_id: 'boyberry', public: true, settings: {} })).id;
+  await bea.page.goto(`${BASE}/games/public`);
+  await bea.page.locator('.room', { hasText: 'Noite de sábado' }).getByText('+18').waitFor();
+  await bea.page.goto(`${BASE}/settings#p-play`);
+  const hide = bea.page.getByRole('checkbox', { name: 'Ocultar lo +18' });
+  await hide.check();
+  await until(async () => (await api(bea, 'GET', '/me')).ui_prefs?.hide_adult, 5000);
+  assert(!(await api(bea, 'GET', '/games/public')).games.some((g) => g.tone === 'adult'), 'no +18 rooms');
+  await bea.page.goto(`${BASE}/games/new`);
+  await bea.page.getByRole('radio', { name: /^Diócesis/ }).waitFor({ state: 'attached' });
+  assert(!(await bea.page.getByRole('radio', { name: /^BoyBerry/ }).count()), 'no +18 board to choose');
+  await bea.page.goto(`${BASE}/games/${night}`); // someone sends you the link: it says what it is before you join
+  await bea.page.getByText('Humor de adultos: este tablero es solo para mayores de 18.').waitFor();
+  await bea.page.goto(`${BASE}/settings#p-play`);
+  await hide.uncheck();
+  await until(async () => (await api(bea, 'GET', '/me')).ui_prefs?.hide_adult === false, 5000);
+  log('who each board is for: label and reason while creating, in the rooms and before joining; and «Ocultar lo +18»');
   log('another jail: chosen in «Nueva partida» (never in the BoyBerry), and grandma everywhere instead of Cruising');
 }
 

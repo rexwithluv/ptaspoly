@@ -172,10 +172,15 @@ class JailCards(BaseModel):
     get_out_card: LocalizedText
 
 
+# who a board is for (#23): everyone, a little spicy, or adults only
+Tone = Literal["all", "spicy", "adult"]
+
+
 class Jail(BaseModel):
     """Another jail to play with: how its two corners and its cards look. The rules are the same."""
 
     name: LocalizedText
+    tone: Tone | None = None
     help: LocalizedText
     jail: JailSquare
     go_to_jail: JailSquare
@@ -198,6 +203,9 @@ class Board(BaseModel):
     # the jail chosen for this game (#294), one of config/jails.yaml; None is the board's own. Only its
     # name, pictures and words change: no rule depends on it
     jail: str | None = None
+    # who it is for, with its own jail (#23); services/tone.py puts it together with the game's jail
+    # and rules. Copies saved by games before this existed take the current board's
+    tone: Tone | None = None
     groups: list[ColorGroup]
     squares: list[Square]
     decks: dict[str, Deck] = Field(default_factory=dict)

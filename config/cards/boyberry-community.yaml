@@ -24,8 +24,8 @@ cards:
       es: "¡Es tu cumpleaños y te lo cantan en el cuarto oscuro sin verte la cara! El resto de la mesa te da 20 ptas cada cual."
       gl: "¡É o teu aniversario e cántancho no cuarto escuro sen verche a cara! O resto da mesa dáche 20 ptas cada quen."
     alt:
-      es: "Vendes caramelos de menta en la cola del laberinto. El resto de la mesa te da 20 ptas cada cual."
-      gl: "Vendes caramelos de menta na cola do labirinto. O resto da mesa dáche 20 ptas cada quen."
+      es: "Te presentas a las elecciones por el Partido Trakatraísta y pasas la gorra. El resto de la mesa te da 20 ptas cada cual."
+      gl: "Preséntaste ás eleccións polo Partido Trakatraísta e pasas a gorra. O resto da mesa dáche 20 ptas cada quen."
     effect: { type: collect_each, amount: 20 }
   - id: cm_harness
     text:

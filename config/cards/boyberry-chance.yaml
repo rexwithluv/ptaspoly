@@ -96,8 +96,8 @@ cards:
       es: "Revisión de cabinas: alguien ha vuelto a agrandar un agujero. Paga 25 ptas por casiña y 100 ptas por gloryhole."
       gl: "Revisión de cabinas: alguén volveu agrandar un burato. Paga 25 ptas por casiña e 100 ptas por gloryhole."
     alt:
-      es: "Toca cambiar las bombillas rojas. Paga 25 ptas por casiña y 100 ptas por gloryhole."
-      gl: "Toca cambiar as lámpadas vermellas. Paga 25 ptas por casiña e 100 ptas por gloryhole."
+      es: "«Antes todo esto era cruising», suspiras al ver las obras. Paga 25 ptas por casiña y 100 ptas por gloryhole."
+      gl: "«Antes todo isto era cruising», suspiras ao ver as obras. Paga 25 ptas por casiña e 100 ptas por gloryhole."
     effect: { type: repairs, per_house: 25, per_hotel: 100 }
   - id: ch_round
     text:

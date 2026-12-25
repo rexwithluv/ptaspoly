@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db, utcnow
 from ..models import Game, Invitation, User
-from ..security import check_rate_limit, client_ip, get_current_user, new_code
+from ..security import check_rate_limit, client_ip, get_current_user, get_optional_user, new_code
 from ..services import two_factor as tf
 from ..services.games import error, participant_of
 from ..services.tone import game_tone
@@ -69,8 +69,10 @@ def my_invitations(user: User = Depends(get_current_user), db: Session = Depends
 
 
 @router.get("/{code}")
-def check_invitation(code: str, request: Request, db: Session = Depends(get_db)):
-    """Public: lets the sign-up page say who invited you. Rate limited against guessing."""
+def check_invitation(code: str, request: Request, user: User | None = Depends(get_optional_user),
+                     db: Session = Depends(get_db)):
+    """Public: lets the sign-up page say who invited you. Rate limited against guessing.
+    Only somebody signed in is told which room it is, to go straight there."""
     check_rate_limit(db, f"invite:check:{client_ip(request)}", 30, 600)
     inv = valid_invitation(db, code)
     db.commit()
@@ -83,4 +85,5 @@ def check_invitation(code: str, request: Request, db: Session = Depends(get_db))
         "invited_by": inviter.display_name if inviter else None,
         "game_name": game.name if game else None,
         "game_tone": game_tone(game) if game else None,
+        "game_id": game.public_id if game and user else None,
     }

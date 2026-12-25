@@ -159,7 +159,7 @@ for (const p of [bea, cris]) {
   await p.page.getByRole('button', { name: 'Unirme' }).click();
   await p.page.getByText(/^Esperando a que Ana/).waitFor();
 }
-// links copy with a button, and a new invitation copies itself (#154)
+// links copy with a button (#154)
 {
   const page = bea.page;
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
@@ -169,10 +169,8 @@ for (const p of [bea, cris]) {
   await page.getByRole('button', { name: 'Copiar' }).first().click();
   await page.getByRole('button', { name: '¡Copiado!' }).waitFor();
   if ((await clip()) !== gameUrl) throw new Error(`room link not copied: ${await clip()}`);
-  await page.getByRole('button', { name: 'Crear invitación' }).click();
-  await page.getByText('Enlace copiado').waitFor();
-  if (!/\/invite\/\w+/.test(await clip())) throw new Error(`invitation not copied: ${await clip()}`);
-  if ((await page.getByLabel('Enlace de invitación').inputValue()) !== (await clip())) throw new Error('copied link differs from the box');
+  // one link for everybody while the registration is open (v3); the codes are walked in flows.mjs
+  if ((await page.getByLabel('Enlace de la sala').inputValue()) !== gameUrl) throw new Error('copied link differs from the box');
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   await axe(page, 'lobby: links');
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
@@ -180,7 +178,7 @@ for (const p of [bea, cris]) {
   await page.getByRole('button', { name: 'Ver todas las reglas' }).click();
   await page.getByRole('dialog', { name: 'Reglas de esta partida' }).getByText('Manual completo').waitFor();
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
-  log('room link and new invitation copied to the clipboard');
+  log('room link copied to the clipboard');
 }
 // Ana's lobby updates by itself (live stream): no reload
 await ana.page.getByText('Cris', { exact: true }).waitFor({ timeout: 8000 });
@@ -1400,14 +1398,14 @@ await axe(cris.page, 'news (gl)');
   const pass = card('Contraseña');
   await pass.getByLabel('Contraseña actual').fill('esta no es');
   await pass.getByLabel('Contraseña nueva').fill('otra frase bastante larga');
-  await pass.getByRole('button').click();
+  await pass.getByRole('button', { name: 'Cambiar contraseña' }).click();
   await pass.getByText('La contraseña actual no es correcta.').waitFor();
   assert(await pass.getByLabel('Contraseña actual').evaluate((el) => el === document.activeElement), 'back in the field that is wrong');
   await axe(q, 'settings: security, a field with its error');
   const mail = card('Correo');
   await mail.getByLabel('Correo nuevo').fill(`ana.${stamp}@example.com`);
   await mail.getByLabel('Contraseña actual').fill('una frase bastante larga');
-  await mail.getByRole('button').click();
+  await mail.locator('button:not([type=button])').click();
   await mail.getByText('Ese correo ya tiene cuenta.').waitFor();
   await q.context().close();
   log('errors next to their field: signing in, password and address in Settings');

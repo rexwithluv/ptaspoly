@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
+  import { page } from '$app/state';
   import BackLink from '$lib/components/BackLink.svelte';
   import { api } from '$lib/api';
   import { APP_NAME } from '$lib/brand';
@@ -10,6 +10,7 @@
   import Field from '$lib/components/Field.svelte';
   import { FormErrors } from '$lib/form-errors.svelte';
   import { i18n, setLocale, t } from '$lib/i18n/index.svelte';
+  import { nextOf, withNext } from '$lib/next';
   import { session } from '$lib/session.svelte';
 
   /* Waiting list (#27): leave your address, confirm it, and someone from the administration lets you in. */
@@ -21,9 +22,13 @@
   let done: HTMLElement | undefined = $state();
 
   // with the registration open there is nothing to wait for (v3)
-  onMount(async () => {
-    if (session.me) goto(`${base}/`);
-    else if (await askDoor()) goto(`${base}/register`, { replaceState: true });
+  const next = $derived(nextOf(page.url, base));
+  let asked = false;
+  $effect(() => {
+    if (!session.loaded || asked) return;
+    asked = true;
+    if (session.me) goto(next ?? `${base}/`, { replaceState: true });
+    else askDoor().then((open) => { if (open) goto(`${base}${withNext('/register', next)}`, { replaceState: true }); });
   });
 
   async function submit(e: SubmitEvent) {
@@ -77,7 +82,7 @@
         <span>{t('join.accept_privacy')} (<a href="{base}/privacy" target="_blank">{t('legal.privacy')}</a>)</span></label>
       <button type="submit" disabled={busy || !form.adult || !form.accept_privacy}>{t('join.send')}</button>
     </form>
-    <p class="small">{t('join.have_invite')} <a href="{base}/login">{t('join.to_login')}</a></p>
+    <p class="small">{t('join.have_invite')} <a href="{base}{withNext('/login', next)}">{t('join.to_login')}</a></p>
   {/if}
 </div>
 

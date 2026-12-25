@@ -1,0 +1,400 @@
+// The ways through the app, walked as people do, on a phone and on a computer: getting in with every kind
+// of link, coming back, and what to do when something has expired. Needs the stack with
+// PTASPOLY_TEST_MODE=true and its mailbox (MAILPIT_URL).
+//   node e2e/flows.mjs            FLOWS=room,reset node e2e/flows.mjs   (only some)
+import { execSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { totp } from './totp.mjs';
+import AxeBuilder from '@axe-core/playwright';
+import { chromium, devices } from 'playwright';
+
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
+const API = `${new URL(BASE).pathname.replace(/\/$/, '')}/api`;
+const MAIL = process.env.MAILPIT_URL ?? 'http://localhost:8025';
+const SHOTS = process.env.SHOTS_DIR;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+const ONLY = process.env.FLOWS ? process.env.FLOWS.split(',') : null;
+const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
+const sql = (q) => sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"$\{MARIADB_PASSWORD:-ptaspoly-dev-password\}" ptaspoly -N -e "${q}"`);
+const assert = (cond, msg) => { if (!cond) throw new Error('ASSERTION FAILED: ' + msg); };
+const PASSWORD = 'una frase bastante larga', OTHER = 'otra frase igual de larga';
+const stamp = Date.now();
+const DEVICES = { phone: { ...devices['iPhone 13'] }, desktop: { viewport: { width: 1280, height: 900 } } };
+const problems = [];
+
+sql('DELETE FROM rate_limit_hits'); // many accounts from one connection
+const registration = (open) => sql(`INSERT INTO server_settings (name, value, updated_at) VALUES ('registration_open', '${open}', NOW()) ON DUPLICATE KEY UPDATE value = '${open}'`);
+registration(true);
+const browser = await chromium.launch();
+
+let count = 0;
+const address = (name) => `${name.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}.${++count}.fl.${stamp}@example.com`;
+const path = (page) => { const u = new URL(page.url()); return u.pathname + u.search; };
+
+async function open(device, extra = {}) {
+  const ctx = await browser.newContext({ ...DEVICES[device], locale: 'es-ES', reducedMotion: 'reduce', ...extra });
+  const page = await ctx.newPage();
+  // a page that sends you on before it has finished opening («/» to the front page) is not an error
+  page.on('pageerror', (e) => e.message !== 'navigation aborted' && problems.push(`[${device}] page error at ${path(page)}: ${e.message}${e.stack?.split('\n').slice(1, 3).join('') ?? ''}`));
+  return page;
+}
+async function api(page, method, url, body) {
+  const res = await page.evaluate(async ([url, method, body]) => {
+    const r = await fetch(url, { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'ptaspoly', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const text = await r.text();
+    return { status: r.status, body: text ? JSON.parse(text) : null };
+  }, [`${API}${url}`, method, body ?? null]);
+  if (res.status >= 300) throw new Error(`${method} ${url} -> ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body;
+}
+/** somebody with an account already, signed in on this page */
+async function member(device, name, extra) {
+  const page = await open(device, extra);
+  await page.goto(`${BASE}/hello`);
+  const email = address(name);
+  await api(page, 'POST', '/auth/register', { email, password: PASSWORD, display_name: name, address: 'f', accept_legal: true, adult: true });
+  return { page, email, name };
+}
+async function room(host, options = {}) {
+  return (await api(host.page, 'POST', '/games', { name: 'Sala dos domingos', ...options })).id;
+}
+/** the sign-up form, as somebody new fills it in */
+async function signUp(page, name) {
+  const email = address(name);
+  await page.getByLabel('Nombre visible').fill(name);
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByLabel('Contraseña').fill(PASSWORD);
+  for (const box of await page.getByRole('checkbox').all()) await box.check(); // terms and 18+
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.waitForURL(/\/welcome/);
+  return email;
+}
+async function signIn(page, email, password = PASSWORD) {
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByLabel('Contraseña').fill(password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+}
+async function mailLink(to, subject) {
+  for (let i = 0; i < 80; i++) {
+    const found = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${to}" subject:"${subject}"`)}`)).json();
+    if (found.messages?.length) {
+      const msg = await (await fetch(`${MAIL}/api/v1/message/${found.messages[0].ID}`)).json();
+      const link = new URL(msg.Text.match(/https?:\/\/\S+/)[0]);
+      return `${BASE}${link.pathname.slice(new URL(BASE).pathname.replace(/\/$/, '').length)}${link.search}`;
+    }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  throw new Error(`no e-mail «${subject}» for ${to}`);
+}
+const seen = new Set();
+/** a screen that matters: its accessibility and, if asked for, its picture */
+async function look(page, device, name) {
+  if (seen.has(device + name)) return;
+  seen.add(device + name);
+  await page.waitForTimeout(400); // the change of page fades in
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.target?.matches('.bar') || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => scrollTo(0, 0));
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${device}.png`, fullPage: true });
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  for (const v of violations) problems.push(`${name} (${device}): ${v.id} ${v.help}\n      ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('\n      ')}`);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  if (wide > 1) problems.push(`${name} (${device}): ${wide}px wider than the screen`);
+}
+const inRoom = (page, id) => page.waitForURL((u) => u.pathname.endsWith(`/games/${id}`), { timeout: 15000 })
+  .catch(() => { throw new Error(`not in the room but at ${path(page)}`); });
+
+// ---------------------------------------------------------------- no account, or not signed in
+const flows = {
+  /** the room's link, the one everybody shares */
+  async room(device) {
+    const host = await member(device, 'Ana');
+    const id = await room(host);
+    await host.page.goto(`${BASE}/games/${id}`);
+    await host.page.getByRole('button', { name: 'Compartir enlace' }).click();
+    const sheet = host.page.getByRole('dialog', { name: 'Compartir enlace' });
+    const link = await sheet.getByLabel('Enlace de la sala').inputValue();
+    assert(new URL(link).pathname.endsWith(`/games/${id}`), `the link is the room's: ${link}`);
+    assert(await sheet.getByRole('textbox').count() === 1 && await sheet.getByRole('button', { name: 'Crear invitación' }).count() === 0, 'one link for everybody');
+    await look(host.page, device, 'compartir-sala');
+
+    // without an account: why, create it, and in the room
+    const page = await open(device);
+    await page.goto(link);
+    await page.getByRole('heading', { name: 'Te espera una partida' }).waitFor();
+    await look(page, device, 'entrar-con-partida');
+    const button = page.getByRole('link', { name: 'Crear cuenta' });
+    assert((await button.boundingBox()).y < page.viewportSize().height - 40, '«Crear cuenta» is in sight without scrolling');
+    await button.click();
+    await page.getByText('Al terminar te llevamos a la partida').waitFor();
+    await look(page, device, 'crear-cuenta-con-partida');
+    // back and forth between the two doors, and it is not forgotten
+    await page.getByRole('link', { name: 'Entra aquí' }).click();
+    await page.getByRole('heading', { name: 'Te espera una partida' }).waitFor();
+    await page.getByRole('link', { name: 'Crear cuenta' }).click();
+    await signUp(page, 'Bea');
+    await look(page, device, 'bienvenida-con-partida');
+    await page.getByRole('button', { name: 'Ir a la partida' }).click();
+    await inRoom(page, id);
+    await page.getByRole('button', { name: /^Unirme/ }).click();
+    await page.getByText(/^Esperando a que Ana/).waitFor();
+
+    // with an account and no session
+    const old = await member(device, 'Cris');
+    await api(old.page, 'POST', '/auth/logout');
+    await old.page.goto(link);
+    await signIn(old.page, old.email);
+    await inRoom(old.page, id);
+    // already in: the way in opens by itself, and leads there
+    await old.page.goto(`${BASE}/login?next=${encodeURIComponent(new URL(link).pathname)}`);
+    await inRoom(old.page, id);
+    await old.page.goto(`${BASE}/login`);
+    await old.page.waitForURL(new RegExp(`${BASE}/?$`));
+  },
+
+  /** an invitation with a code (also the one of the administration) */
+  async invitation(device) {
+    const host = await member(device, 'Ana');
+    const id = await room(host);
+    const invite = async (body) => (await api(host.page, 'POST', '/invitations', { game_id: id, ...body })).code;
+    const code = await invite({ max_uses: 2 });
+    // signed in: straight to the room
+    const old = await member(device, 'Bea');
+    await old.page.goto(`${BASE}/invite/${code}`);
+    await inRoom(old.page, id);
+    // with an account, without a session
+    await api(old.page, 'POST', '/auth/logout');
+    await old.page.goto(`${BASE}/invite/${code}`);
+    await old.page.getByText('¿Ya tienes cuenta?').waitFor();
+    await look(old.page, device, 'invitacion');
+    await old.page.getByRole('link', { name: 'Entrar', exact: true }).click();
+    await old.page.getByLabel('Nombre visible').waitFor({ state: 'detached' }); // both pages have an address and a password
+    await signIn(old.page, old.email);
+    await inRoom(old.page, id);
+    // new here
+    const page = await open(device);
+    await page.goto(`${BASE}/invite/${code}`);
+    await signUp(page, 'Cris');
+    await page.getByRole('button', { name: 'Ir a la partida' }).click();
+    await inRoom(page, id);
+    // used up and expired: it says so, with a way out for whoever is in and whoever is not
+    const once = await invite({ max_uses: 1 }), late = await invite({ max_uses: 1 });
+    sql(`UPDATE invitations SET uses = 1 WHERE code = '${once}'`);
+    sql(`UPDATE invitations SET expires_at = '2020-01-01' WHERE code = '${late}'`);
+    const visitor = await open(device);
+    for (const bad of [once, late]) {
+      await visitor.goto(`${BASE}/invite/${bad}`);
+      await visitor.getByText('Esta invitación no vale').waitFor();
+      await visitor.getByRole('link', { name: 'Crear cuenta' }).waitFor();
+      await page.goto(`${BASE}/invite/${bad}`);
+      await page.getByRole('link', { name: 'Ir a mis partidas' }).waitFor();
+    }
+    await look(visitor, device, 'invitacion-caducada');
+    // a room that is full says so; one that has begun without you, too
+    const small = await room(host, { settings: { max_players: 2 } });
+    await api(old.page, 'POST', `/games/${small}/join`, {});
+    await page.goto(`${BASE}/games/${small}`);
+    await page.getByText('La sala está completa').waitFor();
+    assert(await page.getByRole('button', { name: /^Unirme/ }).count() === 0, 'no button that cannot work');
+    await look(page, device, 'sala-llena');
+    await api(host.page, 'POST', `/games/${small}/start`);
+    await page.goto(`${BASE}/games/${small}`);
+    await page.getByText('haya empezado sin ti').waitFor();
+    await look(page, device, 'partida-empezada');
+  },
+
+  /** somebody's friend link */
+  async friend(device) {
+    const ana = await member(device, 'Ana');
+    const { code } = await api(ana.page, 'GET', '/friends');
+    const page = await open(device);
+    await page.goto(`${BASE}/friends?code=${code}`);
+    await page.getByRole('heading', { name: 'Te espera una amistad' }).waitFor();
+    await page.getByRole('link', { name: 'Crear cuenta' }).click();
+    await signUp(page, 'Bea');
+    await page.getByRole('button', { name: 'Ver quién me pasó el enlace' }).click();
+    await page.waitForURL(/\/friends/);
+    await page.getByRole('button', { name: /Añadir|Enviar solicitud/ }).first().waitFor();
+    await page.getByText('Ana', { exact: true }).first().waitFor();
+    await look(page, device, 'amistad-con-enlace');
+  },
+
+  /** a forgotten password, on the way to a room */
+  async reset(device) {
+    const host = await member(device, 'Ana');
+    const id = await room(host);
+    const bea = await member(device, 'Bea');
+    await api(bea.page, 'POST', '/auth/logout');
+    const page = bea.page;
+    await page.goto(`${BASE}/games/${id}`);
+    await page.getByLabel('Correo electrónico').fill(bea.email);
+    await page.getByRole('link', { name: '¿Olvidaste la contraseña?' }).click();
+    assert(await page.getByLabel('Correo electrónico').inputValue() === bea.email, 'the address does not have to be typed again');
+    await page.getByRole('button', { name: 'Enviar enlace' }).click();
+    await page.getByRole('button', { name: 'No me llega: enviarlo otra vez' }).waitFor();
+    await look(page, device, 'contrasena-enviada');
+    const link = await mailLink(bea.email, 'contraseña');
+    const other = await open(device); // the e-mail opens in another browser
+    await other.goto(link);
+    const field = other.getByLabel('Contraseña nueva').or(other.getByLabel('Nueva contraseña'));
+    await field.fill(OTHER);
+    assert(await field.getAttribute('type') === 'password', 'hidden to begin with');
+    await other.getByRole('button', { name: 'Ver contraseña' }).click();
+    assert(await field.getAttribute('type') === 'text', '«Ver» shows what is written');
+    await look(other, device, 'contrasena-nueva');
+    await other.getByRole('button', { name: 'Ocultar contraseña' }).click();
+    await other.getByRole('button', { name: 'Guardar' }).click();
+    await inRoom(other, id);
+    // the same link again: another one, right there
+    await page.goto(link);
+    await page.getByRole('textbox').fill(OTHER);
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByText('Este enlace ya no vale').waitFor();
+    await look(page, device, 'contrasena-caducada');
+    await page.getByRole('link', { name: 'Pedir otro enlace' }).click();
+    await page.getByRole('button', { name: 'Enviar enlace' }).waitFor();
+  },
+
+  /** the same with two-step verification: the inbox alone does not open the door */
+  async twoSteps(device) {
+    const host = await member(device, 'Ana');
+    const id = await room(host);
+    const bea = await member(device, 'Bea'), page = bea.page;
+    const { secret } = await api(page, 'POST', '/me/2fa/setup', { password: PASSWORD });
+    const { recovery_codes: codes } = await api(page, 'POST', '/me/2fa/enable', { code: totp(secret) });
+    await api(page, 'POST', '/auth/logout');
+    await api(page, 'POST', '/auth/forgot-password', { email: bea.email, next: `${new URL(BASE).pathname.replace(/\/$/, '')}/games/${id}` });
+    await page.goto(await mailLink(bea.email, 'contraseña'));
+    await page.getByRole('textbox').fill(OTHER);
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByText('Entra con ella y con el código').waitFor();
+    assert(await page.evaluate((u) => fetch(u).then((r) => r.status), `${API}/me`) === 401, 'no session yet');
+    await look(page, device, 'contrasena-dos-pasos');
+    await signIn(page, bea.email, OTHER);
+    await page.getByLabel('Código de la app').fill(codes[0]);
+    await page.getByRole('button', { name: /Entrar|Comprobar|Continuar/ }).click();
+    await inRoom(page, id);
+  },
+
+  /** the link that confirms the address, twice */
+  async confirm(device) {
+    const { page, email } = await member(device, 'Ana');
+    await page.goto(`${BASE}/verify?token=este-no-vale-nada`);
+    await page.getByText('El enlace no vale').waitFor();
+    await look(page, device, 'confirmar-caducado');
+    await page.getByRole('button', { name: 'Enviarme otro enlace' }).click();
+    await page.getByText(email).waitFor();
+    const link = await mailLink(email, 'correo');
+    const visitor = await open(device);
+    await visitor.goto(`${BASE}/verify?token=este-no-vale-nada`);
+    await visitor.getByText('Entra y, si aún falta confirmar').waitFor();
+    await visitor.getByRole('link', { name: 'Entrar' }).waitFor();
+    await page.goto(link);
+    await page.getByText('¡Correo confirmado!').waitFor();
+    await page.goto(link);
+    await page.getByText('ya está confirmado').waitFor();
+  },
+
+  /** nobody is sent out of the app, and an address that does not exist says so */
+  async addresses(device) {
+    const { page, email } = await member(device, 'Ana');
+    for (const bad of ['//example.org/x', '/\\example.org/x', 'https://example.org/x', '/login?next=/login']) {
+      await page.goto(`${BASE}/login?next=${encodeURIComponent(bad)}`);
+      await page.waitForURL(new RegExp(`${BASE}/?$`));
+    }
+    const visitor = await open(device);
+    await visitor.goto(`${BASE}/no-existe`);
+    await visitor.getByRole('heading', { name: 'Esta página no existe' }).waitFor();
+    await look(visitor, device, 'no-existe');
+    await visitor.getByRole('link', { name: 'Ir al inicio' }).click();
+    await visitor.waitForURL(/\/hello$/);
+    // a plain sign-in, and a wrong password that keeps what was written
+    await visitor.getByRole('link', { name: 'Entrar' }).first().click();
+    await look(visitor, device, 'entrar');
+    await signIn(visitor, email, 'esta no es la buena');
+    await visitor.getByText('Correo o contraseña incorrectos').waitFor();
+    await signIn(visitor, email);
+    await visitor.waitForURL(new RegExp(`${BASE}/?$`));
+  },
+
+  /** another device: no beginner's welcome, and the notices are offered once */
+  async newDevice(device) {
+    const { page } = await member(device, 'Ana');
+    // the browser of the tests says no to notices before anybody asks
+    await page.addInitScript(() => Object.defineProperty(Notification, 'permission', { get: () => 'default' }));
+    await page.goto(`${BASE}/games`);
+    await page.getByRole('heading', { name: 'Tus partidas' }).waitFor();
+    assert(/\/games$/.test(page.url()), 'the games, and not the welcome');
+    if (device === 'desktop' && (await api(page, 'GET', '/me')).push_available) {
+      const notice = page.getByRole('complementary').filter({ hasText: '¿Te avisamos en este dispositivo?' });
+      await notice.waitFor();
+      await look(page, device, 'avisos-en-este-dispositivo');
+      await notice.getByRole('button', { name: 'Ahora no' }).click();
+      await page.reload();
+      await page.getByRole('heading', { name: 'Tus partidas' }).waitFor();
+      await page.waitForTimeout(300);
+      assert(await notice.count() === 0, 'asked once');
+    }
+    // bringing somebody to the app: its address, for everybody
+    await page.getByRole('button', { name: /^Invitar a .* a la app$/ }).click();
+    const box = page.getByLabel(/^Enlace de /);
+    assert(new URL(await box.inputValue()).pathname === `${new URL(BASE).pathname.replace(/\/$/, '')}/`, 'the address of the app');
+  }
+};
+
+/** with the registration closed: the codes come back, and the doors say «pide acceso» (one at a time: it is for everybody) */
+async function closed(device) {
+  const host = await member(device, 'Ana');
+  const id = await room(host);
+  registration(false);
+  try {
+    await host.page.goto(`${BASE}/games/${id}`);
+    await host.page.getByRole('button', { name: 'Compartir enlace' }).click();
+    const sheet = host.page.getByRole('dialog', { name: 'Compartir enlace' });
+    await sheet.getByRole('button', { name: 'Crear invitación' }).click();
+    const link = await sheet.getByLabel('Enlace de invitación').inputValue();
+    await look(host.page, device, 'compartir-sala-cerrado');
+    await host.page.goto(`${BASE}/games`);
+    await host.page.getByRole('button', { name: /^Invitar a .* a la app$/ }).click();
+    assert(/\/invite\/\w+/.test(await host.page.getByLabel('Enlace de invitación').inputValue()), 'a code to bring somebody');
+    const page = await open(device);
+    await page.goto(`${BASE}/games/${id}`);
+    await page.getByRole('link', { name: 'Pide acceso' }).waitFor();
+    await look(page, device, 'entrar-cerrado');
+    await page.goto(`${BASE}/invite/${new URL(link).pathname.split('/').pop()}`);
+    await signUp(page, 'Bea');
+    await page.getByRole('button', { name: 'Ir a la partida' }).click();
+    await inRoom(page, id);
+  } finally {
+    registration(true);
+  }
+}
+
+// ---------------------------------------------------------------- run
+const failed = [];
+let walked = 0;
+async function run(name, device, fn) {
+  try {
+    walked++;
+    await fn(device);
+    console.log(`✓ ${name} (${device})`);
+  } catch (e) {
+    failed.push(`${name} (${device}): ${e.message.split('\n').slice(0, 6).join('\n    ')}`);
+    console.log(`✗ ${name} (${device})`);
+  }
+}
+const list = Object.entries(flows).filter(([name]) => !ONLY || ONLY.includes(name));
+// a few at a time: each one has its own people, and only the accounts per hour are shared
+const queue = list.flatMap(([name, fn]) => Object.keys(DEVICES).map((d) => [name, d, fn]));
+await Promise.all(Array.from({ length: 3 }, async () => {
+  for (let job; (job = queue.shift()); ) {
+    sql('DELETE FROM rate_limit_hits');
+    await run(...job);
+  }
+}));
+if (!ONLY || ONLY.includes('closed')) for (const d of Object.keys(DEVICES)) { sql('DELETE FROM rate_limit_hits'); await run('closed', d, closed); }
+await browser.close();
+if (!walked) { console.error('nothing was walked: is the name in FLOWS right?'); process.exit(1); }
+if (problems.length) console.error(`\n${problems.length} problems\n  - ${[...new Set(problems)].join('\n  - ')}`);
+if (failed.length) console.error(`\n${failed.length} flows do not work\n  - ${failed.join('\n  - ')}`);
+if (problems.length || failed.length) process.exit(1);
+console.log('ALL GOOD');

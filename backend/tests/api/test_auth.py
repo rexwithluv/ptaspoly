@@ -1,3 +1,4 @@
+import pytest
 from sqlalchemy import select
 
 from ptaspoly_api.models import EmailToken, Notification, SecurityEvent, User, UserSession
@@ -142,6 +143,21 @@ def test_invitation_flow(register, app):
         "code": inv["code"].lower(), "email": "b@example.com", "password": PASSWORD,
         "display_name": "Bea", "accept_legal": True, "adult": True})
     assert r.status_code == 201
+
+
+def test_an_invitation_takes_whoever_is_signed_in_to_the_room(register, app):
+    c = register("Ana")
+    gid = c.post(f"{API}/games", json={"name": "Sala"}).json()["id"]
+    code = c.post(f"{API}/invitations", json={"game_id": gid}).json()["code"]
+    # without a session the room has a name and no address
+    assert make_client(app).get(f"{API}/invitations/{code}").json()["game_id"] is None
+    assert register("Bea").get(f"{API}/invitations/{code}").json()["game_id"] == gid
+
+
+@pytest.mark.parametrize("bad", ["//evil.example", "https://evil.example", "/\\evil.example", "/games/x\n", "/<b>"])
+def test_the_link_for_a_new_password_only_goes_back_to_the_app(app, bad):
+    r = make_client(app).post(f"{API}/auth/forgot-password", json={"email": "ana@example.com", "next": bad})
+    assert r.status_code == 422
 
 
 def test_ip_is_truncated(register, db):

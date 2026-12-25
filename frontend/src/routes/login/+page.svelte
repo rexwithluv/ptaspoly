@@ -6,13 +6,14 @@
   import { page } from '$app/state';
   import { api, ApiError } from '$lib/api';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
-  import { askDoor, door } from '$lib/door.svelte';
+  import { askDoor, door, typed } from '$lib/door.svelte';
   import Field from '$lib/components/Field.svelte';
+  import PasswordField from '$lib/components/PasswordField.svelte';
   import { FormErrors } from '$lib/form-errors.svelte';
   import { t } from '$lib/i18n/index.svelte';
-  import { setMe } from '$lib/session.svelte';
+  import { nextOf, placeOf, withNext } from '$lib/next';
+  import { session, setMe } from '$lib/session.svelte';
 
-  let email = $state('');
   let code = $state('');
   let password = $state('');
   const errors = new FormErrors(['email', 'password', 'code']);
@@ -28,20 +29,29 @@
   let codeInput = $state<HTMLInputElement | null>(null);
   onMount(() => { askDoor(); if (page.url.hash === '#code') codeInput?.focus(); });
 
-  function safeNext(): string {
-    const next = page.url.searchParams.get('next') ?? '';
-    return next.startsWith(base + '/') && !next.startsWith('//') ? next : `${base}/`;
-  }
+  const next = $derived(nextOf(page.url, base));
+  /** they come from choosing a new password, and two-step verification still wants its code */
+  const changed = $derived(page.url.searchParams.has('changed'));
+  // (after a new password they have an account: nothing to offer)
+  const place = $derived(changed ? null : placeOf(next, base));
+  const newHere = $derived(`${base}${withNext(door.open ? '/register' : '/join', next)}`);
+  // in as soon as there is a session: signing in here, or already signed in when the page opens
+  let gone = false;
+  $effect(() => {
+    if (!session.me || gone) return;
+    gone = true;
+    typed.email = '';
+    goto(next ?? `${base}/`, { replaceState: true });
+  });
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     busy = true;
     errors.clear();
     try {
-      const r = await api('/auth/login', { method: 'POST', body: { email, password } });
+      const r = await api('/auth/login', { method: 'POST', body: { email: typed.email, password } });
       if (r.two_factor) { ticket = r.ticket; otp = ''; return; }
       setMe(r.user);
-      goto(safeNext());
     } catch (err) {
       await errors.show(err, formEl);
     } finally {
@@ -56,7 +66,6 @@
     try {
       const r = await api('/auth/login/2fa', { method: 'POST', body: { ticket, code: otp.trim() } });
       setMe(r.user);
-      goto(safeNext());
     } catch (err) {
       if (err instanceof ApiError && err.code === 'login_expired') { ticket = null; password = ''; }
       await errors.show(err, formEl);
@@ -89,28 +98,51 @@
       </div>
     </form>
   {:else}
+  {#if changed}<div class="notice" role="status">{t('auth.changed_sign_in')}</div>{/if}
+  {#if place}
+    <section class="card stack going" aria-labelledby="h-going">
+      <h2 id="h-going">{t(`auth.to_${place}`)}</h2>
+      <p>{t(door.open ? 'auth.to_text' : 'auth.to_text_closed')}</p>
+      <a class="btn" href={newHere}>{t(door.open ? 'auth.create_account' : 'auth.ask_access')}</a>
+    </section>
+    <h2 class="or">{t('auth.have_account')}</h2>
+  {/if}
   <form class="card stack" onsubmit={submit} bind:this={formEl}>
     <ErrorBox message={errors.top} />
     <Field label={t('auth.email')} error={errors.of('email')}>
-      {#snippet children(a)}<input {...a} type="email" autocomplete="email" required bind:value={email} />{/snippet}
+      {#snippet children(a)}<input {...a} type="email" autocomplete="email" required bind:value={typed.email} />{/snippet}
     </Field>
-    <Field label={t('auth.password')} error={errors.of('password')}>
-      {#snippet children(a)}<input {...a} type="password" autocomplete="current-password" required bind:value={password} />{/snippet}
-    </Field>
+    <PasswordField label={t('auth.password')} error={errors.of('password')} autocomplete="current-password" required bind:value={password} />
     <div class="row actions">
       <button type="submit" disabled={busy}>{t('auth.login')}</button>
-      <a href="{base}/forgot" class="small">{t('auth.forgot')}</a>
+      <a href="{base}{withNext('/forgot', next)}" class="small">{t('auth.forgot')}</a>
     </div>
   </form>
   {/if}
-  <form class="card stack" onsubmit={(e) => { e.preventDefault(); if (code.trim()) goto(`${base}/invite/${encodeURIComponent(code.trim().toUpperCase())}`); }}>
-    <label>{t('login.have_code')}<input bind:this={codeInput} autocomplete="off" autocapitalize="characters" maxlength="32" placeholder={t('login.code')} bind:value={code} /></label>
+  {#if !place && !ticket}
+    <div class="new">
+      <span>{t(door.open ? 'auth.no_account_yet' : 'auth.no_account')}</span>
+      <a class="btn secondary" href={newHere}>{t(door.open ? 'auth.create_account' : 'auth.ask_access')}</a>
+    </div>
+  {/if}
+  <!-- with the registration open hardly anybody needs a code: folded, unless they come to write it -->
+  <details class="card" open={!door.open || page.url.hash === '#code'}>
+  <summary>{t('login.have_code')}</summary>
+  <form class="stack" onsubmit={(e) => { e.preventDefault(); if (code.trim()) goto(`${base}/invite/${encodeURIComponent(code.trim().toUpperCase())}`); }}>
+    <label>{t('login.code_label')}<input bind:this={codeInput} autocomplete="off" autocapitalize="characters" maxlength="32" placeholder={t('login.code')} bind:value={code} /></label>
     <button class="secondary" type="submit" disabled={!code.trim()}>{t('login.use_code')}</button>
   </form>
-  <p class="center small">{t(door.open ? 'auth.no_account_yet' : 'auth.no_account')} <a href="{base}/{door.open ? 'register' : 'join'}">{t(door.open ? 'auth.create_account' : 'auth.ask_access')}</a></p>
+  </details>
   <p class="center small"><a href="{base}/hello">{t('front.what', { app: APP_NAME })}</a></p>
 </div>
 
 <style>
   .tfa-title { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1.15rem; }
+  .going h2, .going p, .or { margin: 0; }
+  .going h2, .or { font-size: 1.15rem; }
+  .or { margin-top: 8px; }
+  .new { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
+  .new .btn { margin: 0; }
+  summary { min-height: 28px; font-weight: 700; cursor: pointer; }
+  details form { margin-top: 10px; }
 </style>

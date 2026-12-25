@@ -72,6 +72,8 @@ class TokenIn(BaseModel):
 
 class ForgotIn(BaseModel):
     email: EmailStr
+    # where they were going (a room, somebody's friend link): the link of the e-mail takes them there
+    next: str | None = Field(default=None, max_length=300, pattern=r"^/[\w\-.][\w\-./?=&%]*$")
 
 
 class ResetIn(BaseModel):
@@ -294,7 +296,7 @@ def forgot_password(body: ForgotIn, request: Request, db: Session = Depends(get_
     check_rate_limit(db, f"forgot:email:{email}", 3, 3600)
     user = db.scalar(select(User).where(User.email == email))
     if user is not None:
-        send_email_token(db, user, "reset")
+        send_email_token(db, user, "reset", next_page=body.next)
         log_security_event(db, request, "password_reset_requested", user.id)
     db.commit()
     # same answer whether or not the address exists
@@ -317,7 +319,11 @@ def reset_password(body: ResetIn, request: Request, response: Response, db: Sess
     if user.email_verified_at is None:
         confirm_address(db, user)  # they proved access to the inbox
     revoke_sessions(db, user.id)
-    create_session(db, user, request, response)
     log_security_event(db, request, "password_reset", user.id)
+    if user.totp_enabled_at is not None and tf.available():
+        # the inbox alone does not get past two-step verification: they sign in, with the code
+        db.commit()
+        return {"two_factor": True}
+    create_session(db, user, request, response)
     db.commit()
     return {"user": serialize_me(db, user)}

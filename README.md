@@ -81,6 +81,7 @@ Pruebas de extremo a extremo (necesitan el stack de Compose levantado con `PTASP
 
 ```bash
 node e2e/smoke.mjs      # todas las pantallas, con axe (accesibilidad AA), en los cuatro temas
+node e2e/flows.mjs      # las formas de entrar: enlaces, invitaciones, contraseña olvidada…
 node e2e/scenarios.mjs  # situaciones de juego: Cruising, deudas, bancarrota, revancha…
 node e2e/layout.mjs     # maquetación de 320 a 1920 px (también escritorio a media pantalla)
 node e2e/screens.mjs    # capturas de cada pantalla en móvil y escritorio, para revisar a ojo

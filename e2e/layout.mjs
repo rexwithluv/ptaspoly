@@ -369,7 +369,10 @@ const SCREENS = [
   ['partida-proponer-enviar', `/games/${gid}`, async (page) => {
     // phones: the last step, the summary; computers: the same table
     await tabTo('Tratos')(page);
-    await page.getByRole('button', { name: /Proponer intercambio/ }).click().catch(() => {});
+    // (the trade begun in the screen before is still there, and then there is nothing to press)
+    const propose = page.getByRole('button', { name: /Proponer intercambio/ });
+    await propose.or(page.getByRole('button', { name: 'Añadir 10' }).first()).first().waitFor({ timeout: 8000 });
+    if (await propose.isVisible()) await propose.click();
     await page.getByRole('button', { name: 'Añadir 10' }).first().click().catch(() => {});
     for (let i = 0; i < 3; i++) {
       const next = page.locator('.trades').getByRole('button', { name: 'Siguiente' });
@@ -552,8 +555,10 @@ async function check([size, width, height], screens) {
   const problems = [];
   const pages = new Map();
   for (const who of new Set(screens.map(([, , , as]) => as ?? me))) {
-    const page = await who.ctx.newPage();
-    await page.setViewportSize({ width, height });
+    // a browser of its own for each size: the tabs of one browser share six connections to the server, and
+    // every open game keeps one, so with several sizes at once a page could wait for ever
+    const ctx = await browser.newContext({ viewport: { width, height }, locale: 'es-ES', storageState: await who.ctx.storageState() });
+    const page = await ctx.newPage();
     if (process.env.LAYOUT_DARK) await page.emulateMedia({ colorScheme: 'dark' });
     pages.set(who, page);
   }
@@ -592,7 +597,7 @@ async function check([size, width, height], screens) {
     }
     slow.push([Date.now() - t0, screen]);
   }
-  for (const page of pages.values()) await page.close();
+  for (const page of pages.values()) await page.context().close();
   if (process.env.LAYOUT_TIMES) console.error(`  (${size}: ${slow.sort((a, b) => b[0] - a[0]).map(([ms, s]) => `${s} ${(ms / 1000).toFixed(1)}`).join(', ')})`);
   return problems;
 }

@@ -38,11 +38,11 @@
     {:else if cover === 'arcoiris'}
       {#each BOWS as c, i (i)}<circle cx="300" cy="150" r={142 - i * 22} style="fill: {c}" />{/each}
     {:else if cover === 'boyberry'}
-      <g class="own" transform="translate(150 20) scale(3.7)">
+      <g class="own" transform="translate(238 25) scale(3)">
         {#each BERRIES as [cx, cy], i (i)}<circle {cx} {cy} r="2" style="fill: #fd0274; stroke: #fffaf0; stroke-width: 0.6" />{/each}
         <path d="M12 7.6q-2.6.6-4.4-1.6 2.6-1.6 4.4.6 1.8-2.2 4.4-.6-1.8 2.2-4.4 1.6zM12 7.4q-.2-3 2.2-5" style="fill: none; stroke: #c0ed21; stroke-width: 0.9; stroke-linecap: round" />
       </g>
-      <svg x="236" y="36" width="184" height="68" viewBox="17.65 -738 2634.09 972" class="word"><path d={BOYBERRY_WORD} /></svg>
+      <svg x="300" y="40" width="126" height="50" viewBox="17.65 -738 2634.09 972" class="word"><path d={BOYBERRY_WORD} /></svg>
     {/if}
     <g>
       {#if cover === 'vila'}

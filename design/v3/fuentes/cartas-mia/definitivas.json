@@ -1,0 +1,36 @@
+{
+ "es": [
+  [
+   "Gallega 1",
+   "chance",
+   "Haces el Camino de Santiago al revés: de la catedral a la barra. Mia Skylar te sella la credencial. Cobra 50 ptas."
+  ],
+  [
+   "Gallega 2",
+   "chance",
+   "Pides un licor café y no tienen. Mia Skylar tampoco se lo perdonaría. Te compensan con 50 ptas."
+  ],
+  [
+   "Debate",
+   "community",
+   "«¿Tú sabes dónde estoy yo? Sacándome mi segunda carrera», dices, como Mia Skylar en pleno debate. Estás en el cuarto oscuro. Retrocede 2 casillas."
+  ]
+ ],
+ "gl": [
+  [
+   "Gallega 1",
+   "chance",
+   "Fas o Camiño de Santiago ao revés: da catedral á barra. Mia Skylar sélache a credencial. Cobra 50 ptas."
+  ],
+  [
+   "Gallega 2",
+   "chance",
+   "Pides un licor café e non teñen. Mia Skylar tampouco llelo perdoaría. Compénsante con 50 ptas."
+  ],
+  [
+   "Debate",
+   "community",
+   "«Ti sabes onde estou eu? Sacando a miña segunda carreira», dis, coma Mia Skylar en pleno debate. Estás no cuarto escuro. Retrocede 2 casas."
+  ]
+ ]
+}

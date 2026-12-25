@@ -1,0 +1,12 @@
+import { chromium, writeFileSync } from './base.mjs'; import { execSync } from 'node:child_process'; import { createRequire } from 'node:module';
+const F = '../wt-boy/frontend/'; const esb = createRequire('../../../frontend/package.json')('esbuild');
+const js = esb.buildSync({ entryPoints: [F + 'src/lib/music-engine.ts'], bundle: true, format: 'iife', globalName: 'M', write: false }).outputFiles[0].text;
+const b = await chromium.launch(), p = await b.newPage(); await p.addScriptTag({ content: js });
+const pcm = await p.evaluate(async () => { const D = 46, c = new OfflineAudioContext(2, 44100 * D, 44100); Object.defineProperty(c, 'state', { get: () => 'running' });
+  const e = new M.MusicEngine(c, 0.8, { setInterval: () => 1, clearInterval() {} });
+  for (let t = 0.1; t < D; t += 0.1) c.suspend(t).then(() => { if (t > 42) e.fadeAll(); e.tick(); c.resume(); });
+  e.play('boyberry'); const r = await c.startRendering(), L = r.getChannelData(0), R = r.getChannelData(1), o = new Int16Array(L.length * 2); let pk = 0; for (const x of L) pk = Math.max(pk, Math.abs(x));
+  const k = 0.85 / pk; for (let i = 0; i < L.length; i++) { o[2 * i] = L[i] * k * 32767; o[2 * i + 1] = R[i] * k * 32767; } let s = ''; const u = new Uint8Array(o.buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return { b: btoa(s), pk }; });
+await b.close(); console.log('pico', pcm.pk); writeFileSync('../boy.pcm', Buffer.from(pcm.b, 'base64'));
+execSync('ffmpeg -y -loglevel error -f s16le -ar 44100 -ac 2 -i ../boy.pcm -b:a 160k ./salida/boyberry-musica.mp3');
+console.log(execSync('ffmpeg -hide_banner -i ../boy.pcm -f null - 2>&1 || true; ffmpeg -hide_banner -f s16le -ar 44100 -ac 2 -i ../boy.pcm -af volumedetect -f null - 2>&1 | grep -E "mean|max"', { encoding: 'utf8' }).split('\n').slice(-3).join('\n'));

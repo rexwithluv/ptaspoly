@@ -1,0 +1,10 @@
+import { chromium, B, readFileSync, api } from './base.mjs';
+const S = JSON.parse(readFileSync('../bb-shots/set.json')), O = '../bb-shots/t-', b = await chromium.launch();
+const P = await Promise.all([0, 1].map(async (i) => { const p = await (await b.newContext({ storageState: S.st[i], viewport: i ? { width: 1440, height: 950 } : { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-ES' })).newPage(); await p.goto(B); return p; }));
+const { id } = await api(P[0], 'POST', '/games', { name: 'Noche de las tres puertas', board_id: 'boyberry', settings: { rules: { streetlights: true, streetlights_anytime: true } } }); await api(P[1], 'POST', `/games/${id}/join`, {});
+const g = await api(P[0], 'POST', `/games/${id}/start`), i = g.my_turn ? 0 : 1, d = i ? 'pc' : 'mob', p = P[i];
+await p.goto(`${B}/games/${id}`); await p.waitForSelector('.board'); await p.waitForTimeout(1500);
+await p.getByRole('button', { name: 'Bajar al cuarto oscuro' }).click(); await p.getByRole('alertdialog').getByRole('button', { name: 'Bajar', exact: true }).click();
+await p.getByRole('button', { name: 'Puerta 2' }).waitFor(); await p.waitForTimeout(1200); await p.getByRole('button', { name: 'Puerta 2' }).scrollIntoViewIfNeeded(); await p.screenshot({ path: `${O}puertas.png` });
+await p.getByRole('button', { name: 'Puerta 2' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(900); await p.screenshot({ path: `${O}puerta-r.png` }); await p.getByRole('dialog').getByRole('button').last().click();
+await api(p, 'POST', '/test/dice', { rolls: [[3, 4]] }); await p.waitForTimeout(500); await p.getByRole('button', { name: /^Tirar/ }).first().click(); await p.getByRole('dialog').waitFor({ timeout: 15000 }); await p.waitForTimeout(1500); await p.screenshot({ path: `${O}carta.png` }); console.log(d); await b.close();

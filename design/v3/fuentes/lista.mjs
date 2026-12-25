@@ -1,0 +1,14 @@
+import { F as F0 } from './logros.mjs'; import { IC } from './icl.mjs';
+let k = 0; const M = new Map(F0.map(([t, l]) => [t, l.map((x) => [IC[k++], x[1], x[2], x[3] ?? '', x[4] === 'v' ? 'v' : ''])]));
+const add = (t, ...x) => M.get(t).push(...x.map((y) => [y[0], y[1], y[2], y[3] ?? '', y[4] ?? 'n'])), set = (t, n, f) => { const l = M.get(t), i = l.findIndex((x) => x[1] === n); if (i < 0) throw n; l[i] = f(l[i]); return i; };
+set('Ganar y perder', 'Exprés', (x) => [x[0], x[1], 'Gana una partida el mismo día que empezó', '', 'c']); set('Ganar y perder', 'Maratón', (x) => [x[0], x[1], 'Termina una partida que dure más de un mes', '', 'c']);
+const v = M.get('La noche'), vi = v.findIndex((x) => x[1] === 'Mesa reservada'), [vip] = v.splice(vi, 1); vip[4] = 'c'; vip[2] = 'Encuentra al cliente VIP de las farolas'; M.get('Secretos').unshift(vip);
+add('La noche', ['eye', 'Solo mirando', 'Cae en Cruising de paso', '5 · 25 veces'], ['idcard', 'Carné de la casa', 'Sal de Cruising con una carta']);
+add('El dinero', ['beer', 'Esta ronda la pago yo', 'Paga alquiler a toda la mesa en la misma vuelta, siendo cuatro o más'], ['wallet', 'Ay, la cartera', 'Paga 1.000 ptas o más de una sola vez'], ['fishoff', 'Cachis', 'Pierde una subasta por 10 ptas o menos'], ['boomerang', 'Boomerang', 'Recupera en un trato una calle que ya habías dado'], ['forsale', 'Se vende iglesia', 'Vende una iglesia para poder pagar']);
+add('Ganar y perder', ['cactus', 'Minimalista', 'Gana sin levantar ni una casiña'], ['comeback', 'Remontada', 'Gana después de haber tenido hipotecadas todas tus calles'], ['cabinet', 'Vitrina llena', 'Consigue logros', 'la mitad · todos']);
+add('Los tableros', ['goose', 'De oca en oca', 'Cae en tres transportes en la misma vuelta'], ['twodice', 'Parejitas', 'Saca los seis dobles, del 1-1 al 6-6, en la misma partida'], ['broom', 'Ni un peso', 'Da una vuelta entera sin pagar nada, con todas las calles ya vendidas'], ['hearth', 'Fogar, doce fogar', 'Cae en una calle tuya que tenga iglesia']);
+add('Solo en el BoyBerry', ['maze', 'Perderse en el laberinto', 'Falla los tres intentos de salir de Cruising'], ['route', 'La ruta completa', 'Cae en Taquillas, el laberinto, el cuarto oscuro y la cama redonda en la misma partida']);
+add('Secretos', ['blackcat', 'Martes y trece', 'Juega un martes 13'], ['lotto', 'El Gordo', 'Cobra con una carta el 22 de diciembre'], ['pumpkin', 'Samaín', 'Juega la noche del 31 de octubre'], ['butterfly', 'Capicúa', 'Termina un turno con cuatro cifras capicúas, como 1.221 ptas', '', 'nv']);
+set('Secretos', 'Sesenta y nueve', () => ['hands67', 'SixSeven', 'Gana una subasta por 67 ptas justas', '', 'c']);
+add('Secretos', ['secretmsg', 'Santo y seña', 'Escribe un mensaje secreto en el chat', 'uno · todos', 'nv']);
+export const F = [...M]; export const all = F.flatMap(([, l]) => l);

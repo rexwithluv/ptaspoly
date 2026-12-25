@@ -13,7 +13,7 @@ const API = `${new URL(BASE).pathname.replace(/\/$/, '')}/api`;
 const MAIL = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 const SHOTS = process.env.SHOTS_DIR;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-const ONLY = process.env.FLOWS?.split(',');
+const ONLY = process.env.FLOWS ? process.env.FLOWS.split(',') : null;
 const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
 const sql = (q) => sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"$\{MARIADB_PASSWORD:-ptaspoly-dev-password\}" ptaspoly -N -e "${q}"`);
 const assert = (cond, msg) => { if (!cond) throw new Error('ASSERTION FAILED: ' + msg); };
@@ -167,6 +167,7 @@ const flows = {
     await old.page.getByText('¿Ya tienes cuenta?').waitFor();
     await look(old.page, device, 'invitacion');
     await old.page.getByRole('link', { name: 'Entrar', exact: true }).click();
+    await old.page.getByLabel('Nombre visible').waitFor({ state: 'detached' }); // both pages have an address and a password
     await signIn(old.page, old.email);
     await inRoom(old.page, id);
     // new here
@@ -370,8 +371,10 @@ async function closed(device) {
 
 // ---------------------------------------------------------------- run
 const failed = [];
+let walked = 0;
 async function run(name, device, fn) {
   try {
+    walked++;
     await fn(device);
     console.log(`✓ ${name} (${device})`);
   } catch (e) {
@@ -390,6 +393,7 @@ await Promise.all(Array.from({ length: 3 }, async () => {
 }));
 if (!ONLY || ONLY.includes('closed')) for (const d of Object.keys(DEVICES)) { sql('DELETE FROM rate_limit_hits'); await run('closed', d, closed); }
 await browser.close();
+if (!walked) { console.error('nothing was walked: is the name in FLOWS right?'); process.exit(1); }
 if (problems.length) console.error(`\n${problems.length} problems\n  - ${[...new Set(problems)].join('\n  - ')}`);
 if (failed.length) console.error(`\n${failed.length} flows do not work\n  - ${failed.join('\n  - ')}`);
 if (problems.length || failed.length) process.exit(1);

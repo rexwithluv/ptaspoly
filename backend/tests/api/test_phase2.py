@@ -466,6 +466,13 @@ def test_ui_prefs_props_view(register):
     assert c.patch(f"{API}/me", json={"ui_prefs": {"props_view": "carousel"}}).status_code == 422
 
 
+def test_ui_prefs_festive(register):
+    """The app dresses up on the holidays unless the person turns it off."""
+    c = register("Ana")
+    assert c.get(f"{API}/me").json()["ui_prefs"]["festive"] is True
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"festive": False}}).json()["ui_prefs"]["festive"] is False
+
+
 def test_ui_prefs_keep_what_another_device_changed(register):
     """#324: each device sends only what was touched, and the rest stays as the account has it."""
     c = register("Ana")

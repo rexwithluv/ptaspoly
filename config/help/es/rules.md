@@ -139,6 +139,7 @@ En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 - En **Historial**, el botón **Estadísticas** enseña los números de la partida: alquileres, propiedades, subastas, tratos y suerte. Al acabar salen también los premios y cómo fue el patrimonio de cada cual.
 - En Ajustes eliges la **velocidad de las animaciones** (también **paso a paso**) y si quieres **terminar el turno solo** cuando no queda nada que decidir.
 - En Ajustes eliges **cómo ver tus propiedades** en la partida: la lista de siempre, las escrituras por grupo (con lo que te falta y de quién es), tarjetas con sus botones (y el hueco de lo que te falta) o la mesa, con un montón por grupo.
+- En Navidad, Entroido, San Xoán, el Orgullo y Samaín el juego se **decora** solo. Se apaga en Ajustes, «Apariencia».
 - En Ajustes puedes poner **música de fondo** (viene apagada) y elegir su volumen: en el inicio y los menús suena una tranquila; en la partida, la de su tablero, que cambia mientras estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta que aún no has contestado y al final. Solo suena con la app delante y calla si quitas los sonidos.
 
 ## En el móvil

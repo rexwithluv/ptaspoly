@@ -1377,6 +1377,8 @@ export const gl: Dict = {
   'appearance.contrast_help': 'Textos e bordos máis marcados, ligazóns subliñadas.',
   'appearance.motion_help': 'As fichas e as cartas cambian de golpe.',
   'appearance.sound_help': 'Os dados, a túa quenda e as poxas.',
+  'appearance.festive': 'Decorar nas festas',
+  'appearance.festive_help': 'Neve no Nadal, confeti no Entroido... Comeza e remata soa, segundo a data.',
   'appearance.hide_adult': 'Agochar o +18',
   'appearance.hide_adult_help': 'Non verás os taboleiros +18 ao crear nin ao buscar partida. As que xa xogas seguen aí.',
   'appearance.auto_end_help': 'Despois de tirar, se non queda nada que decidir.',

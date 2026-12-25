@@ -20,12 +20,14 @@
   import { setMenuMusic } from '$lib/music';
   import { MENU_TRACK } from '$lib/soundtrack';
   import { toast } from '$lib/toast.svelte';
-  import { applyTheme, ui } from '$lib/theme.svelte';
+  import { applyTheme, season, ui } from '$lib/theme.svelte';
   import { turns, waitsForYou, watchTurns } from '$lib/turns.svelte';
   import { watchFriends } from '$lib/friends.svelte';
   import { isStandalone, platform } from '$lib/push';
   import { gameBar } from '$lib/gamebar.svelte';
   import BarCash from '$lib/components/BarCash.svelte';
+  import SeasonFall from '$lib/components/SeasonFall.svelte';
+  import SeasonString from '$lib/components/SeasonString.svelte';
   import TurnStrip from '$lib/components/TurnStrip.svelte';
 
   let { children } = $props();
@@ -104,6 +106,7 @@
 
   // what the sticky header takes, for whatever sticks or scrolls under it (--top-chrome)
   let headerH = $state(0);
+  const festive = $derived(season());
   $effect(() => {
     if (headerH) document.documentElement.style.setProperty('--top-chrome', `${headerH}px`);
   });
@@ -160,6 +163,7 @@
 </script>
 
 <IconSprite />
+{#if festive}<SeasonFall season={festive} /><SeasonString season={festive} top={headerH} />{/if}
 <header bind:offsetHeight={headerH} class:in-game={inGame}>
   <div class="top">
     {#if inGame}
@@ -214,7 +218,7 @@
   {#if inGame && gameBar.active}<TurnStrip bar={gameBar} cash={!phone} />{/if}
 </header>
 
-<main>
+<main class:hung={festive && !inGame}>
   {#if loadError}
     <div class="narrow"><div class="error">{t('err.network')} <button class="small" onclick={() => location.reload()}>{t('common.retry')}</button></div></div>
   {:else if !session.loaded && !isPublic}
@@ -341,6 +345,7 @@
   }
   .tools select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }
   main { flex: 1 0 auto; }
+  main.hung { padding-top: 14px; } /* room for what hangs from the bar on a holiday (SeasonString) */
   footer { text-align: center; padding: 24px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
   footer a { color: var(--muted); display: inline-block; min-height: 24px; line-height: 24px; padding: 0 2px; }
   footer { flex: none; }

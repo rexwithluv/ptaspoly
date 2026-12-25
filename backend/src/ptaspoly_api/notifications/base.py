@@ -6,9 +6,11 @@ try for each outbox entry; channels only know how to deliver one message.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
+
+from .mail import Mail
 
 
 class Delivery(StrEnum):
@@ -31,8 +33,7 @@ class Message:
     tag: str | None = None
     # e-mail only
     subject: str | None = None
-    email_text: str | None = None
-    extra: dict = field(default_factory=dict)
+    mail: Mail | None = None
 
 
 @dataclass

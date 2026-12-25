@@ -27,6 +27,7 @@ from ..models import Game, GameParticipant, Notification, NotificationPreference
 from ..settings import Settings, get_settings
 from .base import Delivery, Message, Notifier, Recipient
 from .email import EmailNotifier
+from .mail import compose
 from .webpush import WebPushNotifier
 
 log = logging.getLogger(__name__)
@@ -161,30 +162,22 @@ class Dispatcher:
         s, loc, p = self.settings, user.locale, note.payload
         base = s.public_url
         app = s.app_name
+        name = user.display_name
         if note.kind in ACCOUNT_KINDS:
-            link = p["link"]
-            text = "\n\n".join(
-                [
-                    t(loc, "email.greeting", name=user.display_name),
-                    t(loc, f"{note.kind}.body", link=link, app=app),
-                    t(loc, "email.signature", app=app),
-                ]
-            )
-            subject = t(loc, f"{note.kind}.subject", app=app)
+            # these only go by e-mail: the subject is also what the letter is headed with
+            subject, body = t(loc, f"{note.kind}.subject", app=app), t(loc, f"{note.kind}.body", app=app)
             return Message(
-                title=subject, body=text, url=link, subject=subject, email_text=text,
-                extra={"button": t(loc, "email.open_link", app=app)},
+                title=subject, body=body, url=p["link"], subject=subject,
+                mail=compose(s, loc, name, t(loc, f"{note.kind}.title"), body, t(loc, f"{note.kind}.button"), p["link"],
+                             note=t(loc, f"{note.kind}.note")),
             )
         if note.kind in ADMIN_KINDS:
             title = t(loc, f"{note.kind}.title")
             body = t(loc, f"{note.kind}.body", n=p.get("n", 1))
             url = f"{base}/admin?tab={ADMIN_KINDS[note.kind]}"
-            email_text = "\n\n".join(
-                [t(loc, "email.greeting", name=user.display_name), body, url, t(loc, "email.signature", app=app)]
-            )
             return Message(
-                title=title, body=body, url=url, tag=note.kind, subject=f"{title} · {app}", email_text=email_text,
-                extra={"button": t(loc, "email.open_link", app=app)},
+                title=title, body=body, url=url, tag=note.kind, subject=f"{title} · {app}",
+                mail=compose(s, loc, name, title, body, t(loc, f"{note.kind}.button"), url),
             )
         sq = p.get("square_name") or {}
         params = {
@@ -212,19 +205,11 @@ class Dispatcher:
             url = f"{base}/friends"
         elif note.kind == "new_version":
             url = f"{base}/news"
-        email_text = "\n\n".join(
-            [
-                t(loc, "email.greeting", name=user.display_name),
-                body,
-                url,
-                t(loc, "email.signature", app=app),
-                t(loc, "email.footer", app=app),
-            ]
-        )
         return Message(
             title=title, body=body, url=url, tag=f"{note.kind}:{p.get('game_public_id', '')}",
-            subject=f"{title} · {app}", email_text=email_text,
-            extra={"button": t(loc, "email.open_link", app=app)},
+            subject=f"{title} · {app}",
+            mail=compose(s, loc, name, title, body, t(loc, f"{note.kind}.button"), url,
+                         footer=t(loc, "email.footer", app=app)),
         )
 
     # ------------------------------------------------------------ delivery

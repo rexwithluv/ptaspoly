@@ -1,6 +1,6 @@
 /*
  * The holidays the app dresses up for, by the date on the device. Nothing comes from the server: it
- * starts and ends by itself, and Ajustes turns it off («Decoración de las fiestas»).
+ * starts and ends by itself, and Ajustes turns it off («Decorar en las fiestas»).
  */
 export type Season = 'nadal' | 'entroido' | 'sanxoan' | 'orgullo' | 'samain';
 

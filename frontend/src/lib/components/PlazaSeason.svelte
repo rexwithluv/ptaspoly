@@ -34,10 +34,10 @@
   {:else}
     {#if season === 'orgullo'}<svg class="bow" viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice">{#each FLAGS.orgullo ?? [] as c, i (i)}<circle cx="200" cy="210" r={196 - i * 11} fill="none" stroke={c} stroke-width="11" />{/each}</svg>{/if}
     <svg class="bunting" viewBox="0 0 400 46" preserveAspectRatio="none" height="46">
-      <path d="M0 4Q100 40 200 10T400 4" fill="none" stroke="#1f1a14" stroke-width="1.500" vector-effect="non-scaling-stroke" />
+      <path d="M0 10Q100 34 200 10Q300 34 400 10" fill="none" stroke="#1f1a14" stroke-width="1.500" vector-effect="non-scaling-stroke" />
     </svg>
     {#if season === 'entroido'}{#each { length: 26 } as _, i (i)}<i class="bit" style="left: {(i * 61.8) % 100}%; animation-duration: {7 + (i % 5) * 1.6}s; --d: {(i * 0.414) % 1}; background: {FLAGS.entroido?.[i % 6]}"></i>{/each}{/if}
-    {#each { length: 17 } as _, i (i)}{@const u = (i + 0.5) / 17}<i class="flag" style="left: {u * 100}%; top: {10 + 12 * Math.sin(Math.PI * ((u * 2) % 1)) + (u > 0.5 ? 0 : 2)}px; border-top-color: {(FLAGS[season] ?? [])[i % 6]}"></i>{/each}
+    {#each { length: 17 } as _, i (i)}{@const u = (i + 0.5) / 17}<i class="flag" style="left: {u * 100}%; top: {10 + 12 * Math.sin(Math.PI * ((u * 2) % 1))}px; border-top-color: {(FLAGS[season] ?? [])[i % 6]}"></i>{/each}
   {/if}
 </div>
 

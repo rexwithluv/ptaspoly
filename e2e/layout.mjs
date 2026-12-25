@@ -622,7 +622,7 @@ async function check([size, width, height], screens) {
       for (const v of result.violations) found.push(`axe ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
     }
     for (const [skin, mode] of LOOKS) {
-      const dressed = await page.evaluate(([s, m]) => { const d = document.documentElement.dataset; if (d.skin === 'boyberry') return false; d.skin = s; d.mode = m; return true; }, [skin, mode]);
+      const dressed = await page.evaluate(([s, m]) => { const d = document.documentElement.dataset; if (d.skin === 'boyberry') return false; d.skin = s; d.mode = m; document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); /* axe leaves panels scrolled, with buttons under the bar */ return true; }, [skin, mode]);
       if (!dressed) break; // a game of the BoyBerry has its own look
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(350); // the colours change little by little

@@ -56,4 +56,4 @@ La app está en su propio subdominio, `ptaspoly.rexwithluv.dev`: su **origen** n
 
 - 2FA (TOTP), en la fase 2.
 - Alertas por email ante inicios de sesión desde un dispositivo nuevo.
-- Cifrado de las copias de seguridad.
+- Cifrado de las copias de seguridad que se quedan en el servidor. Las de fuera van cifradas con restic (`docs/DEPLOY.md`, sección 6).

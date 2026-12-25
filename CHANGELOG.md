@@ -55,6 +55,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Para quien administra
 
+- **Copias cifradas fuera del servidor,** preparadas y apagadas. Se encienden poniendo cuatro claves en el Secret (`docs/DEPLOY.md`, sección 6). Con el registro abierto conviene, igual que los avisos por si algo se para (sección 7).
 - **Al desplegar no hay que hacer nada especial:** `git pull` y `kubectl apply -k .`, como siempre. Se ha ensayado desde la v2.54.1 con partidas reales, también la vuelta atrás.
 - **`scripts/rehearse-release.sh`,** nuevo: ensaya en tu ordenador la actualización desde la versión publicada, y la vuelta atrás.
 - **El registro queda abierto al actualizar.** Se cierra en Administración, «Solicitudes», quitando «Registro abierto»; entonces vuelve «Pide acceso». A partir de 200 cuentas nuevas en 24 horas se para solo hasta el día siguiente (`PTASPOLY_OPEN_REGISTRATIONS_PER_DAY`).

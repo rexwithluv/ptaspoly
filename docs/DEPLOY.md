@@ -287,7 +287,7 @@ Son automáticas:
 
 `mariadb-dump --single-transaction` lee una foto coherente sin bloquear la partida, así que se puede hacer con gente jugando. Una copia a medias se descarta (falla el job) y las anteriores se mantienen.
 
-Las copias viven en el PVC `ptaspoly-backups` (2Gi), que está **en el mismo disco del VPS**: protegen de errores y de actualizaciones fallidas, no de perder el disco. Para tener una copia fuera, descárgala de vez en cuando a tu ordenador.
+Las copias viven en el PVC `ptaspoly-backups` (2Gi), que está **en el mismo disco del VPS**: protegen de errores y de actualizaciones fallidas, no de perder el disco. Para eso está la copia fuera del servidor, más abajo.
 
 **Imágenes del chat (#253).** Se guardan en la base de datos (tabla `game_message_images`) y entran en cada copia casi sin comprimir: con las 19 copias, cada MB de imágenes ocupa unos 19 MB en `ptaspoly-backups`. Por eso todas juntas tienen un techo, `PTASPOLY_CHAT_IMAGES_MAX_MB` (60 por defecto, unos 1,2 GB en copias como mucho; `0` las desactiva). Si lo subes, agranda antes el PVC o guarda menos copias. La limpieza las borra 30 días después de que termine o se archive su partida (`PTASPOLY_RETENTION_CHAT_IMAGE_DAYS`, 30 por defecto; la política de privacidad lo dice), así que el espacio se va liberando; en las copias siguen hasta que estas se renuevan (14 noches las nocturnas, 5 versiones las `pre-release`). Para ver cuánto ocupan:
 
@@ -343,6 +343,49 @@ Vuelve a arrancar. `check-games` revisará las partidas restauradas antes de abr
 kubectl -n ptaspoly scale deploy/backend deploy/worker --replicas=1
 ```
 
+### Copia cifrada fuera del servidor (opcional)
+
+Después de cada copia nocturna, el CronJob puede subirla **cifrada** (con restic) a un almacenamiento de fuera. Está apagado hasta que pongas sus claves. Guarda 7 diarias, 4 semanales y 6 mensuales. Si la subida falla, la copia local ya está hecha, y Healthchecks.io te avisa (sección 7).
+
+1. Crea un *bucket* privado en un almacenamiento compatible con S3, en la Unión Europea. Por ejemplo, Backblaze B2, que tiene 10 GB gratis: en `eu-central-003`, con una clave de aplicación que solo valga para ese *bucket* (lectura y escritura).
+2. Genera la contraseña de cifrado y **guárdala también en tu gestor de contraseñas**. Sin ella, las copias no se pueden abrir:
+
+   ```bash
+   openssl rand -base64 32
+   ```
+
+3. Añade las cuatro cosas al Secret, en tu servidor:
+
+   ```bash
+   kubectl -n ptaspoly patch secret ptaspoly-secrets --type merge -p '{"stringData":{"PTASPOLY_OFFSITE_REPOSITORY":"s3:https://s3.eu-central-003.backblazeb2.com/NOMBRE-DEL-BUCKET","PTASPOLY_OFFSITE_PASSWORD":"…","PTASPOLY_OFFSITE_KEY_ID":"…","PTASPOLY_OFFSITE_KEY":"…"}}'
+   ```
+
+4. Haz una copia ahora y mira que ha subido:
+
+   ```bash
+   kubectl -n ptaspoly create job --from=cronjob/backup backup-offsite-1
+   ```
+
+   ```bash
+   kubectl -n ptaspoly logs -f job/backup-offsite-1 -c offsite
+   ```
+
+   Tiene que acabar en `no errors were found`.
+
+5. Añade ese proveedor a `config/legal/{es,gl}/privacy.md` y a `docs/PRIVACY-OPS.md`: guarda datos de la gente, aunque no los pueda leer.
+
+**Recuperar una copia de fuera,** desde cualquier ordenador con [restic](https://restic.net). Conviene ensayarlo una vez. Pon las mismas cuatro cosas en el entorno (`RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`) y:
+
+```bash
+restic snapshots
+```
+
+```bash
+restic restore latest --target ./copia
+```
+
+El fichero queda en `./copia/backups/`. Cárgalo como en «Restaurar una copia».
+
 El volumen de MariaDB usa `local-path`: los datos viven en el disco del nodo (`/var/lib/rancher/k3s/storage/…`). Si borras el namespace, se borran los datos **y las copias**.
 
 ## 7. Monitorización (opcional, gratis)
@@ -372,7 +415,7 @@ Tres avisos te dicen si algo se para, sin tener que estar mirando. Se configuran
 
 A partir de ahí:
 - el worker avisa cada 5 minutos de que sigue vivo, y al momento si una vuelta falla (`/fail`);
-- la copia avisa solo cuando terminó bien;
+- la copia avisa solo cuando terminó bien, también la de fuera del servidor si está puesta;
 - si un aviso no llega a tiempo, Healthchecks.io te escribe.
 
 Sin estas URLs no se envía nada.

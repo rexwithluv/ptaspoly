@@ -2149,7 +2149,7 @@ export const es = {
   'ach.samain.how': 'Juega la noche del 31 de octubre.',
   'ach.palindrome': 'Capicúa',
   'ach.palindrome.how': 'Termina un turno con cuatro cifras capicúas, como 1.221 ptas.',
-  'ach.trakatra': 'Trakatra',
+  'ach.trakatra': 'Trakatrá',
   'ach.trakatra.how': 'Gana una partida en el BoyBerry.',
   'ach.with_views': 'Con vistas',
   'ach.with_views.how': 'Abre un gloryhole.',

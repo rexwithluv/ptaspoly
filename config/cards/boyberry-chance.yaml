@@ -77,8 +77,8 @@ cards:
     effect: { type: collect, amount: 50 }
   - id: ch_dance
     text:
-      es: "Pinchan «CON COLA» y ganas el concurso de baile de la barra. Cobra 150 ptas."
-      gl: "Pinchan «CON COLA» e gañas o concurso de baile da barra. Cobra 150 ptas."
+      es: "Pinchan «CON COLA», de Mia Skylar, y ganas el concurso de baile de la barra. Cobra 150 ptas."
+      gl: "Pinchan «CON COLA», de Mia Skylar, e gañas o concurso de baile da barra. Cobra 150 ptas."
     alt:
       es: "Ganas el concurso de camisetas mojadas sin apuntarte: se te cayó el cubata encima. Cobra 150 ptas."
       gl: "Gañas o concurso de camisetas molladas sen apuntarte: caeuche o cubata enriba. Cobra 150 ptas."

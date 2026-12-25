@@ -262,7 +262,7 @@
           </label></li>
         {/each}
       </ul>
-      <button onclick={inviteFriends} disabled={busy || !picked.length}>{t('friends.invite_n', { n: picked.length })}</button>
+      <button onclick={inviteFriends} disabled={busy || !picked.length}>{picked.length ? t('friends.invite_n', { n: picked.length }) : t('friends.invite_who')}</button>
       <p class="small muted center">{t('friends.seats_left', { n: seatsLeft })}</p>
     {/if}
   </Sheet>
@@ -291,7 +291,7 @@
   .who { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
   .who strong { overflow-wrap: anywhere; }
   .tag { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.85rem; }
-  .remove { flex: none; width: 36px; height: 44px; color: var(--muted); }
+  .remove { flex: none; width: 28px; margin-left: -8px; height: 44px; color: var(--muted); }
   .remove:hover { color: var(--text); }
 
   /* the ways to fill the table, all the same size */

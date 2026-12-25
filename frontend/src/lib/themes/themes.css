@@ -114,11 +114,13 @@
   --stamp: #b3125a; --deck-a: #e0a92a; --deck-b: #0b6f79; --deck-a-ink: #2b1330; --deck-b-ink: #ffffff;
   --die-face: #ffffff; --die-pip: #2b1330; --die-line: #2b1330;
   --link: #0b6f79; --control: #8a6a8f; --focus: #0b6f79;
-  /* its mark is the round button; everything else keeps the shapes of the other themes */
-  --radius-btn: 999px; --btn-bw: 3px; --btn-edge: var(--board-line); --btn-shadow: 0 3px 0 var(--board-line); --btn-edge-2: var(--board-line);
+  /* its mark is the round button (half of a 44 px one: a taller button keeps its corners instead of turning into an egg);
+     everything else keeps the shapes of the other themes */
+  --radius-btn: 22px; --btn-bw: 3px; --btn-edge: var(--board-line); --btn-shadow: 0 3px 0 var(--board-line); --btn-edge-2: var(--board-line);
   --btn-font: var(--f-label); --card-bw: 2.5px; --card-edge: var(--board-line);
   --f-board: var(--f-body); --board-weight: 700; /* Baloo clogs up at the size of a square */
 }
+:root:is([data-skin='casina'], [data-skin='burbuja']) .board-wrap .board { --radius-btn: 4px; --btn-bw: 0px; --btn-shadow: none; } /* the squares are buttons too, but not round */
 :root[data-skin='burbuja'][data-mode='dark'] {
   --bad: #ff9f8f; --good: #8cc777; --warn: #f0c45a; --bad-soft: #4d221c; --good-soft: #23361b;
   --bad-ink: #1c0f20; --good-ink: #1c0f20; --warn-ink: #1c0f20;

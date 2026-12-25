@@ -412,6 +412,8 @@
   .rows li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
   .user-actions { gap: 6px; justify-content: flex-end; }
+  /* on a phone the buttons go below, or a long address is left with a column of three letters */
+  @media (max-width: 560px) { .rows li:has(> .user-actions) { display: grid; } .rows li > .user-actions { justify-content: flex-start; } }
   .tfa-needed h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
   .tfa-needed .btn { justify-self: start; }
   .count { font-variant-numeric: tabular-nums; opacity: .8; }

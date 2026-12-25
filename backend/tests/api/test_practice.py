@@ -160,7 +160,7 @@ def test_a_week_untouched_deletes_it_and_so_does_the_account(register, db):
     assert set(db.scalars(select(Game.public_id))) == {recent}
     r = b.request("DELETE", f"{API}/me", json={"password": "una-contraseña-larga"})
     assert r.status_code == 204, r.text
-    db.expire_all()
+    db.rollback()  # a fresh snapshot: MariaDB reads are repeatable within a transaction
     assert db.scalar(select(Game)) is None and db.scalar(select(GameParticipant)) is None
 
 

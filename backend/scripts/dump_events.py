@@ -22,6 +22,7 @@ from ptaspoly_engine import (
     Bid,
     FixedDice,
     InvalidAction,
+    Phase,
     Rules,
     SeededDice,
     TradeOffer,
@@ -46,6 +47,8 @@ def variant(ev) -> str:
     if ev.kind == "group_built":  # the whole group or only the streets behind, houses or churches
         return f"group_built.{len(d['squares'])}.{'top' if d['level'] == 5 else 'house'}"
     extra = d.get("reason") or d.get("method") or d.get("outcome") or ("forced" if d.get("forced") else "")
+    if ev.kind == "jail_encounter":
+        extra = f"{d['tip']}.{'drink' if d['drink'] else 'dry'}"
     if d.get("free"):  # a night out by choice reads differently from a rescue
         extra = f"free.{extra}"
     if d.get("at_once"):  # God answering the last two
@@ -197,6 +200,36 @@ def divine_pardon(board, keep: dict[str, list]) -> None:
                 bucket.append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
 
 
+class _Meets(FixedDice):
+    """Runs into them on the way out of jail, with this tip, and with a drink or without."""
+
+    def __init__(self, tip: int, drink: bool) -> None:
+        super().__init__([(1, 2)])
+        self.tip, self.drink = str(tip), drink
+
+    def shuffle(self, items):
+        if "met" in items or "drink" in items:
+            return ["met" if "met" in items else "drink" if self.drink else "no"]
+        return [self.tip] if self.tip in items else list(items)
+
+
+def encounters(board, keep: dict[str, list]) -> None:
+    """Leaving jail on a board with somebody to run into (one time in ten): every tip, with and without
+    the drink, and the half rent it pays."""
+    for tip in board.encounter.tips:
+        for drink in (True, False):
+            dice = _Meets(tip.amount, drink)
+            state = new_game(board, ["p0", "p1"], Rules(), dice).state
+            state.players[0].position, state.players[0].in_jail, state.phase = board.jail_index, True, Phase.IN_JAIL
+            for sid in ("u01", "s07"):
+                state.properties[sid].owner = "p1"
+            out = apply_action(board, state, Action(type=ActionType.PAY_JAIL_FINE, player="p0"), dice)
+            moved = apply_action(board, out.state, Action(type=ActionType.ROLL, player="p0"), dice)
+            for ev in [*out.events, *moved.events]:
+                if ev.kind in ("jail_encounter", "drink_used"):
+                    keep.setdefault(variant(ev), []).append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
+
+
 def main() -> None:
     keep: dict[str, list] = {}
     for board_id in ("default", "usc"):  # each with its own words
@@ -207,6 +240,7 @@ def main() -> None:
             play(board, seed, keep)
     streetlights(load_board(CONFIG, "default"), keep)
     divine_pardon(load_board(CONFIG, "default"), keep)
+    encounters(load_board(CONFIG, "boyberry"), keep)
     events = [e for v in sorted(keep) for e in keep[v]]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(events, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

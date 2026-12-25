@@ -190,6 +190,19 @@ class Jail(BaseModel):
 # ----- board -------------------------------------------------------------
 
 
+class EncounterTip(BaseModel):
+    amount: int = Field(gt=0)
+    weight: int = Field(gt=0)
+
+
+class Encounter(BaseModel):
+    """Somebody you may run into on your way out of jail, with a tip from the bank and maybe a drink."""
+
+    one_in: int = Field(gt=0)
+    tips: list[EncounterTip] = Field(min_length=1)
+    drink_one_in: int = Field(gt=0)  # of the encounters: half the next rent
+
+
 class Board(BaseModel):
     id: str
     version: int = 1
@@ -206,6 +219,8 @@ class Board(BaseModel):
     # who it is for, with its own jail (#23); services/tone.py puts it together with the game's jail
     # and rules. Copies saved by games before this existed take the current board's
     tone: Tone | None = None
+    # a surprise on the way out of jail, only on the boards that have one. The API does not send it
+    encounter: Encounter | None = None
     groups: list[ColorGroup]
     squares: list[Square]
     decks: dict[str, Deck] = Field(default_factory=dict)

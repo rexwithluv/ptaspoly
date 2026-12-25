@@ -16,6 +16,7 @@
   import PrayerResult from '$lib/components/PrayerResult.svelte';
   import { found, quip } from '$lib/prayer';
   import CardReveal from '$lib/components/CardReveal.svelte';
+  import EncounterReveal from '$lib/components/EncounterReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
   import Dice from '$lib/components/Dice.svelte';
   import RulesSheet from '$lib/components/RulesSheet.svelte';
@@ -157,6 +158,7 @@
   /** «Noche de farolas»: a client paid your debt (StreetlightsResult) */
   let nightOut = $state<{ outcome: 'generous' | 'vip' | 'fair' | 'beaten' | 'robbed'; tip: number; free?: boolean; amount?: number; lost?: number; mortgaged?: number } | null>(null);
   /** «Perdón divino»: what God answered (PrayerResult) */
+  let encounter = $state<{ text: string; drink: boolean } | null>(null);
   let prayed = $state<{ heard: boolean; amount: number; find: string; to: string | null; quip: string | null } | null>(null);
   let stamped = $state<string | null>(null);
   let floats = $state<{ id: number; player: string; amount: number }[]>([]);
@@ -453,7 +455,7 @@
   let skipping = false;
   let stepWaiting = $state(false);
   let stepResolve: (() => void) | null = null;
-  const STEP_KINDS = new Set(['moved', 'card_drawn', 'paid', 'bought', 'went_to_jail', 'auction_opened', 'auction_won', 'built', 'group_built', 'bankrupt']);
+  const STEP_KINDS = new Set(['moved', 'card_drawn', 'jail_encounter', 'paid', 'bought', 'went_to_jail', 'auction_opened', 'auction_won', 'built', 'group_built', 'bankrupt']);
 
   function nextStep() {
     stepResolve?.();
@@ -505,6 +507,9 @@
           const deck = board.decks[ev.data.deck];
           const text = cardText(deck?.cards.find((c) => c.id === ev.data.card), ev.seq);
           card = { deck: ev.data.deck, deckName: loc(deck?.name), icon: deckIcon(board.squares, ev.data.deck), text: loc(text), who: game?.participants.find((p) => p.engine_id === ev.player)?.name ?? '' };
+          await wait(1200);
+        } else if (ev.kind === 'jail_encounter' && game) {
+          encounter = { text: describeEvent(ev, board, game.participants, myId) ?? '', drink: !!ev.data.drink };
           await wait(1200);
         } else if (ev.kind === 'repairs' && card && game) {
           // what the repairs card costs, on the card itself: also when it is nothing (#160)
@@ -743,6 +748,7 @@
               {#if p.autopilot}<span class="badge">{t('game.autopilot_badge')}</span>{/if}
               {#if pl?.bankrupt}<span class="badge">{p.status === 'left' ? t('game.left') : t('game.bankrupt')}</span>{/if}
               {#if pl?.in_jail}<span class="badge">{t('game.in_jail')}</span>{/if}
+              {#if gs.drinks?.includes(p.engine_id)}<span class="badge" title={t('game.drink_help')}><Icon name="cubata" /> {t('game.drink')}</span>{/if}
               {#if pl?.jail_cards.length}<span class="badge" title={t('game.cards_held', { n: pl.jail_cards.length })}><Icon name="ticket" /> {pl.jail_cards.length}</span>{/if}
             </span>
             <span class="dots">{#each owned as sq (sq.id)}<i style="--c:{groupColor(sq.group)}" class:mort={gs.properties[sq.id]?.mortgaged} title={loc(sq.name)}></i>{/each}</span>
@@ -1149,6 +1155,7 @@
     <SquareSheet {board} state={gs} participants={game.participants} index={selected} me={myId} {busy}
       actions={game.square_actions[board.squares[selected].id] ?? []} groupBuild={game.group_builds?.[board.squares[selected].group ?? '']} onact={(a, s) => act(a, s)} onclose={() => (selected = null)} />
   {/if}
+  {#if encounter}<EncounterReveal {...encounter} onclose={() => (encounter = null)} />{/if}
   {#if card}<CardReveal {...card} onclose={() => (card = null)} />{/if}
   {#if bankruptcy}<BankruptNotice {...bankruptcy} onclose={() => (bankruptcy = null)} />{/if}
   {#if nightOut}<StreetlightsResult {...nightOut} onclose={() => (nightOut = null)} />{/if}

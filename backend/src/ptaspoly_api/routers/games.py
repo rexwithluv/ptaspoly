@@ -131,7 +131,7 @@ def board_detail(board_id: str, user: User = Depends(get_current_user)):
     for deck in board["decks"].values():
         deck["cards"].sort(key=lambda c: (c["text"].get("es", ""), c["id"]))
     board["default"] = board_id == cfg.default_board
-    return board
+    return svc.public_board(board)
 
 
 def _standing(game: Game, me) -> dict:

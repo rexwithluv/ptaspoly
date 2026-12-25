@@ -142,6 +142,8 @@ class GameState(BaseModel):
     # «Perdón divino»: who already prayed (once per player and game) and the prayer under way
     prayers_used: list[str] = Field(default_factory=list)
     prayer: PrayerState | None = None
+    # who has a drink in hand (Board.encounter): their next rent is half, and the drink is gone
+    drinks: list[str] = Field(default_factory=list)
 
     # ---- helpers ----
 

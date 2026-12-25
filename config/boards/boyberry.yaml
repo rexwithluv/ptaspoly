@@ -3,10 +3,16 @@
 # default.yaml (same balance); its own places, cards and pieces. See default.yaml for the format.
 id: boyberry
 version: 1
-# the app's texts on this board: a gloryhole after four casiñas, doors instead of streetlights, a mirror ball that answers prayers
+# the app's texts on this board: a gloryhole after four casiñas, doors instead of streetlights, Lady Gaga answering prayers
 voice: boyberry
 emblem: berry
 tone: adult
+# leaving Cruising, one time in ten you run into Trakatrá: a tip from the bank and, half the times, a
+# drink (half the next rent). It is a surprise: neither the API nor the help tell
+encounter:
+  one_in: 10
+  tips: [{ amount: 50, weight: 9 }, { amount: 100, weight: 6 }, { amount: 200, weight: 4 }, { amount: 500, weight: 1 }]
+  drink_one_in: 2
 name: { es: "BoyBerry", gl: "BoyBerry" }
 
 decks:
@@ -54,7 +60,7 @@ squares:
   - { id: s16, short: { es: "Agujero", gl: "Burato" }, type: street, group: g6, price: 270, rents: [19, 95, 265, 720, 950, 1215], name: { es: "Cabina con agujero", gl: "Cabina con burato" } }
   - { id: u02, icon: lube, short: { es: "Lube", gl: "Lube" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "Lubricante a granel", gl: "Lubricante a granel" } }
   - { id: s17, short: { es: "Pestillo", gl: "Pecho" }, type: street, group: g6, price: 290, rents: [20, 100, 280, 760, 1000, 1280], name: { es: "Cabina con pestillo (que no cierra)", gl: "Cabina con pecho (que non pecha)" } }
-  - { id: gtj, icon: taxi, short: { es: "¡Trakatrá!", gl: "¡Trakatrá!" }, type: go_to_jail, name: { es: "¡TRAKATRÁ!", gl: "¡TRAKATRÁ!" } }
+  - { id: gtj, icon: blackout, short: { es: "¡Apagón!", gl: "¡Apagón!" }, type: go_to_jail, name: { es: "¡APAGÓN!", gl: "¡APAGÓN!" } }
   - { id: s18, short: { es: "Pantallas", gl: "Pantallas" }, type: street, group: g7, price: 310, rents: [22, 110, 310, 835, 1100, 1410], name: { es: "Las pantallas (nadie las mira)", gl: "As pantallas (ninguén as mira)" } }
   - { id: s19, short: { es: "Proyección", gl: "Proxección" }, type: street, group: g7, price: 310, rents: [22, 110, 310, 835, 1100, 1410], name: { es: "Proyección sin argumento", gl: "Proxección sen argumento" } }
   - { id: cm3, icon: chest, short: { es: "Bote", gl: "Bote" }, type: community, name: { es: "Bote", gl: "Bote" } }

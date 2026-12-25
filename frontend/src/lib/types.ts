@@ -70,6 +70,8 @@ export type GameState = {
   streetlights_used?: string[];
   /** «Perdón divino»: who already prayed, and the prayer going on (confessing, praying, or waiting to pay) */
   prayers_used?: string[];
+  /** who has a drink in hand: their next rent is half (BoyBerry) */
+  drinks?: string[];
   prayer?: {
     player: string; debt: { amount: number; creditor: string | null; reason: string; square: string | null };
     questions: string[]; answers: ('good' | 'bad')[]; status: 'offered' | 'praying' | 'unanswered'; until: string | null;

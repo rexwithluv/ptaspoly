@@ -332,6 +332,8 @@ FAMILIES: dict[str, list[Def]] = {
         _n("lottery", secret=True),
         _n("samain", secret=True),
         _n("palindrome", secret=True),
+        _n("team_trakatra", "encounters", (1, 3, 10), secret=True),
+        _n("tipsy", "drinks", (1, 3, 5), secret=True),
     ],
 }
 BY_KEY = {d.key: d for defs in FAMILIES.values() for d in defs}
@@ -356,6 +358,8 @@ PRIZES: dict[tuple[str, int], tuple[str, str]] = {
     ("closet", 1): ("cover", "cortina"),
     ("trakatra", 1): ("frame", "neon"),
     ("after_hours", 1): ("title", "after"),
+    ("team_trakatra", 3): ("title", "team_trakatra"),
+    ("tipsy", 3): ("title", "tipsy"),
 }
 
 

@@ -111,9 +111,9 @@ export function musicContext(): AudioContext | null {
   return ctx;
 }
 
-type Kind = 'dice' | 'step' | 'coin' | 'swish' | 'chime' | 'stamp' | 'error' | 'night' | 'pray';
+type Kind = 'dice' | 'step' | 'coin' | 'swish' | 'chime' | 'stamp' | 'error' | 'night' | 'pray' | 'cheers';
 /** about how long each sound lasts (s): the music steps back meanwhile */
-const EFFECT_SECONDS: Record<Kind, number> = { dice: 0.75, step: 0.1, coin: 0.45, swish: 0.35, chime: 0.8, stamp: 0.2, error: 0.35, night: 1.15, pray: 1.25 };
+const EFFECT_SECONDS: Record<Kind, number> = { dice: 0.75, step: 0.1, coin: 0.45, swish: 0.35, chime: 0.8, stamp: 0.2, error: 0.35, night: 1.15, pray: 1.25, cheers: 1.1 };
 
 /**
  * Play a sound, only while the page is on screen: a tab in the background stays silent (its
@@ -158,6 +158,8 @@ export function play(kind: Kind) {
     if (kind === 'swish') noise(0, 0.35, 900, 0.2);
     if (kind === 'chime') { tone(523, 0, 0.5); tone(659, 0.1, 0.5); tone(784, 0.2, 0.6); }
     if (kind === 'stamp') { noise(0, 0.12, 300, 0.5); tone(140, 0, 0.18, 'sine', 0.2); }
+    // two glasses, and a wink of a tune
+    if (kind === 'cheers') { tone(2093, 0, 0.5, 'sine', 0.07); tone(2637, 0.03, 0.6, 'sine', 0.06); tone(440, 0.3, 0.14, 'square', 0.04); tone(554, 0.44, 0.14, 'square', 0.04); tone(659, 0.58, 0.14, 'square', 0.04); tone(880, 0.72, 0.36, 'square', 0.05); }
     // a soft swell: for chords that should not start with a click
     const pad = (f: number, t: number, d: number, g = 0.05) => {
       const o = c.createOscillator();

@@ -499,6 +499,12 @@ class _Reader:
             self.count(pid, "first_try")
         s["tries"] = 0
 
+    def on_jail_encounter(self, pid: str, p: dict[str, Any]) -> None:
+        self.count(pid, "encounters")
+        self.money(pid, int(p["tip"]))
+        if p.get("drink"):
+            self.count(pid, "drinks")
+
     def on_streetlights_offered(self, pid: str, p: dict[str, Any]) -> None:
         self.count(pid, "streetlights")
         self.count(pid, "hopeless")

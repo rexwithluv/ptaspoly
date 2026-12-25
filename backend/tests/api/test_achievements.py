@@ -317,6 +317,17 @@ def table(register, db, dice):
             "seat": {p.user.display_name: p for p in db.scalars(select(GameParticipant).where(GameParticipant.game_id == game.id))}}
 
 
+def test_running_into_somebody_on_the_way_out_has_levels():
+    """The first secret ones with more than one level: the encounters of the BoyBerry and their drinks."""
+    met, toast = (ev("jail_encounter", tip=100, drink=d) for d in (False, True))
+    for n, level in ((0, 0), (1, 1), (2, 1), (3, 2), (9, 2), (10, 3)):
+        assert value("team_trakatra", played(*[met] * n, board="boyberry")) == level
+        assert value("tipsy", played(*[met] * n, board="boyberry")) == 0
+    for n, level in ((1, 1), (3, 2), (5, 3)):
+        assert value("tipsy", played(*[toast] * n, board="boyberry")) == level
+    assert value("team_trakatra", *[played(toast, board="boyberry", game_id=i) for i in range(3)]) == 2  # over several games
+
+
 def test_boyberry_ones_only_count_on_its_board():
     """The squares they name are those, and the same thing on another board gives nothing."""
     names = {s["id"]: s["name"]["es"].lower() for s in BOARDS["boyberry"]["squares"]}
@@ -357,6 +368,7 @@ def test_the_list_makes_sense():
     covered = {*CASES, "round_on_me", "first_out", "flat", "table_hours", "iron_seat", "fast_lane", "winner", "streak", "resurrected",
                "thrashing", "express", "marathon", "machines", "minimalist", "comeback", "silver", "full_table", "inseparable",
                "nemesis", "globetrotter", "tourist", "full_deck", "full_showcase", "loyal_reader", "front_page",
+               "team_trakatra", "tipsy",
                *(d.key for d in svc.FAMILIES["boyberry"])}
     assert covered == set(keys)  # a new achievement comes with its test
 
@@ -440,6 +452,12 @@ def test_a_secret_one_does_not_say_its_name(table, db):
     # once you have it too, you see it
     _give(db, _id(bea), "vip")
     assert bea.get(f"{API}/friends/{_id(ana)}/profile").json()["medals"]["showcase"][0]["key"] == "vip"
+    # with several levels too: whoever does not have it reads neither its name nor how far it goes
+    _give(db, _id(ana), "team_trakatra", level=2, claimed_at=utcnow())
+    for path in ("/me/achievements", f"/friends/{_id(ana)}/profile", "/me/plaza"):
+        assert "team_trakatra" not in bea.get(f"{API}{path}").text
+    mine = _items(_achievements(ana))["team_trakatra"]
+    assert (mine["secret"], mine["level"], mine["goals"]) == (True, 2, [1, 3, 10])
 
 
 def test_reactions_and_what_is_hidden(table, db, register):

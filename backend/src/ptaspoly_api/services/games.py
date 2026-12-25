@@ -45,11 +45,12 @@ from ptaspoly_engine.building import unmortgage_cost
 
 from ..db import utcnow
 from ..i18n import t
-from ..models import PIECES, AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, User
+from ..models import AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, User
 from ..notifications.dispatcher import enqueue
 from ..settings import get_settings
 from .bot_names import bot_address
 from .colors import pick_distinct, too_close
+from .pieces import BOARD_PIECES, fixed_color, is_free, seat_piece
 
 
 class GameSettings(BaseModel):
@@ -217,12 +218,11 @@ def create_game(
 
 
 def _add_participant(db: Session, game: Game, user: User, piece: str | None) -> GameParticipant:
-    taken = {p.piece for p in game.participants}
-    if piece is not None and (piece not in PIECES or piece in taken):
+    if piece is not None and not is_free(game, piece):
         raise error("piece_unavailable")
-    if piece is None:
-        preferred = user.piece if user.piece in PIECES and user.piece not in taken else None
-        piece = preferred or next(p for p in PIECES if p not in taken)
+    piece = piece or seat_piece(game, user.piece)
+    if piece is None:  # pragma: no cover - more tokens than seats
+        raise error("game_full", status.HTTP_409_CONFLICT)
     participant = GameParticipant(game_id=game.id, user_id=user.id, piece=piece)
     game.participants.append(participant)
     db.flush()
@@ -245,6 +245,22 @@ def join_game(db: Session, game: Game, user: User, piece: str | None) -> GamePar
     game.version += 1
     game.activity = (game.activity or 0) + 1  # the lobby updates live for everyone waiting
     return participant
+
+
+def choose_piece(game: Game, user: User, piece: str) -> None:
+    """Swap your token in the room, on a board with tokens of its own, until the game starts."""
+    me = participant_of(game, user)
+    if me is None:
+        raise error("not_in_game", status.HTTP_403_FORBIDDEN)
+    if game.status != "lobby":
+        raise error("game_already_started", status.HTTP_409_CONFLICT)
+    if piece == me.piece:
+        return
+    if game.board_id not in BOARD_PIECES or not is_free(game, piece):
+        raise error("piece_unavailable", status.HTTP_409_CONFLICT)
+    me.piece = piece
+    game.version += 1
+    game.activity = (game.activity or 0) + 1  # everyone waiting sees it
 
 
 MAX_PUBLIC_LOBBIES = 5  # public rooms (#34) someone else created that you wait in at the same time
@@ -668,11 +684,15 @@ DEFAULT_AVATARS = {"#5b7a3a", "#366c29"}
 
 def player_colors(game: Game) -> dict[int, str]:
     """Each player's own colour, unless it looks too much like the colour of someone earlier in seat
-    order (also for colour-blind players, #75): then the first palette colour that stands apart."""
+    order (also for colour-blind players, #75): then the first palette colour that stands apart.
+    On a board with tokens of its own, the colour comes with the token."""
     used: list[str] = []
     colors: dict[int, str] = {}
     ordered = sorted(game.participants, key=lambda p: (p.seat if p.seat is not None else 99, p.id))
     for p in ordered:
+        if fixed := fixed_color(game.board_id, p.piece):
+            colors[p.id] = fixed
+            continue
         wanted = (p.user.avatar_color if p.user else "#8a8178").lower()
         if p.is_bot or wanted in DEFAULT_AVATARS or too_close(wanted, used):  # default colour = not chosen
             wanted = pick_distinct(used)
@@ -836,6 +856,9 @@ def serialize_game(
         "spectator": spectator,
         "archived_at": game.archived_at.isoformat() if game.archived_at else None,
         "public": bool(game.public),
+        # in the room, on a board with tokens of its own: the ones to choose from
+        "pieces": [{"piece": k, "color": c} for k, c in BOARD_PIECES.get(game.board_id, {}).items()]
+        if game.status == "lobby" else [],
     }
     if db is not None and me is not None and game.status == "finished":
         # for «Revancha»: which of the others are already your friends, by the id your friends list

@@ -202,6 +202,19 @@ def _t(key: str, fact: str, goal: int) -> Def:
     return Def(key, lambda t: t.top.get(fact, 0), (goal,), fact=fact)
 
 
+# the squares of the BoyBerry that have an achievement: the lockers, the way into the maze, the dark room and the round bed
+LOCKERS, MAZE, DARK_ROOM, ROUND_BED = "s10", "s12", "s20", "s22"
+
+
+def _berry(key: str, how: Callable[[Played], Any]) -> Def:
+    """Only on the BoyBerry board: how many games of it have that."""
+    return Def(key, lambda t: sum(1 for g in t.games if g.board["id"] == "boyberry" and how(g)))
+
+
+def _landed(seat: dict[str, Any]) -> set[str]:
+    return set(seat["all"].get("landed", ()))
+
+
 def _wins(key: str, how: Callable[[Totals, Played], bool]) -> Def:
     return Def(key, lambda t: sum(1 for g in t.wins if how(t, g)))
 
@@ -300,6 +313,15 @@ FAMILIES: dict[str, list[Def]] = {
         _n("free_lap"),
         _n("home_church"),
     ],
+    "boyberry": [
+        _berry("trakatra", lambda g: g.finished and g.won),
+        _berry("with_views", lambda g: g.seat["n"].get("top_level")),
+        _berry("after_hours", lambda g: g.seat["n"].get("after")),
+        _berry("closet", lambda g: LOCKERS in g.seat["all"].get("bought", ())),
+        _berry("overbooking", lambda g: len(g.people) > 1 and all(ROUND_BED in _landed(s) for s in g.facts["seats"].values())),
+        _berry("maze", lambda g: g.seat["n"].get("lost_in_maze")),
+        _berry("full_route", lambda g: {LOCKERS, MAZE, DARK_ROOM, ROUND_BED} <= _landed(g.seat)),
+    ],
     "secret": [
         _n("vip", secret=True),
         _n("six_seven", secret=True),
@@ -330,6 +352,10 @@ PRIZES: dict[tuple[str, int], tuple[str, str]] = {
     ("bad_night", 1): ("title", "lost_soul"),
     ("late_nights", 3): ("title", "night_person"),
     ("vip", 1): ("title", "vip"),
+    ("overbooking", 1): ("cover", "boyberry"),
+    ("closet", 1): ("cover", "cortina"),
+    ("trakatra", 1): ("frame", "neon"),
+    ("after_hours", 1): ("title", "after"),
 }
 
 

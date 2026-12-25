@@ -60,5 +60,13 @@ export function sortedCards(cards: Card[], text: (t: Localized) => string, local
   return [...cards].sort((a, b) => text(a.text).localeCompare(text(b.text), locale) || a.id.localeCompare(b.id));
 }
 
+/**
+ * What a drawn card says. Some have a second phrase: the number of the play picks one, so the whole
+ * table reads the same, today and in the history. Without a number, the first.
+ */
+export function cardText(card: Card | undefined, seq = 0): Localized | undefined {
+  return card?.alt && seq % 2 ? card.alt : card?.text;
+}
+
 /** Half the price, as the engine gives when you mortgage a property. */
 export const mortgageOf = (sq: Square) => Math.floor((sq.price ?? 0) / 2);

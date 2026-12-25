@@ -15,6 +15,9 @@
     <svg viewBox="0 0 112 112" fill="none" focusable="false" aria-hidden="true">
       {#if frame === 'flames'}
         <path d={star(55, 44)} fill="#d8481f" stroke={DARK} stroke-width="2" stroke-linejoin="round" /><path d={star(49, 42)} fill="#f2b233" />
+      {:else if frame === 'neon'}
+        <circle cx="56" cy="56" r="49" stroke="#141a46" stroke-width="14" />
+        <circle class="glow" cx="56" cy="56" r="51.5" stroke="#fd0274" stroke-width="3" /><circle class="glow" cx="56" cy="56" r="46" stroke="#c0ed21" stroke-width="2.5" />
       {:else}
         {#if frame === 'board'}
           {#each [1, 2, 3, 4, 5, 6, 7, 8] as n, i (n)}<path d={slice(i)} style="stroke: var(--g{n})" stroke-width="10" />{/each}
@@ -32,5 +35,6 @@
 <style>
   .framed { position: relative; display: grid; place-items: center; width: var(--s); height: var(--s); line-height: 0; }
   .framed > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .glow { filter: drop-shadow(0 0 2px #fd0274); }
   .framed > :global(:last-child) { position: relative; }
 </style>

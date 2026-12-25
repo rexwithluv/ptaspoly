@@ -8,6 +8,7 @@
   import { agoText, headline, isBuilding, newsIcon, newsPath, newsPlace, REACTIONS, type NewsItem, type Reaction, type Reactions } from '$lib/home';
   import { errorMessage, i18n, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { topBuildingIcon } from '$lib/icons/square-icon';
   import { toast } from '$lib/toast.svelte';
   import Medal from './Medal.svelte';
   import Piece from './Piece.svelte';
@@ -68,7 +69,7 @@
       {#if isBuilding(lead) || icon || lead.achievement}
         <div class="picture" aria-hidden="true">
           {#if lead.achievement}<span class="medal-box"><Medal name={lead.achievement.key} state="gold" size={86} /></span>
-          {:else if icon}<Icon name={icon} size="84px" />{:else}<Icon name="house" size="34px" /><Icon name={lead.voice === 'usc' ? 'hotel' : 'church'} size="78px" /><Icon name="house" size="34px" />{/if}
+          {:else if icon}<Icon name={icon} size="84px" />{:else}<Icon name="house" size="34px" /><Icon name={topBuildingIcon(lead.voice)} size="78px" /><Icon name="house" size="34px" />{/if}
           {#if lead.who}<span class="by"><Piece piece={lead.who.piece} color={lead.who.color} size={40} ring /></span>{/if}
         </div>
       {/if}

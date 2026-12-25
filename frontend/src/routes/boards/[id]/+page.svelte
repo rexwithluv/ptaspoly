@@ -8,13 +8,16 @@
   import { page } from '$app/state';
   import { APP_NAME } from '$lib/brand';
   import { api, ApiError } from '$lib/api';
+  import { dressPage } from '$lib/board-page';
+  import NeonCentre from '$lib/components/NeonCentre.svelte';
+  import { deckIcon } from '$lib/icons/square-icon';
   import { emptyState, mortgageOf, otherSquares, sortedCards, streetsByGroup, summary } from '$lib/boards';
   import BackLink from '$lib/components/BackLink.svelte';
   import BoardView from '$lib/components/Board.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import SquareSheet from '$lib/components/SquareSheet.svelte';
-  import { errorMessage, i18n, loc, setBoardVoice, t } from '$lib/i18n/index.svelte';
+  import { errorMessage, i18n, loc, t } from '$lib/i18n/index.svelte';
   import { groupThousands, ptas } from '$lib/money';
   import type { Board, Square } from '$lib/types';
 
@@ -38,11 +41,8 @@
       .then((b) => { if (wanted === id) board = b; })
       .catch((err) => (error = errorMessage(err instanceof ApiError ? err.code : undefined)));
   });
-  // the board's own words (#109): the USC says «revisión», not «Cruising»
-  $effect(() => {
-    setBoardVoice(board?.voice);
-    return () => setBoardVoice(null);
-  });
+  // the board's own words (#109, the USC says «revisión», not «Cruising») and colours
+  $effect(() => dressPage(board));
 
   const empty = $derived(board ? emptyState(board) : null);
   const facts = $derived(board ? summary(board) : null);
@@ -77,10 +77,15 @@
   {#if board && empty && facts}
     <div class="layout">
       <section class="board-col">
+        {#snippet hint()}<p class="hint">{t('boards.hint')}</p>{/snippet}
         <BoardView {board} state={empty} participants={[]} positions={{}} onselect={(i) => (selected = i)}>
           {#snippet center()}
-            <div class="logo"><svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>{APP_NAME}</div>
-            <p class="hint">{t('boards.hint')}</p>
+            {#if board?.id === 'boyberry'}
+              <NeonCentre decks={[deckIcon(board.squares, 'chance'), deckIcon(board.squares, 'community')]} children={hint} />
+            {:else}
+              <div class="logo"><svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>{APP_NAME}</div>
+              {@render hint()}
+            {/if}
           {/snippet}
         </BoardView>
       </section>
@@ -152,7 +157,7 @@
             {#each decks as deck (deck.id)}
               <details>
                 <summary>{t('boards.deck', { name: loc(deck.name), n: deck.cards.length })}</summary>
-                <ol>{#each sortedCards(deck.cards, loc, i18n.locale) as card (card.id)}<li>{loc(card.text)}</li>{/each}</ol>
+                <ol>{#each sortedCards(deck.cards, loc, i18n.locale) as card (card.id)}<li>{loc(card.text)}{#if card.alt}<span class="alt">{t('boards.card_alt')} {loc(card.alt)}</span>{/if}</li>{/each}</ol>
               </details>
             {/each}
           </div>
@@ -234,5 +239,6 @@
   .cards details { border-top: 1px solid var(--line); padding: 4px 0; }
   .cards summary { cursor: pointer; font-weight: 800; padding: 10px 0; }
   .cards summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .cards .alt { display: block; margin-top: 2px; color: var(--muted); }
   .cards ol { margin: 4px 0 10px; padding-left: 1.4em; display: grid; gap: 6px; }
 </style>

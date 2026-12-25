@@ -649,7 +649,13 @@ await Promise.all([ana, bea].map(async (p) => {
       await pick(p.page, 'Claro u oscuro', mode === 'dark' ? 'Oscuro' : 'Claro');
       // saved on the account before leaving: the next page takes the account's preferences
       await savedPrefs(p.page, { theme: key, dark: mode });
-      if (p === bea) await axe(p.page, `settings ${key}/${mode}`);
+      if (p === bea) {
+        await axe(p.page, `settings ${key}/${mode}`);
+        // the BoyBerry brings its own colours to every theme (#251)
+        await p.page.goto(`${BASE}/boards/boyberry`);
+        await p.page.getByRole('img', { name: 'BoyBerry' }).waitFor();
+        await axe(p.page, `BoyBerry board ${key}/${mode}`);
+      }
       await open(p, gameUrl);
       const root = await p.page.evaluate(() => ({ ...document.documentElement.dataset }));
       assert(root.skin === key && root.mode === mode, `theme ${key}/${mode} applied`);

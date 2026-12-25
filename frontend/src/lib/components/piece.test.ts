@@ -40,3 +40,20 @@ describe('colores', () => {
     }
   });
 });
+
+import { BOARD_PIECES } from '$lib/board-pieces';
+describe('fichas propias de un tablero', () => {
+  it('no se ofrecen en el perfil, y todas tienen nombre en es y gl', () => {
+    for (const p of Object.keys(BOARD_PIECES)) {
+      expect(PIECES, p).not.toContain(p);
+      expect((es as Record<string, unknown>)[`piece.${p}`], p).toBeTruthy();
+      expect((gl as Record<string, unknown>)[`piece.${p}`], p).toBeTruthy();
+    }
+  });
+  it('cada dibujo se pinta con el color del disco o el de la tinta', () => {
+    for (const [k, layers] of Object.entries(BOARD_PIECES)) {
+      expect(layers.some(([, fill, stroke]) => fill === 'ink' || stroke === 'ink'), k).toBe(true);
+      for (const [d, , stroke, width] of layers) { expect(d, k).toMatch(/^M/i); expect(width > 0, k).toBe(!!stroke); }
+    }
+  });
+});

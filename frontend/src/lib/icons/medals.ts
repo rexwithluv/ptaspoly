@@ -75,6 +75,13 @@ export const MEDAL_ICONS: Record<string, string> = {
   lotto: '<circle cx="12" cy="12" r="9" style="fill:var(--icon-2)"/><circle cx="12" cy="12" r="5.3" style="fill:var(--surface)"/><path d="M9.8 10.3q.2-1 1.1-1 1 0 1 1 0 .8-2.2 3.6h2.3M13.3 10.3q.2-1 1.1-1 1 0 1 1 0 .8-2.2 3.6h2.3" style="stroke-width:1.2" transform="translate(-.7 .4)"/>',
   pumpkin: '<path d="M12 7q-3-1.5-6 .3Q2.5 10 3 14.5 3.8 20 8 20.5q2 .3 4-.7 2 1 4 .7 4.2-.5 5-6 .5-4.5-3-7.2Q15 5.5 12 7z" style="fill:var(--icon-fill)"/><path d="M12 7q0-3 2.5-4"/><path d="M7 12.5l2.5-1.5.5 2.5zM17 12.5L14.5 11l-.5 2.5zM7.5 15.5l2 1 1.5-1 1 1 1-1 1.5 1 2-1q-1 3-4.5 3t-4.5-3z" style="fill:var(--icon-2)" stroke-width="1"/>',
   butterfly: '<path d="M12 9Q9 2.5 4 4q-3 2.5 0 8-1.5 6 2.5 7.5Q10.5 20 12 14z" style="fill:var(--icon-fill)"/><path d="M12 9q3-6.5 8-5 3 2.5 0 8 1.5 6-2.5 7.5Q13.5 20 12 14z" style="fill:var(--icon-fill)"/><path d="M12 8v9"/><path d="M12 8l-2-3.5M12 8l2-3.5"/><circle cx="7" cy="8.5" r="1.7" style="fill:var(--icon-2)"/><circle cx="17" cy="8.5" r="1.7" style="fill:var(--icon-2)"/><circle cx="7.5" cy="15.5" r="1.2" style="fill:var(--icon-2)"/><circle cx="16.5" cy="15.5" r="1.2" style="fill:var(--icon-2)"/>',
+  boss: '<path d="M7.5 6.5l-.8-4 2.9 2L12 1.5l2.4 3 2.9-2-.8 4z" style="fill:var(--icon-fill)"/><circle cx="8.4" cy="11.8" r="1.9" style="fill:var(--icon-2)"/><circle cx="12" cy="11.600000000000001" r="1.9" style="fill:var(--icon-2)"/><circle cx="15.6" cy="11.8" r="1.9" style="fill:var(--icon-2)"/><circle cx="7.4" cy="14.8" r="1.9" style="fill:var(--icon-2)"/><circle cx="10.5" cy="14.700000000000001" r="1.9" style="fill:var(--icon-2)"/><circle cx="13.6" cy="14.700000000000001" r="1.9" style="fill:var(--icon-2)"/><circle cx="16.6" cy="14.8" r="1.9" style="fill:var(--icon-2)"/><circle cx="9" cy="17.8" r="1.9" style="fill:var(--icon-2)"/><circle cx="12" cy="17.8" r="1.9" style="fill:var(--icon-2)"/><circle cx="15" cy="17.8" r="1.9" style="fill:var(--icon-2)"/><circle cx="10.5" cy="20.8" r="1.9" style="fill:var(--icon-2)"/><circle cx="13.5" cy="20.8" r="1.9" style="fill:var(--icon-2)"/>',
+  gloryhole: '<path d="M4.5 21V3h15v18z" style="fill:var(--icon-fill)"/><path d="M2.5 21h19"/><circle cx="12" cy="13.2" r="2.7" style="fill:var(--icon-2)"/><circle cx="16.2" cy="9" r="0.8" fill="currentColor" stroke="none"/>',
+  shades: '<path d="M2 9h20"/><path d="M3 9h7.5v2.5q0 4-3.7 4T3 11.5zM13.5 9H21v2.5q0 4-3.8 4t-3.7-4z" style="fill:var(--icon-2)"/><path d="M2 9l1.5-3M22 9l-1.5-3"/><path d="M5 11l2-1.5M15.5 11l2-1.5" style="stroke:var(--surface)"/>',
+  closet: '<path d="M8 3h12v17H8z" style="fill:var(--icon-2)"/><path d="M14 3h6v17h-6z" style="fill:var(--icon-fill)"/><path d="M8 3L3 5.5v17L8 20z" style="fill:var(--icon-fill)"/><circle cx="16" cy="12" r="0.8" fill="currentColor" stroke="none"/><circle cx="5.8" cy="13.5" r="0.8" fill="currentColor" stroke="none"/><path d="M9.5 6h3M11 6v2.5l-1.5 2h3l-1.5-2" style="stroke:var(--surface);stroke-width:1.1"/>',
+  bed3: '<path d="M2 21.5v-9q10-3 20 0v9M2 18.5h20"/><path d="M2 13.5q10-2.5 20 0v5H2z" style="fill:var(--icon-2)"/><circle cx="6.5" cy="9" r="2.3" style="fill:var(--icon-fill)"/><circle cx="12" cy="8" r="2.3" style="fill:var(--icon-fill)"/><circle cx="17.5" cy="9" r="2.3" style="fill:var(--icon-fill)"/>',
+  maze: '<path d="M3 3h18v18H3z" style="fill:var(--icon-fill)"/><path d="M12 21v-4.5M7.5 21V7.5h9V16.5H12M21 12h-4.5"/><path d="M12 12.5"/><circle cx="12" cy="12" r="2" style="fill:var(--icon-2)"/>',
+  route: '<path d="M5 18.5q0-4 5-4h4q5 0 5-4.5" stroke-dasharray="1.5 3"/><circle cx="5" cy="20" r="2" style="fill:var(--icon-fill)"/><path d="M19 10.5q-4-4-4-6a4 4 0 0 1 8 0q0 2-4 6z" style="fill:var(--icon-2)" transform="translate(-1.5 0)"/><circle cx="17.5" cy="4.5" r="1.2" style="fill:var(--surface);stroke:none"/><path d="M4 4.5l4 4M8 4.5l-4 4"/>',
 };
 
 /** achievement → its drawing: one of the above, or one of the sprite */
@@ -163,4 +170,11 @@ export const ICON_OF: Record<string, string> = {
   lottery: 'lotto',
   samain: 'pumpkin',
   palindrome: 'butterfly',
+  trakatra: 'boss',
+  with_views: 'gloryhole',
+  after_hours: 'shades',
+  closet: 'closet',
+  overbooking: 'bed3',
+  maze: 'maze',
+  full_route: 'route',
 };

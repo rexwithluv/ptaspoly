@@ -1,11 +1,15 @@
 import { ptas } from './money';
 import { loc, t } from './i18n/index.svelte';
 import { wholeGroup } from './groupbuild';
+import { cardText } from './boards';
 import { CHIP } from './squares';
 import { deeds, found } from './prayer';
 import type { Board, GameEvent, Participant } from './types';
 
 type Side = { cash?: number; squares?: string[]; jail_cards?: number };
+
+/** a card that quotes someone goes inside «»: its own quotes are the inner ones */
+const innerQuotes = (s: string) => s.replace(/«/g, '“').replace(/»/g, '”');
 
 /**
  * Turn a stored event (data only) into a sentence in the reader's language, in the past tense and
@@ -57,7 +61,7 @@ export function describeEvent(
     case 'card_drawn': {
       const deck = board.decks[d.deck];
       const card = deck?.cards.find((c) => c.id === d.card);
-      return say('ev.card_drawn', { ...p, deckName: loc(deck?.name), text: loc(card?.text) });
+      return say('ev.card_drawn', { ...p, deckName: loc(deck?.name), text: innerQuotes(loc(cardText(card, ev.seq))) });
     }
     case 'went_to_jail':
       return say(`ev.went_to_jail.${d.reason}`, p);

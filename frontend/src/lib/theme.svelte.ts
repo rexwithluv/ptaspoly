@@ -65,6 +65,14 @@ export function highContrast(): boolean {
   return ui.contrast || !!moreContrast?.matches;
 }
 
+/** The look a board gives to the whole page while one of its games is open (#251); null: yours. */
+let boardSkin: string | null = null;
+export function wearBoardSkin(skin: string | null) {
+  if (skin === boardSkin) return;
+  boardSkin = skin;
+  applyTheme();
+}
+
 /** Light or dark actually used. "auto" follows the device. */
 export function resolvedMode(): 'light' | 'dark' {
   if (ui.dark === 'light' || ui.dark === 'dark') return ui.dark;
@@ -77,8 +85,9 @@ export function reducedMotion(): boolean {
 
 export function applyTheme() {
   const root = document.documentElement;
-  root.dataset.skin = ui.theme;
-  root.dataset.mode = resolvedMode();
+  // a board's look is one and the same for everyone, and it is always night there
+  root.dataset.skin = boardSkin ?? ui.theme;
+  root.dataset.mode = boardSkin ? 'dark' : resolvedMode();
   root.dataset.motion = ui.motion;
   root.dataset.text = ui.text;
   root.dataset.contrast = highContrast() ? 'more' : 'normal';

@@ -33,8 +33,11 @@
   import { describeEvent, HIGHLIGHT_KINDS, QUIET_KINDS } from '$lib/events';
   import { historyTurns } from '$lib/history';
   import { narrate } from '$lib/narrator';
-  import { errorMessage, formatDateTime, i18n, loc, setBoardVoice, t } from '$lib/i18n/index.svelte';
+  import { errorMessage, formatDateTime, i18n, loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { dressPage } from '$lib/board-page';
+  import { cardText } from '$lib/boards';
+  import NeonCentre from '$lib/components/NeonCentre.svelte';
   import { deckIcon } from '$lib/icons/square-icon';
   import { askConfirm } from '$lib/confirm.svelte';
   import RichText from '$lib/components/RichText.svelte';
@@ -60,11 +63,8 @@
   let board = $state<BoardT | null>(null);
   /** the debt card: «Que lo haga el banco» (first) or «Lo hago yo» */
   let debtTab = $state<'bank' | 'me'>('bank');
-  // the board's voice (#109) for every text on this page; back to the default when leaving
-  $effect(() => {
-    setBoardVoice(board?.voice);
-    return () => setBoardVoice(null);
-  });
+  // the board's voice (#109) and colours for everything on this page; back to the default when leaving
+  $effect(() => dressPage(board, true));
   // the header tells which game this is and whose turn it is (proposal A, «La barra lo cuenta»)
   $effect(() => {
     if (!game || !board || !gs || game.status === 'lobby') {
@@ -467,7 +467,7 @@
           await animateMove(ev.player, ev.data.to, ev.data.steps);
         } else if (ev.kind === 'card_drawn') {
           const deck = board.decks[ev.data.deck];
-          const text = deck?.cards.find((c) => c.id === ev.data.card)?.text;
+          const text = cardText(deck?.cards.find((c) => c.id === ev.data.card), ev.seq);
           card = { deck: ev.data.deck, deckName: loc(deck?.name), icon: deckIcon(board.squares, ev.data.deck), text: loc(text), who: game?.participants.find((p) => p.engine_id === ev.player)?.name ?? '' };
           await wait(1200);
         } else if (ev.kind === 'repairs' && card && game) {
@@ -762,23 +762,33 @@
       <div class="head">
         <div class="row">{@render tools()}</div>
       </div>
+      {#snippet dice()}<Dice roll={lastRoll} {rolling} />{/snippet}
+      {#snippet neonNote()}
+        {#if game?.status === 'finished'}<p class="big">{winnerText}</p>{/if}
+        {#if highlight && board}<p><RichText text={highlight} {board} /></p>{/if}
+      {/snippet}
       <Board {board} state={gs} participants={game.participants} {positions} activeId={gs.players[gs.current]?.id ?? null}
         {hopping} {flash} onselect={(i) => (selected = i)}>
         {#snippet center()}
-          <div class="logo"><svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>{APP_NAME}</div>
-          {#if game?.status === 'finished'}
-            <p class="big">{winnerText}</p>
-          {/if}
-          {#if lastRoll}
-            <!-- the dice take the decks' place, so they never cover the texts around them -->
-            <div class="dice-inline"><Dice roll={lastRoll} {rolling} /></div>
+          {#if board?.id === 'boyberry'}
+            <NeonCentre decks={[deckIcon(board.squares, 'chance'), deckIcon(board.squares, 'community')]} dice={lastRoll ? dice : undefined}
+              children={highlight || game?.status === 'finished' ? neonNote : undefined} />
           {:else}
-            <div class="decks" aria-hidden="true">
-              <span class="deck a"><Icon name={deckIcon(board?.squares ?? [], 'chance')} size="2.2em" /></span>
-              <span class="deck b"><Icon name={deckIcon(board?.squares ?? [], 'community')} size="2.2em" /></span>
-            </div>
+            <div class="logo"><svg class="seal" aria-hidden="true"><use href="#i-seal" /></svg>{APP_NAME}</div>
+            {#if game?.status === 'finished'}
+              <p class="big">{winnerText}</p>
+            {/if}
+            {#if lastRoll}
+              <!-- the dice take the decks' place, so they never cover the texts around them -->
+              <div class="dice-inline"><Dice roll={lastRoll} {rolling} /></div>
+            {:else}
+              <div class="decks" aria-hidden="true">
+                <span class="deck a"><Icon name={deckIcon(board?.squares ?? [], 'chance')} size="2.2em" /></span>
+                <span class="deck b"><Icon name={deckIcon(board?.squares ?? [], 'community')} size="2.2em" /></span>
+              </div>
+            {/if}
+            {#if highlight && board}<p class="highlight"><RichText text={highlight} {board} /></p>{/if}
           {/if}
-          {#if highlight && board}<p class="highlight"><RichText text={highlight} {board} /></p>{/if}
         {/snippet}
       </Board>
       <!-- under the board: what is yours (#151) and, on a phone, everyone else's money; a tap opens the detail -->
@@ -1155,7 +1165,7 @@
     display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-choice); box-shadow: var(--shadow); }
   .auto-end { gap: 8px; }
   .tabs { display: flex; gap: 4px; background: var(--surface-2); border-radius: var(--radius-choice); padding: 4px; overflow-x: auto; scrollbar-width: none; }
-  :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='rua']) .tabs { border-radius: 8px; }
+  :global(:root:is([data-skin='tradicional'], [data-skin='boyberry'])) .tabs, :global(:root[data-skin='rua']) .tabs { border-radius: 8px; }
   .tabs button { flex: 1; background: none; color: var(--muted); min-height: 36px; padding: 6px 4px; font-size: 0.85rem; box-shadow: none; border: 0; border-radius: inherit; text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
   .tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   /* five tabs on a phone: smaller type so the last one is not cut (themes style buttons with a stronger selector) */

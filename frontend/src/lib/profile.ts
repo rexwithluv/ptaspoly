@@ -11,7 +11,7 @@ import { groupThousands, ptas } from './money';
 /** the same lists as COVERS and HIDEABLE in backend services/profiles.py: the covers for everybody */
 export const COVERS = ['vila', 'ria', 'noite', 'campus'] as const;
 /** and the ones that are won with an achievement (PRIZES in services/achievements.py) */
-export const PRIZE_COVERS = ['farolas', 'arcoiris', 'fogueiras', 'mapamundi', 'catedral'] as const;
+export const PRIZE_COVERS = ['farolas', 'arcoiris', 'fogueiras', 'mapamundi', 'catedral', 'boyberry', 'cortina'] as const;
 export type Cover = (typeof COVERS)[number] | (typeof PRIZE_COVERS)[number];
 export type Hideable = 'numbers' | 'games' | 'medals';
 

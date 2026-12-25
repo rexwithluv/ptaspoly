@@ -104,3 +104,13 @@ describe('bankruptcy, explained', () => {
     expect(describeEvent(bankrupt({ creditor: 'b', cash_transferred: 0 }), boards.default, people, null)).toBe('Ana entró en bancarrota. Sus bienes pasaron a Bea.');
   });
 });
+
+describe('a card that quotes someone', () => {
+  it('keeps one pair of «» around it, with its own quotes inside', () => {
+    const [deck, card] = Object.entries(boards.boyberry.decks).flatMap(([k, d]) => d.cards.map((c) => [k, c] as const)).find(([, c]) => c.alt?.es.startsWith('«'))!; // the second phrase: odd plays
+    i18n.locale = 'es';
+    const told = describeEvent({ seq: 3, kind: 'card_drawn', player: 'a', data: { deck, card: card.id }, turn: 1, auto: false, at: '' } as unknown as GameEvent, boards.boyberry, [{ engine_id: 'a', name: 'Ana' }] as unknown as Participant[], null)!;
+    expect(told).toContain('«“');
+    expect(told.match(/«/g)).toHaveLength(1);
+  });
+});

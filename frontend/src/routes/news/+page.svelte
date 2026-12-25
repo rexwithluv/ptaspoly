@@ -1,6 +1,7 @@
 <script lang="ts">
   import { APP_NAME, APP_VERSION } from '$lib/brand';
   import { api } from '$lib/api';
+  import Highlights from '$lib/components/Highlights.svelte';
   import Markdown from '$lib/components/Markdown.svelte';
   import ReadingLayout from '$lib/components/ReadingLayout.svelte';
   import Icon from '$lib/icons/Icon.svelte';
@@ -50,7 +51,10 @@
           <h2 data-toc={v.version.replace(/^v/, '')}>{#if isNew}<span class="badge turn">{t('news.new_badge')}</span>{/if}{t('news.version', { v: v.version.replace(/^v/, '') })}</h2>
           {#if v.date}<p class="muted small date">{formatDay(v.date)}</p>{/if}
         </header>
-        <Markdown source={v.markdown} />
+        {#if v.version === 'v3.0.0'}
+          <Highlights />
+          <details class="all"><summary><Icon name="next" /> {t('news.all')}</summary><Markdown source={v.markdown} /></details>
+        {:else}<Markdown source={v.markdown} />{/if}
       </article>
     {/snippet}
     {#if fresh.length}<p class="since"><Icon name="spark" /> {t('news.since', { n: fresh.length })}</p>{/if}
@@ -72,9 +76,9 @@
   .since { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; }
   /* stronger than each theme's card border */
   :global(:root[data-skin]) article.card.fresh { border-left: 6px solid var(--accent); }
-  .older > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; list-style: none; font-weight: 800; padding: 8px 0; border-top: 2px dashed var(--line); }
-  .older > summary::-webkit-details-marker { display: none; }
-  .older > summary :global(svg) { transition: transform 0.15s; }
-  .older[open] > summary :global(svg) { transform: rotate(90deg); }
+  .older > summary, .all > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; list-style: none; font-weight: 800; padding: 8px 0; border-top: 2px dashed var(--line); }
+  .older > summary::-webkit-details-marker, .all > summary::-webkit-details-marker { display: none; }
+  .older > summary :global(svg), .all > summary :global(svg) { transition: transform 0.15s; }
+  .older[open] > summary :global(svg), .all[open] > summary :global(svg) { transform: rotate(90deg); }
   .older > .stack { margin-top: 12px; }
 </style>

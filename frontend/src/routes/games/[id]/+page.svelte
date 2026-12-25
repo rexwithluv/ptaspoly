@@ -810,7 +810,7 @@
   <div class="layout container" class:has-bar={actionBar || !!task} class:has-tip={!!tip} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating} inert={playersOpen && phone}>
     <section class="board-col" id="board-col">
       <!-- on a phone it goes first: under the board nobody would see it -->
-      {#if game.status === 'finished' && !game.practice && phone}<div class="ending">{@render ending()}</div>{/if}
+      {#if game.status === 'finished' && !game.practice && phone}<div class="ending" tabindex="-1" bind:this={taskEl} role="group" aria-label={t('game.finished')}>{@render ending()}</div>{/if}
       <div class="head">
         <div class="row">{@render tools()}</div>
       </div>
@@ -866,7 +866,7 @@
 
     <section class="side" class:chat={tab === 'wall'}>
       {#if tip}<PracticeTip {tip} over={phone && (actionBar || taskBar) ? barHeight + 4 : 0} onread={() => readTip(tip)} onoff={() => readTip(tip, true)} />{/if}
-      {#if task && !task.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
+      {#if task && !task.auctions && !(game.status === 'finished' && !game.practice)}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
       {#if game.status === 'finished' && game.practice && !spectating}
         <PracticeEnd how={outcomeOf(game, events)} />
       {:else if game.status === 'finished' && !phone}
@@ -1173,7 +1173,7 @@
   .head { margin-bottom: 8px; }
   .tool { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 10px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
   .tool.rules-btn { width: auto; padding: 0 12px; gap: 6px; display: inline-flex; align-items: center; color: var(--text); font-weight: 600; }
-  .ending { margin-bottom: 12px; }
+  .ending { margin-bottom: 12px; outline: none; }
   .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-content: start; }
   .debt { border-left: 4px solid var(--bad); }
   .debt h2, .debt p { margin: 0; }

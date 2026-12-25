@@ -567,6 +567,13 @@ const flows = {
     // a phone was on another tab: the bar says it is over and takes you there
     if (device === 'phone') await press(first, 'Ver cómo acabó');
     await first.getByRole('button', { name: /Revancha/ }).waitFor({ timeout: 20000 });
+    // everybody's place, for the two of them, in sight without scrolling
+    for (const page of [first, second]) {
+      const rows = page.locator('.end .rows li');
+      await rows.first().waitFor({ state: 'attached' });
+      assert(await rows.count() === 2 && /Se fue/.test(await rows.last().innerText()), 'the winner first and who left last');
+    }
+    assert((await first.locator('.end').boundingBox()).y < first.viewportSize().height / 2, 'the ending is in sight');
     await look(first, device, 'j23-final');
     await look(second, device, 'j24-final-perdiendo');
     await first.getByRole('button', { name: /Revancha/ }).click();

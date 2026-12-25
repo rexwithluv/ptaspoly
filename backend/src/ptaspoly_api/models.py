@@ -70,6 +70,8 @@ class User(Base):
     totp_enabled_at: Mapped[datetime | None] = mapped_column(DateTime)
     # the newest app version whose "what's new" this player has seen ("v1.3.0"); None = never
     last_seen_version: Mapped[str | None] = mapped_column(String(20))
+    # the newest version announced to them with a notice (#339); here and not in the outbox, which is purged
+    notified_version: Mapped[str | None] = mapped_column(String(20))
     # friends (#26): a code to share so someone can send you a request without knowing your @nick;
     # made the first time it is needed and changed whenever you want (the old one stops working)
     friend_code: Mapped[str | None] = mapped_column(String(12), unique=True)

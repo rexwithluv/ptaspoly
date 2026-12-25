@@ -37,6 +37,7 @@ GAME_KINDS = (
     "trade_offer", "trade_result", "auction_opened", "auction_won", "game_invite",
     *("friend_request", "friend_accepted", "friend_invite"),  # friends (#26)
     "chat_mention",  # someone wrote your @nick in the game chat (#217)
+    "new_version",  # the app has new functions (#339): once per version
 )
 STILL_ON_AUTOPILOT = ("game_finished",)  # the only news from a game you left to the bank
 FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
@@ -46,7 +47,7 @@ ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
 ADMIN_KINDS = {"access_requests": "requests", "reports": "reports"}
 ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS, *ADMIN_KINDS)
 # e-mail is only a fallback when push is unavailable; frequent kinds default to off
-EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention"}
+EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention", "new_version"}
 DEFAULT_PREFS = {("push", k): True for k in GAME_KINDS} | {
     ("email", k): k not in EMAIL_OFF_BY_DEFAULT for k in GAME_KINDS
 }
@@ -192,6 +193,8 @@ class Dispatcher:
             "square": sq.get(loc) or sq.get("es") or "",
             "price": ptas(p.get("price")),
             "ends": self._format_deadline(p.get("ends_at"), loc),
+            "app": app,
+            "version": p.get("version", ""),
         }
         kind = note.kind
         if kind == "trade_result":
@@ -201,6 +204,8 @@ class Dispatcher:
         url = f"{base}/games/{p['game_public_id']}" if p.get("game_public_id") else f"{base}/"
         if note.kind in FRIEND_KINDS:
             url = f"{base}/friends"
+        elif note.kind == "new_version":
+            url = f"{base}/news"
         email_text = "\n\n".join(
             [
                 t(loc, "email.greeting", name=user.display_name),
@@ -230,6 +235,9 @@ class Dispatcher:
                 return
             if note.game_id is not None and is_watching(db, note.game_id, user.id, now):
                 note.status, note.last_error = "skipped", "watching"  # the game is open on their screen
+                return
+            if note.kind == "new_version" and user.last_seen_version == self.settings.version:
+                note.status, note.last_error = "skipped", "seen"  # they read the news while it waited
                 return
             until = quiet_until(user, now)
             if until is not None:

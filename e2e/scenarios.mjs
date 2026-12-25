@@ -1028,6 +1028,36 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   log(`${late.name}'s turn ran out: on «automático» by itself, shown in the list and in the game, and back by hand`);
 }
 
+// ---------------------------------------------------------------- another jail (#294): chosen in «Nueva partida», seen on the board, in the turn and in the history
+{
+  await ana.page.goto(`${BASE}/games/new`);
+  await ana.page.getByLabel('Nombre de la partida').fill('Domingo en familia');
+  const jails = ana.page.getByRole('group', { name: 'La cárcel de esta partida' });
+  assert(await jails.getByRole('radio', { name: /^Cruising/ }).isChecked(), 'Cruising, unless you say otherwise');
+  await jails.getByRole('radio', { name: /^Casa de la abuela/ }).check({ force: true });
+  await jails.getByText('¡A comer!').waitFor();
+  await ana.page.getByRole('radio', { name: /^BoyBerry/ }).check({ force: true });
+  await jails.waitFor({ state: 'detached' }); // the BoyBerry keeps its own
+  await ana.page.getByRole('radio', { name: /^Diócesis/ }).check({ force: true });
+  assert(await jails.getByRole('radio', { name: /^Casa de la abuela/ }).isChecked(), 'your jail comes back with the board');
+  await ana.page.getByRole('button', { name: 'Crear partida' }).click();
+  await ana.page.waitForURL(/\/games\/(?!new)[^/]+$/);
+  const id = ana.page.url().split('/').pop();
+  await api(bea, 'POST', `/games/${id}/join`, {});
+  const g = await api(ana, 'POST', `/games/${id}/start`);
+  const who = g.my_turn ? ana : bea, eid = g.state.players[g.state.current].id;
+  await api(who, 'POST', `/test/games/${id}/state`, { players: { [eid]: { position: 26 } } });
+  await api(who, 'POST', '/test/dice', { rolls: [[2, 2]] });
+  await open(who, id);
+  await act(who.page, 'Tirar los dados');
+  assert(playerIn(await stateOf(who, id), eid).in_jail, 'the rules are the same');
+  await who.page.getByRole('tab', { name: 'Historial' }).click();
+  await who.page.locator('.history').getByText('¡Te fuiste a comer a casa de la abuela!').first().waitFor({ timeout: 10000 });
+  await who.page.screenshot({ path: `${SHOTS}/scenario-jail.png` });
+  assert(!/Cruising/.test(await who.page.locator('main').innerText()), 'Cruising is nowhere in this game');
+  log('another jail: chosen in «Nueva partida» (never in the BoyBerry), and grandma everywhere instead of Cruising');
+}
+
 // ---------------------------------------------------------------- the BoyBerry (#251): tokens of its own, cards with two phrases and three doors
 {
   const { id } = await api(ana, 'POST', '/games', { name: 'Noche en el BoyBerry', board_id: 'boyberry', settings: { rules: { streetlights: true, streetlights_anytime: true } } });
@@ -1069,7 +1099,7 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await turn.page.getByText((drawn.seq % 2 ? card.alt : card.text).es.slice(0, 30)).first().waitFor({ timeout: 10000 });
   await turn.page.screenshot({ path: `${SHOTS}/scenario-boyberry.png` });
   // out of the game, your own theme again, without going through the server
-  await ana.page.goto(`${BASE}/games/${id}`);
+  await open(ana, id); // closes «Mientras no estabas», which shows when Bea was the one playing
   await ana.page.getByRole('img', { name: 'BoyBerry' }).waitFor();
   await ana.page.getByRole('link', { name: 'Partidas' }).first().click();
   await ana.page.waitForFunction(() => document.documentElement.dataset.skin === 'tradicional', null, { timeout: 5000 });

@@ -355,9 +355,10 @@
   .rule-wrap { display: grid; gap: 10px; align-content: start; }
   .jails { margin-top: 18px; display: grid; gap: 10px; }
   .jails p { margin: -4px 0 0; }
-  .jail-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; }
+  .jail-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 10px; }
   .jail { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 0; cursor: pointer; }
   .corners { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .corners > .small { flex: 1 0 100%; }
   .corner { width: 92px; min-height: 80px; display: grid; justify-items: center; align-content: center; gap: 6px; padding: 6px 4px; text-align: center; background: var(--surface-2); border: 2px solid var(--board-line, var(--line)); border-radius: var(--radius-sm); }
   .corner b { font-size: 0.8rem; line-height: 1.15; }
   .sub-rule { margin-left: 32px; padding-left: 14px; border-left: 2px solid var(--board-line); }

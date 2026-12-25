@@ -112,7 +112,8 @@
   const NOTICES: { title: string; kinds: string[] }[] = [
     { title: 'notices.turns', kinds: ['your_turn', 'turn_reminder'] },
     { title: 'notices.game', kinds: ['game_started', 'game_finished', 'trade_offer', 'trade_result', 'auction_opened', 'auction_won', 'chat_mention'] },
-    { title: 'notices.friends', kinds: ['game_invite', 'friend_request', 'friend_accepted', 'friend_invite'] }
+    { title: 'notices.friends', kinds: ['game_invite', 'friend_request', 'friend_accepted', 'friend_invite'] },
+    { title: 'notices.app', kinds: ['new_version'] }
   ];
   let prefs = $state<Pref[]>([]);
   const channels = $derived(me.email_available ? ['push', 'email'] : ['push']);

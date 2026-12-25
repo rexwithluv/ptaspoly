@@ -18,7 +18,7 @@ from ptaspoly_engine import SecureDice
 from .db import get_sessionmaker, utcnow
 from .logs import setup_logging
 from .notifications.dispatcher import Dispatcher
-from .services import access, achievements, bots, prayers, retention
+from .services import access, achievements, bots, changelog, prayers, retention
 from .services.auctions import resolve_answered, resolve_due
 from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
@@ -40,6 +40,7 @@ class Worker:
         self.last_purge = 0.0
         self.last_ping = float("-inf")  # the first ping goes out at once, whatever the uptime
         self.failing = False
+        self.announced = False  # everyone knows about the running version (#339)
 
     def ping(self, failed: bool = False) -> None:
         """Tell the dead man's switch (Healthchecks.io style) we are alive, or that a tick failed.
@@ -81,6 +82,9 @@ class Worker:
             send_reminders(db)
         with self.sessions() as db:
             achievements.read_games(db)
+        if not self.announced:  # everyone of the running version, once
+            with self.sessions() as db:
+                self.announced = changelog.announce(db) == 0
         with self.sessions() as db:
             self.dispatcher.process_pending(db)
         with self.sessions() as db:

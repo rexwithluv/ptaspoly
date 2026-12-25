@@ -22,6 +22,8 @@
   "retired_player": "Cuenta borrada",
   "trade_offer.title": "Oferta de intercambio",
   "trade_offer.body": "{from} te propone un intercambio en «{game}». Respóndele cuando puedas.",
+  "trade_offer.counter.title": "Contraoferta",
+  "trade_offer.counter.body": "{from} te hace una contraoferta en «{game}». Mira qué cambia y respóndele cuando puedas.",
   "trade_result.accepted.title": "Intercambio aceptado",
   "trade_result.accepted.body": "{to} aceptó tu oferta en «{game}».",
   "trade_result.rejected.title": "Intercambio rechazado",

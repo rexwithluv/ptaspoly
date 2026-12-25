@@ -623,7 +623,7 @@ def create_trade(
     db.commit()
     background.add_task(dispatch_now)
     game = svc.get_game(db, public_id)
-    return trade_svc.serialize_offer(offer, svc.participant_of(game, user))
+    return trade_svc.serialize_offer(offer, svc.participant_of(game, user), game)
 
 
 @router.post("/trades/{offer_id}/accept")
@@ -634,7 +634,8 @@ def accept_trade(
     game, offer = trade_svc.accept_offer(db, offer_id, user, dice)
     db.commit()
     background.add_task(dispatch_now)
-    return {"game": svc.serialize_game(game, user, db=db), "offer": trade_svc.serialize_offer(offer, svc.participant_of(game, user))}
+    return {"game": svc.serialize_game(game, user, db=db),
+            "offer": trade_svc.serialize_offer(offer, svc.participant_of(game, user), game)}
 
 
 @router.post("/trades/{offer_id}/reject")

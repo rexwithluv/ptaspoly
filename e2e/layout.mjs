@@ -151,6 +151,19 @@ await api(debtGame.first.page, 'POST', `/test/games/${debtGame.id}/state`, {
     s09: { owner: debtGame.ids[debtGame.first.name] }, s15: { owner: debtGame.ids[debtGame.first.name], level: 1 },
     s16: { owner: debtGame.ids[debtGame.first.name] }, s17: { owner: debtGame.ids[debtGame.first.name] } }
 });
+// a counter-offer waiting for Ana, to read it and to answer it with another
+const dealGame = await another('Con contraoferta');
+{
+  const g = await api(ana.page, 'GET', `/games/${dealGame.id}`);
+  const seat = (p) => g.participants.find((x) => x.name === p.name).id;
+  const [a, b] = [ana, bea].map((p) => dealGame.ids[p.name]);
+  await api(ana.page, 'POST', `/test/games/${dealGame.id}/state`, {
+    properties: { s16: { owner: a }, s09: { owner: a }, t01: { owner: a }, s05: { owner: b }, s04: { owner: b }, s15: { owner: b } }
+  });
+  const trades = `/games/${dealGame.id}/trades`;
+  const first = await api(ana.page, 'POST', trades, { to: seat(bea), give: { squares: ['s16'], cash: 30 }, receive: { squares: ['s05'], cash: 200 } });
+  await api(bea.page, 'POST', trades, { to: seat(ana), give: { squares: ['s05'], cash: 100 }, receive: { squares: ['s09', 's16'] }, note: 'Con Porta do Sol y la playa, hecho', counter_of: first.id });
+}
 // a finished game, for «Revancha» (Nueva partida filled in with it)
 const doneGame = await another('Partida de los domingos con nombre largo', { rules: { streetlights: true, max_rounds: 30 } });
 { const g = await api(bea.page, 'GET', `/games/${doneGame.id}`); await api(bea.page, 'POST', `/games/${doneGame.id}/actions`, { type: 'resign', version: g.version }); }
@@ -321,6 +334,18 @@ const SCREENS = [
     }
     await page.waitForTimeout(300);
   }],
+  ['contraoferta-recibida', `/games/${dealGame.id}`, tabTo('Tratos'), ana],
+  ['contraoferta', `/games/${dealGame.id}`, async (page) => {
+    // something taken out, something put in, another sum, and the list of what else there is
+    await tabTo('Tratos')(page);
+    const box = page.locator('.trades');
+    await box.getByRole('button', { name: 'Contraoferta' }).click();
+    await box.getByRole('button', { name: 'Quitar Porta do Sol' }).click();
+    await box.getByRole('button', { name: 'Añadir 10' }).first().click();
+    await box.getByRole('button', { name: 'Añadir algo de Bea' }).click();
+    await box.getByRole('button', { name: /^Rúa Tide/ }).click();
+    await page.waitForTimeout(300);
+  }, ana],
   ['partida-chat', `/games/${gid}`, tabTo('Chat')],
   ['partida-historial', `/games/${gid}`, tabTo('Historial')],
   ['partida-otra', `/games/${gid}`, null, them],
@@ -474,7 +499,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

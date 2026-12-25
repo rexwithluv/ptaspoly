@@ -87,7 +87,19 @@ def _expires(game: Game) -> datetime:
     return utcnow() + timedelta(hours=GameSettings.model_validate(game.settings).trade_offer_hours)
 
 
+def _same(payload: dict[str, Any], mirror: dict[str, Any]) -> bool:
+    """Whether a counter-offer asks for exactly what the offer it answers already gives, and the other way round."""
+    return all(
+        sorted(a) == sorted(b) if isinstance(a, list) else a == b
+        for a, b in ((payload[f"{side}_{what}"], mirror[f"{other}_{what}"])
+                     for side, other in (("give", "receive"), ("receive", "give"))
+                     for what in ("cash", "squares", "jail_cards"))
+    )
+
+
 def create_offer(db: Session, public_id: str, user: User, body: TradeIn, dice: Dice) -> TradeOfferRow:
+    # the offer answered is held first and then the game, in the order accept_offer does
+    original = _load_offer(db, body.counter_of) if body.counter_of else None
     game = get_game(db, public_id)
     if any(p.id == body.to and p.is_bot for p in game.participants):
         game = get_game(db, public_id, lock=True)  # a bot answers now, and its yes changes the game
@@ -98,6 +110,15 @@ def create_offer(db: Session, public_id: str, user: User, body: TradeIn, dice: D
     if not _active(me) or not _active(target):
         raise error("player_out")
     assert me is not None and target is not None
+    if original is not None:
+        if original.game_id != game.id or original.to_participant_id != me.id:
+            raise error("offer_not_found", status.HTTP_404_NOT_FOUND)
+        if original.status != "pending":
+            raise error("offer_closed", status.HTTP_409_CONFLICT, status=original.status)
+        if original.from_participant_id != target.id:
+            raise error("counter_other", status.HTTP_422_UNPROCESSABLE_CONTENT)
+        if _same(_payload(body), original.payload):
+            raise error("counter_same", status.HTTP_422_UNPROCESSABLE_CONTENT)
     pending_mine = [o for o in game.trade_offers if o.status == "pending" and o.from_participant_id == me.id]
     if len(pending_mine) >= MAX_PENDING_PER_PLAYER:
         raise error("too_many_offers")
@@ -114,10 +135,7 @@ def create_offer(db: Session, public_id: str, user: User, body: TradeIn, dice: D
         check_trade(game_board(game), game_state(game), _engine_offer(game, row))
     except InvalidAction as exc:
         raise error(exc.code, status.HTTP_422_UNPROCESSABLE_CONTENT, **exc.details) from None
-    if body.counter_of:
-        original = next((o for o in game.trade_offers if o.public_id == body.counter_of), None)
-        if original is None or original.status != "pending" or original.to_participant_id != me.id:
-            raise error("offer_not_found", status.HTTP_404_NOT_FOUND)
+    if original is not None:
         original.status, original.status_reason, original.resolved_at = "countered", None, utcnow()
         row.counter_of_id = original.id
     db.add(row)
@@ -126,7 +144,7 @@ def create_offer(db: Session, public_id: str, user: User, body: TradeIn, dice: D
     bump_activity(db, game)
     if target.user_id:
         enqueue(db, target.user_id, "trade_offer",
-                _note_payload(game, from_name=display_name(me)),
+                _note_payload(game, from_name=display_name(me), counter=original is not None),
                 f"trade_offer:{row.public_id}", game.id)
     refresh_side_tables(db, game)
     return row
@@ -302,19 +320,33 @@ def list_offers(game: Game, user: User) -> list[dict[str, Any]]:
     mine = [o for o in game.trade_offers if me.id in (o.from_participant_id, o.to_participant_id)]
     pending = [o for o in mine if o.status == "pending"]
     recent = [o for o in mine if o.status != "pending"][-10:]
-    return [serialize_offer(o, me) for o in [*pending, *reversed(recent)]]
+    return [serialize_offer(o, me, game) for o in [*pending, *reversed(recent)]]
 
 
-def serialize_offer(o: TradeOfferRow, me: GameParticipant) -> dict[str, Any]:
-    p = o.payload
+def _side(payload: dict[str, Any], side: str) -> dict[str, Any]:
+    return {what: payload[f"{side}_{what}"] for what in ("cash", "squares", "jail_cards")}
+
+
+def _answered(o: TradeOfferRow, game: Game) -> dict[str, Any] | None:
+    """The offer that a counter-offer answers, seen from the counter-offer's side, to say what changes."""
+    if o.counter_of_id is None:
+        return None
+    before = next((x for x in game.trade_offers if x.id == o.counter_of_id), None)
+    # before v3 a counter-offer could go to somebody else, who never saw the offer it answered
+    if before is None or before.from_participant_id != o.to_participant_id:
+        return None
+    return {"give": _side(before.payload, "receive"), "receive": _side(before.payload, "give")}
+
+
+def serialize_offer(o: TradeOfferRow, me: GameParticipant, game: Game) -> dict[str, Any]:
     return {
         "id": o.public_id,
         "from": o.from_participant_id,
         "to": o.to_participant_id,
         "incoming": o.to_participant_id == me.id,
-        "give": {"cash": p["give_cash"], "squares": p["give_squares"], "jail_cards": p["give_jail_cards"]},
-        "receive": {"cash": p["receive_cash"], "squares": p["receive_squares"],
-                    "jail_cards": p["receive_jail_cards"]},
+        "give": _side(o.payload, "give"),
+        "receive": _side(o.payload, "receive"),
+        "answers": _answered(o, game),
         "note": o.note,
         "status": o.status,
         "reason": o.status_reason,

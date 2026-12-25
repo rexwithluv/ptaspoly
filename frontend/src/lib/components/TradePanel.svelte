@@ -2,14 +2,15 @@
   /*
    * Trades (#183). Proposing one: on a phone, in steps (who, what you give, what you ask, send);
    * on a computer, the whole table at once. The same pieces and the same state in both.
+   * Answering one with another is its own screen (CounterOffer).
    * Offers: a card each, with what you get and give, what it does to the colour groups and a status
    * that says it in words and with an icon, never by colour alone.
    */
   import { onMount, untrack } from 'svelte';
   import { askConfirm } from '$lib/confirm.svelte';
   import { ptas } from '$lib/money';
-  import { CHIP_RE, CHIP, groupColor } from '$lib/squares';
-  import { groupedSquares, tradeable, tradeHints, type TradeHint } from '$lib/trade';
+  import { CHIP, CHIP_RE } from '$lib/squares';
+  import { chips, sideChange, sideText, tradeable, tradeHints } from '$lib/trade';
   import RichText from './RichText.svelte';
   import { api, ApiError } from '$lib/api';
   import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
@@ -19,6 +20,10 @@
   import type { Board, Game, Participant, TradeOffer, TradeSide } from '$lib/types';
   import Piece from './Piece.svelte';
   import BotBadge from './BotBadge.svelte';
+  import CounterOffer from './CounterOffer.svelte';
+  import TradeHints from './TradeHints.svelte';
+  import TradeStepper from './TradeStepper.svelte';
+  import TradeTiles from './TradeTiles.svelte';
 
   let { game, board, onchanged, propose = null, onproposed }: {
     game: Game; board: Board; onchanged: (g?: Game) => void;
@@ -39,7 +44,8 @@
   const empty = (): TradeSide => ({ cash: 0, squares: [], jail_cards: 0 });
   let offers = $state<TradeOffer[]>([]);
   let composing = $state(false);
-  let counterOf = $state<string | null>(null);
+  /** the offer being answered with another one */
+  let answering = $state<TradeOffer | null>(null);
   let target = $state<number | null>(null);
   let give = $state<TradeSide>(empty());
   let receive = $state<TradeSide>(empty());
@@ -74,17 +80,22 @@
     load();
   });
 
-  function start(to: number | null = null, counter: TradeOffer | null = null) {
+  function start(to: number | null = null) {
     composing = true;
-    counterOf = counter?.id ?? null;
-    target = counter ? counter.from : (to ?? (others.length === 1 ? others[0].id : null));
-    // a counter-offer starts from the mirror of the offer received, ready to review
-    give = counter ? { ...counter.receive, squares: [...counter.receive.squares] } : empty();
-    receive = counter ? { ...counter.give, squares: [...counter.give.squares] } : empty();
+    answering = null;
+    target = to ?? (others.length === 1 ? others[0].id : null);
+    give = empty();
+    receive = empty();
     note = '';
     suggestion = null;
-    step = counter ? 4 : target == null ? 1 : 2;
+    step = target == null ? 1 : 2;
   }
+  // whoever made it took it back, or its time ran out, while you were changing it
+  $effect(() => {
+    if (!answering || busy || offers.some((o) => o.id === answering!.id && o.status === 'pending')) return;
+    answering = null;
+    toast(t('err.offer_closed'), 'info');
+  });
   $effect(() => {
     if (!propose) return;
     const { to, square } = propose;
@@ -116,7 +127,6 @@
   function toggle(side: TradeSide, id: string) {
     side.squares = side.squares.includes(id) ? side.squares.filter((x) => x !== id) : [...side.squares, id];
   }
-  const clamp = (v: number, max: number) => Math.max(0, Math.min(max, Math.round(Number.isFinite(v) ? v : 0)));
 
   async function run(fn: () => Promise<void>) {
     busy = true;
@@ -130,14 +140,15 @@
       await load();
     }
   }
-  const send = () => run(async () => {
-    const sent = await api<TradeOffer>(`/games/${game.id}/trades`, { method: 'POST', body: { to: target, give, receive, note: note || null, counter_of: counterOf } });
+  const send = (body: { to: number | null; give: TradeSide; receive: TradeSide; note: string; counter_of?: string }) => run(async () => {
+    const sent = await api<TradeOffer>(`/games/${game.id}/trades`, { method: 'POST', body: { ...body, note: body.note || null } });
     composing = false;
+    answering = null;
     // a bot (#250) answers at once: yes, no, or the same trade for another sum
     if (sent.status === 'accepted') toast(t('trade.done'), 'good');
     else if (sent.status === 'countered') toast(t('trade.bot_countered', { name: nameOf(sent.to) }), 'info', 6000);
     else if (sent.status === 'rejected') toast(t('trade.bot_rejected', { name: nameOf(sent.to) }), 'info', 6000);
-    else toast(t('trade.sent'), 'good');
+    else toast(t(body.counter_of ? 'trade.counter_sent' : 'trade.sent'), 'good');
     onchanged();
   });
   const accept = async (o: TradeOffer) => {
@@ -170,11 +181,25 @@
     return parts.length ? parts.join(', ') : t('common.nothing');
   }
   /** an offer from my side: what I give and what I get */
-  const mine = (o: TradeOffer) => (o.incoming ? { give: o.receive, get: o.give, other: o.from } : { give: o.give, get: o.receive, other: o.to });
+  const mine = (o: TradeOffer) => (o.incoming ? { give: o.receive, get: o.give, other: o.from, was: o.answers && { give: o.answers.receive, get: o.answers.give } } : { give: o.give, get: o.receive, other: o.to, was: o.answers && { give: o.answers.give, get: o.answers.receive } });
   const hintsFor = (other: Participant | null | undefined, g: TradeSide, r: TradeSide) =>
     other ? tradeHints(board, st, me.engine_id, other.engine_id, g, r) : [];
   const draftHints = $derived(hintsFor(targetP, give, receive));
   const receivesMortgaged = $derived(receive.squares.some((id) => st.properties[id]?.mortgaged));
+  type Line = { key: string; text: string; tag: string };
+  /** one side of an offer, a thing per line; in a counter-offer, with what changes from the offer it answers */
+  function lines(now: TradeSide, was: TradeSide | null | undefined): Line[] {
+    const c = was ? sideChange(was, now) : null;
+    const out: Line[] = now.squares.map((id) => ({ key: id, text: CHIP(id), tag: c?.added.includes(id) ? t('trade.tag.new') : '' }));
+    // «en vez de» goes with the last new one; with nothing new in its place, a line of its own
+    const last = out.findLast((l) => l.tag);
+    if (c?.removed.length && last) last.tag = t('trade.tag.instead', { list: names(c.removed) });
+    else if (c?.removed.length) out.push({ key: 'gone', text: '', tag: t('trade.tag.without', { list: names(c.removed) }) });
+    if (now.cash || c?.cash) out.push({ key: 'cash', text: ptas(now.cash), tag: c?.cash ? t('trade.was', { n: was!.cash }) : '' });
+    if (now.jail_cards || c?.jail_cards) out.push({ key: 'cards', text: t('ev.jail_cards', { n: now.jail_cards }), tag: c?.jail_cards ? t('trade.was', { n: was!.jail_cards }) : '' });
+    return out.length ? out : [{ key: 'none', text: t('common.nothing'), tag: '' }];
+  }
+  const names = (ids: string[]) => plain(chips(board, ids));
   const STATUS_ICON: Record<string, string> = { accepted: 'check', rejected: 'back', cancelled: 'back', expired: 'clock', invalid: 'alert', countered: 'swap' };
   const STEPS = [
     { n: 1, label: () => t('trade.with') },
@@ -183,15 +208,6 @@
     { n: 4, label: () => t('trade.step_send') }
   ];
 </script>
-
-{#snippet hintList(list: TradeHint[], other: string)}
-  {#each list as h (h.kind + h.group.id)}
-    <p class="hint" class:good={h.kind === 'you_complete'} class:warn={h.kind !== 'you_complete'}>
-      <Icon name={h.kind === 'you_complete' ? 'check' : 'alert'} />
-      {t(`trade.hint.${h.kind}`, { group: loc(h.group.name), name: other })}
-    </p>
-  {/each}
-{/snippet}
 
 {#snippet who()}
   <div class="who" role="radiogroup" aria-label={t('trade.with')}>
@@ -206,40 +222,11 @@
 {#snippet pick(owner: Participant, side: TradeSide)}
   {@const props = tradeable(board, st, owner.engine_id)}
   {#if props.length === 0}<p class="muted small">{t('trade.no_props')}</p>{/if}
-  {#each groupedSquares(board, props) as g (g.key)}
-    <div class="grp">
-      <span class="gname">
-        {#if g.group}<i style="--c:{groupColor(board, g.group.id)}"></i>{loc(g.group.name)}{:else}<Icon name={g.kind === 'transit' ? 'train' : 'bulb'} />{t(`trade.${g.kind}`)}{/if}
-      </span>
-      <div class="tiles">
-        {#each g.squares as sq (sq.id)}
-          {@const on = side.squares.includes(sq.id)}
-          <button type="button" class="plain tile" class:on aria-pressed={on} style="--c:{groupColor(board, sq.group)}" onclick={() => toggle(side, sq.id)}>
-            <span class="tname">{loc(sq.name)}{#if st.properties[sq.id]?.mortgaged}<span class="mort">{t('game.mortgaged')}</span>{/if}</span>
-            <span class="tprice num">{sq.price}</span>
-            {#if on}<Icon name="check" />{/if}
-          </button>
-        {/each}
-      </div>
-    </div>
-  {/each}
-  {@render stepper(t('trade.cash'), side.cash, cashOf(owner), STEP, (v) => (side.cash = v), `cash-${owner.id}`)}
+  <TradeTiles {board} {st} squares={props} chosen={side.squares} ontoggle={(id) => toggle(side, id)} />
+  <TradeStepper label={t('trade.cash')} value={side.cash} max={cashOf(owner)} by={STEP} of={t('trade.of', { n: cashOf(owner) })} id="cash-{owner.id}" set={(v) => (side.cash = v)} />
   {#if cardsOf(owner) > 0}
-    {@render stepper(t('trade.jail_cards'), side.jail_cards, cardsOf(owner), 1, (v) => (side.jail_cards = v), `cards-${owner.id}`)}
+    <TradeStepper label={t('trade.jail_cards')} value={side.jail_cards} max={cardsOf(owner)} by={1} of="/ {cardsOf(owner)}" id="cards-{owner.id}" set={(v) => (side.jail_cards = v)} />
   {/if}
-{/snippet}
-
-{#snippet stepper(label: string, value: number, max: number, by: number, set: (v: number) => void, id: string)}
-  <div class="money">
-    <label class="lbl" for={id}>{label}</label>
-    <span class="st">
-      <button type="button" class="plain" aria-label={t('trade.less', { n: by })} disabled={value <= 0} onclick={() => set(clamp(value - by, max))}>−</button>
-      <input {id} type="number" inputmode="numeric" min="0" {max} step={by} value={value}
-        onchange={(e) => set(clamp(Number((e.currentTarget as HTMLInputElement).value), max))} />
-      <button type="button" class="plain" aria-label={t('trade.more', { n: by })} disabled={value >= max} onclick={() => set(clamp(value + by, max))}>+</button>
-    </span>
-    <span class="muted small">{by === STEP ? t('trade.of', { n: max }) : `/ ${max}`}</span>
-  </div>
 {/snippet}
 
 {#snippet giveSide()}
@@ -266,13 +253,13 @@
       <dt><Icon name="next" />{t('trade.you_give')}</dt><dd><RichText text={summary(give)} {board} /></dd>
       <dt><Icon name="back" />{t('trade.you_get')}</dt><dd><RichText text={summary(receive)} {board} /></dd>
     </dl>
-    {@render hintList(draftHints, targetP?.name ?? '')}
+    <TradeHints hints={draftHints} other={targetP?.name ?? ''} />
     <label>{t('trade.note')}<input maxlength="140" bind:value={note} /></label>
     {#if receivesMortgaged}<p class="muted small">{t('trade.interest_note')}</p>{/if}
     {#if targetP?.is_bot}<p class="small muted"><Icon name="bot" /> {t('trade.bot_note', { name: targetP.name })}</p>{/if}
     {#if oneSided}<p class="small warn-line" id="one-sided"><Icon name="alert" size="1.1em" /> {t('trade.one_sided')}</p>{/if}
     <div class="row">
-      <button disabled={busy || target == null || oneSided} aria-describedby={oneSided ? 'one-sided' : undefined} onclick={send}><Icon name="swap" />{targetP ? t('trade.send_to', { name: targetP.name }) : t('trade.send')}</button>
+      <button disabled={busy || target == null || oneSided} aria-describedby={oneSided ? 'one-sided' : undefined} onclick={() => send({ to: target, give, receive, note })}><Icon name="swap" />{targetP ? t('trade.send_to', { name: targetP.name }) : t('trade.send')}</button>
       <button class="secondary" onclick={() => (composing = false)}>{t('common.cancel')}</button>
     </div>
   </section>
@@ -282,8 +269,17 @@
   {#if suggestion === 'none'}<p class="small" role="status"><Icon name="alert" size="1.1em" /> {t('trade.no_suggestion')}</p>{/if}
 {/snippet}
 
+{#snippet lane(label: string, icon: string, list: Line[])}
+  <div class="lane"><dt><Icon name={icon} />{label}</dt>
+    <dd>{#each list as l (l.key)}<span class="line">{#if l.text}<span><RichText text={l.text} {board} /></span>{/if}{#if l.tag}<em>{l.tag}</em>{/if}</span>{/each}</dd></div>
+{/snippet}
+
 <div class="stack trades">
-  {#if !composing}
+  {#if answering}
+    {@const o = answering}
+    {#key o.id}<CounterOffer {game} {board} offer={o} {busy} oncancel={() => (answering = null)}
+      onsend={(give, receive, note) => send({ to: o.from, give, receive, note, counter_of: o.id })} />{/key}
+  {:else if !composing}
     <button class="secondary" onclick={() => start()} disabled={!others.length}><Icon name="swap" />{t('trade.new')}</button>
     {#if pending.length === 0}<p class="muted small">{t('trade.none')}</p>{/if}
     {#each pending as o (o.id)}
@@ -292,20 +288,21 @@
       <article class="offer card" class:in={o.incoming}>
         <div class="ohead">
           {#if other}<Piece piece={other.piece} color={other.color} size={26} />{/if}
-          <strong>{o.incoming ? t('trade.incoming', { name: nameOf(o.from) }) : t('trade.outgoing', { name: nameOf(o.to) })}</strong>
+          <strong>{t(`trade.${o.incoming ? 'incoming' : 'outgoing'}${m.was ? '_counter' : ''}`, { name: nameOf(m.other) })}</strong>
           <span class="badge2"><Icon name="clock" />{o.incoming ? t('trade.pending') : t('trade.waiting')} · {t('trade.expires', { when: formatDateTime(o.expires_at) })}</span>
         </div>
         <dl class="lanes">
-          <div class="lane"><dt><Icon name="back" />{t('trade.you_get')}</dt><dd><RichText text={summary(m.get)} {board} /></dd></div>
-          <div class="lane"><dt><Icon name="next" />{t('trade.you_give')}</dt><dd><RichText text={summary(m.give)} {board} /></dd></div>
+          {@render lane(t('trade.you_get'), 'back', lines(m.get, m.was?.get))}
+          {@render lane(t('trade.you_give'), 'next', lines(m.give, m.was?.give))}
         </dl>
-        {@render hintList(hintsFor(other, m.give, m.get), other?.name ?? '')}
+        <TradeHints hints={hintsFor(other, m.give, m.get)} other={other?.name ?? ''} />
         {#if o.note}<p class="note">«{o.note}»</p>{/if}
+        {#if o.incoming && m.was}<p class="small muted replaced">{t('trade.counter_replaced')}</p>{/if}
         <div class="row">
           {#if o.incoming}
             <button class="small" disabled={busy} onclick={() => accept(o)}>{t('trade.accept')}</button>
             <button class="small secondary" disabled={busy} onclick={() => reject(o)}>{t('trade.reject')}</button>
-            <button class="small secondary" disabled={busy} onclick={() => start(null, o)}>{t('trade.counter')}</button>
+            <button class="small secondary" disabled={busy} onclick={() => (answering = o)}>{t('trade.counter')}</button>
           {:else}
             <button class="small secondary" disabled={busy} onclick={() => cancel(o)}>{t('trade.cancel')}</button>
           {/if}
@@ -313,16 +310,22 @@
       </article>
     {/each}
     {#if past.length}
-      <h3 class="lbl">{t('trade.history')}</h3>
+      <h3 class="lbl before">{t('trade.history')}</h3>
       <ul class="past">
         {#each past as o (o.id)}
-          {@const other = part(o.incoming ? o.from : o.to)}
+          {@const m = mine(o)}
+          {@const other = part(m.other)}
+          {@const done = o.status === 'accepted'}
           <li>
-            {#if other}<Piece piece={other.piece} color={other.color} size={20} />{/if}
-            <span>{other?.name ?? '—'}</span>
-            <span class="badge2" class:ok={o.status === 'accepted'} class:no={o.status === 'rejected'}>
-              <Icon name={STATUS_ICON[o.status] ?? 'clock'} />{t(`trade.status.${o.status}`)}
-            </span>
+            <div class="ohead">
+              {#if other}<Piece piece={other.piece} color={other.color} size={24} />{/if}
+              <strong>{other?.name ?? '—'}</strong>
+              <span class="badge2" class:ok={done} class:no={o.status === 'rejected'}>
+                <Icon name={STATUS_ICON[o.status] ?? 'clock'} />{t(`trade.status.${o.status}`)}
+              </span>
+            </div>
+            <p><RichText text={t(done ? 'trade.past.got' : 'trade.past.get', { list: sideText(board, m.get) })} {board} /></p>
+            <p><RichText text={t(done ? 'trade.past.gave' : 'trade.past.give', { list: sideText(board, m.give) })} {board} /></p>
           </li>
         {/each}
       </ul>
@@ -353,7 +356,7 @@
     {:else if step === 3 && targetP}
       <h3>{t('trade.q_ask', { name: targetP.name })}</h3>
       {@render pick(targetP, receive)}
-      {@render hintList(draftHints, targetP.name)}
+      <TradeHints hints={draftHints} other={targetP.name} />
     {:else}
       {@render summaryBox()}
     {/if}
@@ -390,36 +393,12 @@
   }
   :global(:root[data-skin]) .trades .opt[aria-checked='true'] { border: 2.5px solid var(--accent); padding: 5px 11px 5px 5px; background: var(--surface-2); }
   .side { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); background: var(--surface); }
-  .grp { display: grid; gap: 4px; }
-  .gname { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 800; color: var(--muted); }
-  .gname i { width: 10px; height: 12px; border-radius: 2px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.3); }
-  .tiles { display: flex; flex-wrap: wrap; gap: 6px; }
-  :global(:root[data-skin]) .trades .tile {
-    flex: 1 1 140px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px 4px 12px; position: relative;
-    border: 1.5px solid var(--line); border-radius: var(--radius-sm, 6px); background: var(--surface); color: var(--text);
-    font-weight: 700; font-size: 0.88rem; text-align: left; overflow: hidden;
-  }
-  :global(:root[data-skin]) .trades .tile::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c); }
-  :global(:root[data-skin]) .trades .tile.on { border: 2.5px solid var(--text); padding: 3px 9px 3px 11px; background: var(--surface-2); }
-  .tname { flex: 1; min-width: 0; }
-  .mort { display: block; font-weight: 400; font-size: 0.75rem; color: var(--muted); }
-  .tprice { font-family: var(--f-num); font-weight: 800; color: var(--muted); }
-  .money { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .money .lbl { flex: 1 1 100%; }
-  .st { display: inline-flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: var(--radius-sm, 6px); overflow: hidden; }
-  :global(:root[data-skin]) .trades .st button { width: 44px; min-height: 44px; display: grid; place-items: center; background: var(--surface-2); color: var(--text); font-size: 1.25rem; font-weight: 800; }
-  :global(:root[data-skin]) .trades .st button:disabled { opacity: 0.45; }
-  .st input { width: 84px; min-height: 44px; border: 0; border-radius: 0; text-align: center; font-family: var(--f-num); font-weight: 800; background: var(--surface); color: var(--text); appearance: textfield; -moz-appearance: textfield; }
-  .st input::-webkit-inner-spin-button, .st input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .sum > .why { margin: 0; }
   .sum + .lbl { margin-top: 8px; }
   .sum { display: grid; gap: 8px; padding: 12px; border: 2px solid var(--accent); border-radius: var(--radius-sm, 6px); background: var(--surface); }
   .rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0; align-items: start; }
   dt { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding-top: 3px; }
   dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-  .hint { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 700; font-size: 0.88rem; }
-  .hint.good { color: var(--good); }
-  .hint.warn { color: var(--bad); }
   .offer { display: grid; gap: 10px; padding: 12px; }
   .offer.in { border: 2px solid var(--accent); }
   .ohead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -429,10 +408,17 @@
   .badge2.no { border-color: var(--bad); color: var(--bad); }
   .badge2 :global(svg) { width: 1em; height: 1em; }
   .lanes { display: grid; gap: 6px; margin: 0; }
-  .lane { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px; align-items: start; padding: 8px; border-radius: var(--radius-sm, 6px); background: var(--surface-2); }
+  .lane { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px; border-radius: var(--radius-sm, 6px); background: var(--surface-2); }
+  @media (max-width: 420px) { .lane { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+  .lane dd { display: grid; gap: 6px; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+  .line em { font-style: normal; font-size: 0.82rem; font-weight: 800; color: var(--good); }
+  .replaced, .past p { margin: 0; }
+  .past p { line-height: 1.6; }
   .note { margin: 0; font-style: italic; color: var(--muted); }
+  .trades > .before { margin-top: 12px; }
   .past { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-  .past li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); background: var(--surface); font-size: 0.88rem; }
+  .past li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); background: var(--surface); font-size: 0.88rem; }
   .steps { display: flex; gap: 4px; }
   :global(:root[data-skin]) .trades .steps button {
     flex: 1; display: grid; gap: 4px; min-height: 44px; padding: 0 2px; align-content: center; background: none; color: var(--muted);

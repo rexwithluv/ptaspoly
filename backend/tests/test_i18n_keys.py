@@ -28,6 +28,7 @@ def test_every_notification_kind_has_its_texts():
     keys = set(DICTS["es"])
     for kind in GAME_KINDS:
         variants = [f"trade_result.{r}" for r in ("accepted", "rejected", "expired")] if kind == "trade_result" else [kind]
+        variants += ["trade_offer.counter"] if kind == "trade_offer" else []
         for v in variants:
             assert {f"{v}.title", f"{v}.body"} <= keys, v
     assert {"test.title", "test.body"} <= keys

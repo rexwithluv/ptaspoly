@@ -8,7 +8,7 @@
   import { page } from '$app/state';
   import { api, ApiError, UNCONFIRMED } from '$lib/api';
   import { errorMessage, i18n, setLocale, t } from '$lib/i18n/index.svelte';
-  import { loadMe, session, setMe } from '$lib/session.svelte';
+  import { leave, leaving, loadMe, session, setMe } from '$lib/session.svelte';
   import AccountMenu from '$lib/components/AccountMenu.svelte';
   import ConfirmEmail from '$lib/components/ConfirmEmail.svelte';
   import ConfirmHost from '$lib/components/ConfirmHost.svelte';
@@ -110,6 +110,11 @@
 
   $effect(() => {
     if (session.loaded && !session.me && !isPublic) {
+      if (leaving.to) {
+        goto(`${base}${leaving.to}`, { replaceState: true });
+        leaving.to = null;
+        return;
+      }
       // the address alone is the front page (v3), or the sign-in page if the app is installed; a link to
       // anywhere else keeps its place through the sign-in
       if (onHome) {
@@ -123,8 +128,7 @@
 
   async function logout() {
     await api('/auth/logout', { method: 'POST' }).catch(() => {});
-    setMe(null);
-    goto(`${base}/login`);
+    if (isPublic) { setMe(null); goto(`${base}/login`); } else leave('/login');
   }
 
   // "what's new" notice: a card above the page, never in the way of playing (issue #62)

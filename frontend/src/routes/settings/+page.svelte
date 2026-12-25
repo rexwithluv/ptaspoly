@@ -8,7 +8,6 @@
    * Every choice is saved by itself; the password, the email and deleting the account, with a button.
    */
   import { onMount, tick } from 'svelte';
-  import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { api, API, ApiError } from '$lib/api';
@@ -34,7 +33,7 @@
   import { PROPS_VIEWS } from '$lib/propsview';
   import { currentSubscription, pushSupported } from '$lib/push';
   import { serialQueue } from '$lib/serial';
-  import { loadMe, session, setMe } from '$lib/session.svelte';
+  import { leave, loadMe, session, setMe } from '$lib/session.svelte';
   import { sectionOf, SECTIONS, type SectionId } from '$lib/settings';
   import { setUi, SKINS, ui, type UiPrefs } from '$lib/theme.svelte';
 
@@ -176,9 +175,8 @@
   const closeSession = (id: number) => run(async () => { await api(`/me/sessions/${id}`, { method: 'DELETE' }); sessions = sessions.filter((s) => s.id !== id); });
   const deleteAccount = (e: SubmitEvent) => send(e, delErrors, async () => {
     await api('/me', { method: 'DELETE', body: { password: del } });
-    setMe(null);
     toast(t('profile.deleted'), 'good');
-    goto(`${base}/hello`);
+    leave('/hello');
   });
 
   onMount(() => {

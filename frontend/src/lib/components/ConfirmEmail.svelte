@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { base } from '$app/paths';
+  import { toast } from '$lib/toast.svelte';
   import { api, ApiError } from '$lib/api';
   import { askConfirm } from '$lib/confirm.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
@@ -9,7 +8,7 @@
   import { FormErrors } from '$lib/form-errors.svelte';
   import { errorMessage, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import { loadMe, session, setMe } from '$lib/session.svelte';
+  import { leave, loadMe, session } from '$lib/session.svelte';
 
   /**
    * The days to confirm the address are over (v3): the way back to the games. The server answers nothing
@@ -54,8 +53,8 @@
     if (!(await askConfirm({ title: t('profile.delete'), body: t('profile.delete_help'), confirm: t('profile.delete'), danger: true }))) return;
     await run(async () => {
       await api('/me', { method: 'DELETE', body: { password } });
-      setMe(null);
-      goto(`${base}/hello`);
+      toast(t('profile.deleted'), 'good');
+      leave('/hello');
     }, (err) => erase.show(err, form));
   };
 </script>

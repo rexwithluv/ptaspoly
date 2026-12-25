@@ -19,6 +19,8 @@
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Field from '$lib/components/Field.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import InviteApp from '$lib/components/InviteApp.svelte';
+  import PasswordField from '$lib/components/PasswordField.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import PropsViewPreview from '$lib/components/PropsViewPreview.svelte';
@@ -166,13 +168,11 @@
   const pwErrors = new FormErrors(['current_password', 'new_password'], { password: 'new_password' });
   const emErrors = new FormErrors(['current_password', 'email'], { new_email: 'email' });
   const delErrors = new FormErrors(['password'], { current_password: 'password' });
-  let invite = $state<string | null>(null);
   const changePassword = (e: SubmitEvent) => send(e, pwErrors, async () => { await api('/me/password', { method: 'PUT', body: pw }); pw = { current_password: '', new_password: '' }; sessions = await api('/me/sessions'); }, 'profile.saved');
   const changeEmail = (e: SubmitEvent) => send(e, emErrors, async () => { await api('/me/email', { method: 'PUT', body: em }); if (!me.email_verified) await loadMe(); }, 'profile.email_change_sent');
   const resend = () => run(() => api('/me/resend-verification', { method: 'POST' }), 'welcome.verify_email');
   const closeOthers = () => run(async () => { await api('/me/sessions/close-others', { method: 'POST' }); sessions = sessions.filter((s) => s.current); }, 'profile.saved');
   const closeSession = (id: number) => run(async () => { await api(`/me/sessions/${id}`, { method: 'DELETE' }); sessions = sessions.filter((s) => s.id !== id); });
-  const createInvite = () => run(async () => { invite = (await api('/invitations', { method: 'POST', body: { max_uses: 1, expires_days: 7 } })).link; });
   const deleteAccount = (e: SubmitEvent) => send(e, delErrors, async () => {
     await api('/me', { method: 'DELETE', body: { password: del } });
     setMe(null);
@@ -360,13 +360,10 @@
 {#snippet security()}
   <form class={card} onsubmit={changePassword}>
     <h3>{t('profile.password')}</h3>
-    <Field label={t('profile.current_password')} error={pwErrors.of('current_password')}>
-      {#snippet children(a)}<input {...a} type="password" autocomplete="current-password" required bind:value={pw.current_password} />{/snippet}
-    </Field>
-    <Field label={t('profile.new_password')} error={pwErrors.of('new_password')}>
-      {#snippet children(a)}<input {...a} type="password" autocomplete="new-password" minlength="10" required bind:value={pw.new_password} />{/snippet}
+    <PasswordField label={t('profile.current_password')} error={pwErrors.of('current_password')} autocomplete="current-password" required bind:value={pw.current_password} />
+    <PasswordField label={t('profile.new_password')} error={pwErrors.of('new_password')} autocomplete="new-password" minlength={10} required bind:value={pw.new_password}>
       {#snippet after()}<PasswordMeter password={pw.new_password} />{/snippet}
-    </Field>
+    </PasswordField>
     <button class="secondary">{t('profile.change_password')}</button>
   </form>
   {#if me.email_available}
@@ -376,9 +373,7 @@
       <Field label={t('profile.new_email')} error={emErrors.of('email')}>
         {#snippet children(a)}<input {...a} type="email" autocomplete="email" required bind:value={em.new_email} />{/snippet}
       </Field>
-      <Field label={t('profile.current_password')} error={emErrors.of('current_password')}>
-        {#snippet children(a)}<input {...a} type="password" autocomplete="current-password" required bind:value={em.current_password} />{/snippet}
-      </Field>
+      <PasswordField label={t('profile.current_password')} error={emErrors.of('current_password')} autocomplete="current-password" required bind:value={em.current_password} />
       <button class="secondary">{t('profile.change_email')}</button>
     </form>
   {/if}
@@ -400,8 +395,7 @@
 {#snippet inviting()}
   <div class="{card} wide">
     <p>{t('profile.invite_help')}</p>
-    <div><button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button></div>
-    {#if invite}<CopyLink value={invite} label={t('admin.link')} autocopy />{/if}
+    <InviteApp label={t('games.invite_friend')} />
   </div>
 {/snippet}
 
@@ -414,9 +408,7 @@
   <form class={card} onsubmit={deleteAccount}>
     <h3>{t('profile.delete')}</h3>
     <p class="muted small">{t('profile.delete_help')}</p>
-    <Field label={t('profile.delete_confirm')} error={delErrors.of('password')}>
-      {#snippet children(a)}<input {...a} type="password" autocomplete="current-password" bind:value={del} />{/snippet}
-    </Field>
+    <PasswordField label={t('profile.delete_confirm')} error={delErrors.of('password')} autocomplete="current-password" bind:value={del} />
     <div><button class="quiet danger" disabled={!del}><Icon name="alert" />{t('profile.delete')}</button></div>
   </form>
 {/snippet}

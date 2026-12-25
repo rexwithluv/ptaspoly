@@ -1,9 +1,8 @@
 <script lang="ts">
   import { APP_NAME } from '$lib/brand';
-  import CopyLink from '$lib/components/CopyLink.svelte';
+  import InviteApp from '$lib/components/InviteApp.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { api } from '$lib/api';
   import { formatDateTime, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
@@ -30,7 +29,6 @@
   let filter = $state<Filter>('all');
   let query = $state('');
   let showFinished = $state(false);
-  let inviteLink = $state<string | null>(null);
   let now = $state(Date.now());
 
   const kind = (g: GameRow): Exclude<Filter, 'all'> =>
@@ -81,21 +79,13 @@
   const timeLeft = (g: GameRow) => (g.turn_deadline ? leftText(new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() - now) : '');
 
   onMount(() => {
-    let onboarded = false;
     try {
-      onboarded = localStorage.getItem('ptaspoly.onboarding') === 'done';
       const saved = localStorage.getItem(KEY) as Filter | null;
       if (saved && FILTERS.includes(saved)) filter = saved;
     } catch { /* ignore */ }
-    if (!onboarded) goto(`${base}/welcome`, { replaceState: true });
     const tick = setInterval(() => (now = Date.now()), 60_000);
     return () => clearInterval(tick);
   });
-
-  async function invite() {
-    const inv = await api<{ link: string }>('/invitations', { method: 'POST', body: { max_uses: 1, expires_days: 7 } });
-    inviteLink = inv.link;
-  }
 </script>
 
 <svelte:head><title>{waiting ? `(${waiting}) ` : ''}{APP_NAME}</title></svelte:head>
@@ -192,10 +182,7 @@
   </div>
 
   <div class="invite stack">
-      <button class="secondary small" onclick={invite}>{t('games.invite_friend')}</button>
-      {#if inviteLink}
-        <CopyLink value={inviteLink} label={t('admin.link')} autocopy />
-      {/if}
+      <InviteApp label={t('games.invite_friend')} small />
     </div>
 </div>
 

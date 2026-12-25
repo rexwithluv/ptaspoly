@@ -13,6 +13,7 @@
   import ConfirmEmail from '$lib/components/ConfirmEmail.svelte';
   import ConfirmHost from '$lib/components/ConfirmHost.svelte';
   import Toasts from '$lib/components/Toasts.svelte';
+  import PushNotice from '$lib/components/PushNotice.svelte';
   import InstallBanner from '$lib/components/InstallBanner.svelte';
   import UpdateNotice from '$lib/components/UpdateNotice.svelte';
   import IconSprite from '$lib/icons/IconSprite.svelte';
@@ -21,14 +22,14 @@
   import { applyTheme, ui } from '$lib/theme.svelte';
   import { turns, waitsForYou, watchTurns } from '$lib/turns.svelte';
   import { watchFriends } from '$lib/friends.svelte';
-  import { isStandalone } from '$lib/push';
+  import { isStandalone, platform } from '$lib/push';
   import { gameBar } from '$lib/gamebar.svelte';
   import BarCash from '$lib/components/BarCash.svelte';
   import TurnStrip from '$lib/components/TurnStrip.svelte';
 
   let { children } = $props();
   const PUBLIC = ['/hello', '/login', '/register', '/join', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
-  const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)));
+  const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)) || !!page.error);
   /** the days to confirm the address are over (v3): one screen, and nothing else is asked to the server */
   const locked = $derived(!!session.me?.must_verify);
   // the menus' music, with the same setting as the game's: only once you are in, and never on the
@@ -209,6 +210,8 @@
     {/if}
     <!-- only on the games list: inside a game it would push the board down -->
     {#if session.me && onHome && !locked}<InstallBanner />{/if}
+    <!-- one thing at a time: on a phone's browser, Home already suggests installing the app -->
+    {#if session.me && !locked && (onList || (onHome && (platform() === 'desktop' || isStandalone())))}<PushNotice />{/if}
     {#if locked && !isPublic}<ConfirmEmail onlogout={logout} />{:else}{@render children()}{/if}
   {/if}
 </main>

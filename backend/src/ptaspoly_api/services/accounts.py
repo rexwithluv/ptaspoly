@@ -6,6 +6,7 @@ import base64
 from datetime import timedelta
 from functools import lru_cache
 from typing import Any
+from urllib.parse import quote
 
 import yaml
 from fastapi import Request
@@ -73,7 +74,8 @@ def accept_legal(db: Session, user: User, documents: list[str] | None = None) ->
             db.add(LegalAcceptance(user_id=user.id, document=doc, version=versions[doc]))
 
 
-def send_email_token(db: Session, user: User, purpose: str, address: str | None = None) -> None:
+def send_email_token(db: Session, user: User, purpose: str, address: str | None = None,
+                     next_page: str | None = None) -> None:
     token = new_token()
     now = utcnow()
     db.add(
@@ -87,6 +89,8 @@ def send_email_token(db: Session, user: User, purpose: str, address: str | None 
         )
     )
     link = f"{get_settings().public_url}/{TOKEN_PAGES[purpose]}?token={token}"
+    if next_page:
+        link += f"&next={quote(next_page, safe='')}"
     enqueue(
         db,
         user.id,

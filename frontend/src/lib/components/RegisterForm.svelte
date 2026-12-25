@@ -7,16 +7,19 @@
   import NickField from '$lib/components/NickField.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import Piece from '$lib/components/Piece.svelte';
+  import PasswordField from '$lib/components/PasswordField.svelte';
+  import { typed } from '$lib/door.svelte';
   import { FormErrors } from '$lib/form-errors.svelte';
   import { i18n, setReaderAddress, t } from '$lib/i18n/index.svelte';
+  import { withNext } from '$lib/next';
   import { setMe } from '$lib/session.svelte';
 
   /** The form of a new account: with the code of an invitation, or without it while the registration is open. */
-  let { code = null }: { code?: string | null } = $props();
+  let { code = null, next = null }: { code?: string | null; next?: string | null } = $props();
 
   const PIECES = ['octopus', 'empanada', 'bagpipe', 'scallop', 'umbrella', 'granary'];
   let form = $state({
-    email: '', password: '', display_name: '', piece: 'octopus', accept_legal: false, adult: false,
+    password: '', display_name: '', piece: 'octopus', accept_legal: false, adult: false,
     address: 'n' as 'f' | 'm' | 'n', pronouns: '', username: '', website: ''
   });
   /* the page already speaks the way you pick (#74) */
@@ -33,9 +36,10 @@
     busy = true;
     errors.clear();
     try {
-      const r = await api('/auth/register', { method: 'POST', body: { ...form, ...(code ? { code } : {}), locale: i18n.locale } });
+      const r = await api('/auth/register', { method: 'POST', body: { ...form, email: typed.email, ...(code ? { code } : {}), locale: i18n.locale } });
       setMe(r.user);
-      goto(r.game_id ? `${base}/welcome?next=${encodeURIComponent(`${base}/games/${r.game_id}`)}` : `${base}/welcome`);
+      typed.email = '';
+      goto(`${base}${withNext('/welcome', r.game_id ? `${base}/games/${r.game_id}` : next)}`, { replaceState: true });
     } catch (err) {
       await errors.show(err, el);
       if (errors.field === 'username') more = true;
@@ -51,12 +55,12 @@
     {#snippet children(a)}<input {...a} required maxlength="40" autocomplete="nickname" bind:value={form.display_name} />{/snippet}
   </Field>
   <Field label={t('auth.email')} error={errors.of('email')}>
-    {#snippet children(a)}<input {...a} type="email" required maxlength="254" autocomplete="email" bind:value={form.email} />{/snippet}
+    {#snippet children(a)}<input {...a} type="email" required maxlength="254" autocomplete="email" bind:value={typed.email} />{/snippet}
   </Field>
-  <Field label={t('auth.password')} help={t('auth.password_hint')} error={errors.of('password')}>
-    {#snippet children(a)}<input {...a} type="password" required minlength="10" autocomplete="new-password" bind:value={form.password} />{/snippet}
+  <PasswordField label={t('auth.password')} help={t('auth.password_hint')} error={errors.of('password')}
+    required minlength={10} autocomplete="new-password" bind:value={form.password}>
     {#snippet after()}<PasswordMeter password={form.password} />{/snippet}
-  </Field>
+  </PasswordField>
   <fieldset class="address">
     <legend>{t('profile.address')}</legend>
     {#each ['f', 'm', 'n'] as const as a (a)}

@@ -259,6 +259,14 @@ jobs:
         env:
           SHOTS_DIR: e2e/screenshots/screens
         run: node e2e/screens.mjs
+      - name: The ways through the app (every link that gets you in, as each kind of person)
+        if: matrix.suite == 'screens' && !cancelled()
+        shell: bash
+        env:
+          SHOTS_DIR: e2e/screenshots/flows
+        run: |
+          node e2e/flows.mjs 2>&1 | tee e2e.log
+          { echo "### The ways through the app"; echo; grep -E '^(✓|✗|·|  )' e2e.log | sed 's/^/- /' | head -80; } >> "$GITHUB_STEP_SUMMARY"
       - name: Responsive layout (main screens from 320 to 1920 px, half-screen desktop included)
         if: startsWith(matrix.suite, 'layout-')
         shell: bash

@@ -6,7 +6,7 @@ import pytest
 from cryptography.fernet import Fernet
 from sqlalchemy import select
 
-from ptaspoly_api.models import SecurityEvent, User
+from ptaspoly_api.models import Notification, SecurityEvent, User
 from ptaspoly_api.settings import get_settings
 
 from .conftest import API, PASSWORD, make_client
@@ -126,3 +126,18 @@ def test_the_command_line_switches_it_off(app, register, totp_key):
     assert cli.reset_two_factor("ANA@example.com") == 0
     _, r = login(app)
     assert "user" in r.json()
+
+
+def test_a_new_password_from_the_inbox_does_not_skip_the_code(app, register, totp_key, db):
+    """Whoever reads the inbox can change the password, but still needs the second step to get in."""
+    ana = register("Ana")
+    turn_on(ana)
+    c = make_client(app)
+    c.post(f"{API}/auth/forgot-password", json={"email": "ana@example.com", "next": "/games/abc"})
+    link = db.scalars(select(Notification).where(Notification.kind == "password_reset")).one().payload["link"]
+    assert link.endswith("&next=%2Fgames%2Fabc")
+    r = c.post(f"{API}/auth/reset-password", json={"token": link.split("token=")[1].split("&")[0], "password": "outra-contrasinal-longa"})
+    assert r.json() == {"two_factor": True}
+    assert c.get(f"{API}/me").status_code == 401 and ana.get(f"{API}/me").status_code == 401
+    r = c.post(f"{API}/auth/login", json={"email": "ana@example.com", "password": "outra-contrasinal-longa"})
+    assert r.json()["two_factor"] is True and r.json()["ticket"]

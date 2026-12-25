@@ -5,6 +5,7 @@
   import { askConfirm } from '$lib/confirm.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Field from '$lib/components/Field.svelte';
+  import PasswordField from '$lib/components/PasswordField.svelte';
   import { FormErrors } from '$lib/form-errors.svelte';
   import { errorMessage, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
@@ -77,9 +78,7 @@
         <Field label={t('profile.new_email')} error={mail.of('new_email')}>
           {#snippet children(a)}<input {...a} type="email" required maxlength="254" autocomplete="email" bind:value={em.new_email} />{/snippet}
         </Field>
-        <Field label={t('profile.current_password')} error={mail.of('current_password')}>
-          {#snippet children(a)}<input {...a} type="password" required autocomplete="current-password" bind:value={em.current_password} />{/snippet}
-        </Field>
+        <PasswordField label={t('profile.current_password')} error={mail.of('current_password')} required autocomplete="current-password" bind:value={em.current_password} />
         <button disabled={busy}>{t('confirm_mail.save')}</button>
       </form>
     {/if}
@@ -92,9 +91,7 @@
     <form class="card stack" onsubmit={remove} bind:this={form}>
       <p class="muted small">{t('profile.delete_help')}</p>
       <ErrorBox message={erase.top} />
-      <Field label={t('profile.current_password')} error={erase.of('password')}>
-        {#snippet children(a)}<input {...a} type="password" required autocomplete="current-password" bind:value={password} />{/snippet}
-      </Field>
+      <PasswordField label={t('profile.current_password')} error={erase.of('password')} required autocomplete="current-password" bind:value={password} />
       <button class="quiet danger" disabled={busy || !password}><Icon name="alert" />{t('profile.delete')}</button>
     </form>
   {/if}

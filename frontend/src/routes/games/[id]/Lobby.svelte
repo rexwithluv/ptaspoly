@@ -12,6 +12,7 @@
   import Sheet from '$lib/components/Sheet.svelte';
   import ToneBadge from '$lib/components/ToneBadge.svelte';
   import type { FriendRow, Overview } from '$lib/friends.svelte';
+  import { askDoor, door } from '$lib/door.svelte';
   import { toast } from '$lib/toast.svelte';
   import { askConfirm } from '$lib/confirm.svelte';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
@@ -132,7 +133,7 @@
           <button class="secondary" onclick={openFriends}><Icon name="people" size="1.6em" />{t('friends.invite_friends')}</button>
           {#if me.is_creator}<button class="secondary" onclick={addBot}><Icon name="bot" size="1.6em" />{t('lobby.add_bot')}</button>{/if}
         {/if}
-        <button class="secondary" onclick={() => (shareOpen = true)}><Icon name="share" size="1.6em" />{t('lobby.share_link')}</button>
+        <button class="secondary" onclick={() => { askDoor(); shareOpen = true; }}><Icon name="share" size="1.6em" />{t('lobby.share_link')}</button>
       </div>
     {/if}
   </section>
@@ -167,7 +168,10 @@
     {#if me}<button class="quiet danger small leave" onclick={leave}><Icon name="alert" />{t('lobby.leave')}</button>{/if}
     <div class="dock" bind:clientHeight={dockHeight}>
       <ErrorBox message={error} />
-      {#if !me}
+      {#if !me && seatsLeft <= 0}
+        <p><strong>{t('lobby.full')}</strong></p>
+        <p class="muted">{t('lobby.full_help')}</p>
+      {:else if !me}
         <button class="big" onclick={join}>{t('lobby.join')}</button>
       {:else if me.is_creator}
         <button class="big" onclick={start} disabled={game.participants.length < 2} aria-describedby={game.participants.length < 2 ? 'need-players' : undefined}>{t('lobby.start')}</button>
@@ -208,13 +212,16 @@
       <h2>{t('lobby.share_link')}</h2>
       <button type="button" class="plain x" aria-label={t('common.close')} onclick={() => (shareOpen = false)}><Icon name="close" size="1.3em" /></button>
     </div>
-    <CopyLink value={shareLink} label={t('lobby.share')} title={game.name} />
+    <CopyLink value={shareLink} label={t(door.open ? 'lobby.share_all' : 'lobby.share')} title={game.name} />
+    {#if door.open}<p class="muted">{t('lobby.share_all_help')}</p>
+    {:else}
     <hr />
     <h3>{t('lobby.invite_new')}</h3>
     <p class="muted">{t('lobby.invite_new_help', { n: INVITE.max_uses, days: INVITE.expires_days })}</p>
     <ErrorBox message={error} />
     {#if invite}<CopyLink value={invite} label={t('admin.link')} title={game.name} autocopy />
     {:else}<button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>{/if}
+    {/if}
   </Sheet>
 {/if}
 

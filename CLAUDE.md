@@ -20,9 +20,10 @@ cd backend && .venv/bin/python -m pytest -q -n 4        # motor, API, compatibil
 cd backend && .venv/bin/ruff check src tests            # lo mismo que el CI
 cd frontend && npx vitest run && npx svelte-check       # unidades y tipos
 docker compose up -d --build                            # stack local en http://localhost:8080
-node e2e/smoke.mjs && node e2e/scenarios.mjs && node e2e/layout.mjs
+node e2e/smoke.mjs && node e2e/flows.mjs && node e2e/scenarios.mjs && node e2e/layout.mjs
 ```
 - **`smoke.mjs`** recorre todas las pantallas con axe (WCAG 2.2 AA) en los cuatro temas, en claro y oscuro.
+- **`flows.mjs`** hace el camino completo de cada persona, en móvil y ordenador: enlace de sala, invitación, contraseña olvidada, enlaces caducados... Todo camino nuevo va aquí.
 - **`scenarios.mjs`** juega situaciones concretas: deudas, subastas, bancarrota, farolas...
 - **`layout.mjs`** comprueba 11 anchos, de 320 a 1920 px. Toda pantalla nueva va a su lista `SCREENS`, y a `AXE_SCREENS` si es nueva.
 - Los endpoints `/test/*` (dados programados y estado forzado) solo existen en modo test.

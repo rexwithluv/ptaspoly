@@ -63,6 +63,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - **Ya no hace falta invitación.** Cualquiera crea su cuenta y empieza a jugar al momento. Las invitaciones siguen funcionando y llevan directas a su partida.
 - **Una portada para quien aún no tiene cuenta.** Cuenta de qué va el juego, con el tablero y los pasos para empezar, y desde ella se crea la cuenta o se entra. Al compartir la dirección sale una tarjeta con su imagen.
+- **El enlace de tu sala vale para todo el mundo.** Quien no tenga cuenta la crea y llega a tu sala, sin buscarla después. Lo mismo al entrar, al recuperar la contraseña y con los enlaces de amistad.
+- **«Ver contraseña»** en todos los campos donde se escribe.
 - **Crear la cuenta es más corto,** y si algo está mal te lo dice junto a su campo. También al entrar, en tu contraseña y tu correo, y en la verificación en dos pasos.
 - **Confirma tu correo.** Hay tres días para hacerlo mientras juegas. Si se pasan, la app te lo pide antes de seguir, y ahí mismo puedes pedir otro enlace o corregir el correo. Si tu cuenta es de antes y no lo confirmaste, tienes siete días.
 - **Las imágenes del chat** se pueden enviar en cuanto confirmas tu correo.
@@ -81,10 +83,17 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - Una contraoferta podía acabar en otra persona y cerraba la oferta original.
 - En el móvil, al tocar un nombre de la lista de «@» se cerraba el teclado y la mención no se ponía.
 - La casilla «Salida» se cortaba en el móvil.
+- Una invitación abierta con la sesión iniciada te dejaba en el Inicio. Ahora te lleva a la partida.
+- En un dispositivo nuevo salía otra vez la bienvenida. Ahora solo se ofrecen los avisos, una vez.
+- Si un enlace del correo ha caducado, ahí mismo puedes pedir otro.
+- Una sala completa lo dice, en lugar de enseñar un «Unirme» que no funcionaba.
+- Con la verificación en dos pasos, cambiar la contraseña desde el correo ya no te deja entrar sin el código.
 
 ### Para quien administra
 
 - **Copias cifradas fuera del servidor,** preparadas y apagadas. Se encienden poniendo cuatro claves en el Secret (`docs/DEPLOY.md`, sección 6). Con el registro abierto conviene, igual que los avisos por si algo se para (sección 7).
+- **Con el registro abierto, la sala comparte un solo enlace.** Si lo cierras, vuelven las invitaciones con código.
+- **En la API,** `POST /api/auth/reset-password` responde `{"two_factor": true}` y no abre sesión si la cuenta tiene verificación en dos pasos, y `POST /api/auth/forgot-password` acepta `next`, una dirección de la propia app.
 - **Los correos** llevan el logo desde `PTASPOLY_PUBLIC_URL`. Para verlos todos sin enviarlos: `backend/scripts/preview_mails.py`.
 - **Al desplegar no hay que hacer nada especial:** `git pull` y `kubectl apply -k .`, como siempre. Se ha ensayado desde la v2.54.1 con partidas reales, también la vuelta atrás.
 - **Los nombres `CASINA_*` siguen valiendo,** aunque se anunció que dejarían de hacerlo en la v3.0. El log avisa de los que queden.

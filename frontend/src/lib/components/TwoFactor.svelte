@@ -10,6 +10,7 @@
   import { askConfirm } from '$lib/confirm.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Field from '$lib/components/Field.svelte';
+  import PasswordField from '$lib/components/PasswordField.svelte';
   import { FormErrors } from '$lib/form-errors.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { t } from '$lib/i18n/index.svelte';
@@ -131,9 +132,7 @@
       <form class="stack" onsubmit={(e) => e.preventDefault()}>
         <p class="muted small">{t('tfa.manage_text')}</p>
         <div class="two">
-          <Field label={t('profile.current_password')} error={errors.of('password')}>
-            {#snippet children(a)}<input {...a} type="password" autocomplete="current-password" bind:value={password} />{/snippet}
-          </Field>
+          <PasswordField label={t('profile.current_password')} error={errors.of('password')} autocomplete="current-password" bind:value={password} />
           <Field label={t('tfa.code_or_recovery')} error={errors.of('code')}>
             {#snippet children(a)}<input {...a} autocomplete="one-time-code" maxlength="20" bind:value={code} />{/snippet}
           </Field>
@@ -147,9 +146,7 @@
       {#if session.me?.two_factor_required}<div class="notice">{t('tfa.required')}</div>{/if}
       <p class="small">{t('tfa.intro')}</p>
       <form class="stack" onsubmit={(e) => { e.preventDefault(); start(); }}>
-        <Field label={t('profile.current_password')} error={errors.of('password')}>
-          {#snippet children(a)}<input {...a} type="password" autocomplete="current-password" required bind:value={password} />{/snippet}
-        </Field>
+        <PasswordField label={t('profile.current_password')} error={errors.of('password')} autocomplete="current-password" required bind:value={password} />
         <button class="secondary" type="submit" disabled={busy || !password}>{t('tfa.start')}</button>
       </form>
     {/if}

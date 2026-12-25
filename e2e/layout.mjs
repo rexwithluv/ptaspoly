@@ -203,9 +203,8 @@ const propsView = (view) => async (page) => {
     await route.fulfill({ response: res, json: { ...body, ui_prefs: { ...body.ui_prefs, props_view: view } } });
   });
   await page.reload();
-  await page.locator('.layout').waitFor({ timeout: 8000 }).catch(() => {});
-  await tabTo('Propiedades')(page);
-  await page.locator(`.view.${view}`).waitFor({ timeout: 5000 });
+  await page.getByRole('tab', { name: /Propiedades/ }).first().click({ timeout: 20000 }); // the whole game loads again
+  await page.locator(`.view.${view}`).waitFor({ timeout: 10000 });
   if (view === 'table') await page.locator('.pile').first().click();
   await page.unroute(url);
 };

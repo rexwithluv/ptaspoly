@@ -85,3 +85,34 @@ def player_stats(
             continue
         data["on_time_streak"] += 1
     return data
+
+
+def all_numbers(db: Session, user: User, now: datetime) -> dict[str, Any]:
+    """Every number of somebody (v3), by subject. From what is already worked out for the achievements,
+    so games from before count too; practice games do not. The worker reads each move a moment later."""
+    from .achievements import totals
+
+    few, t = player_stats(db, user, now), totals(db, user)
+    n, top = t.n, t.top
+    return {
+        "games": {
+            **few["games"], "second": sum(1 for g in t.over if g.second),
+            "turns": n["turns"], "on_time_streak": few["on_time_streak"],
+            "ruined": n["ruined"], "bankruptcies": few["bankruptcies"],
+        },
+        "money": {
+            "rent": few["rent"]["total"], "top_rent": few["top_rent"], "rent_paid": n["rent_paid"],
+            "top_cash": top.get("cash", 0), "salary": n["salary"], "taxes": n["taxes"],
+        },
+        "properties": {
+            "bought": n["buys"], "at_once": top.get("squares", 0), "houses": n["houses"], "finished": n["top_level"],
+            "mortgages": n["mortgages"], "best_square": few["best_square"],
+        },
+        "deals": {
+            "auctions": n["auctions"], "bargains": n["bargain"], "close_losses": n["close_loss"], "trades": n["trades"],
+        },
+        "luck": {
+            "rolls": n["rolls"], "doubles": n["rolled_doubles"], "jailed": n["jailed"], "jail_doubles": n["jail_doubles"],
+            "cards": n["cards"], "sums": [n[f"sum:{k}"] for k in range(2, 13)],
+        },
+    }

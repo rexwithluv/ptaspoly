@@ -179,6 +179,7 @@ class _Reader:
 
     def bought(self, pid: str, sid: str) -> None:
         self.give(sid, pid)
+        self.count(pid, "buys")
         if sid in self.b.streets:
             self.count(pid, "street")
         if sid in self.b.dearest:
@@ -306,6 +307,8 @@ class _Reader:
 
     def on_dice_rolled(self, pid: str, p: dict[str, Any]) -> None:
         s = self.seat(pid)
+        self.count(pid, "rolls")
+        self.count(pid, f"sum:{sum(p['dice'])}")
         turn = self.f["turn"]
         if turn and turn[0] == pid and len(turn) == 3:  # the first roll of the turn: one more turn played
             turn.append(True)
@@ -314,6 +317,7 @@ class _Reader:
                 s.setdefault("turns", []).append(int(self.at.replace(tzinfo=UTC).timestamp()))
         if not p.get("doubles"):
             return
+        self.count(pid, "rolled_doubles")
         die = str(p["dice"][0])
         self.collect(pid, "doubles", die)
         here = self.local(pid)
@@ -345,6 +349,7 @@ class _Reader:
 
     def on_passed_go(self, pid: str, p: dict[str, Any]) -> None:
         self.money(pid, int(p.get("amount") or 0))
+        self.count(pid, "salary", int(p.get("amount") or 0))
 
     def on_bought(self, pid: str, p: dict[str, Any]) -> None:
         self.money(pid, -int(p["price"]))
@@ -368,6 +373,7 @@ class _Reader:
 
     def on_mortgaged(self, pid: str, p: dict[str, Any]) -> None:
         self.prop(p["square"])[2] = True
+        self.count(pid, "mortgages")
         self.money(pid, int(p["amount"]))
         self.mortgages(pid)
 
@@ -441,12 +447,15 @@ class _Reader:
             lap["paid"] = True
         if reason == "rent" and to:
             self.count(to, "rent", amount)
+            self.count(pid, "rent_paid", amount)
             self.top(to, "top_rent", amount)
             if lap and to not in lap["paid_to"]:
                 lap["paid_to"].append(to)
                 others = {k for k, o in self.f["seats"].items() if k != pid and not o["out"]}
                 if len(self.f["seats"]) >= 4 and len(others) >= 3 and others <= set(lap["paid_to"]):
                     self.count(pid, "round_on_me")
+        if reason == "tax":
+            self.count(pid, "taxes", amount)
         if reason == "tax" and lap and p.get("square") not in lap["tax"]:
             lap["tax"].append(p.get("square"))
             if len(lap["tax"]) == 2:
@@ -463,11 +472,13 @@ class _Reader:
             self.count(pid, "no_repairs")
 
     def on_card_drawn(self, pid: str, p: dict[str, Any]) -> None:
+        self.count(pid, "cards")
         self.collect(pid, f"cards:{p['deck']}", p["card"])
 
     def on_went_to_jail(self, pid: str, p: dict[str, Any]) -> None:
         s = self.seat(pid)
         s["pos"], s["tries"] = self.b.jail, 0
+        self.count(pid, "jailed")
         if p.get("reason") == "three_doubles":
             self.count(pid, "three_doubles")
 
@@ -482,6 +493,8 @@ class _Reader:
             self.count(pid, "lost_in_maze")
         if method == "card":
             self.count(pid, "jail_card")
+        if method == "doubles":
+            self.count(pid, "jail_doubles")
         if method == "doubles" and s["tries"] == 0:
             self.count(pid, "first_try")
         s["tries"] = 0

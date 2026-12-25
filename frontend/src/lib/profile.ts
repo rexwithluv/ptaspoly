@@ -19,6 +19,14 @@ export type Stats = {
   games: { played: number; active: number; finished: number; won: number }; rent: { total: number; week: number };
   best_square: { name: Record<string, string>; amount: number } | null; top_rent: number; bankruptcies: number; on_time_streak: number;
 };
+/** `/api/me/numbers` and `/api/friends/{id}/numbers`: everything, by subject */
+export type Numbers = {
+  games: { played: number; active: number; finished: number; won: number; second: number; turns: number; on_time_streak: number; ruined: number; bankruptcies: number };
+  money: { rent: number; top_rent: number; rent_paid: number; top_cash: number; salary: number; taxes: number };
+  properties: { bought: number; at_once: number; houses: number; finished: number; mortgages: number; best_square: Stats['best_square'] };
+  deals: { auctions: number; bargains: number; close_losses: number; trades: number };
+  luck: { rolls: number; doubles: number; jailed: number; jail_doubles: number; cards: number; sums: number[] };
+};
 export type Recent = {
   id: string | null; name: string | null; board: Record<string, string> | null; finished_at: string | null; players: number;
   result: 'won' | 'played' | 'bankrupt' | 'left'; place: number | null;

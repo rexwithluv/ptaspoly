@@ -5,7 +5,7 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from ptaspoly_api.db import utcnow
-from ptaspoly_api.models import Game, GameEvent, GameParticipant, User
+from ptaspoly_api.models import Friendship, Game, GameEvent, GameParticipant, User
 
 from .conftest import API
 from .test_games import setup_game
@@ -65,3 +65,40 @@ def test_wins_count(register, db):
     game.status, game.winner_participant_id = "finished", winner.id
     db.commit()
     assert ana.get(f"{API}/me/stats").json()["games"] == {"played": 1, "active": 0, "finished": 1, "won": 1}
+
+
+def test_all_the_numbers(register, db):
+    """By subject, for you and for your friends, unless you hide them (v3)."""
+    from ptaspoly_api.services.achievements import read_games
+
+    empty = register("Nadie").get(f"{API}/me/numbers").json()["numbers"]
+    assert empty["games"]["played"] == 0 and empty["luck"]["sums"] == [0] * 11
+
+    gid, (ana, bea, cris), _ = setup_game(register)
+    for _ in range(12):
+        for client in (ana, bea, cris):
+            game = client.get(f"{API}/games/{gid}").json()
+            if "roll" in (game.get("allowed_actions") or []):
+                client.post(f"{API}/games/{gid}/actions", json={"type": "roll", "version": game["version"]})
+    while read_games(db):
+        db.commit()
+    db.commit()
+    rolls = db.scalars(select(GameEvent).join(Game).where(Game.public_id == gid, GameEvent.kind == "dice_rolled")).all()
+    assert rolls
+    got = 0
+    for client in (ana, bea, cris):
+        data = client.get(f"{API}/me/numbers").json()
+        luck = data["numbers"]["luck"]
+        assert data["mine"] and sum(luck["sums"]) == luck["rolls"]
+        got += luck["rolls"]
+    assert got == len(rolls)
+
+    ids = {n: db.scalar(select(User.id).where(User.display_name == n)) for n in ("Ana", "Bea")}
+    assert bea.get(f"{API}/friends/{ids['Ana']}/numbers").status_code == 404  # not friends
+    db.add(Friendship(user_a=min(ids.values()), user_b=max(ids.values()), requested_by=ids["Ana"], accepted_at=utcnow()))
+    db.commit()
+    theirs = bea.get(f"{API}/friends/{ids['Ana']}/numbers").json()
+    assert theirs["name"] == "Ana" and not theirs["mine"]
+    assert theirs["numbers"] == ana.get(f"{API}/me/numbers").json()["numbers"]
+    ana.patch(f"{API}/me", json={"profile_hidden": ["numbers"]})
+    assert bea.get(f"{API}/friends/{ids['Ana']}/numbers").status_code == 404

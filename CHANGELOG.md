@@ -26,6 +26,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Tus números ya no están en el Inicio:** ahora viven en tu perfil.
 - **Tu perfil es ahora una página que pueden visitar tus amistades.** Con una portada de tu color, tu ficha, una frase tuya, tus números y tus últimas partidas. Solo la ven ellas, y puedes ocultar los números y las partidas.
 - **El perfil de cada amistad.** Toca su nombre en «Amistades»: verás cómo os va cuando jugáis en la misma partida (victorias, alquileres, subastas y bancarrotas) y podrás retarla a una partida con un botón.
+- **Todas tus estadísticas.** Un botón bajo «Tus números» las abre por temas: partidas, dinero, propiedades, tratos y suerte, con lo que más te sale en los dados. También cuentan las partidas de antes, pero no las de práctica. Si ocultas tus números, tampoco se ven estas.
 - **Tu escritura, para compartir.** Una imagen con tu ficha, tu frase y tus números, para mandarla por donde quieras o guardarla. Si ocultas tus números, no salen.
 - **Cuatro portadas para elegir:** la villa, la ría, la noche y el campus. Y una frase de hasta 80 letras.
 - **Logros: 91, y nueve son secretos.** Por madrugar, por levantar iglesias, por quedarte sin blanca, por ganar en pocos turnos... Algunos tienen varios niveles. Están en «Logros», en el menú de tu cuenta y en tu perfil, con lo que llevas de cada uno.

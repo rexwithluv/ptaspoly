@@ -11,6 +11,8 @@ describe('backFrom', () => {
   });
   it('goes from a friend to the friends, and from the form of your profile to your profile', () => {
     expect(backFrom('/friends/7', true)).toEqual({ path: '/friends', label: 'nav.friends' });
+    expect(backFrom('/friends/7/numbers', true)).toEqual({ path: '/friends/7', label: 'nav.their_profile' });
+    expect(backFrom('/profile/numbers', true)).toEqual({ path: '/profile', label: 'nav.profile' });
     expect(backFrom('/profile/edit', true)).toEqual({ path: '/profile', label: 'nav.profile' });
   });
   it('goes home from everything else', () => {

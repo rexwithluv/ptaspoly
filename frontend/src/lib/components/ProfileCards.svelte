@@ -88,6 +88,7 @@
           <li><span class="big num">{s.on_time_streak}</span> {t('stats.tile.streak', { n: s.on_time_streak })}</li>
           {#if s.best_square}<li class="wide"><span class="big">{loc(s.best_square.name)}</span> {t('profile.star', { amount: s.best_square.amount })}</li>{/if}
         </ul>
+        <a class="btn secondary mine" href="{base}/{data.mine ? 'profile' : `friends/${p.id}`}/numbers"><Icon name="book" /> {t('num.see')}</a>
       {:else}
         <p class="muted">{t(data.mine ? 'stats.none' : 'profile.none_yet')}</p>
       {/if}

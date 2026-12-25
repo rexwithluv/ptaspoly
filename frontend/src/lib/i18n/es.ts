@@ -2874,7 +2874,7 @@ export const es = {
   'pray.did.blood.bad.you@boyberry': 'escondiste un bolsillo lleno de condones',
   'pray.q.lottery@boyberry': 'Ponen tu canción justo cuando te están contando algo importante.',
   'pray.q.lottery.good@boyberry': 'Te quedas a escuchar hasta el final',
-  'pray.q.lottery.bad@boyberry': 'Dices «guarda eso» y corres a la pista',
+  'pray.q.lottery.bad@boyberry': 'Dices «luego me cuentas» y corres a la pista',
   'pray.did.lottery.good@boyberry': 'se perdió su canción por escuchar a alguien',
   'pray.did.lottery.good.you@boyberry': 'te perdiste tu canción por escuchar a alguien',
   'pray.did.lottery.bad@boyberry': 'dejó a alguien a medias por su canción',

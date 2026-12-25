@@ -2861,7 +2861,7 @@ export const gl: Dict = {
   'pray.did.blood.bad.you@boyberry': 'escondiches un peto cheo de condóns',
   'pray.q.lottery@boyberry': 'Poñen a túa canción xusto cando che están contando algo importante.',
   'pray.q.lottery.good@boyberry': 'Quedas a escoitar ata o final',
-  'pray.q.lottery.bad@boyberry': 'Dis «garda iso» e corres á pista',
+  'pray.q.lottery.bad@boyberry': 'Dis «logo mo contas» e corres á pista',
   'pray.did.lottery.good@boyberry': 'perdeu a súa canción por escoitar a alguén',
   'pray.did.lottery.good.you@boyberry': 'perdiches a túa canción por escoitar a alguén',
   'pray.did.lottery.bad@boyberry': 'deixou a alguén a medias pola súa canción',

@@ -76,6 +76,7 @@
   .word { position: absolute; top: 20px; width: min(26%, 190px); overflow: visible; filter: drop-shadow(0 0 5px #c0ed21); }
   .word.w0 { left: 5%; transform: rotate(-5deg); } .word.w1 { right: 5%; transform: rotate(5deg); }
   .word path { fill: none; stroke: #c0ed21; stroke-width: 30; stroke-linejoin: round; }
+  .stage .step { color: #fffaf0; background: linear-gradient(#03b4d9 0 9px, #0e1338 9px 11px, #2f3a92 11px); }
   .stage .at1 .step { background: linear-gradient(#c0ed21 0 9px, #6d0034 9px 11px, #a3004a 11px); }
   .building { position: absolute; bottom: 26%; transform: translateX(-50%); line-height: 0; opacity: 0.9; }
   .strings { position: absolute; inset: 0 0 auto; height: 130px; }

@@ -1199,7 +1199,7 @@ await axe(cris.page, 'news (gl)');
     if (what === 'app') {
       await field.fill('123456');
       await page.getByRole('button', { name: 'Entrar' }).click();
-      await page.getByRole('alert').getByText('Ese código no vale.').waitFor();
+      await page.getByText('Ese código no vale.').waitFor();
       await axe(page, 'login: two-step code');
     }
     await field.fill(code);
@@ -1374,6 +1374,40 @@ await axe(cris.page, 'news (gl)');
   assert(await p.getByRole('heading', { name: 'Confirma tu correo' }).count() === 0, 'back to the games');
   await ctx.close();
   log('open registration: an account without a code, the error next to its field, and after three days the address has to be confirmed');
+}
+// ---------------------------------------------------------------- errors next to their field (v3)
+{
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'es-ES' }), p = await ctx.newPage();
+  /** the message hangs from the field, that is marked and has the cursor */
+  const under = async (field, text) => {
+    await p.getByText(text).waitFor();
+    assert(await field.evaluate((el, text) => el === document.activeElement && el.getAttribute('aria-invalid') === 'true'
+      && el.getAttribute('aria-describedby').split(' ').some((id) => document.getElementById(id)?.textContent.includes(text)), text), `«${text}» is under its field`);
+  };
+  await p.goto(`${BASE}/login`);
+  await p.getByLabel('Correo electrónico').fill(`ana.${stamp}@example.com`);
+  await p.getByLabel('Contraseña').fill('esta no es');
+  await p.getByRole('button', { name: 'Entrar' }).click();
+  await under(p.getByLabel('Contraseña'), 'Correo o contraseña incorrectos.');
+  await axe(p, 'login: wrong password');
+  await ctx.close();
+  const eva = await newPlayer('Eva');
+  const q = eva.page, card = (name) => q.locator('form', { has: q.getByRole('heading', { name, exact: true }) });
+  await q.goto(`${BASE}/settings#p-security`);
+  const pass = card('Contraseña');
+  await pass.getByLabel('Contraseña actual').fill('esta no es');
+  await pass.getByLabel('Contraseña nueva').fill('otra frase bastante larga');
+  await pass.getByRole('button').click();
+  await pass.getByText('La contraseña actual no es correcta.').waitFor();
+  assert(await pass.getByLabel('Contraseña actual').evaluate((el) => el === document.activeElement), 'back in the field that is wrong');
+  await axe(q, 'settings: security, a field with its error');
+  const mail = card('Correo');
+  await mail.getByLabel('Correo nuevo').fill(`ana.${stamp}@example.com`);
+  await mail.getByLabel('Contraseña actual').fill('una frase bastante larga');
+  await mail.getByRole('button').click();
+  await mail.getByText('Ese correo ya tiene cuenta.').waitFor();
+  await q.context().close();
+  log('errors next to their field: signing in, password and address in Settings');
 }
 // ---------------------------------------------------------------- friends (#26)
 {

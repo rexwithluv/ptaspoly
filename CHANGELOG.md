@@ -44,6 +44,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Se ve para quién es cada tablero.** «Para todo el público», «Subidito de tono» o «+18», al crear la partida, al buscarla y en la sala antes de unirte. Con la casa de la abuela o la cárcel de siempre, el tablero de Tui-Vigo pasa a ser para todo el público.
 - **Y puedes quitar lo +18.** En Ajustes, «Al jugar», marca «Ocultar lo +18» y no lo verás al crear ni al buscar partida. Las que ya juegas siguen ahí.
 - **Las versiones antiguas, recogidas.** «Novedades» abre con lo último y guarda el resto en «Versiones anteriores».
+- **Esta versión se estrena con dibujos.** En «Novedades», seis tarjetas con lo más grande, y la lista completa debajo.
 - **En el móvil, «Buscar partida» y «Nueva partida» van juntos** debajo del título de tus partidas.
 - **Cambian las condiciones y la privacidad:** al entrar te pedirá que las leas y las aceptes. Ahora explican cómo se crea la cuenta, quién ve tu perfil y tus logros y qué sale en «O Xornal».
 - **Aprende jugando.** Una partida de práctica con dos bots que contestan al momento, sin reloj y con un consejo la primera vez que pasa cada cosa. Diez rondas, y la dejas cuando quieras. Se ofrece al crear la cuenta, en el Inicio si aún no has jugado, y en «Cómo se juega». No cuenta para tus números ni para los logros, ni manda avisos.

@@ -40,6 +40,7 @@ from ..services import access, signup
 from ..services import games as svc
 from ..services import reports as reports_svc
 from ..services import two_factor as tf
+from ..services.accounts import confirm_address
 from ..services.games import error
 from ..settings import get_settings
 from .background import dispatch_now
@@ -109,20 +110,56 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
     }
 
 
+USERS_PAGE = 50
+USER_FILTERS = {
+    "all": (),
+    "unconfirmed": (User.email_verified_at.is_(None),),
+    "disabled": (User.disabled_at.is_not(None),),
+}
+
+
+def _looked_for(q: str) -> tuple:
+    """Who a search finds: «@nick» only by nick; anything else by name, nick or address."""
+    q = q.strip()
+    if q.startswith("@") and len(q) > 1:
+        return (User.username.istartswith(q[1:], autoescape=True),)
+    if not q:
+        return ()
+    return (or_(*(c.icontains(q, autoescape=True) for c in (User.display_name, User.username, User.email))),)
+
+
 @router.get("/users")
 def users(q: str = Query(default="", max_length=100), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    stmt = select(User).order_by(User.created_at.desc()).limit(100)
-    if q.strip():
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(User.display_name.ilike(like), User.email.ilike(like)))
-    rows = db.scalars(stmt).all()
+    """The list the app read before v3.0; it goes in the version after it."""
+    return _user_rows(db, db.scalars(
+        select(User).where(*_looked_for(q)).order_by(User.created_at.desc(), User.id.desc()).limit(100)).all())
+
+
+@router.get("/accounts")
+def accounts(
+    q: str = Query(default="", max_length=100),
+    which: str = Query(default="all", alias="filter", pattern="^(all|unconfirmed|disabled)$"),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=USERS_PAGE, ge=1, le=500),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """The accounts, newest first, a page at a time, and how many there are in each filter."""
+    found = _looked_for(q)
+    counts = {k: _count(db, select(func.count()).select_from(User).where(*found, *f)) for k, f in USER_FILTERS.items()}
+    rows = db.scalars(select(User).where(*found, *USER_FILTERS[which])
+                      .order_by(User.created_at.desc(), User.id.desc()).offset(offset).limit(limit)).all()
+    return {"counts": counts, "users": _user_rows(db, rows), "more": offset + len(rows) < counts[which]}
+
+
+def _user_rows(db: Session, rows) -> list[dict]:
     seats = dict(db.execute(
         select(GameParticipant.user_id, func.count()).where(GameParticipant.user_id.in_([u.id for u in rows]))
         .group_by(GameParticipant.user_id)
     ).all()) if rows else {}
     return [
         {
-            "id": u.id, "display_name": u.display_name, "email": u.email, "is_admin": u.is_admin,
+            "id": u.id, "display_name": u.display_name, "username": u.username, "email": u.email, "is_admin": u.is_admin,
             "verified": u.email_verified_at is not None, "disabled": u.disabled_at is not None,
             "two_factor": u.totp_enabled_at is not None,
             "created_at": u.created_at.isoformat(), "last_seen_at": u.last_seen_at.isoformat() if u.last_seen_at else None,
@@ -161,6 +198,18 @@ def enable(user_id: int, request: Request, admin: User = Depends(require_admin),
     db.commit()
 
 
+@router.post("/users/{user_id}/confirm-email", status_code=status.HTTP_204_NO_CONTENT)
+def confirm_email(user_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """The message does not reach them, and they have said by other means that the address is theirs."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise error("not_found", status.HTTP_404_NOT_FOUND)
+    if target.email_verified_at is None:
+        confirm_address(db, target)
+        log_security_event(db, request, "admin_confirmed_email", target.id, detail=f"by:{admin.id}")
+        db.commit()
+
+
 @router.post("/users/{user_id}/two-factor-reset", status_code=status.HTTP_204_NO_CONTENT)
 def reset_two_factor(user_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     """Someone lost their phone and their recovery codes (#129): two-step verification off."""
@@ -179,6 +228,18 @@ def invitations(admin: User = Depends(require_admin), db: Session = Depends(get_
         User.id.in_([i.created_by for i in rows if i.created_by]))).all()) if rows else {}
     return [{**serialize_invitation(i, db), "created_by": names.get(i.created_by), "created_at": i.created_at.isoformat()}
             for i in rows]
+
+
+@router.delete("/invitations/{code}", status_code=status.HTTP_204_NO_CONTENT)
+def cancel_invitation(code: str, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """The link stops working. The row stays: who came in with it is part of the record."""
+    inv = db.scalar(select(Invitation).where(Invitation.code == code.strip().upper()).with_for_update())
+    if inv is None:
+        raise error("invalid_invitation", status.HTTP_404_NOT_FOUND)
+    if inv.expires_at > utcnow():
+        inv.expires_at = utcnow()
+        log_security_event(db, request, "admin_cancelled_invitation", admin.id, detail=f"invitation:{inv.id}")
+        db.commit()
 
 
 # ------------------------------------------------------------------ reports (#130)

@@ -2,7 +2,7 @@
 
 from sqlalchemy import select
 
-from ptaspoly_api.models import SecurityEvent
+from ptaspoly_api.models import SecurityEvent, User
 
 from .conftest import API, PASSWORD, make_client
 from .test_games import setup_game
@@ -61,3 +61,56 @@ def test_invitations_list(register):
     admin.post(f"{API}/invitations", json={"max_uses": 20, "expires_days": 30})
     rows = admin.get(f"{API}/admin/invitations").json()
     assert rows and rows[0]["max_uses"] == 20 and rows[0]["created_by"] == "Admin"
+
+
+def test_accounts_by_pages_filters_and_nick(register, db):
+    admin = register("Admin", admin=True)
+    for name in ("Uxia", "Brais", "Noa_1", "Noax1"):
+        register(name)
+    get = lambda **p: admin.get(f"{API}/admin/accounts", params=p).json()  # noqa: E731
+    page = get(limit=2)
+    assert [u["display_name"] for u in page["users"]] == ["Noax1", "Noa_1"] and page["more"]
+    assert page["counts"]["all"] == 5
+    assert all(u["last_seen_at"] for u in page["users"])  # creating the account is coming in
+    rest = get(limit=2, offset=4)
+    assert [u["display_name"] for u in rest["users"]] == ["Admin"] and not rest["more"]
+    # by nick, and «_» is a letter like any other, not «anything»
+    nick = next(u["username"] for u in get(q="Uxia")["users"])
+    assert [u["display_name"] for u in get(q=f"@{nick}")["users"]] == ["Uxia"]
+    assert [u["display_name"] for u in get(q="Noa_1")["users"]] == ["Noa_1"]
+    uid = next(u["id"] for u in get(q="Brais")["users"])
+    admin.post(f"{API}/admin/users/{uid}/disable")
+    off = get(filter="disabled")
+    assert [u["display_name"] for u in off["users"]] == ["Brais"] and off["counts"]["disabled"] == 1
+    assert get(filter="whatever").get("detail")
+    # what an app opened before the update still asks for
+    assert isinstance(admin.get(f"{API}/admin/users").json(), list)
+
+
+def test_confirm_an_address_by_hand(register, db):
+    admin = register("Admin", admin=True)
+    ana = register("Ana")
+    waiting = admin.get(f"{API}/admin/accounts", params={"filter": "unconfirmed", "q": "Ana"}).json()["users"]
+    assert len(waiting) == 1 and not waiting[0]["verified"]
+    path = f"{API}/admin/users/{waiting[0]['id']}/confirm-email"
+    assert ana.post(path).status_code == 403
+    assert admin.post(path).status_code == 204
+    assert admin.post(path).status_code == 204  # twice does nothing more
+    me = ana.get(f"{API}/me").json()
+    assert me["email_verified"] and me["verify_by"] is None
+    db.rollback()
+    assert db.scalar(select(User.email_verified_at).where(User.display_name == "Ana")) is not None
+    assert [e.detail is not None for e in db.scalars(
+        select(SecurityEvent).where(SecurityEvent.kind == "admin_confirmed_email"))] == [True]
+    assert admin.post(f"{API}/admin/users/999999/confirm-email").status_code == 404
+
+
+def test_cancel_an_invitation(app, register):
+    admin = register("Admin", admin=True)
+    code = admin.post(f"{API}/invitations", json={"max_uses": 5}).json()["code"]
+    assert make_client(app).get(f"{API}/invitations/{code}").status_code == 200
+    assert register("Ana").delete(f"{API}/admin/invitations/{code}").status_code == 403
+    assert admin.delete(f"{API}/admin/invitations/{code}").status_code == 204
+    assert make_client(app).get(f"{API}/invitations/{code}").status_code == 404
+    assert code in [i["code"] for i in admin.get(f"{API}/admin/invitations").json()]
+    assert admin.delete(f"{API}/admin/invitations/NOPE").status_code == 404

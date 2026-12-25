@@ -379,6 +379,62 @@ const flows = {
     await page.goto(`${BASE}/login`);
     await signIn(page, email);
     await page.getByText('Correo o contraseña incorrectos').waitFor();
+  },
+
+  // -------------------------------------------------------------- the administration
+  /** looking after the accounts: the second step first, then finding, confirming, a report and the invitations */
+  async admin(device) {
+    const boss = await member(device, 'Ana'), { page } = boss;
+    sql(`UPDATE users SET is_admin = 1 WHERE email = '${boss.email}'`);
+    await page.goto(`${BASE}/admin`);
+    await page.getByRole('heading', { name: 'Activa la verificación en dos pasos' }).waitFor();
+    await page.getByRole('link', { name: 'Ir a Seguridad' }).waitFor();
+    const { secret } = await api(page, 'POST', '/me/2fa/setup', { password: PASSWORD });
+    await api(page, 'POST', '/me/2fa/enable', { code: totp(secret) });
+
+    // somebody the message does not reach
+    const name = device === 'phone' ? 'Brais' : 'Uxía'; // (both walk at once, and @brais finds @brais1 too)
+    const late = await member(device, name);
+    const { username } = await api(late.page, 'GET', '/me');
+    await page.goto(`${BASE}/admin?tab=users`);
+    await page.getByRole('button', { name: /^Sin confirmar/ }).click();
+    await page.getByLabel('Buscar por nombre, @nick o correo').fill(`@${username}`);
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+    await page.getByText('1 de 1').waitFor();
+    const row = page.locator('[data-user-row]');
+    if (device === 'phone') await row.getByRole('button').click();
+    await look(page, device, 'admin-cuenta-sin-confirmar');
+    await page.getByRole('button', { name: 'Confirmar correo' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmar correo' }).click();
+    await page.getByText('Correo confirmado', { exact: true }).waitFor();
+    await page.getByText('No hay ninguna cuenta así.').waitFor(); // it has left this filter
+    assert((await api(late.page, 'GET', '/me')).email_verified, 'confirmed');
+    await page.goto(`${BASE}/admin?tab=users`);
+    await page.getByText(/^\d+ de \d+$/).waitFor();
+    await look(page, device, 'admin-cuentas');
+
+    // from a report to the account it is about
+    const uid = sql(`SELECT id FROM users WHERE email = '${late.email}'`).trim();
+    sql(`INSERT INTO reports (reporter_id, target_kind, target_id, target_user_id, reason, status, created_at) SELECT id, 'user', ${uid}, ${uid}, 'insultos', 'open', NOW() FROM users WHERE email = '${boss.email}'`);
+    await page.goto(`${BASE}/admin?tab=reports`);
+    await page.locator('.report', { hasText: `@${username}` }).getByRole('button', { name: 'Ver su cuenta' }).click();
+    await page.getByText('1 de 1').waitFor();
+    await row.getByText(name, { exact: true }).waitFor();
+
+    // an invitation that is taken back
+    await page.goto(`${BASE}/admin?tab=invites`);
+    await page.getByText('Aún no hay invitaciones.').or(page.locator('.rows li').first()).first().waitFor();
+    await page.getByRole('button', { name: 'Crear invitación' }).click();
+    await page.getByText('Invitación creada').waitFor();
+    const first = page.locator('.rows li').first();
+    const link = await first.getByRole('textbox').inputValue();
+    await look(page, device, 'admin-invitaciones');
+    await first.getByRole('button', { name: 'Anular' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Anular' }).click();
+    await page.getByText('Invitación anulada').waitFor();
+    const visitor = await open(device);
+    await visitor.goto(`${BASE}/invite/${new URL(link).pathname.split('/').pop()}`);
+    await visitor.getByText('Esta invitación no vale').waitFor();
   }
 };
 

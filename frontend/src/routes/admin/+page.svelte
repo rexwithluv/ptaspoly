@@ -176,6 +176,7 @@
   const langName = (l: string) => t(`lang.${l === 'gl' ? 'gl' : 'es'}`);
 
   function show(next: Tab, nextFilter: Filter = filter, nextStatus: ReportFilter = reportFilter) {
+    if (next !== 'users') look = '';
     // never show the rows of the previous filter under the new one, not even for a moment
     if (nextStatus !== reportFilter) { reports = []; moreReports = false; }
     tab = next;
@@ -191,10 +192,34 @@
     const el = tabRow?.querySelector<HTMLElement>(`#tab-${tab}`);
     if (tabRow && el) tabRow.scrollLeft = Math.max(0, el.offsetLeft - tabRow.offsetLeft - (tabRow.clientWidth - el.offsetWidth) / 2);
   });
-  async function createInvite(e: Event) {
+  let inviting = $state(false);
+  async function changeInvites(action: () => Promise<unknown>, done: string) {
+    inviting = true;
+    try {
+      await action();
+      toast(done, 'good');
+      invites = await api<Invite[]>('/admin/invitations');
+    } catch (err) {
+      toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
+    } finally {
+      inviting = false;
+    }
+  }
+  function createInvite(e: Event) {
     e.preventDefault();
-    await api('/invitations', { method: 'POST', body: newInvite });
-    invites = await api<Invite[]>('/admin/invitations');
+    return changeInvites(() => api('/invitations', { method: 'POST', body: newInvite }), t('admin.inv.created'));
+  }
+  async function cancelInvite(i: Invite) {
+    if (!(await askConfirm({ title: t('admin.inv.cancel_title'), body: t('admin.inv.cancel_body'), confirm: t('admin.inv.cancel'), danger: true }))) return;
+    await changeInvites(() => api(`/admin/invitations/${i.code}`, { method: 'DELETE' }), t('admin.inv.cancelled'));
+  }
+  const inviteState = (i: Invite) => (i.uses >= i.max_uses ? 'used' : new Date(i.expires_at + 'Z') <= new Date() ? 'over' : 'on');
+
+  /** from a report to the account it is about */
+  let look = $state('');
+  function seeAccount(p: NonNullable<ReportPerson>) {
+    look = p.username ? `@${p.username}` : p.name;
+    show('users');
   }
 </script>
 
@@ -324,6 +349,7 @@
                 {/if}
               </dl>
               <div class="rep-actions">
+                {#if r.reported}<button class="small secondary" onclick={() => seeAccount(r.reported!)}>{t('admin.rep.see_account')}</button>{/if}
                 {#if r.message?.game_id}
                   <a class="btn small secondary" href="{base}/games/{r.message.game_id}?admin" aria-label={t('admin.g.watch_label', { name: r.message.game_name ?? '' })}>{t('admin.g.watch')}</a>
                 {/if}
@@ -352,21 +378,27 @@
     {:else if tab === 'games'}
       <Games {filter} {wide} onfilter={(f) => show('games', f)} />
     {:else if tab === 'users'}
-      <Users {wide} onchange={load} />
+      <Users {wide} {look} onchange={load} />
     {:else if tab === 'invites'}
       <section class="card stack" aria-label={t('admin.tab.invites')}>
         <form class="row" onsubmit={createInvite}>
           <label>{t('admin.uses')}<input type="number" min="1" max="50" bind:value={newInvite.max_uses} /></label>
           <label>{t('admin.days')}<input type="number" min="1" max="30" bind:value={newInvite.expires_days} /></label>
-          <button type="submit">{t('lobby.create_invite')}</button>
+          <button type="submit" disabled={inviting}>{t('lobby.create_invite')}</button>
         </form>
+        {#if !invites.length}<p class="muted">{t('admin.inv.none')}</p>{/if}
         <ul class="rows">
           {#each invites as i (i.code)}
             <li>
               <div class="who">
-                <CopyLink value={i.link} label={t('admin.link')} hideLabel />
-                <span class="muted small">{t('admin.invite_meta', { uses: i.uses, max: i.max_uses, who: i.created_by ?? '—', when: formatDateTime(i.expires_at) })}</span>
+                {#if inviteState(i) === 'on'}
+                  <CopyLink value={i.link} label={t('admin.link')} hideLabel />
+                  <span class="muted small">{t('admin.invite_meta', { uses: i.uses, max: i.max_uses, who: i.created_by ?? '—', when: formatDateTime(i.expires_at) })}</span>
+                {:else}
+                  <span class="muted small">{t(`admin.inv.${inviteState(i)}`, { uses: i.uses, max: i.max_uses, who: i.created_by ?? '—' })}</span>
+                {/if}
               </div>
+              {#if inviteState(i) === 'on'}<button class="small quiet danger" disabled={inviting} onclick={() => cancelInvite(i)}><Icon name="alert" />{t('admin.inv.cancel')}</button>{/if}
             </li>
           {/each}
         </ul>

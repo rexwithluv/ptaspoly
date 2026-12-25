@@ -1212,7 +1212,7 @@ await axe(cris.page, 'news (gl)');
   await ana.page.getByRole('heading', { name: 'Por hacer' }).waitFor();
   await axe(ana.page, 'admin summary');
   await ana.page.getByRole('tab', { name: 'Usuarias' }).click();
-  await ana.page.getByLabel('Buscar por nombre o correo').fill(`cris.${stamp}`);
+  await ana.page.getByLabel('Buscar por nombre, @nick o correo').fill(`cris.${stamp}`);
   await ana.page.getByRole('button', { name: 'Buscar' }).click();
   const row = ana.page.locator('[data-user-row]');
   await row.nth(1).waitFor({ state: 'detached' }); // only the search hit is left

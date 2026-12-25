@@ -94,7 +94,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ### Para quien administra
 
 - **Copias cifradas fuera del servidor,** preparadas y apagadas. Se encienden poniendo cuatro claves en el Secret (`docs/DEPLOY.md`, sección 6). Con el registro abierto conviene, igual que los avisos por si algo se para (sección 7).
+- **Cuentas, por páginas.** «Usuarias» dice cuántas hay y tiene «Ver más», filtros («Sin confirmar» y «Desactivadas») y búsqueda por @nick. Antes se cortaba en 100 sin avisar.
+- **Confirmar un correo a mano,** para quien no reciba el mensaje. Queda en el registro de seguridad.
+- **«Ver su cuenta»** desde una denuncia, y «Anular» en cada invitación.
 - **Con el registro abierto, la sala comparte un solo enlace.** Si lo cierras, vuelven las invitaciones con código.
+- **Rutas nuevas de administración:** `GET /api/admin/accounts`, `POST /api/admin/users/{id}/confirm-email` y `DELETE /api/admin/invitations/{code}`. `GET /api/admin/users` sigue respondiendo y se quitará en la siguiente versión.
 - **En la API,** `POST /api/auth/reset-password` responde `{"two_factor": true}` y no abre sesión si la cuenta tiene verificación en dos pasos, y `POST /api/auth/forgot-password` acepta `next`, una dirección de la propia app.
 - **Los correos** llevan el logo desde `PTASPOLY_PUBLIC_URL`. Para verlos todos sin enviarlos: `backend/scripts/preview_mails.py`.
 - **Al desplegar no hay que hacer nada especial:** `git pull` y `kubectl apply -k .`, como siempre. Se ha ensayado desde la v2.54.1 con partidas reales, también la vuelta atrás.

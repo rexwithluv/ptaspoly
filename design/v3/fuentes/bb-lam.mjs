@@ -1,0 +1,13 @@
+import { chromium, readFileSync } from './base.mjs';
+const O = '../bb-shots/', img = (f) => 'data:image/png;base64,' + readFileSync(O + f).toString('base64');
+const N = ['Calle Valverde', 'Barra de arriba', 'La tienda', 'Escaleras abajo', 'El laberinto', 'Las cabinas', 'Cuarto oscuro', 'Sofás y camas'];
+const L = [
+  ['A', 'Neón sobre papel', 'Casillas claras y esquinas rosa. Las calles llevan los colores de la marca, muy distintos entre sí. Es la que mejor se distingue con daltonismo.', '#c0ed21 #ffcf78 #b0370f #fd0274 #03b4d9 #1230f5 #851cab #141a46'],
+  ['B', 'Bajando las escaleras', 'Los colores se oscurecen según avanzas: del amarillo de la calle Valverde al azul noche de los sofás. Esquinas de noche.', '#ffe45c #ffab1a #ff7048 #fd0274 #b01598 #7b2ff7 #2946bd #141a46'],
+  ['C', 'Todo de noche', 'El tablero entero es el local de noche y el centro se funde con las casillas. Letra clara e iconos en lima y fucsia. Mi favorita.', '#c0ed21 #f29400 #d9481c #fd0274 #03b4d9 #2f74f0 #c58bff #fffaf0'],
+];
+const html = `<style>*{box-sizing:border-box}body{margin:0;background:#cdb88c;font-family:'Alegreya',Georgia,serif;color:#1f1a14;padding:44px;width:2060px}h1{font-size:46px;margin:0 0 6px}p{font-size:23px;line-height:1.35;margin:0}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:28px}.c{background:#f6eedb;border:2px solid #1f1a14;border-radius:6px;padding:22px;display:grid;gap:16px;align-content:start;grid-template-rows:auto 124px auto auto auto}.c h2{margin:0;font-size:32px}.b{width:100%;display:block}.r{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;font-size:14.5px;line-height:1.1;text-align:center}.r i{display:block;height:34px;border:1.5px solid #1f1a14;border-radius:4px;margin-bottom:5px}.m{width:62%;display:block;margin:auto;border:2px solid #1f1a14;border-radius:14px}</style>
+<h1>BoyBerry: los colores del tablero</h1><p>Capturas del juego funcionando, con el tema Tradicional. La marca de quién es la calle lleva ahora un borde, para que se vea aunque su ficha sea del mismo color.</p>
+<div class="g">${L.map(([k, h, d, c]) => `<div class="c"><h2>${k}. ${h}</h2><p>${d}</p><img class="b" src="${img(`pal-${k}.png`)}"><div class="r">${c.split(' ').map((x, i) => `<span><i style="background:${x}"></i>${N[i]}</span>`).join('')}</div><img class="m" src="${img(`pal-${k}-mob.png`)}"></div>`).join('')}</div>`;
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 2060, height: 1000 }, deviceScaleFactor: 1.5 }); await p.setContent(html); await p.waitForTimeout(400);
+await p.screenshot({ path: './salida/boyberry-colores.png', fullPage: true }); await b.close();

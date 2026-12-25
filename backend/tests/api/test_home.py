@@ -102,7 +102,7 @@ def test_who_is_in_the_square(table, db, register):
         friend = register(f"Amiga{i}")
         _befriend(bea, friend)
         db.get(User, _me(friend)["id"]).last_seen_at = utcnow() + timedelta(minutes=i)
-    db.commit()
+        db.commit()  # each time: MariaDB keeps showing an open transaction the accounts there were when it began
     plaza = _home(bea)["plaza"]
     assert [p["name"] for p in plaza["people"]][2:] == ["Amiga3", "Amiga2", "Amiga1"] and plaza["more"] == 2
 

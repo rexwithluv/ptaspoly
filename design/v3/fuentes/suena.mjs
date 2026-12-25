@@ -1,0 +1,6 @@
+import { chromium, B, readFileSync } from './base.mjs'; const S = JSON.parse(readFileSync('../bb-shots/set.json'));
+const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), p = await (await b.newContext({ storageState: S.st[0], locale: 'es-ES' })).newPage(); const err = []; p.on('pageerror', (e) => err.push(e.message));
+await p.addInitScript(() => { window.__n = {}; const o = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { const n = o.call(this), s = n.start; n.start = function (...a) { window.__n[n.type] = (window.__n[n.type] ?? 0) + 1; return s.apply(n, a); }; return n; }; });
+const box = p.getByRole('checkbox', { name: /^Música de fondo/ }), go = async () => { await p.goto(B + '/settings#p-play'); await box.waitFor({ timeout: 8000 }); };
+await go(); await box.check(); await p.waitForTimeout(800); await p.goto(`${B}/games/${S.gid}`); await p.waitForSelector('.board'); await p.mouse.click(5, 400); await p.waitForTimeout(8000);
+console.log('notas por tipo', JSON.stringify(await p.evaluate(() => window.__n)), '| tema', await p.evaluate(() => document.documentElement.dataset.skin), '| errores', err.length, err[0] ?? ''); await go(); await box.uncheck(); await p.waitForTimeout(500); await b.close();

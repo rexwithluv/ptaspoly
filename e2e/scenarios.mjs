@@ -1197,7 +1197,7 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
 
 // ---------------------------------------------------------------- the practice game (v3): from Inicio to the end card
 {
-  const pau = await register('Pau');
+  const pau = await newPlayer('Pau');
   const p = pau.page;
   await p.getByRole('button', { name: 'Jugar una de práctica' }).click();
   await p.waitForURL(/\/games\/(?!new)[^/]+$/);
@@ -1213,6 +1213,9 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await p.reload();
   await p.getByRole('button', { name: 'Tirar los dados' }).first().waitFor();
   assert(!(await tip.getByRole('heading', { name: 'Te toca tirar' }).count()), 'advice already read does not come back');
+  // the moves below go through the API, so the screen may sum them up at any moment: close it, as anyone would
+  const away = p.getByRole('dialog').filter({ hasText: 'Mientras no estabas' });
+  await p.addLocatorHandler(away, () => away.getByRole('button', { name: 'Entendido' }).click());
   // the bots play inside the move: no waiting for the worker
   while ((g = await api(pau, 'GET', `/games/${id}`)).turn_number < 4) {
     const type = ['roll', 'decline', 'auto_liquidate', 'end_turn'].find((x) => g.allowed_actions.includes(x));

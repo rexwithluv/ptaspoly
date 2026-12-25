@@ -643,6 +643,7 @@ async function savedPrefs(page, want) {
   }
   throw new Error(`preferences not saved: ${JSON.stringify(want)}`);
 }
+sql(`INSERT INTO feedback (user_id, kind, text, status, reply, created_at, closed_at) SELECT id, 'idea', 'Más casiñas', 'answered', 'Lo apuntamos', NOW(), NOW() FROM users WHERE email = 'bea.${stamp}@example.com'`);
 // each person keeps the theme on their own account, so Ana (phone) and Bea (desktop) go side by side
 await Promise.all([ana, bea].map(async (p) => {
   for (const [label, key] of themes) {
@@ -656,6 +657,11 @@ await Promise.all([ana, bea].map(async (p) => {
       await savedPrefs(p.page, { theme: key, dark: mode });
       if (p === bea) {
         await axe(p.page, `settings ${key}/${mode}`);
+        // the mailbox, with an answer that has just arrived
+        sql(`UPDATE feedback SET read_at = NULL WHERE user_id = (SELECT id FROM users WHERE email = 'bea.${stamp}@example.com')`);
+        await p.page.goto(`${BASE}/feedback`);
+        await p.page.getByText('Te han contestado').waitFor();
+        await axe(p.page, `mailbox ${key}/${mode}`);
         // the BoyBerry brings its own colours to every theme (#251)
         await p.page.goto(`${BASE}/boards/boyberry`);
         await p.page.getByRole('img', { name: 'BoyBerry' }).waitFor();
@@ -1211,6 +1217,10 @@ await axe(cris.page, 'news (gl)');
   await ana.page.goto(`${BASE}/admin`);
   await ana.page.getByRole('heading', { name: 'Por hacer' }).waitFor();
   await axe(ana.page, 'admin summary');
+  await ana.page.getByRole('tab', { name: /^Buzón/ }).click();
+  await ana.page.getByRole('button', { name: /^Contestados/ }).click();
+  await ana.page.getByText('Lo apuntamos').waitFor();
+  await axe(ana.page, 'admin mailbox');
   await ana.page.getByRole('tab', { name: 'Usuarias' }).click();
   await ana.page.getByLabel('Buscar por nombre, @nick o correo').fill(`cris.${stamp}`);
   await ana.page.getByRole('button', { name: 'Buscar' }).click();

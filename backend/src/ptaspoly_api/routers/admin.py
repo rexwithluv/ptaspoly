@@ -8,6 +8,8 @@ ones can be passed, ended or archived. The chat is never shown: it belongs to th
 
 Reports (#130): the queue of reports. Only a reported message is shown (as it was when reported);
 it can be hidden for everyone, and a reported account disabled.
+
+The mailbox (v3): what people write to the administration, to answer it once or archive it.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session, selectinload
 
@@ -37,6 +39,7 @@ from ..models import (
 )
 from ..security import get_current_user, log_security_event, revoke_sessions
 from ..services import access, signup
+from ..services import feedback as feedback_svc
 from ..services import games as svc
 from ..services import reports as reports_svc
 from ..services import two_factor as tf
@@ -88,6 +91,7 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
         "games": {k: int(games.get(k, 0)) for k in ("lobby", "active", "finished", "abandoned")},
         "access_requests": {"pending": access.pending_count(db)},
         "reports": {"open": reports_svc.open_count(db)},
+        "feedback": {"open": feedback_svc.open_count(db)},
         # what the «stuck» filter shows: turns nobody played on time and games idle for days
         "stuck_games": {
             "count": _count(db, _filtered(select(func.count()).select_from(Game), "stuck", last, now)),
@@ -241,6 +245,43 @@ def cancel_invitation(code: str, request: Request, admin: User = Depends(require
         inv.expires_at = utcnow()
         log_security_event(db, request, "admin_cancelled_invitation", admin.id, detail=f"invitation:{inv.id}")
         db.commit()
+
+
+# ------------------------------------------------------------------ the mailbox (v3)
+
+
+@router.get("/feedback")
+def feedback(
+    which: str = Query(default="open", alias="status", pattern="^(open|answered|archived|all)$"),
+    offset: int = Query(default=0, ge=0),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """The messages with that status (open ones oldest first) and how many there are of each."""
+    return feedback_svc.listing(db, which, offset)
+
+
+class AnswerIn(BaseModel):
+    text: str = Field(min_length=1, max_length=feedback_svc.MAX_TEXT)
+
+
+@router.post("/feedback/{message_id}/reply")
+def answer_feedback(message_id: int, body: AnswerIn, request: Request,
+                    admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Once. Whoever wrote it gets a notice, and is not told who answered."""
+    message = feedback_svc.answer(db, admin, message_id, body.text)
+    log_security_event(db, request, "admin_answered_feedback", admin.id, detail=f"feedback:{message.id}")
+    db.commit()
+    return feedback_svc.serialize(db, message)
+
+
+@router.post("/feedback/{message_id}/archive")
+def archive_feedback(message_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Read, nothing to answer. Nobody is told."""
+    message = feedback_svc.archive(db, admin, message_id)
+    log_security_event(db, request, "admin_archived_feedback", admin.id, detail=f"feedback:{message.id}")
+    db.commit()
+    return feedback_svc.serialize(db, message)
 
 
 # ------------------------------------------------------------------ reports (#130)

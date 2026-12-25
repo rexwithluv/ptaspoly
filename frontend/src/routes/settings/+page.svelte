@@ -125,7 +125,7 @@
     { title: 'notices.turns', kinds: ['your_turn', 'turn_reminder'] },
     { title: 'notices.game', kinds: ['game_started', 'game_finished', 'trade_offer', 'trade_result', 'auction_opened', 'auction_won', 'chat_mention'] },
     { title: 'notices.friends', kinds: ['game_invite', 'friend_request', 'friend_accepted', 'friend_invite'] },
-    { title: 'notices.app', kinds: ['new_version'] }
+    { title: 'notices.app', kinds: ['new_version', 'feedback_reply'] }
   ];
   let prefs = $state<Pref[]>([]);
   const channels = $derived(me.email_available ? ['push', 'email'] : ['push']);

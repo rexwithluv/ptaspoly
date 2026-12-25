@@ -1540,6 +1540,7 @@ export const es = {
   'profile.kind.friend_invite': 'Una amistad te invita a una partida',
   'profile.kind.chat_mention': 'Te mencionan en el chat',
   'profile.kind.new_version': 'Hay una versión nueva',
+  'profile.kind.feedback_reply': 'Te contestan en el buzón',
   // friends (#26)
   'nav.friends': (p: P) => gm(p, 'Amigas', 'Amigos', 'Amistades'),
   'friends.title': (p: P) => gm(p, 'Amigas', 'Amigos', 'Amistades'),
@@ -1654,6 +1655,7 @@ export const es = {
   'err.try_again': 'No salió. Prueba otra vez en un momento.',
   'err.you_blocked_them': 'Tienes a esa persona bloqueada. Desbloquéala primero.',
   'err.cannot_report_yourself': 'No puedes denunciarte a ti ni tus mensajes.',
+  'err.feedback_answered': 'Ese mensaje ya tiene respuesta.',
   'err.report_closed': 'Esa denuncia ya está revisada.',
   'err.room_unavailable': 'No puedes unirte a esta sala.',
   'err.trade_not_owner': 'Alguna de esas propiedades ya no es de quien la ofrece.',

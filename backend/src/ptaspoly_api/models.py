@@ -579,3 +579,28 @@ class Report(Base):
     resolved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime)
     action: Mapped[str | None] = mapped_column(String(20))  # what was done: see services/reports.ACTIONS
+
+
+FEEDBACK_STATUSES = ("open", "answered", "archived")
+
+
+class Feedback(Base):
+    """The mailbox (v3): what someone tells the administration, which can answer it once.
+
+    It goes with the account of whoever wrote it. ``closed_*`` is the answer or the archiving, and
+    ``read_at`` when they read the answer.
+    """
+
+    __tablename__ = "feedback"
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # idea | complaint | bug | praise
+    text: Mapped[str] = mapped_column(String(1000))
+    app_version: Mapped[str | None] = mapped_column(String(40))  # the server's when it was sent
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    status: Mapped[str] = mapped_column(String(10), default="open", index=True)  # see FEEDBACK_STATUSES
+    reply: Mapped[str | None] = mapped_column(String(1000))
+    closed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime)

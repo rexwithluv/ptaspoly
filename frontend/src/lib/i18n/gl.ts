@@ -1533,6 +1533,7 @@ export const gl: Dict = {
   'profile.kind.friend_invite': 'Unha amizade invítate a unha partida',
   'profile.kind.chat_mention': 'Mencionante no chat',
   'profile.kind.new_version': 'Hai unha versión nova',
+  'profile.kind.feedback_reply': 'Contéstanche no buzón',
   // friends (#26)
   'nav.friends': (p: P) => gm(p, 'Amigas', 'Amigos', 'Amizades'),
   'friends.title': (p: P) => gm(p, 'Amigas', 'Amigos', 'Amizades'),
@@ -1647,6 +1648,7 @@ export const gl: Dict = {
   'err.try_again': 'Non saíu. Proba outra vez nun momento.',
   'err.you_blocked_them': 'Tes a esa persoa bloqueada. Desbloquéaa primeiro.',
   'err.cannot_report_yourself': 'Non podes denunciarte a ti nin as túas mensaxes.',
+  'err.feedback_answered': 'Esa mensaxe xa ten resposta.',
   'err.report_closed': 'Esa denuncia xa está revisada.',
   'err.room_unavailable': 'Non podes unirte a esta sala.',
   'err.trade_not_owner': 'Algunha desas propiedades xa non é de quen a ofrece.',

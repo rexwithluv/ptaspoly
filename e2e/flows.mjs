@@ -639,7 +639,7 @@ const flows = {
 
     // the account: each page says what it is, marks itself in the menu and has a way back
     const { page } = ana;
-    for (const [i, name] of ['Perfil', 'Logros', 'Ajustes', 'Cómo se juega'].entries()) {
+    for (const [i, name] of ['Perfil', 'Logros', 'Ajustes', 'Cómo se juega', 'Buzón'].entries()) {
       await page.goto(`${BASE}/`);
       await page.locator('.account button.who').click();
       if (!i) await look(page, device, 'p5-menu');
@@ -660,6 +660,69 @@ const flows = {
     await look(page, device, 'p7-editar');
     await page.getByRole('button', { name: /^Guardar/ }).first().click();
     await page.locator('.account').getByText('Ana de Teis').waitFor({ state: 'attached' });
+  },
+
+  /** the mailbox: what you leave there, its answer, the mark that tells you and what you take back */
+  async mailbox(device) {
+    const boss = await member(device, 'Ana'), { page } = await member(device, 'Bea');
+    sql(`UPDATE users SET is_admin = 1 WHERE email = '${boss.email}'`);
+    const { secret } = await api(boss.page, 'POST', '/me/2fa/setup', { password: PASSWORD });
+    await api(boss.page, 'POST', '/me/2fa/enable', { code: totp(secret) });
+    const idea = `Más casiñas en el ${device} ${Date.now()}`, open = async () => {
+      await page.goto(`${BASE}/`);
+      await page.locator('.account button.who').click();
+      return page.locator('#account-menu').getByRole('link', { name: /^Buzón/ });
+    };
+    await (await open()).click();
+    await page.getByText('Aún no has enviado nada.').waitFor();
+    await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+    await page.getByText('Escribe algo antes de enviarlo.').waitFor();
+    await page.getByText('Algo que me gusta', { exact: true }).click();
+    await page.getByLabel('¿Qué te gusta?').fill(idea);
+    // what is half written waits for you
+    await page.goto(`${BASE}/friends`);
+    await page.goto(`${BASE}/feedback`);
+    assert(await page.getByLabel('¿Qué te gusta?').inputValue() === idea, 'the draft is still there');
+    await page.route('**/api/feedback', (r) => r.request().method() === 'POST' ? r.abort() : r.continue());
+    await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+    await page.locator('form').getByRole('alert').waitFor();
+    assert(await page.getByLabel('¿Qué te gusta?').inputValue() === idea, 'a failure loses nothing');
+    await page.unroute('**/api/feedback');
+    await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+    await page.getByText('Recibido. ¡Gracias!').waitFor();
+    assert(await page.getByLabel('¿Qué te gusta?').inputValue() === '', 'ready for another');
+    await look(page, device, 'buzon-enviado');
+    await page.getByLabel('¿Qué te gusta?').fill(`${idea}, y otra`);
+    await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+    await page.getByText(`${idea}, y otra`).waitFor();
+
+    // the administration answers one and archives the other
+    await boss.page.goto(`${BASE}/admin`);
+    await boss.page.getByRole('button', { name: /en el buzón/ }).or(boss.page.getByRole('link', { name: /en el buzón/ })).first().click();
+    const row = (text) => boss.page.locator('li', { has: boss.page.getByText(text, { exact: true }) });
+    await row(idea).getByRole('button', { name: 'Contestar' }).click();
+    await row(idea).getByLabel('Tu respuesta a Bea').fill('¡Qué bien!');
+    await look(boss.page, device, 'admin-buzon');
+    await row(idea).getByRole('button', { name: 'Enviar respuesta' }).click();
+    await row(idea).waitFor({ state: 'detached' });
+    await row(`${idea}, y otra`).getByRole('button', { name: 'Archivar' }).click();
+    await row(`${idea}, y otra`).waitFor({ state: 'detached' });
+    await boss.page.getByRole('button', { name: /^Contestados/ }).click();
+    await row(idea).getByText('¡Qué bien!').waitFor();
+
+    // the menu says there is an answer until it is read
+    const entry = await open();
+    assert(/nueva/.test(await entry.innerText()), 'the menu marks the answer');
+    await entry.click();
+    await page.getByText('Te han contestado').waitFor();
+    await page.getByText('¡Qué bien!').waitFor();
+    await look(page, device, 'buzon-respuesta');
+    assert(!/nueva/.test(await (await open()).innerText()), 'read: the mark goes');
+    await page.goto(`${BASE}/feedback`);
+    const mine = page.locator('li', { has: page.getByText(idea, { exact: true }) });
+    await mine.getByRole('button', { name: 'Borrar' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar' }).click();
+    await mine.waitFor({ state: 'detached' });
   },
 
   // -------------------------------------------------------------- the administration

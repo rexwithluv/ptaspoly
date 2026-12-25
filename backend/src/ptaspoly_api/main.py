@@ -15,6 +15,7 @@ from .routers import access as access_requests
 from .routers import (
     admin,
     auth,
+    feedback,
     friends,
     games,
     health,
@@ -92,7 +93,7 @@ def create_app() -> FastAPI:
             response.headers.setdefault(key, value)
         return response
 
-    for module in (auth, access_requests, me, users, friends, reports, invitations, push, games, stream, legal, health,
+    for module in (auth, access_requests, me, users, friends, reports, feedback, invitations, push, games, stream, legal, health,
                    admin, public):
         app.include_router(module.router, prefix=prefix)
     app.include_router(legal.help_router, prefix=prefix)

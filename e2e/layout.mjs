@@ -317,6 +317,12 @@ const SCREENS = [
     else await page.getByRole('tab', { name: /Jugadoras/ }).click();
     await page.waitForTimeout(300);
   }],
+  // the corner of the jail: who is inside, who is passing by and how to leave
+  ['casilla-carcel', `/games/${debtGame.id}`, async (page) => {
+    await page.locator('.board .sq').nth(10).click({ timeout: 5000 });
+    await page.getByRole('dialog', { name: /^Cruising/ }).waitFor({ timeout: 3000 });
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  }, other],
   ['partida-reglas', `/games/${gid}`, async (page) => {
     // «Reglas»: above the board on a desktop, a book in the header on a phone
     await page.getByRole('button', { name: 'Reglas', exact: true }).filter({ visible: true }).first().click({ timeout: 5000 });
@@ -508,7 +514,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['portada', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['portada', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

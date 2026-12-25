@@ -7,7 +7,7 @@ import type { Board, Card, GameState, Group, Localized, Square } from './types';
 /** A game state with nobody playing and every property free: what the board looks like before a game. */
 export function emptyState(board: Board): GameState {
   return {
-    rules: { starting_cash: 1500, salary: 200, jail_fine: 50, max_rounds: null, unmortgage_interest_pct: 10 },
+    rules: { starting_cash: 1500, salary: 200, jail_fine: 50, max_jail_attempts: 3, max_rounds: null, unmortgage_interest_pct: 10 },
     players: [],
     current: 0,
     phase: 'awaiting_roll',

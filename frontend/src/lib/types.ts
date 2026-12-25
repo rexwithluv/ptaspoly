@@ -49,7 +49,7 @@ export type PropertyState = { owner: string | null; level: number; mortgaged: bo
 export type GameState = {
   rules: {
     streetlights_anytime?: boolean;
-    starting_cash: number; salary: number; jail_fine: number; max_rounds: number | null; unmortgage_interest_pct: number;
+    starting_cash: number; salary: number; jail_fine: number; max_jail_attempts: number; max_rounds: number | null; unmortgage_interest_pct: number;
     auction_mode?: 'off' | 'sealed'; auction_min_bid?: number; off_turn_management?: boolean; manual_debts?: boolean;
     mortgaged_transfer_interest?: boolean; streetlights?: boolean; divine_pardon?: boolean; prayer_at_once_for_two?: boolean; two_sided_trades?: boolean;
     limited_buildings?: boolean; house_supply?: number; hotel_supply?: number;

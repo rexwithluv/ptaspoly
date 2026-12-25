@@ -144,8 +144,18 @@ let state = await stateOf(P, A.gid);
 assert(playerIn(state, pid).in_jail, 'landing on "¡A Cruising!" sends you to Cruising');
 await P.page.getByRole('tab', { name: 'Historial' }).click();
 await P.page.locator('.history').getByText('¡Te fuiste de Cruising!').first().waitFor({ timeout: 10000 });
+// tapping that corner tells who is inside and who is only passing by
+await P.page.getByRole('button', { name: /^Cruising/ }).click();
+{
+  const sheet = P.page.getByRole('dialog', { name: /^Cruising/ });
+  const box = (title) => sheet.locator('section').filter({ has: P.page.getByRole('heading', { name: title }) });
+  await box('De Cruising').getByText('Tú', { exact: true }).waitFor();
+  await box('Solo de visita').getByText('Nadie ahora mismo').waitFor();
+  await sheet.getByText('pagar 50 ptas').waitFor();
+  await sheet.getByRole('button', { name: 'Cerrar' }).click();
+}
 await act(P.page, /^Terminar turno/);
-log(`${P.name} went to Cruising`);
+log(`${P.name} went to Cruising, and the corner says who is there`);
 
 // ---------------------------------------------------------------- step by step + end the turn by itself
 await Q.page.goto(`${BASE}/settings#p-play`);

@@ -878,9 +878,9 @@ def serialize_game(
         "pieces": [{"piece": k, "color": c} for k, c in BOARD_PIECES.get(game.board_id, {}).items()]
         if game.status == "lobby" else [],
     }
-    if db is not None and me is not None and game.status == "finished":
-        # for «Revancha»: which of the others are already your friends, by the id your friends list
-        # gives them, so the form does not offer them twice (nobody else's id is shown)
+    if db is not None and me is not None:
+        # which of the others are already your friends, by the id your friends list gives them (nobody
+        # else's id is shown): their name opens their profile, and «Revancha» does not offer them twice
         from .friends import friend_ids
 
         mine = friend_ids(db, viewer.id)

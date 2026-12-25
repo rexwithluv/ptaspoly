@@ -61,7 +61,10 @@ def test_the_accounts_square_with_the_engine(board_id, seed):
     state, now = result.state, datetime(2026, 5, 1)
     facts = new_facts({"rules": rules.model_dump()})
 
+    told = []
+
     def tell(events, auto):
+        told.extend((e.kind, e.player, e.data) for e in events)
         fold(facts, snapshot, [Ev(e.kind, {"player": e.player, **e.data}, auto, now) for e in events], {})
 
     tell(result.events, False)
@@ -81,3 +84,23 @@ def test_the_accounts_square_with_the_engine(board_id, seed):
         assert mine == {k: (v.owner, v.level, v.mortgaged) for k, v in state.properties.items() if v.owner}, result.events
     assert state.phase == Phase.FINISHED
     assert facts["worth"] and facts["end"]
+    # what «Todos tus números» tells, counted again by hand from the same events (v3)
+    for pid in "abcd":
+        mine = [(kind, data) for kind, who, data in told if who == pid]
+        rolls = [data["dice"] for kind, data in mine if kind == "dice_rolled"]
+        paid = [data for kind, data in mine if kind == "paid"]
+        by_hand = {
+            "rolls": len(rolls), "rolled_doubles": sum(a == b for a, b in rolls),
+            "jailed": sum(kind == "went_to_jail" for kind, _ in mine),
+            "jail_doubles": sum(kind == "left_jail" and d["method"] == "doubles" for kind, d in mine),
+            "cards": sum(kind == "card_drawn" for kind, _ in mine),
+            "salary": sum(d["amount"] for kind, d in mine if kind == "passed_go"),
+            "taxes": sum(d["amount"] for d in paid if d["reason"] == "tax"),
+            "rent_paid": sum(d["amount"] for d in paid if d["reason"] == "rent"),
+            "rent": sum(d["amount"] for kind, _, d in told if kind == "paid" and d["reason"] == "rent" and d["to"] == pid),
+            "buys": sum(kind in ("bought", "auction_won") for kind, _ in mine),
+            "mortgages": sum(kind == "mortgaged" for kind, _ in mine),
+            "trades": sum(kind == "trade_executed" and pid in (who, d["to"]) for kind, who, d in told),
+            **{f"sum:{n}": sum(a + b == n for a, b in rolls) for n in range(2, 13)},
+        }
+        assert {k: facts["seats"][pid]["n"].get(k, 0) for k in by_hand} == by_hand, pid

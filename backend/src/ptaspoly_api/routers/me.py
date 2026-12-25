@@ -48,7 +48,7 @@ from ..services.accounts import (
 from ..services.changelog import parse_version, unseen
 from ..services.games import AWAY_TURN_MINUTES, error
 from ..services.profiles import COVERS
-from ..services.stats import player_stats
+from ..services.stats import all_numbers, player_stats
 from ..settings import get_settings
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -253,6 +253,12 @@ def get_me(user: User = Depends(get_account_user), db: Session = Depends(get_db)
 def my_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Your own numbers (#78, #79): games, wins, rent collected, best street and on-time streak."""
     return player_stats(db, user, utcnow())
+
+
+@router.get("/numbers")
+def my_numbers(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """All your numbers, by subject (v3)."""
+    return {"name": user.display_name, "mine": True, "numbers": all_numbers(db, user, utcnow())}
 
 
 @router.get("/profile")

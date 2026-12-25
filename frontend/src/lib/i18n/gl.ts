@@ -288,7 +288,7 @@ export const gl: Dict = {
   'admin.u.filter.unconfirmed': 'Sen confirmar',
   'admin.u.filter.disabled': 'Desactivadas',
   'admin.u.showing': (p: P) => `${p.n} de ${p.total}`,
-  'admin.u.confirm': 'Confirmar o seu correo',
+  'admin.u.confirm': 'Confirmar correo',
   'admin.u.confirm_title': (p: P) => `¿Confirmar o correo de ${p.name}?`,
   'admin.u.confirm_body': (p: P) => `Para quen non recibe a mensaxe. Asegúrate antes de que ${p.email} é seu: aí chegan os avisos e a ligazón para cambiar o contrasinal.`,
   'admin.u.confirmed': 'Correo confirmado',

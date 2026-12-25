@@ -170,6 +170,7 @@ def _register(body: RegisterIn, password_hash: str, request: Request, response: 
         address=body.address,
         pronouns=(body.pronouns or "").strip() or None,
         username=username,
+        last_seen_at=utcnow(),
         # a new account has nothing "new" to be told about
         last_seen_version=get_settings().version if parse_version(get_settings().version) else None,
     )

@@ -81,7 +81,7 @@
 {#snippet actions(u: UserRow, small: boolean)}
   {#if u.id !== session.me?.id && (!u.is_admin || u.two_factor || !u.verified)}
     <div class="actions" class:line={small}>
-      {#if !u.verified}<button class="secondary" class:small onclick={() => confirmEmail(u)}>{t('admin.u.confirm')}</button>{/if}
+      {#if !u.verified}<button class="secondary confirm" class:small onclick={() => confirmEmail(u)}>{t('admin.u.confirm')}</button>{/if}
       {#if u.two_factor}<button class="secondary" class:small onclick={() => resetTwoFactor(u)}>{t('admin.tfa_reset')}</button>{/if}
       {#if !u.is_admin}<button class={u.disabled || small ? 'secondary' : 'quiet danger'} class:small onclick={() => toggle(u)}>{#if !u.disabled && !small}<Icon name="alert" />{/if}{u.disabled ? t('admin.enable') : t('admin.disable')}</button>{/if}
     </div>
@@ -94,8 +94,8 @@
     <label>{t('admin.search')}<input type="search" bind:value={q} /></label>
     <button type="submit" class="secondary" disabled={busy}>{t('admin.search_btn')}</button>
   </form>
-  <Filters label={t('admin.u.filters')} value={filter} onpick={pick}
-    items={USER_FILTERS.map((f) => ({ key: f, text: t(`admin.u.filter.${f}`), count: counts?.[f] }))} />
+  <div class="pick"><Filters label={t('admin.u.filters')} value={filter} onpick={pick}
+    items={USER_FILTERS.map((f) => ({ key: f, text: t(`admin.u.filter.${f}`), count: counts?.[f] }))} /></div>
   {#if !users}
     {#if !error}<p class="muted">{t('common.loading')}</p>{/if}
   {:else if users.length === 0}
@@ -130,7 +130,7 @@
         <li data-user-row>
           <button class="plain r" onclick={() => { error = null; openId = u.id; }}>
             <span class="t">
-              <span><strong>{u.display_name}</strong>{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled}{' '}<span class="badge bad">{t('admin.disabled')}</span>{/if}{#if !u.verified}{' '}<span class="badge">{t('admin.unverified')}</span>{/if}</span>
+              <span><strong>{u.display_name}</strong>{#if u.username}{' '}<span class="muted nick">@{u.username}</span>{/if}{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled}{' '}<span class="badge bad">{t('admin.disabled')}</span>{/if}{#if !u.verified}{' '}<span class="badge">{t('admin.unverified')}</span>{/if}</span>
               <span class="muted">{t('admin.user_line', { games: u.games, when: u.last_seen_at ? formatDateTime(u.last_seen_at) : null })}</span>
             </span>
             <Icon name="next" />
@@ -165,6 +165,8 @@
 <style>
   .find { display: flex; align-items: flex-end; gap: 8px; }
   .find label { flex: 1; min-width: 0; }
+  .pick { min-width: 0; padding-top: 8px; }
+  .actions .confirm { white-space: nowrap; }
   .nick { font-weight: 400; font-family: var(--font-body, inherit); }
   .list { list-style: none; margin: 0; padding: 0; }
   .list li + li { border-top: 1px solid var(--line); }

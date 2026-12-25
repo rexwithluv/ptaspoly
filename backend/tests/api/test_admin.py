@@ -71,6 +71,7 @@ def test_accounts_by_pages_filters_and_nick(register, db):
     page = get(limit=2)
     assert [u["display_name"] for u in page["users"]] == ["Noax1", "Noa_1"] and page["more"]
     assert page["counts"]["all"] == 5
+    assert all(u["last_seen_at"] for u in page["users"])  # creating the account is coming in
     rest = get(limit=2, offset=4)
     assert [u["display_name"] for u in rest["users"]] == ["Admin"] and not rest["more"]
     # by nick, and «_» is a letter like any other, not «anything»

@@ -287,7 +287,7 @@ export const es = {
   'admin.u.filter.unconfirmed': 'Sin confirmar',
   'admin.u.filter.disabled': 'Desactivadas',
   'admin.u.showing': (p: P) => `${p.n} de ${p.total}`,
-  'admin.u.confirm': 'Confirmar su correo',
+  'admin.u.confirm': 'Confirmar correo',
   'admin.u.confirm_title': (p: P) => `¿Confirmar el correo de ${p.name}?`,
   'admin.u.confirm_body': (p: P) => `Para quien no recibe el mensaje. Asegúrate antes de que ${p.email} es suyo: ahí llegan los avisos y el enlace para cambiar la contraseña.`,
   'admin.u.confirmed': 'Correo confirmado',

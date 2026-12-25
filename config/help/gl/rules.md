@@ -7,6 +7,8 @@ Merca rúas, xunta **grupos de cor** e constrúe **casiñas** e **igrexas** (no 
 - Cada vez que pasas pola **Saída** (ou caes nela) cobras **200 ptas**.
 - Non fai falta estar á vez: cada quenda ten o seu prazo e a app avísate cando che toca.
 
+**Se é a túa primeira vez,** xoga antes unha **partida de práctica**: ti e dous bots que contestan ao momento, sen reloxo e cun consello a primeira vez que pasa cada cousa. Son dez roldas e non conta para nada. Tela arriba nesta páxina e no Inicio, se aínda non xogaches. Só podes ter unha á vez, e bórrase se pasas 7 días sen tocala.
+
 ## A túa quenda, paso a paso
 ![Os catro pasos dunha quenda: tirar os dados, avanzar, mercar ou poxar a rúa e rematar a quenda](fig:turno)
 

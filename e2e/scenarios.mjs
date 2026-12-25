@@ -34,7 +34,7 @@ async function newPlayer(name) {
   for (const box of await page.getByRole('checkbox').all()) await box.check(); // terms and 18+
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
-  await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
+  await page.locator('.practice').getByRole('button', { name: 'Ahora no' }).click();
   await page.waitForURL(new RegExp(`${BASE}/?$`));
   return { name, page };
 }
@@ -1193,6 +1193,40 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   const paid = await api(ana, 'POST', `/games/${id}/trades`, { to: bot.id, give: { squares: [street.id] }, receive: { cash: 50 } });
   assert(paid.status === 'accepted', 'a bot accepts a good deal at once');
   log(`a game with ${bot.name} (bot): the worker played its turn, it shows its mark, and it answers trades: no, a counter-offer, yes`);
+}
+
+// ---------------------------------------------------------------- the practice game (v3): from Inicio to the end card
+{
+  const pau = await register('Pau');
+  const p = pau.page;
+  await p.getByRole('button', { name: 'Jugar una de práctica' }).click();
+  await p.waitForURL(/\/games\/(?!new)[^/]+$/);
+  const id = p.url().split('/').pop();
+  const tip = p.locator('.tip');
+  // the bots may have gone first: their turns came with the game, so it is already Pau's
+  await tip.getByRole('heading', { name: 'Te toca tirar' }).waitFor({ timeout: 15000 });
+  await p.screenshot({ path: `${SHOTS}/scenario-practice.png` });
+  let g = await api(pau, 'GET', `/games/${id}`);
+  assert(g.practice && g.my_turn && g.turn_deadline === null && g.participants.filter((x) => x.is_bot).length === 2, 'two bots, my turn and no clock');
+  await tip.getByRole('button', { name: 'Entendido' }).click();
+  await tip.getByRole('heading', { name: 'Te toca tirar' }).waitFor({ state: 'detached' });
+  await p.reload();
+  await p.getByRole('button', { name: 'Tirar los dados' }).first().waitFor();
+  assert(!(await tip.getByRole('heading', { name: 'Te toca tirar' }).count()), 'advice already read does not come back');
+  // the bots play inside the move: no waiting for the worker
+  while ((g = await api(pau, 'GET', `/games/${id}`)).turn_number < 4) {
+    const type = ['roll', 'decline', 'auto_liquidate', 'end_turn'].find((x) => g.allowed_actions.includes(x));
+    g = (await api(pau, 'POST', `/games/${id}/actions`, { type, version: g.version })).game;
+    assert(g.my_turn, 'the bots answer at once');
+  }
+  // one is enough at a time, and it can be left without a trace
+  await open(pau, id);
+  await p.getByRole('button', { name: 'Dejar la práctica' }).click();
+  await p.getByRole('alertdialog').getByRole('button', { name: 'Dejar la práctica' }).click();
+  await p.waitForURL(new RegExp(`${BASE}/?$`));
+  assert((await api(pau, 'GET', '/games')).length === 0, 'nothing is left of it');
+  await p.getByRole('button', { name: 'Jugar una de práctica' }).waitFor();
+  log('the practice game: advice read once, bots that answer at once, no clock, and it leaves nothing behind');
 }
 
 await browser.close();

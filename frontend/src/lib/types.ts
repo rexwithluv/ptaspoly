@@ -188,6 +188,8 @@ export type Game = {
   archived_at?: string | null;
   /** listed in «Find a game» (#34) */
   public?: boolean;
+  /** a practice game (v3): you and two bots, no clock, counts for nothing */
+  practice?: boolean;
   /** who it is for (#23) */
   tone?: Tone | null;
   /** in the room, on a board with tokens of its own: the ones to choose from (empty elsewhere) */

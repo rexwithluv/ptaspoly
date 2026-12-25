@@ -103,7 +103,7 @@ async function newPlayer(name, device, address = 'f') {
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
   await axe(page, 'welcome');
-  await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
+  await page.locator('.practice').getByRole('button', { name: 'Ahora no' }).click();
   await page.waitForURL(new RegExp(`${BASE}/?$`));
   // home (v3): a new account has nobody in the square yet, and is told how to start; generic texts follow the form of address (#74)
   await page.getByRole('link', { name: 'Trae a tu gente' }).waitFor();

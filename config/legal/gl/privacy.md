@@ -57,6 +57,7 @@ Quen administra ve o nome e o correo das solicitudes de acceso para decidir se d
 ## Canto tempo os gardamos
 - Conta e partidas comezadas ou rematadas: mentres teñas a conta, porque son o teu historial e o do resto de participantes.
 - Salas que nunca comezaron: bórranse tras {lobby_days} días sen actividade (se ninguén entra nin escribe).
+- A túa partida de práctica: ata que a deixas ou empezas outra, ou tras 7 días sen tocala.
 - Imaxes do chat: bórranse {chat_image_days} días despois de que remate a partida (ou de que se arquive), e antes se borras a mensaxe ou a túa conta. O texto da mensaxe queda; no canto da imaxe pon «Imaxe caducada».
 - Contas que nunca verificaron o correo nin xogaron ningunha partida: bórranse aos {unverified_days} días.
 - Solicitudes de acceso: se non confirmas o correo, bórranse aos {access_unconfirmed_days} días; se agardan resposta, gárdanse ata tela; xa respondidas, bórranse aos {access_decided_days} días.

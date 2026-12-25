@@ -71,7 +71,7 @@ async function person(name, onWelcome) {
     await phone.goto(`${BASE}/welcome`);
     await onWelcome(p);
   }
-  await desktop.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
+  await desktop.locator('.practice').getByRole('button', { name: 'Ahora no' }).click();
   await desktop.waitForURL(new RegExp(`${BASE}/?$`));
   return p;
 }

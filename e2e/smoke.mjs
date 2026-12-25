@@ -105,7 +105,8 @@ async function newPlayer(name, device, address = 'f') {
   await axe(page, 'welcome');
   await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
   await page.waitForURL(new RegExp(`${BASE}/?$`));
-  // home (#78): a new account gets no paper, just how to start; generic texts follow the form of address (#74)
+  // home (v3): a new account has nobody in the square yet, and is told how to start; generic texts follow the form of address (#74)
+  await page.getByRole('link', { name: 'Trae a tu gente' }).waitFor();
   await page.getByText(HOME_START[address]).waitFor({ timeout: 8000 });
   await axe(page, 'home (new account)');
   await page.getByRole('link', { name: 'Partidas', exact: true }).click();
@@ -665,27 +666,31 @@ await Promise.all([ana, bea].map(async (p) => {
 }));
 log('four themes in light and dark applied, captured and checked with axe (mobile and desktop)');
 
-// ---------------------------------------------------------------- home: "O Xornal" once a day, then the summary (#78)
+// ---------------------------------------------------------------- home: her people in the square and O Xornal (v3)
 await bea.page.goto(`${BASE}/`);
-await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
-await axe(bea.page, 'home: O Xornal');
-assert(!/quedan\s+quedan/i.test(await bea.page.locator('.xornal').innerText()), 'the headline says «quedan» once');
-await bea.page.getByRole('button', { name: 'Ir a mi resumen' }).click();
-await bea.page.getByRole('heading', { name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
-// her numbers come with the summary, a moment later. Only «partidas jugadas» is always there: rent, best street and
-// streak depend on the dice (and an expired turn resets the streak), so they are not counted on
-await bea.page.locator('.tile').first().waitFor({ timeout: 10000 });
-assert(await bea.page.locator('.tile', { hasText: /partidas? (jugadas?|ganadas)/ }).count() === 1, 'her numbers on the summary, as tiles');
-// the scene of the moment: the date, and a line for the time of day (#home C)
-assert(await bea.page.locator('header.scene .line').innerText() !== '', 'a line for the moment');
-assert(await bea.page.getByRole('navigation', { name: 'Atajos' }).getByRole('link').count() === 4, 'four shortcuts');
-await axe(bea.page, 'home: summary');
-await bea.page.reload();
-await bea.page.getByRole('heading', { name: /, Bea$/ }).waitFor();
-assert(await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).count() === 0, 'the paper only once a day');
-await bea.page.getByRole('button', { name: /Leer O Xornal/ }).click();
-await bea.page.getByRole('heading', { name: 'O Xornal de PtasPoly' }).waitFor();
-log('home: O Xornal the first time of the day, then the summary; it can be read again');
+await bea.page.getByRole('heading', { level: 1, name: /^Buen(os|as) (días|tardes|noches), Bea$/ }).waitFor();
+await bea.page.getByRole('heading', { name: 'O Xornal', exact: true }).waitFor();
+// whoever sits at a table with her is there, friends or not; with no friendship, their link goes to the game they share
+await bea.page.getByRole('region', { name: 'Tu gente' }).getByRole('link', { name: /^Ana/ }).waitFor();
+assert(/\/games\//.test(await bea.page.getByRole('region', { name: 'Tu gente' }).getByRole('link', { name: /^Ana/ }).getAttribute('href')), 'no profile of someone who is not a friend');
+assert(await bea.page.getByRole('navigation', { name: 'Empezar a jugar' }).getByRole('link').count() === 2, 'new game and find a game');
+await axe(bea.page, 'home');
+{
+  // a reaction: one each, it can be changed and taken off (the news depend on the dice: only if there is one that is not hers)
+  const buttons = bea.page.locator('.react').first().getByRole('button');
+  if (await buttons.count()) {
+    await buttons.nth(0).click();
+    await bea.page.locator('.react').first().locator('button[aria-pressed="true"]', { hasText: '1' }).waitFor();
+    await buttons.nth(1).click();
+    await bea.page.locator('.react').first().getByRole('button', { name: 'Jajá: 1', pressed: true }).waitFor();
+    assert(await bea.page.locator('.react').first().locator('button[aria-pressed="true"]').count() === 1, 'one reaction each');
+    await axe(bea.page, 'home with a reaction');
+    await buttons.nth(1).click();
+    await bea.page.locator('.react').first().getByRole('button', { name: 'Jajá', exact: true, pressed: false }).waitFor();
+    log('O Xornal: react, change it and take it off');
+  }
+}
+log('home: her people in the square, her turns and O Xornal');
 
 // ---------------------------------------------------------------- free properties, square chips, autopilot
 await bea.page.goto(`${BASE}/settings`);
@@ -701,18 +706,18 @@ await pick(bea.page, 'Claro u oscuro', 'Automático');
   await bea.page.waitForURL(/\/games\/new$/);
   await bar.locator('[aria-current]').waitFor();
   assert(await bar.locator('[aria-current]').innerText() === 'Partidas', 'an old link to the boards lands on the new game, inside Partidas');
-  for (const [path, name] of [['/games/new', 'Volver a Partidas'], ['/games/public', 'Volver a Partidas'], ['/boards/usc', 'Volver a Nueva partida'], ['/settings', 'Volver a Inicio'], ['/profile', 'Volver a Inicio'], ['/help', 'Volver a Inicio'], ['/news', 'Volver a Inicio'], ['/privacy', 'Volver a Inicio']]) {
+  for (const [path, name] of [['/games/new', 'Volver a Partidas'], ['/games/public', 'Volver a Partidas'], ['/boards/usc', 'Volver a Nueva partida'], ['/settings', 'Volver a Inicio'], ['/profile', 'Volver a Inicio'], ['/profile/edit', 'Volver a Perfil'], ['/achievements', 'Volver a Perfil'], ['/help', 'Volver a Inicio'], ['/news', 'Volver a Inicio'], ['/privacy', 'Volver a Inicio']]) {
     await bea.page.goto(`${BASE}${path}`);
     await back(name).waitFor();
     assert(await back(name).count() === 1, `one «${name}» in ${path}`);
   }
   await back('Volver a Inicio').click();
-  await bea.page.locator('header.scene').waitFor();
+  await bea.page.getByRole('heading', { name: 'O Xornal', exact: true }).waitFor();
   await bea.page.goto(`${BASE}/games/new`);
   await back('Volver a Partidas').click();
   await bea.page.getByRole('heading', { level: 1, name: 'Tus partidas' }).waitFor();
   await bar.getByRole('link', { name: 'Inicio', exact: true }).click();
-  await bea.page.locator('header.scene').waitFor();
+  await bea.page.getByRole('heading', { name: 'O Xornal', exact: true }).waitFor();
   log('the bar: Home is the coin, the sections say where you are, and «Volver» goes to Partidas, Inicio or the game being created');
 }
 // the account menu (#111): profile, settings and sign out; Escape closes it and gives the focus back
@@ -730,17 +735,20 @@ await bea.page.getByRole('link', { name: 'Ajustes' }).waitFor({ state: 'hidden' 
 assert(await menuButton.evaluate((b) => b === document.activeElement), 'Escape gives the focus back to the menu button');
 await menuButton.click();
 await bea.page.getByRole('link', { name: 'Perfil' }).click();
-await bea.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+await bea.page.getByRole('heading', { level: 1, name: 'Bea' }).waitFor();
+await axe(bea.page, 'your profile (desktop)');
 // old links to moved sections land in Settings
 await bea.page.goto(`${BASE}/`);
 await bea.page.goto(`${BASE}/profile#p-security`);
 await bea.page.waitForURL(/\/settings#p-security$/, { waitUntil: 'commit' });
 await bea.page.goto(`${BASE}/profile`);
 // the router must be up before the hash changes, or nobody hears it
-await bea.page.getByRole('heading', { name: 'Tu perfil' }).waitFor();
+await bea.page.getByRole('heading', { level: 1, name: 'Bea' }).waitFor();
 await bea.page.evaluate(() => { location.hash = '#p-notifications'; });
 await bea.page.waitForURL(/\/settings#p-notifications$/, { waitUntil: 'commit' });
 await bea.page.goto(`${BASE}/profile`);
+await bea.page.getByRole('link', { name: 'Editar perfil' }).click();
+await bea.page.getByRole('heading', { level: 1, name: 'Editar perfil' }).waitFor();
 log('account menu: open, Escape, profile; old links go to Settings');
 // #74 and #111: @nick checked while typing, pronouns and form of address, then seen by the others in the game
 const beaNick = `bea_${String(stamp).slice(-8)}`;
@@ -763,12 +771,62 @@ await bea.page.getByText(`@${beaNick} está libre.`).waitFor();
 assert(await bea.page.locator('.mine').getByText(`@${beaNick}`).count() === 1, 'how the others see you, live');
 await bea.page.getByLabel('Pronombres (opcional)').fill('ella');
 await pick(bea.page, /hablemos de ti/, 'En femenino');
+await bea.page.getByLabel('Tu frase (opcional)').fill('Compro primero y pregunto después.');
+await bea.page.getByRole('radio', { name: 'La ría' }).check();
+assert(await bea.page.locator('.mine').getByText('«Compro primero y pregunto después.»').count() === 1, 'the phrase, live');
 await bea.page.getByText('Cambios sin guardar').waitFor();
 await bea.page.getByRole('button', { name: 'Guardar', exact: true }).click();
 await bea.page.getByText('Guardado').first().waitFor();
 assert(await bea.page.getByText('Cambios sin guardar').count() === 0, 'the bar to save goes once saved');
 await axe(bea.page, 'profile with identity');
-await bea.page.locator('.tiles').getByText(/partidas? jugadas?/).waitFor(); // her own numbers
+// her profile, as her friends will see it: numbers, last games, what they see, and the deed to share
+await bea.page.locator('main').getByRole('link', { name: 'Volver a Perfil' }).click();
+await bea.page.getByText('«Compro primero y pregunto después.»').waitFor();
+await bea.page.locator('.tiles').getByText(/partidas? jugadas?/).waitFor();
+await bea.page.getByRole('button', { name: /^Lo ven tus amistades/ }).click();
+{
+  const seen = bea.page.getByRole('dialog', { name: 'Lo que ven tus amistades' });
+  await seen.getByRole('checkbox', { name: 'Tus últimas partidas' }).uncheck();
+  await bea.page.getByText('Guardado').first().waitFor();
+  await axe(bea.page, 'profile: what your friends see');
+  await seen.getByRole('button', { name: 'Cerrar' }).click();
+  await bea.page.getByText('Ocultas tus últimas partidas.').waitFor();
+  await bea.page.getByRole('button', { name: 'Compartir' }).click();
+  const deed = bea.page.getByRole('dialog', { name: 'Compartir tu escritura' });
+  const picture = deed.getByRole('img', { name: /^Escritura de propiedad de Bea\. «Compro primero y pregunto después\.»\. Partidas jugadas: \d+/ });
+  await picture.waitFor();
+  assert(await picture.evaluate(async (i) => { await i.decode(); return i.naturalWidth; }) === 1080, 'the picture is drawn');
+  const [file] = await Promise.all([bea.page.waitForEvent('download'), deed.getByRole('link', { name: 'Guardar' }).click()]);
+  assert(file.suggestedFilename() === `ptaspoly-${beaNick}.png`, `the deed is kept as a file (${file.suggestedFilename()})`);
+  await axe(bea.page, 'profile: share your deed');
+  await deed.getByRole('button', { name: 'Cerrar' }).click();
+  log('profile: phrase, cover, hidden parts and the deed as a picture');
+}
+// an achievement: waiting to be claimed, its prize tried on and worn, and the showcase
+{
+  const p = bea.page, id = sql(`SELECT id FROM users WHERE email = 'bea.${stamp}@example.com'`).trim();
+  sql(`DELETE FROM achievements WHERE user_id = ${id} AND achievements.key = 'night_owl'`);
+  sql(`INSERT INTO achievements VALUES (NULL, ${id}, 'night_owl', 1, NOW(), NOW(), NULL, 0, NULL)`);
+  await p.goto(`${BASE}/profile`);
+  await p.getByRole('link', { name: /^Ver tus logros/ }).click();
+  await p.getByRole('heading', { level: 1, name: 'Logros' }).waitFor();
+  const medal = p.locator('.line + .grid').getByRole('button', { name: /^Ave nocturna/ });
+  await medal.waitFor();
+  await axe(p, 'achievements');
+  await medal.click();
+  await axe(p, 'achievement: to claim');
+  await p.getByRole('dialog', { name: 'Ave nocturna' }).getByRole('button', { name: 'Reclamar' }).click();
+  const prize = p.getByRole('dialog', { name: 'Farolas de noche' });
+  await prize.getByRole('button', { name: 'Ponérmela' }).waitFor();
+  await axe(p, 'achievement: trying on its prize');
+  await prize.getByRole('button', { name: 'Ponérmela' }).click();
+  await prize.waitFor({ state: 'detached' });
+  assert(sql(`SELECT cover FROM users WHERE id = ${id}`).trim() === 'farolas', 'the cover that was won is worn');
+  await p.goto(`${BASE}/profile`);
+  await p.getByRole('heading', { name: 'Vitrina', exact: true }).waitFor();
+  await axe(p, 'your profile with achievements');
+  log('achievements: claim one, wear its prize, and the showcase');
+}
 await open(ana, gameUrl);
 // on a phone «Jugadoras» is not a tab (#151): the money under the board opens the detail
 await ana.page.locator('button.strip').click();
@@ -898,7 +956,10 @@ await axe(cris.page, 'settings');
 {
   const p = cris.page;
   await p.goto(`${BASE}/profile`);
-  await axe(p, 'profile (phone)');
+  await p.getByRole('heading', { level: 1, name: 'Cris' }).waitFor();
+  await axe(p, 'your profile (phone)');
+  await p.goto(`${BASE}/profile/edit`);
+  await axe(p, 'profile: edit (phone)');
   const row = p.getByRole('button', { name: /^Ficha y color/ });
   await row.click();
   const sheet = p.getByRole('dialog', { name: 'Ficha y color' });
@@ -1248,6 +1309,27 @@ await axe(cris.page, 'news (gl)');
   await bea.page.getByRole('heading', { name: /Tus amistades/ }).waitFor();
   await bea.page.locator('.people').getByText('Ana', { exact: true }).first().waitFor();
   log('friends: Ana adds Bea by her code link, Bea sees the request in the bar and accepts');
+  // a friend's profile: from the list, you against them, without what she hides; and the challenge
+  await ana.page.goto(`${BASE}/`); // from the list itself only the #part would change, and it would stay as it was
+  await ana.page.goto(`${BASE}/friends#amistades`);
+  await ana.page.getByRole('link', { name: /^Bea/ }).click();
+  await ana.page.getByRole('heading', { level: 1, name: 'Bea' }).waitFor();
+  await ana.page.getByText('«Compro primero y pregunto después.»').waitFor();
+  await ana.page.getByRole('row', { name: /subastas ganadas/ }).waitFor();
+  await ana.page.getByRole('heading', { name: 'Sus números' }).waitFor();
+  assert(await ana.page.getByRole('heading', { name: 'Últimas partidas' }).count() === 0, 'what she hides is not there');
+  await axe(ana.page, "a friend's profile (phone)");
+  await ana.page.getByRole('button', { name: 'Más opciones: Bea' }).click();
+  await ana.page.getByRole('button', { name: 'Bloquear', exact: true }).waitFor();
+  await axe(ana.page, "a friend's profile: menu (phone)");
+  await ana.page.keyboard.press('Escape');
+  await ana.page.getByRole('link', { name: 'Retar a una partida' }).click();
+  await ana.page.waitForURL(/\/games\/new\?friend=\d+$/);
+  await ana.page.waitForFunction(() => document.querySelector('input[type=checkbox]:checked[value]'));
+  assert(await ana.page.getByRole('group', { name: /^Invitar \(/ }).getByRole('checkbox', { name: /Bea/ }).isChecked(), 'the challenge starts with Bea invited');
+  await ana.page.goto(`${BASE}/friends/999999`);
+  await ana.page.getByText('Aquí no hay nadie. Solo puedes ver el perfil de tus amistades.').waitFor();
+  log("friends: Bea's profile, and a game with her in one tap");
   // Ana starts a room with Bea in it straight away
   await ana.page.goto(`${BASE}/games/new`);
   await ana.page.getByLabel('Nombre de la partida').fill('Os xoves');

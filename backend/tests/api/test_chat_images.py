@@ -318,7 +318,7 @@ def test_the_privacy_policy_tells_how_long_pictures_stay(client):
     from ptaspoly_api.settings import get_settings
 
     days = get_settings().retention_chat_image_days
-    assert days == 30 and legal_versions()["privacy"] == 6
+    assert days == 30 and legal_versions()["privacy"] >= 6
     for locale, word in (("es", "imágenes"), ("gl", "imaxes")):
         text = client.get(f"{API}/legal/privacy", params={"locale": locale}).json()["markdown"]
         assert word in text and f"{days} d" in text, locale

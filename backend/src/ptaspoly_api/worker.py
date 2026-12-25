@@ -18,7 +18,7 @@ from ptaspoly_engine import SecureDice
 from .db import get_sessionmaker, utcnow
 from .logs import setup_logging
 from .notifications.dispatcher import Dispatcher
-from .services import access, bots, prayers, retention
+from .services import access, achievements, bots, prayers, retention
 from .services.auctions import resolve_due
 from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
@@ -79,6 +79,8 @@ class Worker:
             expire_offers(db)
         with self.sessions() as db:
             send_reminders(db)
+        with self.sessions() as db:
+            achievements.read_games(db)
         with self.sessions() as db:
             self.dispatcher.process_pending(db)
         with self.sessions() as db:

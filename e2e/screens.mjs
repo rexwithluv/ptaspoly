@@ -170,6 +170,8 @@ await goto(ana, '/games');
 await shot('mis-partidas-vacia', ana.pages);
 await goto(ana, '/profile');
 await shot('perfil', ana.pages);
+await goto(ana, '/achievements');
+await shot('logros', ana.pages);
 await goto(ana, '/settings');
 await shot('ajustes', ana.pages);
 await goto(ana, '/games/new');
@@ -292,11 +294,9 @@ await shot('chat-con-mensajes', turnOfDebt.pages);
 await api(ana.desktop, 'POST', '/games', { name: 'Sala nueva', board_id: 'usc' });
 await goto(ana, '/games');
 await shot('mis-partidas', ana.pages);
-// home: the first visit of the day opens on the paper, then the summary (#78)
+// home (v3)
 await goto(ana, '/');
-await shot('inicio-xornal', ana.pages);
-for (const page of Object.values(ana.pages)) await page.getByRole('button', { name: 'Ir a mi resumen' }).click();
-await shot('inicio-resumen', ana.pages);
+await shot('inicio', ana.pages);
 
 // the end of a game
 {

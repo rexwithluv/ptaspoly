@@ -15,11 +15,13 @@ from sqlalchemy.orm import Session
 from ..db import utcnow
 from ..models import (
     AccessRequest,
+    Achievement,
     AuctionBid,
     AuctionRow,
     EmailToken,
     Game,
     GameEvent,
+    GameFeats,
     GameMessage,
     GameMessageImage,
     GameParticipant,
@@ -27,6 +29,7 @@ from ..models import (
     InvitationUse,
     LegalAcceptance,
     LobbyRemoval,
+    NewsReaction,
     Notification,
     NotificationPreference,
     PushSubscription,
@@ -81,6 +84,9 @@ def delete_games(db: Session, game_ids: list[int]) -> None:
     db.execute(update(Report).where(Report.game_id.in_(game_ids)).values(game_id=None))
     db.execute(delete(GameMessageImage).where(GameMessageImage.game_id.in_(game_ids)))
     db.execute(delete(GameMessage).where(GameMessage.participant_id.in_(seats)))
+    db.execute(delete(NewsReaction).where(NewsReaction.event_id.in_(
+        select(GameEvent.id).where(GameEvent.game_id.in_(game_ids)))))
+    db.execute(delete(GameFeats).where(GameFeats.game_id.in_(game_ids)))
     db.execute(delete(GameEvent).where(GameEvent.game_id.in_(game_ids)))
     db.execute(delete(Notification).where(Notification.game_id.in_(game_ids)))
     db.execute(update(Invitation).where(Invitation.game_id.in_(game_ids)).values(game_id=None))
@@ -110,8 +116,10 @@ def delete_users(db: Session, user_ids: list[int]) -> None:
     """Delete accounts that have no seats (see stale_unverified_accounts) and their personal data."""
     if not user_ids:
         return
+    db.execute(delete(NewsReaction).where(NewsReaction.achievement_id.in_(
+        select(Achievement.id).where(Achievement.user_id.in_(user_ids)))))
     for model in (UserSession, PushSubscription, NotificationPreference, EmailToken, Notification,
-                  LegalAcceptance, SecurityEvent, LobbyRemoval):
+                  LegalAcceptance, SecurityEvent, LobbyRemoval, NewsReaction, Achievement):
         db.execute(delete(model).where(model.user_id.in_(user_ids)))
     db.execute(update(InvitationUse).where(InvitationUse.user_id.in_(user_ids)).values(user_id=None))
     db.execute(update(Invitation).where(Invitation.created_by.in_(user_ids)).values(created_by=None))

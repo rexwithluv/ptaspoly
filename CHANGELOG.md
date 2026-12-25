@@ -17,11 +17,33 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Y con su propio aspecto.** Mientras tienes abierta una partida del BoyBerry, toda la pantalla se viste de noche y de neón, sea cual sea tu tema. Al salir vuelve el tuyo.
 - **Once fichas que solo salen en ese tablero,** cada una con su color: mora, abanico, bola de espejos, cóctel, antifaz, labios, candado, berenjena, melocotón, salpicadura y tacón. En la sala, «Cambiar ficha» te deja elegir entre las libres.
 - **Cada carta del BoyBerry tiene dos frases,** y sale una u otra. En «Tableros» puedes leer las dos.
+- **Siete logros que solo se consiguen en el BoyBerry,** con dos portadas, un marco de neón y un título de premio.
 - **Música propia: perreo.** Con su bajo gordo y una voz robótica que suelta algún «uah». Como toda la música, está apagada hasta que la actives en Ajustes.
+
+- **El Inicio, nuevo: tu gente en una plaza.** Quien te espera, delante y con su frase; después, quien está jugando. La plaza cambia con la hora, algún día orballa y de noche se encienden las farolas. Toca a una amistad para abrir su perfil.
+- **«O Xornal» es ahora el tablón de noticias de tu gente.** Victorias, bancarrotas, iglesias y alquileres grandes de tus partidas y de tus amistades, con la más sonada en portada. Ya no sale solo una vez al día.
+- **Reacciona a las noticias** con «¡Viva!», «Jajá» o «Pésame». Una por noticia, y puedes cambiarla o quitarla.
+- **De una partida que no juegas** solo se cuenta lo que hizo tu amistad: ni qué partida es ni con quién. Si no quieres salir, oculta tus últimas partidas en tu perfil.
+- **Tus números ya no están en el Inicio:** ahora viven en tu perfil.
+- **Tu perfil es ahora una página que pueden visitar tus amistades.** Con una portada de tu color, tu ficha, una frase tuya, tus números y tus últimas partidas. Solo la ven ellas, y puedes ocultar los números y las partidas.
+- **El perfil de cada amistad.** Toca su nombre en «Amistades»: verás cómo os va cuando jugáis en la misma partida (victorias, alquileres, subastas y bancarrotas) y podrás retarla a una partida con un botón.
+- **Tu escritura, para compartir.** Una imagen con tu ficha, tu frase y tus números, para mandarla por donde quieras o guardarla. Si ocultas tus números, no salen.
+- **Cuatro portadas para elegir:** la villa, la ría, la noche y el campus. Y una frase de hasta 80 letras.
+- **Logros: 91, y nueve son secretos.** Por madrugar, por levantar iglesias, por quedarte sin blanca, por ganar en pocos turnos... Algunos tienen varios niveles. Están en «Logros», en el menú de tu cuenta y en tu perfil, con lo que llevas de cada uno.
+- **Los de tus partidas de antes también cuentan.** La primera vez puedes encontrarte unos cuantos por reclamar.
+- **Reclámalos y llévate el premio:** portadas nuevas para el perfil, marcos para tu ficha y títulos bajo tu nombre. Te los pones al momento o cuando quieras, en «Editar perfil».
+- **Tu vitrina.** Elige tres logros para enseñarlos en tu perfil y en tu escritura. En «Te falta poco» ves los que tienes más cerca.
+- **«O Xornal» cuenta los logros de tu gente.** Los secretos, sin decir cuál es. Si no quieres que se vean los tuyos, ocúltalos en tu perfil.
+- **Cambian los textos de privacidad:** al entrar te pedirá que los leas y los aceptes, porque ahora explican quién ve tu perfil y tus logros y qué sale en «O Xornal».
 
 ### Para quien administra
 
-- **No hay que hacer nada al desplegar.** Las fichas se guardan por partida, como hasta ahora, y no hay migración.
+- **Tres migraciones nuevas:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`); `681706e91f56`, con la tabla `news_reactions`; y `5e9c1a7b3d04`, con las tablas `achievements` y `game_feats` y las columnas de los premios en `users`. No tocan los datos que ya hay.
+- **Los logros los calcula el worker.** Al arrancar lee poco a poco las partidas que ya existen, así que los logros de antes pueden tardar un rato en salir. No hay que hacer nada.
+- **Rutas nuevas de la API:** `GET /api/me/profile` y `GET /api/friends/{id}/profile`, que responde 404 a quien no tiene amistad con esa persona; `GET /api/me/achievements`, `POST /api/me/achievements/claim` y `PUT /api/me/news/{id}/reaction`.
+- **Cambia `GET /api/me/home`** (plaza y noticias, sin las cifras) y desaparece `POST /api/me/paper-seen`.
+- **Sube la versión del texto de privacidad (7),** así que cada cuenta la acepta al volver a entrar.
+- **Las fichas del BoyBerry se guardan por partida,** como hasta ahora: no necesitan migración.
 
 ## [v2.54.0] — 2026-12-23
 
@@ -500,7 +522,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - Si alguien pide revancha de una partida antigua del tablero de Tui, la revancha se juega en la Diócesis Tui-Vigo.
 
 ### Para quien administra
-- **Migración automática** (`c7d9e1f3a5b8`). Al arrancar, `alembic upgrade head` renombra en las partidas guardadas los iconos de antes de la v1.10.0 (`disco` pasa a `lamp`, `clover` a `star`). No cambia el esquema y no hay que hacer nada.
+- **Migración automática** (`681706e91f56`). Al arrancar, `alembic upgrade head` renombra en las partidas guardadas los iconos de antes de la v1.10.0 (`disco` pasa a `lamp`, `clover` a `star`). No cambia el esquema y no hay que hacer nada.
 - **Fuera el tablero de Tui** (`config/boards/tui.yaml` y sus dos mazos). Llevaba retirado desde la v1.10.0, y sus partidas siguen jugándose con la copia del tablero que guarda cada una. Ya no se pueden crear partidas nuevas en Tui, tampoco por la API.
 - **Fuera el código viejo:**
   - la traducción de nombres de iconos y de temas antiguos en el navegador (los temas guardados ya se convirtieron en la v1.10.0);

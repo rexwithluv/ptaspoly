@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-   * The account menu (#111): your token and name, top right, opening Profile, Settings,
+   * The account menu (#111): your token and name, top right, opening Profile, Achievements, Settings,
    * How to play, Friends (inside a game, with the requests waiting), Administration (admins only) and Sign out. A disclosure button with a list of links:
    * Escape closes it and gives the focus back, tapping outside or navigating closes it.
    */
@@ -48,6 +48,7 @@
     </button>
     <ul id="account-menu" class="menu card" hidden={!open}>
       <li><a href="{base}/profile" aria-current={here('/profile') ? 'page' : undefined}>{t('nav.profile')}</a></li>
+      <li><a href="{base}/achievements" aria-current={here('/achievements') ? 'page' : undefined}>{t('nav.achievements')}{#if me.to_claim}<span class="new">{me.to_claim}<span class="vh"> {t('ach.to_claim')}</span></span>{/if}</a></li>
       {#if friends}
         <li><a href="{base}/friends" aria-current={here('/friends') ? 'page' : undefined}>{t('nav.friends')}{#if me.friend_requests}<span class="new">{me.friend_requests}<span class="vh"> {t('friends.unanswered', { n: me.friend_requests })}</span></span>{/if}</a></li>
       {/if}

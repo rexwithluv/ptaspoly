@@ -82,7 +82,12 @@
   }
 
   onMount(async () => {
-    api<Overview>('/friends').then((o) => (friends = o.friends)).catch(() => {});
+    api<Overview>('/friends').then((o) => {
+      friends = o.friends;
+      // «Retar a una partida» from a friend's profile arrives with ?friend=
+      const rival = Number(page.url.searchParams.get('friend'));
+      if (friends.some((f) => f.id === rival) && !picked.includes(rival)) picked = [...picked, rival];
+    }).catch(() => {});
     boards = await api<BoardOption[]>('/boards');
     // «Crear partida con este tablero» from a board arrives with ?board=
     const asked = page.url.searchParams.get('board');

@@ -1,6 +1,6 @@
 # Política de privacidade
 
-_Última actualización: 22 de decembro de 2026._
+_Última actualización: 24 de decembro de 2026._
 
 **{app}** é un xogo de mesa por quendas para xogar coa túa xente: sen ánimo de lucro, sen publicidade e sen diñeiro real. É só para maiores de 18 anos.
 
@@ -17,6 +17,9 @@ Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{
 | Nome visible, ficha, cor e idioma | Amosarte nas partidas | Execución do servizo |
 | Nome de usuario (@nick), como queres que te tratemos e os teus pronomes, se os pos (todo opcional) | Identificarte sen amosar o teu correo e falarte como prefires | Execución do servizo |
 | Partidas, xogadas e historial | Que o xogo funcione | Execución do servizo |
+| O que pasa nas túas partidas (gañar, arruinarte, un aluguer grande, unha igrexa…) e as túas reaccións en «O Xornal» | Contalo no Inicio de quen xoga contigo e das túas amizades | Execución do servizo |
+| O teu perfil: portada, frase (opcional), desde cando xogas, os teus números e as túas últimas partidas | Que o vexan as túas amizades | Execución do servizo |
+| Os teus logros: cales conseguiches, cando e con que xogada (por exemplo, a hora dunha quenda), e os premios que levas postos | Que vexas o teu progreso e que as túas amizades vexan os que conseguiches | Execución do servizo |
 | Mensaxes do chat de cada partida, coas imaxes que envíes | Falar co resto de participantes desa partida | Execución do servizo |
 | Denuncias que envías: que denuncias (unha mensaxe do chat ou unha persoa), o motivo, o que escribas e un extracto da mensaxe tal como estaba | Que a administración revise o problema e coide a convivencia | Interese lexítimo en manter un espazo seguro (art. 6.1.f RXPD) |
 | Persoas que bloqueas | Non ver as súas mensaxes no chat nin coincidir en salas públicas | Execución do servizo |
@@ -27,9 +30,15 @@ Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{
 | Rexistro de seguridade (inicios de sesión, cambios de contrasinal…) coa IP truncada | Detectar accesos indebidos | Interese lexítimo |
 | Enderezo IP completo, durante un día como máximo | Limitar os intentos de acceso e de rexistro para frear abusos | Interese lexítimo |
 
-Non usamos analítica, rastrexadores, publicidade nin perfís. Non vendemos nin cedemos datos.
+Non usamos analítica, rastrexadores, publicidade nin facemos perfís comerciais. Non vendemos nin cedemos datos.
 
 **Imaxes do chat.** Antes de enviala, o teu dispositivo reduce a imaxe e quítalle os datos ocultos da cámara, como o lugar onde se fixo, a data ou o modelo do móbil; o servidor vólveo comprobar. Gárdase na nosa base de datos e só a ven quen xoga esa partida. Se alguén a denuncia, quen administra vea para revisar a denuncia e pode borrala.
+
+**O teu perfil.** Só o ven as persoas coas que tes amizade; ninguén máis pode abrilo. Os teus números e as túas últimas partidas saen das partidas que xogaches, e podes agochalos cando queiras desde o propio perfil. Tamén ven como vos vai nas partidas que compartides. A imaxe da túa escritura faise no teu dispositivo e non se garda no servidor: só a ve quen ti decidas.
+
+**Os teus logros.** Calcúlanse coas xogadas das túas partidas, tamén as de antes de que existisen os logros. As túas amizades ven no teu perfil os que conseguiches, e «O Xornal» cóntalles os novos; nos que van da hora, di a que hora xogaches. Dos segredos só ven que tes un, agás que tamén o conseguisen. Podes agochalos desde o perfil: entón non saen nin no teu perfil nin en «O Xornal».
+
+**O Inicio.** Quen xoga contigo e as túas amizades vente na súa praza, pola orde de quen agarda a súa xogada, quen está xogando e quen entrou hai menos; non se di cando entraches. En «O Xornal» sae o máis soado das túas partidas. Ás túas amizades que non xogan esa partida só lles conta o que fixeches ti, sen dicir que partida é nin con quen xogabas, e podes evitalo agochando as túas últimas partidas no perfil. Das reaccións vese cantas hai, non de quen son.
 
 **Denuncias e bloqueos.** Podes denunciar unha mensaxe do chat ou unha persoa, e bloquear a alguén. Quen administra le a mensaxe denunciada, e a súa imaxe se a ten, para revisar a denuncia; a denuncia garda un extracto da mensaxe tal como estaba. Á persoa denunciada non se lle avisa, e bloquear tampouco avisa á outra persoa.
 
@@ -41,6 +50,8 @@ Só con quen fai falta para que o servizo funcione (encargados do tratamento):
 
 O resto de participantes dunha partida ven o teu nome visible, o teu @nick e os teus pronomes se os puxeches, a túa ficha, as túas xogadas e as túas mensaxes do chat nesa partida, coas súas imaxes. Nunca ven o teu correo.
 
+As túas amizades ven ademais o teu perfil, menos o que agochases.
+
 Quen administra ve o nome e o correo das solicitudes de acceso para decidir se dá paso, e as denuncias (quen denuncia, a quen e a mensaxe denunciada) para revisalas.
 
 ## Canto tempo os gardamos
@@ -50,6 +61,7 @@ Quen administra ve o nome e o correo das solicitudes de acceso para decidir se d
 - Contas que nunca verificaron o correo nin xogaron ningunha partida: bórranse aos {unverified_days} días.
 - Solicitudes de acceso: se non confirmas o correo, bórranse aos {access_unconfirmed_days} días; se agardan resposta, gárdanse ata tela; xa respondidas, bórranse aos {access_decided_days} días.
 - Denuncias: ata que se revisan; xa revisadas, bórranse aos {report_days} días.
+- Reaccións ás noticias: ata que as quitas, borras a túa conta ou se borra a partida.
 - Bloqueos: ata que os quitas ou borras a túa conta.
 - Sesións: ata que caducan ({session_days} días sen uso) ou as pechas.
 - Rexistro de seguridade: {security_days} días.

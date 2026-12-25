@@ -12,7 +12,7 @@ from ptaspoly_api.models import Friendship, User, UserBlock
 
 from .conftest import API
 
-LISTS = ("/me/home", "/me/stats", "/games", "/games/finished", "/games/public", "/friends", "/admin/games")
+LISTS = ("/me/home", "/me/stats", "/me/profile", "/me/achievements", "/games", "/games/finished", "/games/public", "/friends", "/admin/games")
 
 
 @contextmanager

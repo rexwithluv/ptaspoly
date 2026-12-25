@@ -318,7 +318,7 @@ def test_random_games_with_trades_and_auctions(board, seed):
     rng = random.Random(seed)
     dice = SeededDice(seed)
     state = new_game(board, [f"p{i}" for i in range(rng.randint(2, 5))], Rules(max_rounds=50), dice).state
-    for _ in range(8000):  # 50 rounds can take a little over 4000 moves, most of them refused
+    for _ in range(8000):  # playing at random, the longest seen took 4139 steps
         if state.finished:
             break
         actor = rng.choice(state.active_players())

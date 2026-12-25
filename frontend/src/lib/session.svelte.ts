@@ -16,6 +16,8 @@ export type Me = {
   news: string[];
   /** friend requests received and not answered yet (#26), the number next to «Amigos» */
   friend_requests: number;
+  /** achievements waiting to be claimed (v3) */
+  to_claim: number;
   push_available: boolean;
   email_available: boolean;
   ui_prefs: import('./theme.svelte').UiPrefs;
@@ -25,6 +27,13 @@ export type Me = {
   away_until: string | null;
   address: 'f' | 'm' | 'n';
   pronouns: string | null;
+  /** your profile (v3): a phrase, the drawing on top, and the parts your friends do not see */
+  motto: string | null;
+  cover: import('./profile').Cover;
+  profile_hidden: import('./profile').Hideable[];
+  /** prizes worn on the profile, and the achievements chosen for the showcase */
+  frame: string | null;
+  title: string | null;
   username: string | null;
   /** a free @nick made from the display name, until the player picks one */
   username_suggestion: string | null;

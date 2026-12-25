@@ -223,10 +223,25 @@ const SCREENS = [
     await page.getByRole('dialog', { name: 'Elige tu ficha' }).waitFor({ timeout: 5000 });
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
   }, ana],
-  ['perfil', '/profile'],
+  ['perfil', '/profile', async (page) => { await page.locator('.head h1').waitFor({ timeout: 8000 }); }],
+  ['logros', '/achievements', async (page) => { await page.locator('.line + .grid').first().waitFor({ timeout: 8000 }); }],
+  ['logros-uno', '/achievements', async (page) => {
+    await page.getByRole('button', { name: /^Horas de mesa/ }).click({ timeout: 8000 });
+    await page.getByRole('dialog', { name: 'Horas de mesa' }).waitFor({ timeout: 3000 });
+  }],
+  ['perfil-escritura', '/profile', async (page) => {
+    await page.getByRole('button', { name: 'Compartir' }).click({ timeout: 8000 });
+    await page.getByRole('dialog').getByRole('img').waitFor({ timeout: 8000 });
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  }],
+  ['perfil-amistad', '/friends', async (page) => {
+    await page.getByRole('link', { name: /^Bea/ }).click({ timeout: 8000 });
+    await page.locator('.head h1').waitFor({ timeout: 8000 });
+  }, ana],
+  ['perfil-editar', '/profile/edit'],
   // a phone or a tablet opens a sheet from its row; a computer has everything in the page
-  ['perfil-ficha', '/profile', async (page) => {
-    await page.getByRole('heading', { name: 'Tu perfil' }).waitFor({ timeout: 5000 });
+  ['perfil-ficha', '/profile/edit', async (page) => {
+    await page.getByRole('heading', { name: 'Editar perfil' }).waitFor({ timeout: 5000 });
     const row = page.getByRole('button', { name: /^Ficha y color/ });
     if (await row.isVisible()) { await row.click(); await page.getByRole('dialog', { name: 'Ficha y color' }).waitFor({ timeout: 3000 }); }
   }],
@@ -459,7 +474,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 
@@ -486,7 +501,7 @@ async function check([size, width, height], screens) {
     if (/^\/games\/(?!new(\?|$)|public$)[^/?]+/.test(path) && ![`/games/${lobbyId}`, `/games/${botLobby.id}`, `/games/${berryLobby}`].includes(path) && !['espectador', 'partida-no-existe'].includes(screen)) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
     else await page.locator('h1, main h2').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(late('heading'));
     await page.waitForTimeout(400);
-    for (const label of ['Vale', 'Entendido', 'Ver el final', 'Ir a mi resumen']) {
+    for (const label of ['Vale', 'Entendido', 'Ver el final']) {
       const b = page.getByRole('button', { name: label, exact: true });
       if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); }
     }

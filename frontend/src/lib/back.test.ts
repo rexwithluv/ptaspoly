@@ -9,6 +9,10 @@ describe('backFrom', () => {
   it('goes from a board to the new game, with that board chosen', () => {
     expect(backFrom('/boards/usc', true)).toEqual({ path: '/games/new?board=usc', label: 'new.title' });
   });
+  it('goes from a friend to the friends, and from the form of your profile to your profile', () => {
+    expect(backFrom('/friends/7', true)).toEqual({ path: '/friends', label: 'nav.friends' });
+    expect(backFrom('/profile/edit', true)).toEqual({ path: '/profile', label: 'nav.profile' });
+  });
   it('goes home from everything else', () => {
     for (const p of ['/settings', '/profile', '/help', '/news', '/privacy', '/admin']) expect(backFrom(p, true)).toEqual({ path: '/', label: 'nav.home' });
   });

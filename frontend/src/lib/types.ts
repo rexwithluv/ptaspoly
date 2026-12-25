@@ -164,6 +164,25 @@ export type Standings = {
   rows: { participant_id: number; place: number; worth: number; out: 'bankrupt' | 'resigned' | null }[];
 };
 
+/** The numbers of one game (v3), from `GET /games/{id}/stats`. */
+export type GameNumbers = {
+  participant_id: number;
+  turns: number; rent: number; rent_paid: number; top_rent: number; top_cash: number; salary: number; taxes: number;
+  bought: number; built: number; at_once: number; mortgages: number; auctions: number; trades: number;
+  rolls: number; doubles: number; jailed: number; cards: number; ruined: number;
+};
+export type GameStats = {
+  round: number;
+  finished: boolean;
+  players: GameNumbers[];
+  /** how many times each roll came up, from 2 to 12 */
+  sums: number[];
+  visited: { square: string; n: number } | null;
+  earned: { square: string; n: number } | null;
+  /** what everybody had when each round ended, only once the game is over; nobody who was already out */
+  worth: { round: number; worth: Record<string, number> }[];
+};
+
 export type Game = {
   id: string;
   name: string;

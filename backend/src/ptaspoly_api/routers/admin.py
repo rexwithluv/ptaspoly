@@ -41,6 +41,7 @@ from ..services import games as svc
 from ..services import reports as reports_svc
 from ..services import two_factor as tf
 from ..services.accounts import confirm_address
+from ..services.game_stats import game_stats
 from ..services.games import error
 from ..settings import get_settings
 from .background import dispatch_now
@@ -502,6 +503,11 @@ def game(public_id: str, admin: User = Depends(require_admin), db: Session = Dep
     """Any game as a spectator: board, money, properties, open auctions (without amounts) and
     history. Never the chat, never trades, never anyone's own bids."""
     return svc.serialize_game(_admin_game(db, public_id), admin, include_board=True, db=db, spectator=True)
+
+
+@router.get("/games/{public_id}/stats")
+def game_numbers(public_id: str, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    return game_stats(db, _admin_game(db, public_id))
 
 
 @router.get("/games/{public_id}/state")

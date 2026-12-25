@@ -936,7 +936,8 @@ def final_standings(db: Session, game: Game) -> dict[str, Any]:
     gone.sort(key=lambda pid: outs.index(pid) if pid in outs else -1, reverse=True)
     rows += [{"participant_id": pid, "place": len(rows) + i, "worth": 0,
               "out": "resigned" if pid in resigned else "bankrupt"} for i, pid in enumerate(gone, 1)]
-    return {"reason": reason, "round": state.round, "rows": rows}
+    # past the last round, the state already counts the one that is not played
+    return {"reason": reason, "round": min(state.round, state.rules.max_rounds or state.round), "rows": rows}
 
 
 def _worth_telling(me_id: Any):

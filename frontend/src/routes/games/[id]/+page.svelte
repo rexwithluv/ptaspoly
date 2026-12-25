@@ -62,6 +62,7 @@
   const id = page.params.id ?? '';
   /** the administration looking at any game (#116): same screen, read-only, never the chat */
   const spectating = page.url.searchParams.has('admin');
+  const statsHref = `${base}/games/${id}/stats${spectating ? '?admin' : ''}`;
   const src = spectating ? `/admin/games/${id}` : `/games/${id}`;
   let game = $state<Game | null>(null);
   let board = $state<BoardT | null>(null);
@@ -78,8 +79,8 @@
     const who = game.my_turn ? me : current;
     setGameBar({
       name: game.name,
-      sub: t('game.bar_sub', { n: gs.round, board: loc(board.name) }),
-      round: t('game.round', { n: gs.round }),
+      sub: t('game.bar_sub', { n: game.standings?.round ?? gs.round, board: loc(board.name) }),
+      round: t('game.round', { n: game.standings?.round ?? gs.round }),
       cash: game.status === 'active' && myPlayer && !myPlayer.bankrupt ? myPlayer.cash : null,
       active: game.status === 'active',
       mine: game.my_turn,
@@ -723,7 +724,7 @@
 {/snippet}
 
 {#snippet ending()}
-  {#if game}<GameEnd {game} title={winnerText} look={page.url.searchParams.get('look') === 'podium' ? 'podium' : 'list'} onrematch={spectating ? undefined : rematch} onhistory={() => chooseTab('history')} />{/if}
+  {#if game}<GameEnd {game} title={winnerText} stats={statsHref} onrematch={spectating ? undefined : rematch} />{/if}
 {/snippet}
 
 {#snippet playersList()}
@@ -1085,6 +1086,7 @@
         <div class="card"><TradePanel {game} {board} propose={proposing} onproposed={() => (proposing = null)} onchanged={(g) => (g ? applyUpdate(g) : poll())} /></div>
       {:else}
         <div class="card history">
+          {#if !game.practice}<a class="btn secondary to-stats" href={statsHref}><Icon name="spark" />{t('gs.short')}</a>{/if}
           {#each historyGroups as group, gi (gi)}
             <section>
               <div class="turn-head">
@@ -1355,6 +1357,7 @@
     text-transform: uppercase; letter-spacing: 0.04em; border: 1.5px solid var(--text); border-radius: 4px; padding: 0 6px; background: var(--surface); color: var(--text); }
   .props-summary { margin: 0; }
   .history { max-height: 62dvh; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: 0.92rem; overflow-wrap: anywhere; }
+  .to-stats { justify-self: start; }
   .history h3 { margin: 0; font-size: 0.9rem; color: var(--accent); }
   .turn-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; padding-bottom: 2px; }
   .balance { font-weight: 800; color: var(--muted); white-space: nowrap; }

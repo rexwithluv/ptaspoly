@@ -51,7 +51,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ### En la partida
 
 - **Aprende jugando.** Una partida de práctica con dos bots que contestan al momento, sin reloj y con un consejo la primera vez que pasa cada cosa. Diez rondas, y la dejas cuando quieras. Se ofrece al crear la cuenta, en el Inicio si aún no has jugado, y en «Cómo se juega». No cuenta para tus números ni para los logros, ni manda avisos.
-- **Al acabar, la clasificación entera.** El puesto de cada quien, con cuánto terminó, quién se arruinó y quién se fue. Desde ahí, la revancha, el historial o tus partidas. También en las que ya habías acabado.
+- **Al acabar, un podio en plena fiesta.** Las tres primeras fichas en su escalón, con corona, luces y confeti, y debajo el resto, con cuánto terminó cada quien, quién se arruinó y quién se fue. También en las partidas que ya habías acabado.
+- **Las estadísticas de cada partida.** Alquileres, propiedades, subastas, tratos y suerte de cada quien, y la casilla que más dio. Están siempre en «Historial». Al acabar se suman los **premios de la partida** («El sablazo», «Clientela fija»...) y **cómo fue el patrimonio** ronda a ronda.
 - **Toca cualquier casilla del tablero y te cuenta qué pasa ahí.** En la cárcel ves quién está dentro, cuántos intentos lleva, quién está solo de visita y cómo se sale. También la Salida, los impuestos, las cartas y el Furancho. Y en todas, quién está ahí ahora.
 - **La cárcel, a tu gusto.** Cruising sigue siendo la de siempre, pero al crear la partida puedes cambiarla por la casa de la abuela o por la cárcel de toda la vida. Cambian el nombre, los dibujos y las cartas; las reglas son las mismas.
 - **Se ve para quién es cada tablero.** «Para todo el público», «Subidito de tono» o «+18», al crear la partida, al buscarla y en la sala antes de unirte. Con la casa de la abuela o la cárcel de siempre, el tablero de Tui-Vigo pasa a ser para todo el público.
@@ -107,6 +108,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Confirmar un correo a mano,** para quien no reciba el mensaje. Queda en el registro de seguridad.
 - **«Ver su cuenta»** desde una denuncia, y «Anular» en cada invitación.
 - **Con el registro abierto, la sala comparte un solo enlace.** Si lo cierras, vuelven las invitaciones con código.
+- **Las estadísticas de una partida,** en `GET /api/games/{id}/stats` para quien juega y en `GET /api/admin/games/{id}/stats` para administrar. Salen del historial, sin tablas nuevas, y no dicen el patrimonio hasta que la partida acaba.
 - **Rutas nuevas de administración:** `GET /api/admin/accounts`, `POST /api/admin/users/{id}/confirm-email` y `DELETE /api/admin/invitations/{code}`. `GET /api/admin/users` sigue respondiendo y se quitará en la siguiente versión.
 - **En la API,** `POST /api/auth/reset-password` responde `{"two_factor": true}` y no abre sesión si la cuenta tiene verificación en dos pasos, y `POST /api/auth/forgot-password` acepta `next`, una dirección de la propia app.
 - **Los correos** llevan el logo desde `PTASPOLY_PUBLIC_URL`. Para verlos todos sin enviarlos: `backend/scripts/preview_mails.py`.

@@ -410,7 +410,9 @@ const SCREENS = [
   }],
   ['espectador', `/games/${auctionGame.id}?admin`],
   ['farolas', `/games/${nightGame.id}`, null, nightGame.first],
-  ['partida-final', `/games/${doneGame.id}`, async (page) => { await page.locator('.end .rows li').first().waitFor({ timeout: 8000 }); }, ana],
+  ['partida-final', `/games/${doneGame.id}`, async (page) => { await page.locator('.end .podium li').first().waitFor({ timeout: 8000 }); }, ana],
+  ['partida-estadisticas', `/games/${auctionGame.id}/stats`, async (page) => { await page.locator('table').first().waitFor({ timeout: 8000 }); }],
+  ['partida-estadisticas-final', `/games/${doneGame.id}/stats`, async (page) => { await page.locator('.chart').waitFor({ timeout: 8000 }); }, ana],
   ['partida-no-existe', '/games/noexiste']
 ];
 
@@ -547,7 +549,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['portada', 'novedades-v3', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-final', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['portada', 'novedades-v3', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-final', 'partida-estadisticas', 'partida-estadisticas-final', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 
@@ -573,7 +575,7 @@ async function check([size, width, height], screens) {
     const late = (what) => (e) => console.error(`  (${size} ${screen}: ${what} not there: ${e.message.split('\n')[0]})`);
     // a game (/games/<public id>), not the new-game form nor the list of open rooms
     // nor a waiting room, nor a game watched from the panel: none of them has the history tab
-    if (/^\/games\/(?!new(\?|$)|public$)[^/?]+/.test(path) && ![`/games/${lobbyId}`, `/games/${botLobby.id}`, `/games/${berryLobby}`].includes(path) && !['espectador', 'partida-no-existe'].includes(screen)) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
+    if (/^\/games\/(?!new(\?|$)|public$)[^/?]+/.test(path) && !path.endsWith('/stats') && ![`/games/${lobbyId}`, `/games/${botLobby.id}`, `/games/${berryLobby}`].includes(path) && !['espectador', 'partida-no-existe'].includes(screen)) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
     else await page.locator('h1, main h2').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(late('heading'));
     await page.waitForTimeout(400);
     // the advice of the practice game is what that screen is there to check: it stays

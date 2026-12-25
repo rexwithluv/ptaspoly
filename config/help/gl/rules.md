@@ -136,6 +136,7 @@ Na lista de partidas abertas vese cales ten activadas cada sala.
 - **Vacacións** (en Axustes): mentres duren, as túas quendas xóganse soas aos dez minutos, as poxas non te agardan e non che chegan avisos.
 - **Horas de silencio** (en Axustes): os avisos agardan a que rematen.
 - Ao volver a unha partida, **Mentres non estabas** resume o que pasou.
+- En **Historial**, o botón **Estatísticas** amosa os números da partida: alugueres, propiedades, poxas, tratos e sorte. Ao rematar saen tamén os premios e como foi o patrimonio de cada quen.
 - En Axustes escolles a **velocidade das animacións** (tamén **paso a paso**) e se queres **rematar a quenda soa** cando non queda nada que decidir.
 - En Axustes escolles **como ver as túas propiedades** na partida: a lista de sempre, as escrituras por grupo (co que che falta e de quen é), tarxetas cos seus botóns (e o oco do que che falta) ou a mesa, cun montón por grupo.
 - En Axustes podes poñer **música de fondo** (vén apagada) e escoller o seu volume: no inicio e nos menús soa unha tranquila; na partida, a do seu taboleiro, que cambia mentres estás de Cruising, na Noite de farolas, mentres rezas, cunha poxa que aínda non contestaches e ao final. Só soa coa app diante e cala se quitas os sons.

@@ -27,10 +27,10 @@ const rows = [['Uxía', 1, 4120], ['Brais', 2, 1870], ['Antía', 3, 905], ['Xoel
 const done = (j) => { j.status = 'finished'; j.my_turn = false; j.allowed_actions = []; j.winner_participant_id = rows[0].participant_id; j.standings = { reason: 'max_rounds', round: 20, rows }; return j; };
 await me.p.route(`**/api/games/${g.id}`, async (r) => { const o = await r.fetch(); await r.fulfill({ response: o, json: done(await o.json()) }); });
 await me.p.evaluate(() => { localStorage.setItem('ptaspoly.onboarding', 'done'); });
-for (const [size, w, h] of [['movil', 390, 844], ['pc', 1280, 820]]) for (const look of ['lista', 'podio']) {
+for (const [size, w, h] of [['movil', 390, 844], ['pc', 1280, 820]]) {
   await me.p.setViewportSize({ width: w, height: h });
-  await me.p.goto(`${B}/games/${g.id}${look === 'podio' ? '?look=podium' : ''}`); await me.p.locator('.end').waitFor();
+  await me.p.goto(`${B}/games/${g.id}`); await me.p.locator('.end').waitFor();
   for (const n of ['Vale', 'Entendido', 'Ver el final']) { const x = me.p.getByRole('button', { name: n, exact: true }); if (await x.isVisible().catch(() => false)) await x.click(); }
-  await me.p.waitForTimeout(700); await me.p.screenshot({ path: `${out}-${size}-${look}.png` });
+  await me.p.waitForTimeout(700); await me.p.screenshot({ path: `${out}-${size}.png` });
 }
 await b.close();

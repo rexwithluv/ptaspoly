@@ -5,7 +5,7 @@
  * This file only makes sound on the AudioContext it is given, so the tests can drive it with a
  * fake one. Who gives it the context, and when, is music.ts.
  *
- * - Every piece is an endless bossa loop of 8 bars of 8 eighths, scheduled a little ahead on the
+ * - Every piece is an endless loop of 8 bars of 8 eighths (a bossa, but for BoyBerry's perreo), scheduled a little ahead on the
  *   audio clock (never on the timer's clock), so it does not drift however late the timer runs.
  * - A change of piece is a crossfade (FADE_S); a piece that has faded out stops every note it
  *   still had sounding and lets go of its nodes: nothing is left hanging.
@@ -15,6 +15,27 @@ export type TrackId = 'menu' | 'tui' | 'usc' | 'jail' | 'night' | 'pray' | 'auct
 
 /** a bar: the bass root and the chord on top (MIDI notes) */
 type Chord = [number, number[]];
+
+type Vowel = 'a' | 'o' | 'u' | 'e';
+/**
+ * A piece written by sixteenths, 16 to a bar, over the 8 bars of its chords. In the drums, x is a
+ * hit and o a soft one. The melody and the voice go round every 8 bars too.
+ */
+type Groove = {
+  kick: string;
+  snare: string;
+  /** the snare of the last bar; there the kick and the bass drop out in its second half */
+  fill: string;
+  hat: string;
+  open: string;
+  stab: string;
+  /** by bar in turn: [sixteenth, semitones over the root, length, semitones it slides from] */
+  bass: [number, number, number, number?][][];
+  /** by bar: [sixteenth, note, length] */
+  lead: [number, number, number][][];
+  /** by bar: [sixteenth, note, length, from this vowel, to this one] */
+  talk: Record<number, [number, number, number, Vowel, Vowel][]>;
+};
 
 export type Style = {
   bpm: number;
@@ -27,8 +48,10 @@ export type Style = {
   lead?: 'sax';
   /** a wooden tick tock (auctions) */
   tick?: boolean;
-  /** a disco downstairs: a bass drum on every beat, the bass off the beat and in octaves */
-  disco?: boolean;
+  /** not a bossa: a beat of its own, written by sixteenths */
+  groove?: Groove;
+  /** the whole piece louder or quieter (1 if absent), to match the others */
+  level?: number;
   /** a flourish at the end of every round of the loop (end of game) */
   bright?: boolean;
   /** low-pass on the whole piece: 700 Hz is «heard through the wall» */
@@ -43,6 +66,32 @@ const MIN: Chord[] = [[45, [55, 60, 64, 67]], [50, [53, 57, 60, 65]], [52, [56, 
 const up = (ch: Chord[], n: number): Chord[] => ch.map(([r, c]) => [r + n, c.map((m) => m + n)]);
 const PENT = [60, 62, 64, 67, 69, 72, 74, 76];
 const MPENT = [57, 60, 62, 64, 67, 69, 72, 74];
+
+// BoyBerry: perreo. The dembow, a fat bass that slides, a tune that sticks and a robot that says «uah»
+const HOOK: Groove['lead'][number] = [[0, 76, 1], [2, 76, 1], [3, 81, 2], [6, 79, 1], [8, 76, 2], [11, 74, 1], [12, 76, 1], [14, 72, 2]];
+const ANSWER: Groove['lead'][number] = [[0, 72, 1], [3, 72, 1], [6, 69, 2], [11, 69, 1], [12, 72, 1], [14, 74, 2]];
+const TURN: Groove['lead'][number] = [[0, 74, 1], [3, 72, 1], [6, 71, 2], [8, 68, 2], [11, 71, 1], [14, 74, 2]];
+const UAH: Groove['talk'][number] = [[8, 69, 3, 'u', 'a'], [12, 64, 3, 'a', 'o']];
+const PERREO: Groove = {
+  kick: 'x---x---x---x---',
+  snare: '---x--x----x--x-',
+  fill: '---x--x---xxx-xx',
+  hat: 'o-o-o-o-o-o-o-o-',
+  open: '--------------o-',
+  stab: '---x--x----x--x-',
+  bass: [
+    [[0, 0, 3], [3, 0, 3], [6, 12, 2, 0], [8, 0, 3], [11, 0, 3], [14, 7, 2]],
+    [[0, 0, 3], [3, 0, 3], [6, 7, 2], [8, 0, 3], [11, 12, 2, 0], [14, 0, 2]]
+  ],
+  lead: [HOOK, ANSWER, HOOK, TURN, HOOK, ANSWER, HOOK, TURN],
+  talk: {
+    1: UAH,
+    3: [[4, 72, 2, 'e', 'e'], [7, 72, 2, 'e', 'e'], [10, 69, 5, 'u', 'a']],
+    5: UAH,
+    7: [[0, 71, 2, 'a', 'a'], [3, 71, 2, 'a', 'a'], [6, 68, 8, 'a', 'u']]
+  }
+};
+const PERREO_CH: Chord[] = [[33, [57, 60, 64]], [29, [57, 60, 65]], [36, [55, 60, 64]], [31, [55, 59, 62]], [33, [57, 60, 64]], [29, [57, 60, 65]], [26, [57, 62, 65]], [28, [56, 59, 64]]];
 
 export const STYLES: Record<TrackId, Style> = {
   // outside the games (home, menus, lobby): the same tune, slower and higher, on a vibraphone and
@@ -62,8 +111,8 @@ export const STYLES: Record<TrackId, Style> = {
   auction: { bpm: 124, ch: MAJ, keys: 'ep', drums: 2, mel: PENT, tick: true, cut: 20000 },
   // the end of the game: a tone higher, brighter, with a flourish
   end: { bpm: 104, ch: up(MAJ, 2), keys: 'ep', drums: 2, mel: PENT.map((m) => m + 2), bright: true, cut: 20000 },
-  // BoyBerry: the disco downstairs heard from the street: the thump comes through, the rest is muffled
-  boyberry: { bpm: 116, ch: MIN, keys: 'ep', drums: 1, mel: MPENT, disco: true, cut: 950, echo: 0.1 }
+  // BoyBerry: perreo
+  boyberry: { bpm: 97, ch: PERREO_CH, keys: 'ep', drums: 1, mel: null, groove: PERREO, level: 0.25, cut: 20000 }
 };
 
 /** crossfade between pieces, and fade in and out (seconds) */
@@ -78,6 +127,8 @@ const MAX_GAIN = 0.6;
 
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 const SILENT = 0.0001;
+/** what makes each vowel: the three frequencies the mouth lets through */
+const MOUTH: Record<Vowel, [number, number, number]> = { a: [800, 1200, 2800], o: [450, 820, 2700], u: [325, 680, 2500], e: [430, 1850, 2600] };
 
 type Timers = {
   setInterval: (fn: () => void, ms: number) => unknown;
@@ -110,6 +161,7 @@ class Player {
     const c = engine.ctx;
     this.style = STYLES[id];
     this.bus = c.createGain();
+    this.bus.gain.value = this.style.level ?? 1;
     this.filt = c.createBiquadFilter();
     this.filt.type = 'lowpass';
     this.filt.frequency.value = this.style.cut;
@@ -348,25 +400,128 @@ class Player {
     this.src(s, t, t + 0.08);
   }
 
+  // --- the voices of a groove
+
+  private osc(type: OscillatorType, freq: number, t: number, stop: number, o: { from?: number; detune?: number } = {}) {
+    const n = this.engine.ctx.createOscillator();
+    n.type = type;
+    n.detune.value = o.detune ?? 0;
+    n.frequency.setValueAtTime(o.from ?? freq, t);
+    if (o.from) n.frequency.exponentialRampToValueAtTime(freq, t + 0.07); // a slide up to the note
+    return this.src(n, t, stop);
+  }
+
+  /** a filter that moves from one frequency to another */
+  private sweep(type: BiquadFilterType, q: number, t: number, from: number, to: number, dur: number) {
+    const f = this.engine.ctx.createBiquadFilter();
+    f.type = type;
+    f.Q.value = q;
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    return f;
+  }
+
+  private gain(v: number) {
+    const g = this.engine.ctx.createGain();
+    g.gain.value = v;
+    return g;
+  }
+
+  /** in, held for `dur`, and out */
+  private held(t: number, a: number, v: number, dur: number, rel: number) {
+    const g = this.engine.ctx.createGain();
+    g.gain.setValueAtTime(SILENT, t);
+    g.gain.exponentialRampToValueAtTime(v, t + a);
+    g.gain.setValueAtTime(v, t + Math.max(a, dur));
+    g.gain.exponentialRampToValueAtTime(SILENT, t + Math.max(a, dur) + rel);
+    g.connect(this.bus);
+    return g;
+  }
+
+  private snare(t: number, v = 0.4) {
+    const g = this.gain(0);
+    this.env(g, t, 0.001, v * 0.7, 0.09);
+    this.osc('triangle', 185, t, t + 0.12).connect(g);
+    g.connect(this.bus);
+    this.hat(t, v, 0.13, 1700);
+  }
+
+  /** the low note of a perreo, with a little edge so a phone can play it too */
+  private sub(m: number, t: number, dur: number, from?: number) {
+    const g = this.held(t, 0.008, 0.25, dur, 0.06);
+    const slide = { from: from === undefined ? undefined : mtof(from) };
+    this.osc('sine', mtof(m), t, t + dur + 0.1, slide).connect(g);
+    const edge = this.gain(0.3);
+    const f = this.sweep('lowpass', 2, t, 520, 520, 0.01);
+    this.osc('sawtooth', mtof(m), t, t + dur + 0.1, slide).connect(edge);
+    edge.connect(f);
+    f.connect(g);
+  }
+
+  private stab(ch: number[], t: number, dur: number) {
+    const f = this.sweep('lowpass', 3, t, 3000, 600, 0.18);
+    const g = this.gain(0);
+    for (const m of ch) for (const detune of [-9, 9]) this.osc('sawtooth', mtof(m), t, t + dur + 0.2, { detune }).connect(f);
+    this.env(g, t, 0.004, 0.13, dur + 0.08);
+    f.connect(g);
+    g.connect(this.bus);
+  }
+
+  private pluck(m: number, t: number, dur: number) {
+    const f = this.sweep('lowpass', 4, t, 4200, 800, 0.16);
+    const g = this.gain(0);
+    this.osc('square', mtof(m), t, t + dur + 0.3).connect(f);
+    this.osc('sawtooth', mtof(m), t, t + dur + 0.3, { detune: 8 }).connect(f);
+    this.env(g, t, 0.004, 0.2, dur + 0.14);
+    f.connect(g);
+    g.connect(this.bus);
+  }
+
+  /** a talk box: a saw through a mouth that goes from one vowel to another */
+  private talk(m: number, t: number, dur: number, a: Vowel, b: Vowel) {
+    const g = this.held(t, 0.02, 0.36, dur * 0.85, 0.06);
+    const saws = [m, m - 12].map((n) => this.osc('sawtooth', mtof(n), t, t + dur + 0.12, { from: mtof(n - 3) }));
+    [2.4, 1.56, 0.72].forEach((loud, j) => {
+      const f = this.sweep('bandpass', 8, t, MOUTH[a][j], MOUTH[b][j], Math.min(dur * 0.7, 0.2));
+      const x = this.gain(loud);
+      for (const o of saws) o.connect(f);
+      f.connect(x);
+      x.connect(g);
+    });
+  }
+
+  /** eighth k of a bar of a groove: its two sixteenths (x: seconds per sixteenth) */
+  private playGroove(gr: Groove, bar: number, k: number, t0: number, x: number) {
+    const [root, ch] = this.style.ch[bar];
+    const last = bar === 7;
+    for (const n of [k * 2, k * 2 + 1]) {
+      const t = t0 + (n % 2) * x;
+      const hit = (p: string) => (p[n] === 'x' ? 1 : p[n] === 'o' ? 0.4 : 0);
+      const drop = last && n >= 8;
+      if (hit(gr.kick) && !drop) this.kick(t, 0.62);
+      if (hit(last ? gr.fill : gr.snare)) this.snare(t);
+      if (hit(gr.hat)) this.hat(t, 0.2 * hit(gr.hat), 0.035);
+      if (hit(gr.open)) this.hat(t, 0.13, 0.15, 7000);
+      if (hit(gr.stab)) this.stab(ch, t, x * 1.1);
+      for (const [at, semi, len, from] of gr.bass[bar % gr.bass.length])
+        if (at === n && !drop) this.sub(root + semi, t, len * x * 0.92, from === undefined ? undefined : root + from);
+      for (const [at, m, len] of gr.lead[bar]) if (at === n) this.pluck(m, t, len * x);
+      for (const [at, m, len, a, b] of gr.talk[bar] ?? []) if (at === n) this.talk(m, t, len * x, a, b);
+    }
+  }
+
   /** eighth number i of the loop, at time t (s = seconds per eighth): the demo's `play` */
   private play(i: number, t: number, s: number) {
     const st = this.style;
     const bar = Math.floor(i / 8) % 8;
     const k = i % 8;
     const [root, ch] = st.ch[bar];
+    if (st.groove) return this.playGroove(st.groove, bar, k, t, s / 2);
     if (st.keys === 'organ') {
       if (k === 0) {
         ch.forEach((m) => this.organ(m, t, s * 8));
         this.organ(root, t, s * 8, 0.03);
       }
-      return;
-    }
-    if (st.disco) {
-      if (k % 2 === 0) this.kick(t);
-      else this.bass(k === 3 || k === 7 ? root : root - 12, t, s * 0.9, 0.3);
-      this.hat(t, k % 2 ? 0.05 : 0.02, 0.05, 5000);
-      if (k === 2 || k === 5) ch.forEach((m) => this.epiano(m, t, s * 0.7, 0.1));
-      if (bar % 2 === 1 && k % 2 === 0 && this.rnd() < 0.5) this.epiano(st.mel![Math.floor(this.rnd() * st.mel!.length)] + 12, t, s * 1.5, 0.12);
       return;
     }
     if (k === 0 || k === 4) this.bass(root, t, s * 1.4, st.drums === 0 ? 0.18 : 0.22);

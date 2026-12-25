@@ -17,7 +17,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Y con su propio aspecto.** Mientras tienes abierta una partida del BoyBerry, toda la pantalla se viste de noche y de neón, sea cual sea tu tema. Al salir vuelve el tuyo.
 - **Once fichas que solo salen en ese tablero,** cada una con su color: mora, abanico, bola de espejos, cóctel, antifaz, labios, candado, berenjena, melocotón, salpicadura y tacón. En la sala, «Cambiar ficha» te deja elegir entre las libres.
 - **Cada carta del BoyBerry tiene dos frases,** y sale una u otra. En «Tableros» puedes leer las dos.
-- **Música propia:** la discoteca de abajo, oída desde la calle. Como toda la música, está apagada hasta que la actives en Ajustes.
+- **Música propia: perreo.** Con su bajo gordo y una voz robótica que suelta algún «uah». Como toda la música, está apagada hasta que la actives en Ajustes.
 
 ### Para quien administra
 

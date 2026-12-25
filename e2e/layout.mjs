@@ -88,6 +88,21 @@ await api(me.page, 'POST', `/test/games/${gid}/state`, {
 });
 await api(them.page, 'POST', `/games/${gid}/messages`, { text: 'Hola, ¿alguien me vende una calle? Pago bien, de verdad, palabra.' });
 const { id: lobbyId } = await api(ana.page, 'POST', '/games', { name: 'Sala de espera', board_id: 'usc' });
+// the BoyBerry (#251): its room, with tokens of its own to choose from, and a game under way
+const { id: berryLobby } = await api(ana.page, 'POST', '/games', { name: 'Sala del BoyBerry', board_id: 'boyberry' });
+await api(bea.page, 'POST', `/games/${berryLobby}/join`, {});
+const { id: berryGame } = await api(ana.page, 'POST', '/games', { name: 'Noche en el BoyBerry', board_id: 'boyberry' });
+await api(bea.page, 'POST', `/games/${berryGame}/join`, {});
+{
+  const g = await api(ana.page, 'POST', `/games/${berryGame}/start`);
+  const id = Object.fromEntries(g.participants.map((x) => [x.name, x.engine_id]));
+  await api(ana.page, 'POST', `/test/games/${berryGame}/state`, { properties: {
+    s01: { owner: id.Ana, level: 5 }, s02: { owner: id.Ana, level: 4 }, s09: { owner: id.Bea }, s21: { owner: id.Bea, level: 5 }, s22: { owner: id.Bea, level: 4 }, s11: { owner: id.Ana, mortgaged: true } } });
+  // a turn already played, so the dice and what happened are on the curtain
+  const first = g.participants.find((x) => x.id === g.current_participant_id).name === 'Ana' ? ana : bea;
+  await api(ana.page, 'POST', '/test/dice', { rolls: [[2, 4]] });
+  for (const type of ['roll', 'buy']) await api(first.page, 'POST', `/games/${berryGame}/actions`, { type, version: (await api(first.page, 'GET', `/games/${berryGame}`)).version });
+}
 // friends (#26): Ana and Bea are friends; someone with a long name asked Ana and is waiting; Ana asked someone else
 {
   const { code } = await api(ana.page, 'GET', '/friends');
@@ -201,6 +216,13 @@ const SCREENS = [
   ['nueva-partida', '/games/new'],
   ['revancha', `/games/new?revancha=${doneGame.id}`, async (page) => { await page.getByRole('checkbox', { name: /Bea/ }).waitFor({ timeout: 8000 }); }, ana],
   ['tableros', '/boards/default', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
+  ['tablero-boyberry', '/boards/boyberry', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
+  ['boyberry-partida', `/games/${berryGame}`, null, ana],
+  ['boyberry-ficha', `/games/${berryLobby}`, async (page) => {
+    await page.getByRole('button', { name: /^Cambiar ficha/ }).click({ timeout: 5000 });
+    await page.getByRole('dialog', { name: 'Elige tu ficha' }).waitFor({ timeout: 5000 });
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  }, ana],
   ['perfil', '/profile'],
   // a phone or a tablet opens a sheet from its row; a computer has everything in the page
   ['perfil-ficha', '/profile', async (page) => {
@@ -437,7 +459,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['ayuda', 'perfil', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 

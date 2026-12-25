@@ -1,7 +1,7 @@
 # Cómo se juega a {app}
 
 ## La idea
-Compra calles, junta **grupos de color** y construye **casiñas** e **iglesias** (en el Campus, **pisos universitarios**) para cobrar alquileres cada vez más altos. Gana quien no se arruina: cuando solo queda una persona en pie, la partida termina. Si la partida tiene límite de rondas, gana quien tenga más patrimonio al acabar.
+Compra calles, junta **grupos de color** y construye **casiñas** e **iglesias** (en el Campus, **pisos universitarios**; en el BoyBerry, **gloryholes**) para cobrar alquileres cada vez más altos. Gana quien no se arruina: cuando solo queda una persona en pie, la partida termina. Si la partida tiene límite de rondas, gana quien tenga más patrimonio al acabar.
 
 - El dinero son **pesetas** («ptas»). Se empieza con **1.500 ptas**.
 - Cada vez que pasas por la **Salida** (o caes en ella) cobras **200 ptas**.
@@ -28,7 +28,7 @@ Si sacas **dobles**, vuelves a tirar. Pero con **tres dobles seguidos** te vas d
 
 - Con **todas las calles de un grupo**, el alquiler sin construir se **duplica** y ya puedes construir.
 - Se construye **de forma pareja**: no puedes poner una segunda casiña en una calle si otra del grupo aún no tiene la primera. Con el botón **«+1 casiña en cada calle»** construyes en todo el grupo de una vez.
-- Después de **cuatro casiñas** llega la **iglesia**, el alquiler más alto. En el Campus USC es el **piso universitario**.
+- Después de **cuatro casiñas** llega la **iglesia**, el alquiler más alto. En el Campus USC es el **piso universitario**, y en el BoyBerry, el **gloryhole**.
 - No se puede construir si alguna calle del grupo está hipotecada.
 - Al **vender** una casiña te devuelven la mitad de lo que costó. También se vende de forma pareja.
 - Puedes construir, vender e hipotecar **aunque no sea tu turno**.
@@ -148,9 +148,16 @@ Cada partida tiene un chat para hablar entre quienes jugáis.
 - Para mandar una imagen, pégala con Ctrl+V (Cmd+V en Mac) o elígela con el botón de la imagen. Se reduce en tu dispositivo, pierde los datos de la cámara (como el lugar) y solo la ve quien juega la partida. Tócala para verla en grande. Las imágenes se borran {chat_image_days} días después de que termine la partida: el mensaje se queda y pone «Imagen caducada».
 
 ## Tableros
-Al crear una sala eliges el tablero: **Diócesis Tui-Vigo** o **Campus USC (Santiago)**. Los dos tienen los mismos precios y alquileres. Cambian los lugares, las cartas y el nombre de algunas casillas. En el Campus, por ejemplo:
+Al crear una sala eliges el tablero: **Diócesis Tui-Vigo**, **Campus USC (Santiago)** o **BoyBerry**. Todos tienen los mismos precios y alquileres. Cambian los lugares, las cartas y el nombre de algunas casillas. En el Campus, por ejemplo:
 - la iglesia es el **piso universitario**;
 - la Salida es la **Matrícula**;
 - Cruising es la **Revisión de exámenes**;
 - el Tesoro Público son las **Becas**;
 - la Suerte es el **Botellón**, que puede salir bien o mal.
+
+En el **BoyBerry** pasas la noche en el local, de la barra al cuarto oscuro:
+- mientras la partida está abierta, toda la pantalla lleva los colores del local, sea cual sea tu tema; al salir vuelve el tuyo;
+- la iglesia es el **gloryhole**;
+- en la Noche de farolas eliges entre **tres puertas** del cuarto oscuro, y la mala es el cuarto de las escobas;
+- en el Perdón divino contesta la **bola de espejos**;
+- tiene **once fichas propias**, cada una con su color. Te toca una al entrar y la cambias en la sala con **«Cambiar ficha»**, hasta que empiece la partida. Tu ficha de siempre no cambia.

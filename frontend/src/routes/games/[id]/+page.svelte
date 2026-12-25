@@ -64,7 +64,7 @@
   /** the debt card: «Que lo haga el banco» (first) or «Lo hago yo» */
   let debtTab = $state<'bank' | 'me'>('bank');
   // the board's voice (#109) and colours for everything on this page; back to the default when leaving
-  $effect(() => dressPage(board));
+  $effect(() => dressPage(board, true));
   // the header tells which game this is and whose turn it is (proposal A, «La barra lo cuenta»)
   $effect(() => {
     if (!game || !board || !gs || game.status === 'lobby') {
@@ -1165,7 +1165,7 @@
     display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-choice); box-shadow: var(--shadow); }
   .auto-end { gap: 8px; }
   .tabs { display: flex; gap: 4px; background: var(--surface-2); border-radius: var(--radius-choice); padding: 4px; overflow-x: auto; scrollbar-width: none; }
-  :global(:root[data-skin='tradicional']) .tabs, :global(:root[data-skin='rua']) .tabs { border-radius: 8px; }
+  :global(:root:is([data-skin='tradicional'], [data-skin='boyberry'])) .tabs, :global(:root[data-skin='rua']) .tabs { border-radius: 8px; }
   .tabs button { flex: 1; background: none; color: var(--muted); min-height: 36px; padding: 6px 4px; font-size: 0.85rem; box-shadow: none; border: 0; border-radius: inherit; text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
   .tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   /* five tabs on a phone: smaller type so the last one is not cut (themes style buttons with a stronger selector) */

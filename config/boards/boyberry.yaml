@@ -13,14 +13,14 @@ decks:
   community: boyberry-community.yaml
 
 groups:
-  - { id: g1, color: "#f3d3d8", build_cost: 50,  name: { es: "Calle Valverde",   gl: "Rúa Valverde" } }
-  - { id: g2, color: "#e7a3ae", build_cost: 50,  name: { es: "Barra de arriba",  gl: "Barra de arriba" } }
-  - { id: g3, color: "#d9b44a", build_cost: 100, name: { es: "La tienda",        gl: "A tenda" } }
-  - { id: g4, color: "#9a8f5c", build_cost: 100, name: { es: "Escaleras abajo",  gl: "Escaleiras abaixo" } }
-  - { id: g5, color: "#5f8f86", build_cost: 150, name: { es: "El laberinto",     gl: "O labirinto" } }
-  - { id: g6, color: "#3d5a80", build_cost: 150, name: { es: "Las cabinas",      gl: "As cabinas" } }
-  - { id: g7, color: "#6b3a7a", build_cost: 200, name: { es: "Cuarto oscuro",    gl: "Cuarto escuro" } }
-  - { id: g8, color: "#8c1c3c", build_cost: 200, name: { es: "Sofás y camas",    gl: "Sofás e camas" } }
+  - { id: g1, color: "#c0ed21", build_cost: 50,  name: { es: "Calle Valverde",   gl: "Rúa Valverde" } }
+  - { id: g2, color: "#e58a06", build_cost: 50,  name: { es: "Barra de arriba",  gl: "Barra de arriba" } }
+  - { id: g3, color: "#c7411a", build_cost: 100, name: { es: "La tienda",        gl: "A tenda" } }
+  - { id: g4, color: "#fd0274", build_cost: 100, name: { es: "Escaleras abajo",  gl: "Escaleiras abaixo" } }
+  - { id: g5, color: "#03b4d9", build_cost: 150, name: { es: "El laberinto",     gl: "O labirinto" } }
+  - { id: g6, color: "#3a5bfb", build_cost: 150, name: { es: "Las cabinas",      gl: "As cabinas" } }
+  - { id: g7, color: "#cb72fa", build_cost: 200, name: { es: "Cuarto oscuro",    gl: "Cuarto escuro" } }
+  - { id: g8, color: "#a0a9b4", build_cost: 200, name: { es: "Sofás y camas",    gl: "Sofás e camas" } }
 
 squares:
   - { id: go, icon: go, short: { es: "Salida", gl: "Saída" }, type: go, name: { es: "Salida: calle de Valverde, 3", gl: "Saída: rúa de Valverde, 3" } }

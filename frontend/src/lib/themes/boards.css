@@ -3,7 +3,53 @@
  * <html> while you are on the page of a game or a board, so its deeds, chips and lists match, and on
  * each drawing of a board, so a small one among others has its colours too.
  */
+/* BoyBerry: the whole board is the place at night, in every theme and also in light mode. The colours
+   of the streets come from its sign and stay apart with colour blindness; the last one is the silver of the
+   mirror ball, which shows on the dark squares and on the deeds' light paper. */
 :root[data-skin][data-board='boyberry'],
 :root[data-skin] [data-board='boyberry'] {
-  --g1: #c0ed21; --g2: #ffb800; --g3: #ff7a2f; --g4: #fd0274; --g5: #03b4d9; --g6: #2f5bea; --g7: #8a3ffc; --g8: #141a46;
+  --g1: #c0ed21; --g2: #e58a06; --g3: #c7411a; --g4: #fd0274; --g5: #03b4d9; --g6: #3a5bfb; --g7: #cb72fa; --g8: #a0a9b4;
 }
+:root[data-skin][data-mode] [data-board='boyberry'].board-wrap .paper,
+:root[data-skin][data-mode] [data-board='boyberry'].mini {
+  --sq-bg: #1c2361; --corner-bg: #4a0d4f; --center-bg: #141a46; --board-line: #070a24; --board-frame: #070a24;
+  --text: #fffaf0; --muted: #cdd2f2; --icon: #fffaf0; --icon-2: #c0ed21; --icon-fill: #fd0274; --good: #c0ed21; --bad: #ff8fc2; --warn: #ffb800;
+  --surface: #141a46; --surface-2: #2a3390; --line: #6a73bd; --focus: #c0ed21;
+  --mortgage-stripes: repeating-linear-gradient(45deg, rgb(255 250 240 / 0.28) 0 2px, transparent 2px 6px);
+}
+:root[data-skin][data-mode][data-contrast='more'] [data-board='boyberry'].board-wrap .paper { --sq-bg: #070a24; --corner-bg: #070a24; --muted: #ffffff; --text: #ffffff; --line: #ffffff; }
+:root[data-skin][data-mode] [data-board='boyberry'].mini { --icon-2: #ff4f9e; }
+/* its tokens have fixed colours, some like a street's and some very dark: whose it is, edged in light */
+:root:is([data-skin='tradicional'], [data-skin='boyberry']) [data-board='boyberry'] .owner { filter: drop-shadow(-1.5px 0 0 var(--text)) drop-shadow(0 1.5px 0 var(--text)); }
+:root:is([data-skin='casina'], [data-skin='burbuja']) [data-board='boyberry'] .owner { box-shadow: inset 0 0 0 1px var(--text); }
+:root[data-skin='rua'] [data-board='boyberry'] .owner { box-shadow: 0 0 0 1.5px var(--text); }
+
+/*
+ * The look of the whole page while a game on the BoyBerry is open (board-page.ts), instead of your theme
+ * and always at night: the navy, the lime, the fuchsia and the light blue of the sign, rounded letters as neon tubes, and
+ * buttons that glow. It is not offered in Ajustes. Size of text, motion and high contrast are still yours.
+ */
+:root[data-skin='boyberry'][data-mode='dark'] {
+  --bg: #0e1236; --surface: #1a2060; --surface-2: #272f7d; --text: #fffaf0; --muted: #cdd2f2; --line: #3d469a;
+  --accent: #c0ed21; --accent-ink: #141a46; --accent-2: #5fd6ef; --accent-2-ink: #141a46;
+  --bad: #ff9cc8; --bad-ink: #141a46; --good: #b5e86a; --good-ink: #141a46; --warn: #ffb800; --warn-ink: #141a46;
+  --bad-soft: #5c0f48; --good-soft: #1f4a4a; --on-soft: #fffaf0;
+  --board-line: #070a24; --board-frame: #fd0274; --sq-bg: #1c2361; --corner-bg: #4a0d4f; --center-bg: #141a46;
+  --radius: 14px; --board-radius: 6px; --gap: 1.5px; --frame-w: 3px; --shadow: 0 0 0 1px rgb(253 2 116 / 0.18), 0 6px 22px rgb(0 0 0 / 0.4);
+  --f-body: 'Nunito Sans', system-ui, sans-serif; --f-display: 'Baloo 2', system-ui, sans-serif;
+  --f-label: 'Baloo 2', system-ui, sans-serif; --f-num: 'Nunito Sans', system-ui, sans-serif;
+  --label-case: none; --label-weight: 800; --label-track: 0; --display-weight: 800;
+  --icon: #fffaf0; --icon-2: #ff5fa9; --icon-fill: #3a2f8f; --icon-sw: 1.8;
+  --stamp: #ff5fa9; --deck-a: #ff4f9e; --deck-b: #c0ed21; --deck-a-ink: #0a0d2b; --deck-b-ink: #141a46;
+  --die-face: #fffaf0; --die-pip: #141a46; --die-line: #03b4d9;
+  --link: #7fe0f4; --focus: #c0ed21; --control: #8d97e6; --control-accent: #c0ed21;
+  --radius-btn: 12px; --btn-bw: 2px; --btn-edge: #c0ed21; --btn-shadow: 0 0 12px rgb(192 237 33 / 0.35); --btn-edge-2: #ff4f9e;
+  --btn-font: var(--f-label); --card-bw: 1.5px; --card-edge: #4d57b8;
+  /* the squares are tiny: narrow letters, as printed on a board */
+  --f-board: 'Oswald', 'Arial Narrow', sans-serif; --board-case: uppercase; --board-weight: 600; --board-track: 0.02em;
+}
+/* the squares are buttons too: they do not glow */
+:root[data-skin='boyberry'] .board-wrap .board { --btn-edge: #070a24; --btn-shadow: none; --radius-btn: 4px; }
+/* the second button is a tube of the other colour */
+:root[data-skin='boyberry'] :is(button, .btn).secondary:not(.plain) { box-shadow: 0 0 10px rgb(253 2 116 / 0.3); }
+:root[data-skin='boyberry'][data-contrast='more'] :is(button, .btn):not(.plain) { box-shadow: none; }

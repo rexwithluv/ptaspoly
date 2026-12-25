@@ -190,7 +190,7 @@
     <ul class="pieces">
       {#each game.pieces as p (p.piece)}
         {@const who = holder(p.piece)}
-        <li><button type="button" class="plain piecebtn" class:on={who?.is_me} aria-pressed={!!who?.is_me} disabled={!!who && !who.is_me} onclick={() => choosePiece(p.piece)}>
+        <li><button type="button" class="choice piecebtn" class:on={who?.is_me} aria-pressed={!!who?.is_me} disabled={!!who && !who.is_me} onclick={() => choosePiece(p.piece)}>
           <span aria-hidden="true" class="token"><Piece piece={p.piece} color={p.color} size={46} ring /></span>
           <span class="names"><strong>{t(`piece.${p.piece}`)}</strong>{#if who}<span class="small muted">{who.is_me ? t('common.you') : who.name}</span>{/if}</span>
         </button></li>
@@ -272,15 +272,11 @@
   .mine { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; padding: 8px 12px; text-align: left; }
   .mine > span:last-child { display: grid; gap: 1px; }
   .mine .small { font-family: var(--f-body); font-weight: 400; text-transform: none; letter-spacing: 0; }
-  .pieces { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
-  .piecebtn {
-    display: grid; justify-items: center; align-content: start; gap: 6px; width: 100%; height: 100%; min-height: 104px; padding: 10px 4px; color: var(--text);
-    border: 2px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
-  }
+  .pieces { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }
+  .piecebtn { display: grid; justify-items: center; align-content: start; gap: 6px; width: 100%; height: 100%; min-height: 104px; padding: 10px 4px; }
   .piecebtn .names { display: grid; justify-items: center; min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 0.9rem; line-height: 1.2; text-align: center; }
-  .piecebtn.on { border-color: var(--accent); }
   /* someone holds it: the drawing fades, never its name or whose it is */
-  .piecebtn:disabled { opacity: 1; border-style: dashed; background: none; cursor: default; }
+  .piecebtn.piecebtn.piecebtn.piecebtn:disabled { opacity: 1; border-style: dashed; background: none; cursor: default; }
   .piecebtn:disabled .token { opacity: 0.4; }
   .fill { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
   .fill button { flex-direction: column; gap: 5px; min-height: 76px; padding: 8px 4px; font-size: 0.88rem; line-height: 1.15; text-align: center; }

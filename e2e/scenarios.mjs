@@ -1012,6 +1012,54 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   log(`${late.name}'s turn ran out: on «automático» by itself, shown in the list and in the game, and back by hand`);
 }
 
+// ---------------------------------------------------------------- the BoyBerry (#251): tokens of its own, cards with two phrases and three doors
+{
+  const { id } = await api(ana, 'POST', '/games', { name: 'Noche en el BoyBerry', board_id: 'boyberry', settings: { rules: { streetlights: true, streetlights_anytime: true } } });
+  let g = await api(bea, 'POST', `/games/${id}/join`, {});
+  const beas = g.participants.find((x) => x.is_me).piece;
+  await ana.page.goto(`${BASE}/games/${id}`);
+  const skin = () => ana.page.evaluate(() => document.documentElement.dataset.skin);
+  const swap = ana.page.getByRole('button', { name: /^Cambiar ficha/ });
+  await swap.click();
+  assert(await skin() === 'boyberry', 'the whole page is dressed as the board');
+  const sheet = ana.page.getByRole('dialog', { name: 'Elige tu ficha' });
+  await sheet.waitFor();
+  assert(await sheet.locator('.pieces button').count() === 11, 'the eleven tokens of the board');
+  assert(await sheet.locator('.pieces button:disabled').count() === 1, "someone else's token cannot be taken");
+  const want = beas === 'fan' ? ['Tacón', 'heel'] : ['Abanico', 'fan'];
+  await sheet.getByRole('button', { name: new RegExp(`^${want[0]}`) }).click();
+  await sheet.waitFor({ state: 'hidden' });
+  await ana.page.getByText(`Tu ficha: ${want[0]}`).waitFor();
+  g = await api(ana, 'POST', `/games/${id}/start`);
+  assert(g.participants.find((x) => x.is_me).piece === want[1], 'the token chosen is the one in the game');
+  const turn = g.my_turn ? ana : bea;
+  await open(turn, id);
+  await turn.page.getByRole('img', { name: 'BoyBerry' }).waitFor(); // the neon sign in the middle
+  // three doors instead of three streetlights
+  await turn.page.getByRole('button', { name: 'Bajar al cuarto oscuro' }).click();
+  await turn.page.getByRole('alertdialog').getByRole('button', { name: 'Bajar', exact: true }).click();
+  await turn.page.getByRole('button', { name: 'Puerta 2' }).click();
+  await turn.page.getByRole('dialog').waitFor();
+  assert(!/farola|paliza|cliente/i.test(await turn.page.getByRole('dialog').innerText()), 'what was behind the door, in the words of the board');
+  await dismiss(turn.page);
+  // a card: which of its two phrases it says goes by the number of the play, the same for everyone and in the history
+  await api(turn, 'POST', '/test/dice', { rolls: [[3, 4]] });
+  await api(turn, 'POST', `/games/${id}/actions`, { type: 'roll', version: (await api(turn, 'GET', `/games/${id}`)).version });
+  const drawn = (await api(turn, 'GET', `/games/${id}/events`)).find((e) => e.kind === 'card_drawn');
+  const { board } = await api(turn, 'GET', `/games/${id}`);
+  const card = board.decks[drawn.data.deck].cards.find((c) => c.id === drawn.data.card);
+  await dismiss(turn.page);
+  await turn.page.getByRole('tab', { name: 'Historial' }).click();
+  await turn.page.getByText((drawn.seq % 2 ? card.alt : card.text).es.slice(0, 30)).first().waitFor({ timeout: 10000 });
+  await turn.page.screenshot({ path: `${SHOTS}/scenario-boyberry.png` });
+  // out of the game, your own theme again, without going through the server
+  await ana.page.goto(`${BASE}/games/${id}`);
+  await ana.page.getByRole('img', { name: 'BoyBerry' }).waitFor();
+  await ana.page.getByRole('link', { name: 'Partidas' }).first().click();
+  await ana.page.waitForFunction(() => document.documentElement.dataset.skin === 'tradicional', null, { timeout: 5000 });
+  log('the BoyBerry: its own look while the game is open, a token of its own, the neon sign, three doors and a card with two phrases');
+}
+
 // ---------------------------------------------------------------- bots (#250): the worker plays them at once, and they trade
 {
   const { id } = await api(ana, 'POST', '/games', { name: 'Con un bot' });

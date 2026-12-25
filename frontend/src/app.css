@@ -109,12 +109,12 @@ button, .btn {
   font-family: var(--btn-font); font-weight: var(--btn-weight); text-transform: var(--btn-case); letter-spacing: var(--btn-track);
 }
 /* the outline apart: in the themes without one, a component keeps whatever border it has */
-:root:is([data-skin='tradicional'], [data-skin='burbuja']) :is(button, .btn):not(.plain) { border: var(--btn-bw) solid var(--btn-edge); }
+:root:is([data-skin='tradicional'], [data-skin='burbuja'], [data-skin='boyberry']) :is(button, .btn):not(.plain) { border: var(--btn-bw) solid var(--btn-edge); }
 button:hover:not(:disabled), .btn:hover { filter: brightness(1.06); }
 button:active, .btn:active { transform: scale(0.97); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.secondary, .btn.secondary { background: var(--surface-2); color: var(--text); border: max(var(--btn-bw), 1.5px) solid var(--btn-edge-2); }
-:root:is([data-skin='tradicional'], [data-skin='burbuja']) :is(button, .btn).secondary:not(.plain) { border-color: var(--btn-edge-2); }
+:root:is([data-skin='tradicional'], [data-skin='burbuja'], [data-skin='boyberry']) :is(button, .btn).secondary:not(.plain) { border-color: var(--btn-edge-2); }
 button.ria { background: var(--accent-2); color: var(--accent-2-ink); }
 button.small, .btn.small { padding: 6px 12px; min-height: 34px; font-size: 0.85rem; }
 button.big { width: 100%; min-height: 54px; font-size: 1.1rem; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyState, mortgageOf, otherSquares, sortedCards, streetsByGroup, summary } from './boards';
+import { cardText, emptyState, mortgageOf, otherSquares, sortedCards, streetsByGroup, summary } from './boards';
 import type { Board } from './types';
 
 const board: Board = {
@@ -53,5 +53,15 @@ describe('the «Boards» page', () => {
     ];
     expect(sortedCards(cards, (t) => t.es, 'es').map((c) => c.id)).toEqual(['a', 'b', 'c']);
     expect(sortedCards(cards, (t) => t.gl, 'gl').map((c) => c.id)).toEqual(['c', 'b', 'a']);
+  });
+});
+
+describe('las dos frases de una carta', () => {
+  const text = { es: 'uno', gl: 'un' }, alt = { es: 'dos', gl: 'dous' };
+  it('elige por el número de la jugada, y sin segunda frase siempre la misma', () => {
+    const card = { id: 'x', text, alt, effect: { type: 'move' } };
+    expect([cardText(card, 4), cardText(card, 5), cardText(card)]).toEqual([text, alt, text]);
+    expect(cardText({ ...card, alt: undefined }, 5)).toBe(text);
+    expect(cardText(undefined, 5)).toBeUndefined();
   });
 });

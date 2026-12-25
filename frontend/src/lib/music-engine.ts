@@ -11,7 +11,7 @@
  *   still had sounding and lets go of its nodes: nothing is left hanging.
  */
 
-export type TrackId = 'menu' | 'tui' | 'usc' | 'jail' | 'night' | 'pray' | 'auction' | 'end';
+export type TrackId = 'menu' | 'tui' | 'usc' | 'jail' | 'night' | 'pray' | 'auction' | 'end' | 'boyberry';
 
 /** a bar: the bass root and the chord on top (MIDI notes) */
 type Chord = [number, number[]];
@@ -27,6 +27,8 @@ export type Style = {
   lead?: 'sax';
   /** a wooden tick tock (auctions) */
   tick?: boolean;
+  /** a disco downstairs: a bass drum on every beat, the bass off the beat and in octaves */
+  disco?: boolean;
   /** a flourish at the end of every round of the loop (end of game) */
   bright?: boolean;
   /** low-pass on the whole piece: 700 Hz is «heard through the wall» */
@@ -59,7 +61,9 @@ export const STYLES: Record<TrackId, Style> = {
   // an auction open: in a hurry, with a wooden clock
   auction: { bpm: 124, ch: MAJ, keys: 'ep', drums: 2, mel: PENT, tick: true, cut: 20000 },
   // the end of the game: a tone higher, brighter, with a flourish
-  end: { bpm: 104, ch: up(MAJ, 2), keys: 'ep', drums: 2, mel: PENT.map((m) => m + 2), bright: true, cut: 20000 }
+  end: { bpm: 104, ch: up(MAJ, 2), keys: 'ep', drums: 2, mel: PENT.map((m) => m + 2), bright: true, cut: 20000 },
+  // BoyBerry: the disco downstairs heard from the street: the thump comes through, the rest is muffled
+  boyberry: { bpm: 116, ch: MIN, keys: 'ep', drums: 1, mel: MPENT, disco: true, cut: 950, echo: 0.1 }
 };
 
 /** crossfade between pieces, and fade in and out (seconds) */
@@ -316,6 +320,19 @@ class Player {
     this.src(lfo, t, t + dur + 0.05);
   }
 
+  private kick(t: number, v = 0.5) {
+    const c = this.engine.ctx;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(125, t);
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.09);
+    this.env(g, t, 0.004, v, 0.24);
+    o.connect(g);
+    g.connect(this.bus);
+    this.src(o, t, t + 0.32);
+  }
+
   private wood(t: number, v = 0.08, freq = 1800) {
     const c = this.engine.ctx;
     const s = this.noise();
@@ -342,6 +359,14 @@ class Player {
         ch.forEach((m) => this.organ(m, t, s * 8));
         this.organ(root, t, s * 8, 0.03);
       }
+      return;
+    }
+    if (st.disco) {
+      if (k % 2 === 0) this.kick(t);
+      else this.bass(k === 3 || k === 7 ? root : root - 12, t, s * 0.9, 0.3);
+      this.hat(t, k % 2 ? 0.05 : 0.02, 0.05, 5000);
+      if (k === 2 || k === 5) ch.forEach((m) => this.epiano(m, t, s * 0.7, 0.1));
+      if (bar % 2 === 1 && k % 2 === 0 && this.rnd() < 0.5) this.epiano(st.mel![Math.floor(this.rnd() * st.mel!.length)] + 12, t, s * 1.5, 0.12);
       return;
     }
     if (k === 0 || k === 4) this.bass(root, t, s * 1.4, st.drums === 0 ? 0.18 : 0.22);

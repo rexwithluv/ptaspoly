@@ -227,7 +227,7 @@ const SCREENS = [
     await page.getByRole('button', { name: 'Invitar amistades' }).click({ timeout: 5000 }).catch(() => {});
     await page.getByRole('dialog').waitFor({ timeout: 5000 }).catch(() => {});
     // the sheet fades in: axe must not measure contrast halfway through
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
   }, ana],
   ['sala-con-bot', `/games/${botLobby.id}`, null, ana],
   // the same room for someone who has just opened its link, and its sharing sheet
@@ -235,7 +235,7 @@ const SCREENS = [
   ['sala-compartir', `/games/${botLobby.id}`, async (page) => {
     await page.getByRole('button', { name: 'Compartir enlace' }).click({ timeout: 5000 });
     await page.getByRole('dialog', { name: 'Compartir enlace' }).waitFor({ timeout: 5000 });
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
   }, ana],
   ['partidas', '/games'],
   ['nueva-partida', '/games/new'],
@@ -246,7 +246,7 @@ const SCREENS = [
   ['boyberry-ficha', `/games/${berryLobby}`, async (page) => {
     await page.getByRole('button', { name: /^Cambiar ficha/ }).click({ timeout: 5000 });
     await page.getByRole('dialog', { name: 'Elige tu ficha' }).waitFor({ timeout: 5000 });
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
   }, ana],
   ['perfil', '/profile', async (page) => { await page.locator('.head h1').waitFor({ timeout: 8000 }); }],
   ['logros', '/achievements', async (page) => { await page.locator('.line + .grid').first().waitFor({ timeout: 8000 }); }],
@@ -257,7 +257,7 @@ const SCREENS = [
   ['perfil-escritura', '/profile', async (page) => {
     await page.getByRole('button', { name: 'Compartir' }).click({ timeout: 8000 });
     await page.getByRole('dialog').getByRole('img').waitFor({ timeout: 8000 });
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
   }],
   ['perfil-amistad', '/friends', async (page) => {
     await page.getByRole('link', { name: /^Bea/ }).click({ timeout: 8000 });
@@ -305,7 +305,7 @@ const SCREENS = [
     if (!(await row.count())) return;
     await row.click();
     await page.getByRole('dialog').waitFor({ timeout: 3000 });
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
   }, ana],
   ['admin-usuarias', '/admin?tab=users', null, ana],
   ['admin-solicitudes', '/admin?tab=requests', null, ana],
@@ -350,7 +350,7 @@ const SCREENS = [
   ['casilla-carcel', `/games/${debtGame.id}`, async (page) => {
     await page.locator('.board .sq').nth(10).click({ timeout: 5000 });
     await page.getByRole('dialog', { name: /^Cruising/ }).waitFor({ timeout: 3000 });
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
   }, other],
   ['partida-reglas', `/games/${gid}`, async (page) => {
     // «Reglas»: above the board on a desktop, a book in the header on a phone

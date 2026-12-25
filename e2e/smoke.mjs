@@ -171,7 +171,7 @@ for (const p of [bea, cris]) {
   if ((await clip()) !== gameUrl) throw new Error(`room link not copied: ${await clip()}`);
   // one link for everybody while the registration is open (v3); the codes are walked in flows.mjs
   if ((await page.getByLabel('Enlace de la sala').inputValue()) !== gameUrl) throw new Error('copied link differs from the box');
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
   await axe(page, 'lobby: links');
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
   // the rules of this game, one touch away before it starts
@@ -1478,7 +1478,7 @@ await axe(cris.page, 'news (gl)');
   assert(await ana.page.locator('.players li:not(.free)').count() === 3, 'the bot is already sitting in the room');
   const sheet = ana.page.getByRole('dialog', { name: 'Invitar amistades' });
   await sheet.getByText('ya está en la sala').waitFor();
-  await ana.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  await ana.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
   assert(await sheet.getByRole('checkbox', { name: /Bea/ }).isDisabled(), 'whoever is in the room cannot be invited again');
   await axe(ana.page, 'lobby: invite friends');
   await sheet.getByRole('button', { name: 'Cerrar' }).click();

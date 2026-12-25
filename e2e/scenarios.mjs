@@ -939,7 +939,7 @@ log('on a phone, notices appear above the action bar, not over it');
 // sees both in its queue, hides the message (which resolves its report) and resolves the other.
 const axeOk = async (page, include, what) => {
   // a sheet that is still sliding or fading in reads as low contrast: wait for it to settle
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(150);
   const r = await new AxeBuilder({ page }).include(include).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   assert(r.violations.length === 0, `${what} passes axe: ${JSON.stringify(r.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))}`);

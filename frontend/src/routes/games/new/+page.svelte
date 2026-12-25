@@ -328,6 +328,7 @@
 </div>
 
 <style>
+  .boards { margin-top: 12px; }
   .np-page h1 { margin-bottom: 12px; }
   .np-page .lead { margin: -6px 0 14px; max-width: 70ch; }
   .np { display: flex; flex-direction: column; gap: 14px; }

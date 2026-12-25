@@ -23,7 +23,7 @@ def _add(db, game, participant, kind, payload, when):
 
 
 def _home(c):
-    r = c.get(f"{API}/me/home")
+    r = c.get(f"{API}/me/plaza")
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -145,3 +145,11 @@ def test_reactions(table, db, register):
     assert table["dora"].request("DELETE", f"{API}/me", json={"password": PASSWORD}).status_code == 204
     db.rollback()
     assert db.scalar(select(func.count()).select_from(NewsReaction)) == 0
+
+
+def test_an_app_from_before_v3_still_opens_its_home_screen(register):
+    """The phone keeps the old app until it reloads: with anything missing here, its home screen breaks."""
+    old = register("Ana").get(f"{API}/me/home").json()
+    assert set(old) == {"stats", "highlights", "games", "paper"}
+    assert (old["highlights"], old["games"], old["paper"]) == ([], {}, False)
+    assert {"games", "rent"} <= set(old["stats"])

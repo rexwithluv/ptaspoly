@@ -417,7 +417,7 @@ def test_the_games_of_before_do_not_make_the_news(table, db):
     assert _achievements(ana)["reading"]
     _read(db)
     assert _items(_achievements(ana))["first_deed"]["claim"] == [1] and not _achievements(ana)["reading"]
-    assert [n for n in bea.get(f"{API}/me/home").json()["news"] if n["kind"] == "achievement"] == []
+    assert [n for n in bea.get(f"{API}/me/plaza").json()["news"] if n["kind"] == "achievement"] == []
 
 
 def _give(db, who, key, level=1, **more):
@@ -434,7 +434,7 @@ def test_a_secret_one_does_not_say_its_name(table, db):
     assert "vip" not in bea.get(f"{API}/me/achievements").text
     seen = bea.get(f"{API}/friends/{_id(ana)}/profile")
     assert "vip" not in seen.text and seen.json()["medals"]["all"] == [{"key": None, "secret": True, "level": 1}]
-    home = bea.get(f"{API}/me/home")
+    home = bea.get(f"{API}/me/plaza")
     news = next(n for n in home.json()["news"] if n["kind"] == "achievement")
     assert news["achievement"] == {"key": None, "secret": True, "detail": None} and "vip" not in home.text and news["id"] == f"a{a.id}"
     # once you have it too, you see it
@@ -462,7 +462,7 @@ def test_reactions_and_what_is_hidden(table, db, register):
     ana.patch(f"{API}/me", json={"profile_hidden": ["medals"]})
     assert bea.put(url, json={"kind": "viva"}).status_code == 404
     assert bea.get(f"{API}/friends/{_id(ana)}/profile").json()["medals"] is None
-    assert not any(n["kind"] == "achievement" for n in bea.get(f"{API}/me/home").json()["news"])
+    assert not any(n["kind"] == "achievement" for n in bea.get(f"{API}/me/plaza").json()["news"])
 
 
 def test_almost_there(table, db):
@@ -476,4 +476,4 @@ def test_almost_there(table, db):
     _give(db, _id(table["ana"]), "trades")
     found = table["ana"].get(f"{API}/me/profile").json()["almost"]
     assert found == [{"key": "trades", "value": 8, "goal": 10}, {"key": "siesta", "value": 6, "goal": 10}]
-    assert table["ana"].get(f"{API}/me/home").json()["almost"] == found
+    assert table["ana"].get(f"{API}/me/plaza").json()["almost"] == found

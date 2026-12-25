@@ -15,7 +15,7 @@
 
   /*
    * Home (v3): your people in the square, your turns and "O Xornal", the news of your games and of
-   * your friends. Data: GET /me/home, asked again when your turns change, and the live games list.
+   * your friends. Data: GET /me/plaza, asked again when your turns change, and the live games list.
    */
   let home = $state<Home | null>(null);
   let now = $state(Date.now());
@@ -35,7 +35,7 @@
   $effect(() => {
     if (!turns.loaded) return;
     void moves;
-    api<Home>('/me/home').then((h) => (home = h)).catch(() => {});
+    api<Home>('/me/plaza').then((h) => (home = h)).catch(() => {});
   });
 
   /** less than three hours left: said in words and with an icon, not only in colour */

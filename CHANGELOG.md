@@ -4,7 +4,7 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/): `vMAYO
 
 - **PARCHE** (`v1.0.1`): arreglos que no cambian nada al desplegar.
 - **MENOR** (`v1.1.0`): funciones nuevas compatibles; se despliega como siempre.
-- **MAYOR** (`v2.0.0`): algo exige un paso al desplegar (un fichero de configuración nuevo, un cambio en el Secret…). Ese paso se explica aquí.
+- **MAYOR** (`v2.0.0`): un estreno grande, o algo que exige un paso al desplegar (un fichero de configuración nuevo, un cambio en el Secret…). Aquí se dice siempre qué hay que hacer al desplegar, aunque sea «nada».
 
 Las partidas en curso nunca cambian de reglas al actualizar, sea cual sea la versión (ver `docs/DESIGN.md`).
 Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
@@ -38,17 +38,21 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Contraofertas mucho más claras.** Se abre lo que te ofrecen y lo cambias en una sola pantalla: quitas, añades o tocas el dinero. Lo que cambias queda marcado («antes 200», «añadida», «quitada») y la otra persona lo ve al recibirla. En «Anteriores» ahora se lee qué se ofrecía en cada trato.
 - **Arreglado:** una contraoferta podía acabar en otra persona y cerraba la oferta original.
 - **La cárcel, a tu gusto.** Cruising sigue siendo la de siempre, pero al crear la partida puedes cambiarla por la casa de la abuela o por la cárcel de toda la vida. Cambian el nombre, los dibujos y las cartas; las reglas son las mismas.
+- **Las versiones antiguas, recogidas.** «Novedades» abre con lo último y guarda el resto en «Versiones anteriores».
+- **En el móvil, «Buscar partida» y «Nueva partida» van juntos** debajo del título de tus partidas.
 - **Cambian los textos de privacidad:** al entrar te pedirá que los leas y los aceptes, porque ahora explican quién ve tu perfil y tus logros y qué sale en «O Xornal».
 
 ### Para quien administra
 
+- **Al desplegar no hay que hacer nada especial:** `git pull` y `kubectl apply -k .`, como siempre. Se ha ensayado desde la v2.54.1 con partidas reales, también la vuelta atrás.
+- **`scripts/rehearse-release.sh`,** nuevo: ensaya en tu ordenador la actualización desde la versión publicada, y la vuelta atrás.
 - **Cuatro migraciones nuevas:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`); `681706e91f56`, con la tabla `news_reactions`; `5e9c1a7b3d04`, con las tablas `achievements` y `game_feats` y las columnas de los premios en `users`; y `c4e7a1d2b9f6`, con la columna `notified_version`. No tocan los datos que ya hay.
 - **Tipo de aviso nuevo `new_version`:** push activado y correo desactivado por defecto. Lo manda el worker al arrancar con una versión `vX.Y.0`; los parches no avisan.
 - **Las contraofertas,** en la API: `answers` trae la oferta a la que responden. `POST /api/games/{id}/trades` rechaza las que no cambian nada (`counter_same`) y las que van a otra persona (`counter_other`).
 - **Las cárceles se definen en `config/jails.yaml`,** y sus frases en `lib/i18n/*.ts` con la clave `…@<id>`. No hay migración: cada partida guarda la suya en su copia del tablero.
 - **Los logros los calcula el worker.** Al arrancar lee poco a poco las partidas que ya existen, así que los logros de antes pueden tardar un rato en salir. No hay que hacer nada.
 - **Rutas nuevas de la API:** `GET /api/me/profile` y `GET /api/friends/{id}/profile`, que responde 404 a quien no tiene amistad con esa persona; `GET /api/me/achievements`, `POST /api/me/achievements/claim` y `PUT /api/me/news/{id}/reaction`.
-- **Cambia `GET /api/me/home`** (plaza y noticias, sin las cifras) y desaparece `POST /api/me/paper-seen`.
+- **El Inicio se lee ahora de `GET /api/me/plaza`.** `GET /api/me/home` sigue respondiendo a las apps que aún no se han recargado, y se quitará en la siguiente versión. Desaparece `POST /api/me/paper-seen`.
 - **Sube la versión del texto de privacidad (7),** así que cada cuenta la acepta al volver a entrar.
 - **Las fichas del BoyBerry se guardan por partida,** como hasta ahora: no necesitan migración.
 

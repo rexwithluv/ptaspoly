@@ -2,7 +2,8 @@
 
 Bids live in their own table: bidding never touches the game row, so it never causes version
 conflicts with the player whose turn it is. The engine only sees the bids when the auction is
-resolved: at the deadline (worker) or as soon as every active player has answered.
+resolved: at the deadline (worker) or as soon as everyone it waits for has answered (who is on
+autopilot or on holiday is not waited for: ``awaited_in_auctions``).
 """
 
 from __future__ import annotations
@@ -10,14 +11,23 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import status
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from ptaspoly_engine import SYSTEM_PLAYER, Action, ActionType, Bid, Dice, InvalidAction, apply_action
 
 from ..db import utcnow
-from ..models import AuctionBid, AuctionRow, Game, User
-from .games import _persist, bump_activity, error, game_board, game_state, get_game, participant_of
+from ..models import AuctionBid, AuctionRow, Game, GameParticipant, User
+from .games import (
+    _persist,
+    awaited_in_auctions,
+    bump_activity,
+    error,
+    game_board,
+    game_state,
+    get_game,
+    participant_of,
+)
 
 
 def _auction(db: Session, game: Game, key: str, lock: bool = False) -> AuctionRow:
@@ -56,8 +66,7 @@ def place_bid(db: Session, public_id: str, key: str, user: User, amount: int | N
         bid.amount, bid.updated_at = amount, now
     bump_activity(db, game)
     db.flush()
-    active = {p.id for p in game.participants if p.status in ("active", "dormant")}
-    if active <= {b.participant_id for b in auction.bids}:
+    if awaited_in_auctions(game, now) <= {b.participant_id for b in auction.bids}:
         game = get_game(db, public_id, lock=True)
         resolve(db, game, auction, dice)
     return game
@@ -107,3 +116,40 @@ def resolve_due(db: Session, dice: Dice, now: datetime | None = None, limit: int
             resolve(db, game, auction, dice)
     db.commit()
     return len(due)
+
+
+def resolve_answered(db: Session, dice: Dice, now: datetime | None = None, limit: int = 20) -> int:
+    """Close the open auctions with nobody left to wait for (#365): the last person missing went on
+    autopilot, on holiday or out of the game, so no bid of theirs will come to close it."""
+    now = now or utcnow()
+    missing = (
+        exists()
+        .where(
+            GameParticipant.game_id == AuctionRow.game_id,
+            GameParticipant.status.in_(("active", "dormant")),
+            GameParticipant.autopilot.is_(False),
+            ~exists().where(User.id == GameParticipant.user_id, User.away_until > now),
+            ~exists().where(AuctionBid.auction_id == AuctionRow.id, AuctionBid.participant_id == GameParticipant.id),
+        )
+        .correlate(AuctionRow)
+    )
+    ready = list(db.scalars(
+        select(AuctionRow.id).where(AuctionRow.status == "open", AuctionRow.ends_at > now, ~missing)
+        .order_by(AuctionRow.id).limit(limit)
+    ))
+    done = 0
+    for auction_id in ready:
+        # a new snapshot, taken after the lock: a bid sent meanwhile is seen, never lost
+        db.commit()
+        db.expire_all()
+        auction = db.scalar(
+            select(AuctionRow).where(AuctionRow.id == auction_id, AuctionRow.status == "open")
+            .with_for_update(skip_locked=True)
+        )
+        if auction is not None:
+            game = db.scalar(select(Game).where(Game.id == auction.game_id).with_for_update())
+            if game is not None and awaited_in_auctions(game, now) <= {b.participant_id for b in auction.bids}:
+                resolve(db, game, auction, dice)
+                done += 1
+    db.commit()
+    return done

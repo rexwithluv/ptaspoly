@@ -19,7 +19,6 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Cada carta del BoyBerry tiene dos frases,** y sale una u otra. En «Tableros» puedes leer las dos.
 - **Siete logros que solo se consiguen en el BoyBerry,** con dos portadas, un marco de neón y un título de premio.
 - **Música propia: perreo.** Con su bajo gordo y una voz robótica que suelta algún «uah». Como toda la música, está apagada hasta que la actives en Ajustes.
-
 - **El Inicio, nuevo: tu gente en una plaza.** Quien te espera, delante y con su frase; después, quien está jugando. La plaza cambia con la hora, algún día orballa y de noche se encienden las farolas. Toca a una amistad para abrir su perfil.
 - **«O Xornal» es ahora el tablón de noticias de tu gente.** Victorias, bancarrotas, iglesias y alquileres grandes de tus partidas y de tus amistades, con la más sonada en portada. Ya no sale solo una vez al día.
 - **Reacciona a las noticias** con «¡Viva!», «Jajá» o «Pésame». Una por noticia, y puedes cambiarla o quitarla.
@@ -44,6 +43,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Cambia `GET /api/me/home`** (plaza y noticias, sin las cifras) y desaparece `POST /api/me/paper-seen`.
 - **Sube la versión del texto de privacidad (7),** así que cada cuenta la acepta al volver a entrar.
 - **Las fichas del BoyBerry se guardan por partida,** como hasta ahora: no necesitan migración.
+
+## [v2.54.1] — 2026-12-24
+
+- **Las subastas ya no se quedan congeladas cuando alguien está en automático.** Se cierran en cuanto responde el resto, sin esperar hasta 12 horas. Con quien está de vacaciones pasa lo mismo.
+- **En automático o de vacaciones puedes pujar igual,** mientras la subasta siga abierta. Si ya habías pujado, tu puja cuenta.
+- **«Han respondido 1 de 2» solo cuenta a quien se espera,** así se ve quién falta de verdad.
+
+### Para quien administra
+
+- **Las subastas que ya estaban congeladas se cierran solas** a los pocos segundos de actualizar, si solo faltaba gente en automático o de vacaciones. No hay migración ni pasos nuevos.
 
 ## [v2.54.0] — 2026-12-23
 

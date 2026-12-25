@@ -55,6 +55,10 @@ node e2e/smoke.mjs && node e2e/scenarios.mjs && node e2e/layout.mjs
   - los diálogos llevan `role="dialog"` y foco inicial;
   - nada puede depender solo del color.
 - **Diseño:** las pantallas nuevas o los cambios visuales grandes se enseñan primero como propuesta (lámina o boceto) antes de programarlos.
+- **Todo se guarda en el repositorio, siempre:**
+  - cada cambio se sube a una rama de GitHub en cuanto existe, aunque esté a medias; ningún rato de trabajo termina con algo sin subir;
+  - vale para el código, las láminas y los programas que las dibujan, la música y las decisiones (`docs/`, `design/`);
+  - lo único que no se sube: credenciales, datos de producción y fotos o vídeos de otras personas.
 - **Commits y PRs:**
   - en castellano;
   - una PR por tema, con su CHANGELOG;

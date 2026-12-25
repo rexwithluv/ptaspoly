@@ -564,6 +564,22 @@ const axeLots = await new AxeBuilder({ page: L.first.page }).include('.auctions'
 assert(!axeLots.violations.length, `the list passes axe: ${axeLots.violations.map((v) => v.id).join(', ')}`);
 log('two auctions share a list in the order of the board; the answered one goes below and the focus to the next');
 
+// ---------------------------------------------------------------- on autopilot nobody is waited for (#365)
+const openLots = async (n) => assert(
+  await until(async () => (await api(L.first, 'GET', `/games/${L.gid}`)).auctions.length === n, 20000), `${n} auctions open`);
+await api(L.second, 'POST', `/games/${L.gid}/autopilot`, { on: true });
+await openLots(1); // the worker closes the one already answered by everyone else
+const lone = L.first.page.locator('.auction.card');
+// whoever plays step by step (chosen earlier) taps to go on after seeing who won it
+const goOn = L.first.page.getByRole('button', { name: /^Siguiente/ });
+await lone.or(goOn).first().waitFor();
+if (await goOn.isVisible()) await goOn.click();
+await lone.getByText('han respondido 0 de 1').waitFor();
+await lone.getByRole('button', { name: 'Tu puja' }).click();
+await lone.getByRole('button', { name: 'Pasar' }).click(); // the last answer awaited: it closes at once
+await openLots(0);
+log('an auction does not wait for who is on autopilot, not even one that was already open');
+
 // ---------------------------------------------------------------- «Noche de farolas» (optional rule)
 const N = await startGame([ana, bea], 'default', { rules: { streetlights: true } });
 const night = N.first;

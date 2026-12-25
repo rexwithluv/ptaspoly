@@ -80,6 +80,14 @@ def is_away(user: User | None, now: datetime | None = None) -> bool:
     return bool(user and user.away_until and user.away_until > (now or utcnow()))
 
 
+def awaited_in_auctions(game: Game, now: datetime | None = None) -> set[int]:
+    """Whose answer an open auction waits for (#365): everyone still in, except who is not playing
+    now (on autopilot or on holiday). They can bid while it is open, but nobody answers for them,
+    so waiting would leave the auction stuck until its deadline."""
+    return {p.id for p in game.participants
+            if p.status in ("active", "dormant") and not p.autopilot and not is_away(p.user, now)}
+
+
 def bump_activity(db: Session, game: Game) -> None:
     """Signal pollers that something changed without touching the engine version."""
     db.execute(update(Game).where(Game.id == game.id).values(activity=Game.activity + 1))
@@ -730,6 +738,7 @@ def serialize_auction(auction: AuctionRow, game: Game, me: GameParticipant | Non
     state = game.state or {}
     engine_auction = state.get("auctions", {}).get(auction.auction_key, {})
     mine = next((b for b in auction.bids if me and b.participant_id == me.id), None)
+    responded = [b.participant_id for b in auction.bids]
     data: dict[str, Any] = {
         "key": auction.auction_key,
         "square": auction.square,
@@ -738,7 +747,8 @@ def serialize_auction(auction: AuctionRow, game: Game, me: GameParticipant | Non
         "ends_at": auction.ends_at.isoformat(),
         "opened_by": auction.opened_by_participant_id,
         # sealed: everyone sees who has answered, never the amounts
-        "responded": [b.participant_id for b in auction.bids],
+        "responded": responded,
+        "total": len(awaited_in_auctions(game) | set(responded)),  # it closes when all of these have answered
         "my_bid": None if mine is None else {"amount": mine.amount},
     }
     if auction.status == "resolved":

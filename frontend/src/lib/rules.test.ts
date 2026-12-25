@@ -3,7 +3,7 @@ import { houseRules, ruleLines, ruleParams } from './rules';
 import { t } from './i18n/index.svelte';
 import type { GameState } from './types';
 
-const base: GameState['rules'] = { starting_cash: 1500, salary: 200, jail_fine: 50, max_rounds: null, unmortgage_interest_pct: 10 };
+const base: GameState['rules'] = { starting_cash: 1500, salary: 200, jail_fine: 50, max_jail_attempts: 3, max_rounds: null, unmortgage_interest_pct: 10 };
 
 describe('«Reglas de esta partida»', () => {
   it('the usual game: clock, money, auctions and managing off turn', () => {

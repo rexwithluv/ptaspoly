@@ -1,0 +1,21 @@
+// node lamina.mjs <base de la app local en modo prueba> <código de invitación de varios usos> <salida.png>: las casillas que no se compran, al tocarlas
+import { createRequire } from 'node:module'; import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os';
+const R = new URL('../../../../', import.meta.url).pathname, { chromium } = createRequire(R + 'e2e/')('playwright'), S = mkdtempSync(tmpdir() + '/casillas-') + '/', F = `file://${R}frontend/node_modules/@fontsource`;
+const [B, CODE, OUT] = process.argv.slice(2), b = await chromium.launch(), T = Date.now().toString(36);
+const api = async (p, m, u, data) => { const r = await p.request.fetch(B + '/api' + u, { method: m, headers: { 'X-Requested-With': 'ptaspoly', Origin: B }, data }), t = await r.text(); if (!r.ok()) throw new Error(`${m} ${u} ${r.status()} ${t.slice(0, 300)}`); return t ? JSON.parse(t) : null; };
+const person = async (name, piece) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-ES', reducedMotion: 'reduce', colorScheme: 'light' }), p = await c.newPage(); await api(p, 'POST', '/auth/register', { code: CODE, email: `${name}${T}@example.com`.toLowerCase(), password: 'una-contraseña-larga', display_name: name, locale: 'es', piece, accept_legal: true, adult: true }); p.on('pageerror', (e) => console.error(e.message)); return p; };
+const ana = await person('Ana', 'octopus'), bea = await person('Bea', 'shell'), xoan = await person('Xoán', 'boat');
+const g = await api(ana, 'POST', '/games', { name: 'Os xoves', board_id: 'default' });
+for (const p of [bea, xoan]) await api(p, 'POST', `/games/${g.id}/join`, {});
+const s = await api(ana, 'POST', `/games/${g.id}/start`), id = (n) => s.participants.find((p) => p.name === n).engine_id;
+await api(ana, 'POST', `/test/games/${g.id}/state`, { players: { [id('Bea')]: { position: 10, in_jail: true }, [id('Xoán')]: { position: 10 }, [id('Ana')]: { position: 4 } } });
+await ana.goto(`${B}/games/${g.id}`); await ana.locator('.board .sq').first().waitFor(); await ana.waitForTimeout(800);
+const ok = ana.getByRole('button', { name: 'Entendido' }); if (await ok.count()) await ok.first().click();
+const shot = async (n, i, before) => { await ana.locator('.board .sq').nth(i).click(); const d = ana.locator('[role=dialog]'); await d.waitFor(); await ana.waitForTimeout(250);
+  if (before) await d.evaluate((el) => el.querySelectorAll('p, .people').forEach((x) => x.remove()));
+  await d.screenshot({ path: S + n + '.png' }); await d.getByRole('button', { name: 'Cerrar' }).last().click(); };
+await shot('0', 10, true); await shot('1', 10); await shot('2', 30); await shot('3', 0); await shot('4', 4); await shot('5', 7); await shot('6', 20);
+await ana.evaluate(() => scrollTo(0, 0)); const board = ana.locator('.board'); await board.screenshot({ path: S + 'b.png' });
+const W = 330, cell = (i, k) => `<figure><figcaption>${k}</figcaption><div class=i><img src="${i}.png" width=${W}></div></figure>`;
+writeFileSync(S + 'h.html', `<meta charset=utf8><style>@import '${F}/abril-fatface/400.css';@import '${F}/alegreya/400.css';@import '${F}/alegreya/700.css';body{margin:0;padding:32px;background:#f6eedb;color:#1c1712;font:20px Alegreya,serif;width:1408px}h1{font:40px 'Abril Fatface';margin:0 0 20px}.r{columns:4;column-gap:28px}figure{margin:0 0 24px;break-inside:avoid;width:334px}figcaption{font-weight:700;margin-bottom:8px}.i{border-radius:10px;border:2px solid #1c1712;overflow:hidden}img{display:block}</style><h1>Las casillas que no se compran, al tocarlas</h1><div class=r>${cell('0', 'Hoy: la cárcel')}${cell('1', 'Nuevo: la cárcel')}${cell('2', 'La que te manda allí')}${cell('3', 'Salida')}${cell('4', 'Impuesto, con alguien encima')}${cell('5', 'Suerte')}${cell('6', 'Furancho')}${cell('b', 'La esquina «Salida», ya sin cortar')}</div>`);
+const p = await b.newPage({ viewport: { width: 1472, height: 400 }, deviceScaleFactor: 1.5 }); await p.goto('file://' + S + 'h.html'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300); await p.screenshot({ path: OUT, fullPage: true }); await b.close();

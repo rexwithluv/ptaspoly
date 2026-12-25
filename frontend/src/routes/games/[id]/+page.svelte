@@ -722,7 +722,7 @@
         <li class:current={p.id === game.current_participant_id} class:out={pl?.bankrupt}>
           <Piece piece={p.piece} color={p.color} size={30} />
           <div class="who">
-            <span>{p.name}{p.is_me ? ` (${t('common.you')})` : ''}{#if p.pronouns}<span class="muted small">{' · '}{p.pronouns}</span>{/if}{#if p.username}<span class="muted small">{' · '}@{p.username}</span>{/if}</span>
+            <span>{#if p.friend_id != null}<a href="{base}/friends/{p.friend_id}">{p.name}</a>{:else}{p.name}{/if}{p.is_me ? ` (${t('common.you')})` : ''}{#if p.pronouns}<span class="muted small">{' · '}{p.pronouns}</span>{/if}{#if p.username}<span class="muted small">{' · '}@{p.username}</span>{/if}</span>
             <span class="tags">
               {#if p.status === 'dormant'}<span class="badge"><Icon name="moon" /> {t('game.dormant', { g: p.address })}</span>{/if}
               {#if p.is_bot}<BotBadge />{/if}

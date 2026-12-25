@@ -45,6 +45,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Cambian los textos de privacidad:** al entrar te pedirá que los leas y los aceptes, porque ahora explican quién ve tu perfil y tus logros y qué sale en «O Xornal».
 - **Aprende jugando.** Una partida de práctica con dos bots que contestan al momento, sin reloj y con un consejo la primera vez que pasa cada cosa. Diez rondas, y la dejas cuando quieras. Se ofrece al crear la cuenta, en el Inicio si aún no has jugado, y en «Cómo se juega». No cuenta para tus números ni para los logros, ni manda avisos.
 - **Una portada para quien aún no tiene cuenta.** Cuenta de qué va el juego, con el tablero y los pasos para empezar, y desde ella se pide acceso o se entra. Al compartir la dirección sale una tarjeta con su imagen.
+- **Toca cualquier casilla del tablero y te cuenta qué pasa ahí.** En la cárcel ves quién está dentro, cuántos intentos lleva, quién está solo de visita y cómo se sale. También la Salida, los impuestos, las cartas y el Furancho. Y en todas, quién está ahí ahora.
+- **El perfil de tus amistades, desde la partida.** Toca su nombre en la lista de la partida.
+- **Arreglado:** la casilla «Salida» se cortaba en el móvil.
 
 ### Para quien administra
 

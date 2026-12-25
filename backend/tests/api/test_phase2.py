@@ -405,6 +405,19 @@ def test_rematch_rules_the_old_game_did_not_have(register, db):
     assert again["settings"]["autopilot_after_timeout"] is False
 
 
+def test_a_friend_carries_their_id_while_the_game_goes_on(register):
+    """Their name opens their profile from the game; nobody else's id is shown."""
+    a, b, c = register("Ana"), register("Bea"), register("Cris")
+    fid = a.post(f"{API}/friends/requests", json={"nick": b.get(f"{API}/me").json()["username"]}).json()["friendship_id"]
+    assert b.post(f"{API}/friends/requests/{fid}/accept").status_code == 200
+    gid = a.post(f"{API}/games", json={"name": "Os xoves"}).json()["id"]
+    for p in (b, c):
+        p.post(f"{API}/games/{gid}/join", json={})
+    a.post(f"{API}/games/{gid}/start")
+    seen = {p["name"]: p.get("friend_id") for p in a.get(f"{API}/games/{gid}").json()["participants"]}
+    assert seen == {"Ana": None, "Bea": b.get(f"{API}/me").json()["id"], "Cris": None}
+
+
 def test_rematch_with_friends_who_did_not_play(register, db):
     """«Invitar» in a rematch: the players of before and, below, friends who were not in that game."""
     gid, (a, b, c), _old = _finished(register)

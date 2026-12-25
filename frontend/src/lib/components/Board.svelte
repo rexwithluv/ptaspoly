@@ -123,7 +123,7 @@
         >
           {#if square.group}<span class="band"></span>{/if}
           <span class="body">
-            {#if !square.group}<Icon name={iconOf(square)} size={corner ? '2.9em' : c.side === 'left' || c.side === 'right' ? '1.5em' : '2.1em'} />{/if}
+            {#if !square.group}<Icon name={iconOf(square)} size={i === 0 ? '2.1em' : corner ? '2.9em' : c.side === 'left' || c.side === 'right' ? '1.5em' : '2.1em'} />{/if}
             <span class="name" class:long={shortName(square).length > 8} class:xlong={shortName(square).length > 11}>{shortName(square)}</span>
             {#if square.price && !corner}
               <!-- the buildings share the price's line: one casiña and the number, so a street never needs a row more -->

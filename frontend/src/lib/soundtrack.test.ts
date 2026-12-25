@@ -9,7 +9,7 @@ const player = (id: string, extra: Partial<PlayerState> = {}): PlayerState => ({
 });
 function game(extra: Partial<GameState> = {}, rest: Partial<Pick<Game, 'status' | 'auctions'>> = {}) {
   const state = {
-    rules: { starting_cash: 1500, salary: 200, jail_fine: 50, max_rounds: null, unmortgage_interest_pct: 10 },
+    rules: { starting_cash: 1500, salary: 200, jail_fine: 50, max_jail_attempts: 3, max_rounds: null, unmortgage_interest_pct: 10 },
     players: [player('p1'), player('p2')], current: 0, phase: 'awaiting_roll', properties: {}, turn_number: 1, round: 1,
     extra_roll: false, last_roll: null, pending_buy: null, winner: null, ...extra
   } as GameState;

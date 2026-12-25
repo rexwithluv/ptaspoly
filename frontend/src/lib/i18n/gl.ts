@@ -1335,6 +1335,7 @@ export const gl: Dict = {
   'profile.kind.friend_accepted': 'Aceptan a túa solicitude de amizade',
   'profile.kind.friend_invite': 'Unha amizade invítate a unha partida',
   'profile.kind.chat_mention': 'Mencionante no chat',
+  'profile.kind.new_version': 'Hai unha versión nova',
   // friends (#26)
   'nav.friends': (p: P) => gm(p, 'Amigas', 'Amigos', 'Amizades'),
   'friends.title': (p: P) => gm(p, 'Amigas', 'Amigos', 'Amizades'),
@@ -2139,6 +2140,7 @@ export const gl: Dict = {
   'notices.turns': 'As túas quendas',
   'notices.game': 'A partida',
   'notices.friends': 'Amizades',
+  'notices.app': 'A app',
   'notices.count': (p: P) => `${p.push} por push, ${p.email} por correo`,
   'notices.count_push': (p: P) => `${p.push} de ${p.all} activados`,
   'profile.channel.push': 'Push',

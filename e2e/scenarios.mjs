@@ -1069,7 +1069,7 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await turn.page.getByText((drawn.seq % 2 ? card.alt : card.text).es.slice(0, 30)).first().waitFor({ timeout: 10000 });
   await turn.page.screenshot({ path: `${SHOTS}/scenario-boyberry.png` });
   // out of the game, your own theme again, without going through the server
-  await ana.page.goto(`${BASE}/games/${id}`);
+  await open(ana, id); // closes «Mientras no estabas», which shows when Bea was the one playing
   await ana.page.getByRole('img', { name: 'BoyBerry' }).waitFor();
   await ana.page.getByRole('link', { name: 'Partidas' }).first().click();
   await ana.page.waitForFunction(() => document.documentElement.dataset.skin === 'tradicional', null, { timeout: 5000 });

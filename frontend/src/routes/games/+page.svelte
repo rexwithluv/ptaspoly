@@ -253,5 +253,10 @@
     .list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .list:not(.wide) { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   }
-  @media (max-width: 480px) { .new .label { display: none; } .new { min-width: 48px; padding: 10px; } }
+  /* on a phone, the two buttons share a row under the title */
+  @media (max-width: 480px) {
+    .head { flex-direction: column; align-items: stretch; }
+    .head-actions { display: grid; grid-template-columns: 1fr 1fr; }
+    .head-actions .btn { padding-inline: 8px; }
+  }
 </style>

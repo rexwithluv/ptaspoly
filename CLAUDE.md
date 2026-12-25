@@ -72,4 +72,5 @@ node e2e/smoke.mjs && node e2e/scenarios.mjs && node e2e/layout.mjs
 2. Al fusionar en `main`, el CI construye las imágenes y `auto-release` publica `vX.Y.Z` (etiqueta, release e imágenes `X.Y.Z`).
    - Si la PR ya pasó sus pruebas con el mismo código, `main` no las repite (trabajo `already-tested`).
 3. Fija la versión con `scripts/release.sh vX.Y.Z` en una rama y fusiona esa PR. Así `kubectl apply -k .` despliega exactamente esas imágenes.
-4. **Versionado:** parche si se despliega igual; menor si hay funciones nuevas compatibles; mayor si al desplegar hay que hacer algo, explicado en el CHANGELOG.
+4. **Versionado:** parche si se despliega igual; menor si hay funciones nuevas compatibles; mayor si es un estreno grande o si al desplegar hay que hacer algo. En una mayor, el CHANGELOG dice siempre qué hay que hacer al desplegar, aunque sea «nada».
+5. **Antes de una mayor,** ensáyala con `scripts/rehearse-release.sh <versión publicada>`: actualiza partidas reales y vuelve atrás. Y no rompas la app que ya está abierta: lo que la API devolvía sigue respondiendo durante una versión.

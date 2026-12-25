@@ -1,5 +1,5 @@
 /*
- * The home screen (v3): the shapes of `/api/me/home`, the headlines of "O Xornal" and what the
+ * The home screen (v3): the shapes of `/api/me/plaza`, the headlines of "O Xornal" and what the
  * people in the square say. Nobody writes any of it: it all comes from what happened in the games.
  */
 import { nameOf, type Almost } from './achievements';

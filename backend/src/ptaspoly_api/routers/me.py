@@ -45,6 +45,7 @@ from ..services.accounts import (
 from ..services.changelog import parse_version, unseen
 from ..services.games import AWAY_TURN_MINUTES, error
 from ..services.profiles import COVERS
+from ..services.stats import player_stats
 from ..settings import get_settings
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -244,8 +245,6 @@ def get_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)
 @router.get("/stats")
 def my_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Your own numbers (#78, #79): games, wins, rent collected, best street and on-time streak."""
-    from ..services.stats import player_stats
-
     return player_stats(db, user, utcnow())
 
 
@@ -257,10 +256,17 @@ def my_profile(user: User = Depends(get_current_user), db: Session = Depends(get
     return profile(db, user, user, utcnow())
 
 
-@router.get("/home")
-def my_home(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+@router.get("/plaza")
+def my_plaza(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Home screen (v3): who is in the square, and the news of your games and your friends."""
     return home_svc.home(db, user, utcnow())
+
+
+@router.get("/home", deprecated=True)
+def my_home(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The home screen of v2: an app that is still open, or kept by the phone, asks here until it
+    reloads. Its numbers as always, and a quiet day. To be removed in the version after v3.0."""
+    return {"stats": player_stats(db, user, utcnow()), "highlights": [], "games": {}, "paper": False}
 
 
 @router.get("/achievements")

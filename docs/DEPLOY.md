@@ -206,7 +206,7 @@ Subir a mano una etiqueta `v*` también funciona (`git tag -a vX.Y.Z -m vX.Y.Z` 
 Para elegir el número:
 - `PARCHE` para arreglos;
 - `MENOR` para funciones nuevas;
-- `MAYOR` si el despliegue exige un paso manual (aparece en `CHANGELOG.md`).
+- `MAYOR` si es un estreno grande o si el despliegue exige un paso manual. El `CHANGELOG.md` dice cuál, o que no hay ninguno. Antes, ensáyala con `scripts/rehearse-release.sh <versión publicada>`.
 
 **Actualizar a lo último de `main`** (sin esperar a una versión): Primero espera a que el CI de `main` esté en verde, porque publica las imágenes. Después, desde la raíz del repo:
 

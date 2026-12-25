@@ -89,7 +89,7 @@ export const es = {
   'news.new': 'nueva',
   'news.since': (p: P) => (p.n === 1 ? 'Desde tu última visita hay 1 versión nueva.' : `Desde tu última visita hay ${p.n} versiones nuevas.`),
   'news.new_badge': 'Nueva',
-  'news.older': (p: P) => `Versiones anteriores, que ya habías visto (${p.n})`,
+  'news.older': (p: P) => `Versiones anteriores (${p.n})`,
   'news.help_link': 'qué ha cambiado en cada versión.',
   'install.title': (p: P) => `Añade ${p.app} a tu pantalla de inicio`,
   'install.why': 'Se abre como una app, a pantalla completa, y así te llegan los avisos de turno.',

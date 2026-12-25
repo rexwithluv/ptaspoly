@@ -90,7 +90,7 @@ export const gl: Dict = {
   'news.new': 'nova',
   'news.since': (p: P) => (p.n === 1 ? 'Dende a túa última visita hai 1 versión nova.' : `Dende a túa última visita hai ${p.n} versións novas.`),
   'news.new_badge': 'Nova',
-  'news.older': (p: P) => `Versións anteriores, que xa viras (${p.n})`,
+  'news.older': (p: P) => `Versións anteriores (${p.n})`,
   'news.help_link': 'que cambiou en cada versión.',
   'install.title': (p: P) => `Engade ${p.app} á túa pantalla de inicio`,
   'install.why': 'Ábrese como unha app, a pantalla completa, e así chéganche os avisos de quenda.',

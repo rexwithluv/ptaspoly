@@ -26,7 +26,10 @@
     if (me.news.length) api<Me>('/me/news-seen', { method: 'POST' }).then(setMe).catch(() => {});
   });
   const fresh = $derived(versions?.filter((v) => unseen?.includes(v.version)) ?? []);
-  const older = $derived(versions?.filter((v) => !unseen?.includes(v.version)) ?? []);
+  // what is new for you or, if you have read it all, the latest ones; the rest, folded: there are many
+  const LATEST = 3;
+  const open = $derived(fresh.length ? fresh : (versions ?? []).slice(0, LATEST));
+  const older = $derived((versions ?? []).filter((v) => !open.includes(v)));
 
   const formatDay = (day: string) =>
     new Date(`${day}T12:00:00`).toLocaleDateString(i18n.locale === 'gl' ? 'gl-ES' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -50,17 +53,13 @@
         <Markdown source={v.markdown} />
       </article>
     {/snippet}
-    {#if fresh.length}
-      <p class="since"><Icon name="spark" /> {t('news.since', { n: fresh.length })}</p>
-      {#each fresh as v (v.version)}{@render entry(v, true)}{/each}
-      {#if older.length}
-        <details class="older">
-          <summary><Icon name="next" /> {t('news.older', { n: older.length })}</summary>
-          <div class="stack">{#each older as v (v.version)}{@render entry(v, false)}{/each}</div>
-        </details>
-      {/if}
-    {:else}
-      {#each versions as v (v.version)}{@render entry(v, false)}{/each}
+    {#if fresh.length}<p class="since"><Icon name="spark" /> {t('news.since', { n: fresh.length })}</p>{/if}
+    {#each open as v (v.version)}{@render entry(v, fresh.includes(v))}{/each}
+    {#if older.length}
+      <details class="older">
+        <summary><Icon name="next" /> {t('news.older', { n: older.length })}</summary>
+        <div class="stack">{#each older as v (v.version)}{@render entry(v, false)}{/each}</div>
+      </details>
     {/if}
   {/if}
 </div>

@@ -23,10 +23,12 @@ from ..security import (
     check_rate_limit,
     clear_session_cookie,
     create_session,
+    get_account_user,
     get_current_session,
     get_current_user,
     hash_password,
     log_security_event,
+    must_verify,
     password_problem,
     revoke_sessions,
     verify_password,
@@ -37,6 +39,7 @@ from ..services import home as home_svc
 from ..services import two_factor as tf
 from ..services.accounts import (
     accept_legal,
+    correct_address,
     delete_account,
     export_user_data,
     pending_legal,
@@ -114,6 +117,9 @@ def serialize_me(db: Session, user: User) -> dict:
         "id": user.id,
         "email": user.email,
         "email_verified": user.email_verified_at is not None,
+        # the day the days to confirm it are over (only while it is pending), and whether they are
+        "verify_by": user.verify_by.isoformat() if user.verify_by and not user.email_verified_at else None,
+        "must_verify": must_verify(user),
         "display_name": user.display_name,
         "piece": user.piece,
         "avatar_color": user.avatar_color,
@@ -239,7 +245,7 @@ class LegalIn(BaseModel):
 
 
 @router.get("")
-def get_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_me(user: User = Depends(get_account_user), db: Session = Depends(get_db)):
     return serialize_me(db, user)
 
 
@@ -519,22 +525,24 @@ def change_password(
 
 @router.put("/email", status_code=status.HTTP_202_ACCEPTED)
 def change_email(
-    body: EmailChangeIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    body: EmailChangeIn, request: Request, user: User = Depends(get_account_user), db: Session = Depends(get_db)
 ):
     _require_password(db, request, user, body.current_password)
     new_email = body.new_email.strip().lower()
     if db.scalar(select(User.id).where(User.email == new_email)):
         raise error("email_taken", status.HTTP_409_CONFLICT)
-    send_email_token(db, user, "change_email", new_email)
+    check_rate_limit(db, f"change-email:{user.id}", 5, 3600)
+    if user.email_verified_at is None:
+        correct_address(db, user, new_email)
+    else:
+        send_email_token(db, user, "change_email", new_email)
     log_security_event(db, request, "email_change_requested", user.id)
     db.commit()
     return {"ok": True}
 
 
 @router.post("/resend-verification", status_code=status.HTTP_202_ACCEPTED)
-def resend_verification(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    from ..security import check_rate_limit
-
+def resend_verification(user: User = Depends(get_account_user), db: Session = Depends(get_db)):
     if user.email_verified_at is None:
         check_rate_limit(db, f"resend:{user.id}", 3, 3600)
         send_email_token(db, user, "verify")
@@ -608,14 +616,14 @@ def set_notification_prefs(body: PrefsIn, user: User = Depends(get_current_user)
 
 
 @router.post("/legal-acceptances")
-def accept_documents(body: LegalIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def accept_documents(body: LegalIn, user: User = Depends(get_account_user), db: Session = Depends(get_db)):
     accept_legal(db, user, list(body.documents))
     db.commit()
     return serialize_me(db, user)
 
 
 @router.get("/export")
-def export_data(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def export_data(user: User = Depends(get_account_user), db: Session = Depends(get_db)):
     data = export_user_data(db, user)
     return Response(
         content=json.dumps(data, ensure_ascii=False, indent=2),
@@ -628,7 +636,7 @@ def export_data(user: User = Depends(get_current_user), db: Session = Depends(ge
 def delete_me(
     body: PasswordConfirmIn,
     request: Request,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_account_user),
     db: Session = Depends(get_db),
     dice: Dice = Depends(get_dice),
 ):

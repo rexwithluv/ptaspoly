@@ -41,6 +41,8 @@ class User(Base):
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # until when they can go on without confirming the address (v3); None: no hurry (services.signup)
+    verify_by: Mapped[datetime | None] = mapped_column(DateTime)
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(String(40))
     piece: Mapped[str] = mapped_column(String(20), default="octopus")
@@ -438,6 +440,16 @@ class SecurityEvent(Base):
     # what an administration action was about, e.g. "game:Ab12Cd34"
     detail: Mapped[str | None] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class ServerSetting(Base):
+    """What the administration switches from the app, for the whole server (v3): a name and its value."""
+
+    __tablename__ = "server_settings"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[Any] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class RateLimitHit(Base):

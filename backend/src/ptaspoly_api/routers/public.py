@@ -12,9 +12,16 @@ from ptaspoly_engine import list_boards, load_board
 
 from ..db import get_db
 from ..security import check_rate_limit, client_ip
+from ..services import signup
 from ..settings import get_settings
 
 router = APIRouter(prefix="/public", tags=["public"])
+
+
+@router.get("/registration")
+def registration(db: Session = Depends(get_db)):
+    """Whether «Crear cuenta» or «Pide acceso» is the way in."""
+    return {"open": signup.is_open(db)}
 
 
 @router.get("/boards")

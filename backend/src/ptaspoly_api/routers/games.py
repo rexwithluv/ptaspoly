@@ -516,6 +516,8 @@ def post_message(public_id: str, body: MessageIn, user: User = Depends(get_curre
     game = _visible_game(db, public_id, user)
     picture = None
     if body.image is not None:
+        if user.email_verified_at is None and get_settings().email_enabled:
+            raise svc.error("confirm_for_images", status.HTTP_403_FORBIDDEN)
         try:
             picture = base64.b64decode(body.image, validate=True)
         except (binascii.Error, ValueError):

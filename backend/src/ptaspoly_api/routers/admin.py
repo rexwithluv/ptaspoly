@@ -36,7 +36,7 @@ from ..models import (
     User,
 )
 from ..security import get_current_user, log_security_event, revoke_sessions
-from ..services import access
+from ..services import access, signup
 from ..services import games as svc
 from ..services import reports as reports_svc
 from ..services import two_factor as tf
@@ -272,6 +272,27 @@ def access_requests(admin: User = Depends(require_admin), db: Session = Depends(
         "pending": [access.serialize(r) for r in pending],
         "decided": [access.serialize(r, invs.get(r.invitation_id or 0)) for r in decided],
     }
+
+
+class RegistrationIn(BaseModel):
+    open: bool
+
+
+@router.get("/registration")
+def registration(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """The door (v3): whether anybody can sign up, and the accounts created in the last 24 hours."""
+    return signup.serialize(db)
+
+
+@router.put("/registration")
+def set_registration(
+    body: RegistrationIn, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)
+):
+    if body.open != signup.is_open(db):
+        signup.set_open(db, body.open)
+        log_security_event(db, request, "admin_registration", admin.id, detail="open" if body.open else "closed")
+        db.commit()
+    return signup.serialize(db)
 
 
 def _access_request(db: Session, request_id: int) -> AccessRequest:

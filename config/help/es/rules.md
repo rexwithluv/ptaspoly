@@ -158,6 +158,6 @@ Al crear una sala eliges el tablero: **Diócesis Tui-Vigo**, **Campus USC (Santi
 En el **BoyBerry** pasas la noche en el local, de la barra al cuarto oscuro:
 - mientras la partida está abierta, toda la pantalla lleva los colores del local, sea cual sea tu tema; al salir vuelve el tuyo;
 - la iglesia es el **gloryhole**;
-- en la Noche de farolas eliges entre **tres puertas** del cuarto oscuro, y la mala es el cuarto de las escobas;
+- la Noche de farolas es aquí la **Noche de cuarto oscuro**: eliges entre **tres puertas**, y la mala es el cuarto de las escobas;
 - en el Perdón divino contesta la **bola de espejos**;
 - tiene **once fichas propias**, cada una con su color. Te toca una al entrar y la cambias en la sala con **«Cambiar ficha»**, hasta que empiece la partida. Tu ficha de siempre no cambia.

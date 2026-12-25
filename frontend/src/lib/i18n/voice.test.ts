@@ -47,7 +47,7 @@ describe('the building after four casiñas follows the board', () => {
       for (const k of own(dict)) expect(d[k.replace('@boyberry', '')], k).toBeTruthy();
       for (const [k, v] of Object.entries(d)) {
         if (!k.includes('@') && church.test(String(v)) && d[`${k}@usc`]) expect(d[`${k}@boyberry`], k).toBeTruthy();
-        if (k.endsWith('@boyberry')) expect(String(v), k).not.toMatch(/iglesia|igrexa|farola \$|piso/i);
+        if (k.endsWith('@boyberry')) expect(String(v), k).not.toMatch(/iglesia|igrexa|farola|piso/i);
       }
     }
   });

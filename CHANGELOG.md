@@ -73,6 +73,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **La portada está en `/hello`,** y a ella va quien abre la dirección sin sesión; la app instalada sigue yendo a «Entrar». Lee `GET /api/public/boards`, sin cuenta y con límite por IP, que nunca devuelve los tableros +18. Si sirves el juego en otra dirección, constrúyelo con `SITE_URL` para que la tarjeta al compartir encuentre su imagen.
 - **Partidas de práctica,** en la API: `POST /api/games/practice` y `DELETE /api/games/{id}/practice`. Los bots juegan en la misma petición. No salen en las cifras de administración y el worker las borra tras 7 días sin tocarlas. Si vuelves a la versión anterior, las que haya quedan como abandonadas.
 - **Las fichas del BoyBerry se guardan por partida,** como hasta ahora: no necesitan migración.
+- **Librerías al día:** Svelte 5.63, DOMPurify 3.5.2, marked 18.4.2 y `actions/cache` 6.
 
 ## [v2.54.1] — 2026-12-24
 

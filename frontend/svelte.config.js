@@ -8,6 +8,8 @@ const base = process.env.BASE_PATH ?? '';
 /** @type {import('@sveltejs/kit').Config} */
 export default {
   preprocess: vitePreprocess(),
+  // still valid, and in 67 files: they change in a PR of their own (#388)
+  compilerOptions: { warningFilter: (w) => !['class_directive_deprecated', 'const_tag_deprecated'].includes(w.code) },
   kit: {
     adapter: adapter({ fallback: 'index.html', strict: false }),
     paths: { base, relative: false },

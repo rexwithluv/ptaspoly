@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import html
 import logging
 import smtplib
 import ssl
@@ -8,6 +7,7 @@ from email.message import EmailMessage
 from email.utils import make_msgid
 
 from .base import Delivery, DeliveryResult, Message, Recipient
+from .mail import as_html, as_text
 
 log = logging.getLogger(__name__)
 
@@ -40,20 +40,9 @@ class EmailNotifier:
         msg["To"] = recipient.email
         msg["Subject"] = message.subject or message.title
         msg["Message-ID"] = make_msgid(domain=self.sender.split("@")[-1].strip(">") or None)
-        text = message.email_text or message.body
-        msg.set_content(text)
-        paragraphs = "".join(
-            f"<p>{html.escape(p).replace(chr(10), '<br>')}</p>" for p in text.split("\n\n") if p.strip()
-        )
-        msg.add_alternative(
-            "<!doctype html><html><body style=\"font-family:Nunito,Arial,sans-serif;background:#f4ecd8;"
-            "color:#3d3833;padding:24px\"><div style=\"max-width:520px;margin:auto;background:#fffaf0;"
-            f"border-radius:16px;padding:24px\">{paragraphs}"
-            f"<p><a href=\"{html.escape(message.url)}\" style=\"background:#5b7a3a;color:#fff;padding:10px 18px;"
-            "border-radius:999px;text-decoration:none\">"
-            f"{html.escape(message.extra.get('button', 'Abrir'))}</a></p></div></body></html>",
-            subtype="html",
-        )
+        msg.set_content(as_text(message.mail) if message.mail else f"{message.body}\n\n{message.url}")
+        if message.mail:
+            msg.add_alternative(as_html(message.mail), subtype="html")
         return msg
 
     def send(self, recipient: Recipient, message: Message) -> DeliveryResult:

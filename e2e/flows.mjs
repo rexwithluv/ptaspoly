@@ -393,7 +393,8 @@ const flows = {
     await api(page, 'POST', '/me/2fa/enable', { code: totp(secret) });
 
     // somebody the message does not reach
-    const late = await member(device, 'Brais');
+    const name = device === 'phone' ? 'Brais' : 'Uxía'; // (both walk at once, and @brais finds @brais1 too)
+    const late = await member(device, name);
     const { username } = await api(late.page, 'GET', '/me');
     await page.goto(`${BASE}/admin?tab=users`);
     await page.getByRole('button', { name: /^Sin confirmar/ }).click();
@@ -418,7 +419,7 @@ const flows = {
     await page.goto(`${BASE}/admin?tab=reports`);
     await page.locator('.report', { hasText: `@${username}` }).getByRole('button', { name: 'Ver su cuenta' }).click();
     await page.getByText('1 de 1').waitFor();
-    await row.getByText('Brais', { exact: true }).waitFor();
+    await row.getByText(name, { exact: true }).waitFor();
 
     // an invitation that is taken back
     await page.goto(`${BASE}/admin?tab=invites`);

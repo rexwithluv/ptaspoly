@@ -26,22 +26,24 @@
   const open = $derived(users?.find((u) => u.id === openId) ?? null);
   const close = () => (openId = null);
 
-  /** a page more, or the list again with as many as there were */
+  /** a page more, or the list again with as many as there were. Only the last question asked is answered:
+   *  a slower one from before would put back people nobody is looking for */
+  let asked = 0;
   async function load({ append = false, keep = false } = {}) {
-    const which = filter;
+    const turn = ++asked;
     const size = keep ? Math.min(500, Math.max(PAGE, users?.length ?? 0)) : PAGE;
     busy = true;
     try {
-      const r = await api<UsersPage>(`/admin/accounts?${new URLSearchParams({ q, filter: which, limit: String(size), offset: String(append ? users?.length ?? 0 : 0) })}`);
-      if (which !== filter) return; // another filter was chosen meanwhile
+      const r = await api<UsersPage>(`/admin/accounts?${new URLSearchParams({ q, filter, limit: String(size), offset: String(append ? users?.length ?? 0 : 0) })}`);
+      if (turn !== asked) return;
       const known = new Set(append ? users?.map((u) => u.id) : []);
       users = append ? [...(users ?? []), ...r.users.filter((u) => !known.has(u.id))] : r.users;
       ({ counts, more } = r);
       error = null;
     } catch (e) {
-      error = errorMessage(e instanceof ApiError ? e.code : undefined);
+      if (turn === asked) error = errorMessage(e instanceof ApiError ? e.code : undefined);
     } finally {
-      busy = false;
+      if (turn === asked) busy = false;
     }
   }
   load();

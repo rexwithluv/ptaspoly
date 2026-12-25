@@ -172,5 +172,5 @@ No **BoyBerry** pasas a noite no local, da barra ao cuarto escuro:
 - mentres a partida está aberta, toda a pantalla leva as cores do local, sexa cal sexa o teu tema; ao saír volve o teu;
 - a igrexa é o **gloryhole**;
 - a Noite de farolas é aquí a **Noite de cuarto escuro**: escolles entre **tres portas**, e a mala é o cuarto das vasoiras;
-- no Perdón divino contesta a **bóla de espellos**;
+- no Perdón divino contesta **Lady Gaga**, e a confesión vai de noites de festa;
 - ten **once fichas propias**, cada unha coa súa cor. Tócache unha ao entrar e cámbiala na sala con **«Cambiar ficha»**, ata que empece a partida. A túa ficha de sempre non cambia.

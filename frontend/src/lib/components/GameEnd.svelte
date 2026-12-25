@@ -31,7 +31,7 @@
   <h2 id="h-end"><Icon name="trophy" size="26px" />{title}</h2>
   {#if game.standings}
     <p class="small muted">{how}{how ? ' · ' : ''}{t('game.round', { n: game.standings.round })}</p>
-    <Podium {rows} colors={game.participants.map((p) => p.color)} />
+    <Podium {rows} colors={game.participants.map((p) => p.color)} stage={game.board?.voice === 'boyberry'} />
     {#if rows.length > 3}
       <ol class="rows" start="4">
         {#each rows.slice(3) as r (r.participant_id)}

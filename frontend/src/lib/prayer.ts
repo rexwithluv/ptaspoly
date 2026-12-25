@@ -1,6 +1,9 @@
-import { t } from './i18n/index.svelte';
+import { i18n, t } from './i18n/index.svelte';
 
 export type Answer = 'good' | 'bad';
+
+/** who answers on this board: praying hands, or Lady Gaga at the BoyBerry */
+export const prayerIcon = () => (i18n.voice.split('+').includes('boyberry') ? 'gaga' : 'pray');
 
 /**
  * The two options of a situation, in an order that depends only on the situation: the good one is
@@ -12,9 +15,10 @@ export function optionOrder(question: string): [Answer, Answer] {
   return h % 2 ? ['bad', 'good'] : ['good', 'bad'];
 }
 
-/** «a, b y c»: what someone did in each situation, as one phrase (second person when it is the reader) */
-export function deeds(questions: string[], answers: (Answer | undefined)[], you: boolean): string {
-  const parts = questions.map((q, i) => t(`pray.did.${q}.${answers[i] ?? 'good'}${you ? '.you' : ''}`));
+/** «a, b y c»: what someone did in each situation, as one phrase (second person when it is the reader).
+ *  Here and below, `voice` is the board's (the game page already speaks with it) */
+export function deeds(questions: string[], answers: (Answer | undefined)[], you: boolean, voice?: string): string {
+  const parts = questions.map((q, i) => t(`pray.did.${q}.${answers[i] ?? 'good'}${you ? '.you' : ''}`, { voice }));
   if (parts.length < 2) return parts.join('');
   return `${parts.slice(0, -1).join(', ')} ${t('pray.and')} ${parts[parts.length - 1]}`;
 }
@@ -32,8 +36,8 @@ export function timeLeft(until: string | null | undefined, now: number): string 
 
 /** where the money turns up when God listens: the same story for everybody, every time it is told */
 const FINDS = ['note', 'coat', 'sofa', 'gran', 'scratch', 'book', 'piggy', 'wash'] as const;
-export function found(player: string, amount: number, you: boolean): string {
-  return t(`pray.find.${pick(FINDS, player, amount)}${you ? '' : '.they'}`);
+export function found(player: string, amount: number, you: boolean, voice?: string): string {
+  return t(`pray.find.${pick(FINDS, player, amount)}${you ? '' : '.they'}`, { voice });
 }
 
 /** what God says when only two are left and there is no wait: always the same for the same prayer */

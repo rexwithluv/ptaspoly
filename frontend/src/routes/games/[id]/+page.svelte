@@ -14,7 +14,7 @@
   import PrayerCard from '$lib/components/PrayerCard.svelte';
   import PrayingCard from '$lib/components/PrayingCard.svelte';
   import PrayerResult from '$lib/components/PrayerResult.svelte';
-  import { found, quip } from '$lib/prayer';
+  import { found, quip, prayerIcon } from '$lib/prayer';
   import CardReveal from '$lib/components/CardReveal.svelte';
   import EncounterReveal from '$lib/components/EncounterReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
@@ -206,7 +206,7 @@
     if (!game.my_turn) return auctions;
     if (gs.phase === 'raising_funds' && gs.debt) return { text: t('game.task_debt', { n: gs.debt.amount }), icon: 'coins', auctions: false };
     if (gs.phase === 'streetlights') return { text: t('game.task_lamps'), icon: 'night', auctions: false };
-    if (gs.phase === 'prayer' && gs.prayer?.player === myId) return { text: t('game.task_prayer'), icon: 'pray', auctions: false };
+    if (gs.phase === 'prayer' && gs.prayer?.player === myId) return { text: t('game.task_prayer'), icon: prayerIcon(), auctions: false };
     return auctions;
   });
   let taskSeen = $state(false);

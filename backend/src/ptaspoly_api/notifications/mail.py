@@ -102,7 +102,7 @@ def as_html(m: Mail) -> str:
 </td></tr>
 <tr><td class="rule" style="padding:16px 24px 8px;border-top:1px solid #d7c7a1;{_SERIF}">
 {p(m.footer, "soft", small) if m.footer else ""}
-<p class="soft" style="{small};word-break:break-all">{escape(m.fallback)}<br><a href="{url}" style="color:#4d4236">{url}</a></p>
+<p class="soft" style="{small}">{escape(m.fallback)}<br><a href="{url}" style="color:#4d4236;word-break:break-all">{url}</a></p>
 </td></tr>
 </table>
 </td></tr>

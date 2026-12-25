@@ -385,6 +385,10 @@ log('wall message posted by Ana, unread for Bea, plain text with a square chip')
   await draft.getByRole('img').waitFor();
   assert(await ana.page.getByRole('button', { name: 'Enviar' }).isEnabled(), 'a picture can go alone, without text');
   await ana.page.getByRole('button', { name: 'Enviar' }).click();
+  // not before confirming the address (v3): the picture stays there, to be sent afterwards
+  await ana.page.getByText('Confirma tu correo para enviar imágenes.').waitFor();
+  sql(`UPDATE users SET email_verified_at = UTC_TIMESTAMP(), verify_by = NULL WHERE email = 'ana.${stamp}@example.com'`);
+  await ana.page.getByRole('button', { name: 'Enviar' }).click();
   await draft.waitFor({ state: 'detached' });
   const [chooser] = await Promise.all([
     ana.page.waitForEvent('filechooser'),

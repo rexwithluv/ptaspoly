@@ -44,6 +44,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **En el móvil, «Buscar partida» y «Nueva partida» van juntos** debajo del título de tus partidas.
 - **Cambian los textos de privacidad:** al entrar te pedirá que los leas y los aceptes, porque ahora explican quién ve tu perfil y tus logros y qué sale en «O Xornal».
 - **Aprende jugando.** Una partida de práctica con dos bots que contestan al momento, sin reloj y con un consejo la primera vez que pasa cada cosa. Diez rondas, y la dejas cuando quieras. Se ofrece al crear la cuenta, en el Inicio si aún no has jugado, y en «Cómo se juega». No cuenta para tus números ni para los logros, ni manda avisos.
+- **Una portada para quien aún no tiene cuenta.** Cuenta de qué va el juego, con el tablero y los pasos para empezar, y desde ella se pide acceso o se entra. Al compartir la dirección sale una tarjeta con su imagen.
 
 ### Para quien administra
 
@@ -57,6 +58,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Rutas nuevas de la API:** `GET /api/me/profile` y `GET /api/friends/{id}/profile`, que responde 404 a quien no tiene amistad con esa persona; `GET /api/me/achievements`, `POST /api/me/achievements/claim` y `PUT /api/me/news/{id}/reaction`.
 - **El Inicio se lee ahora de `GET /api/me/plaza`.** `GET /api/me/home` sigue respondiendo a las apps que aún no se han recargado, y se quitará en la siguiente versión. Desaparece `POST /api/me/paper-seen`.
 - **Sube la versión del texto de privacidad (7),** así que cada cuenta la acepta al volver a entrar.
+- **La portada está en `/hello`,** y a ella va quien abre la dirección sin sesión; la app instalada sigue yendo a «Entrar». Lee `GET /api/public/boards`, sin cuenta y con límite por IP, que nunca devuelve los tableros +18. Si sirves el juego en otra dirección, constrúyelo con `SITE_URL` para que la tarjeta al compartir encuentre su imagen.
 - **Partidas de práctica,** en la API: `POST /api/games/practice` y `DELETE /api/games/{id}/practice`. Los bots juegan en la misma petición. No salen en las cifras de administración y el worker las borra tras 7 días sin tocarlas. Si vuelves a la versión anterior, las que haya quedan como abandonadas.
 - **Las fichas del BoyBerry se guardan por partida,** como hasta ahora: no necesitan migración.
 

@@ -20,12 +20,13 @@
   import { applyTheme, ui } from '$lib/theme.svelte';
   import { turns, waitsForYou, watchTurns } from '$lib/turns.svelte';
   import { watchFriends } from '$lib/friends.svelte';
+  import { isStandalone } from '$lib/push';
   import { gameBar } from '$lib/gamebar.svelte';
   import BarCash from '$lib/components/BarCash.svelte';
   import TurnStrip from '$lib/components/TurnStrip.svelte';
 
   let { children } = $props();
-  const PUBLIC = ['/login', '/join', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
+  const PUBLIC = ['/hello', '/login', '/join', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
   const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)));
   // the menus' music, with the same setting as the game's: only once you are in, and never on the
   // entrance or the legal pages. A game that is being played puts its own on top (lib/music.ts)
@@ -98,6 +99,12 @@
 
   $effect(() => {
     if (session.loaded && !session.me && !isPublic) {
+      // the address alone is the front page (v3), or the sign-in page if the app is installed; a link to
+      // anywhere else keeps its place through the sign-in
+      if (onHome) {
+        goto(`${base}${isStandalone() ? '/login' : '/hello'}`, { replaceState: true });
+        return;
+      }
       const next = page.url.pathname + page.url.search;
       goto(`${base}/login?next=${encodeURIComponent(next)}`, { replaceState: true });
     }

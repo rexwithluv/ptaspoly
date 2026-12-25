@@ -7,6 +7,8 @@ process.env.PUBLIC_APP_NAME ||= 'PtasPoly';
 process.env.PUBLIC_APP_VERSION ||= 'dev';
 // Where the source code of this instance is (AGPL-3.0: the footer links to it). Set it if you run a modified copy.
 process.env.PUBLIC_SOURCE_URL ||= 'https://github.com/rexwithluv/ptaspoly';
+// The address of this instance: only for the card of a shared link (WhatsApp, Telegram...), which needs the picture's full address
+process.env.PUBLIC_SITE_URL ||= 'https://ptaspoly.rexwithluv.dev';
 
 export default defineConfig({
   plugins: [sveltekit()],

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { APP_NAME } from '$lib/brand';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -18,6 +19,10 @@
   let otp = $state('');
   let otpInput = $state<HTMLInputElement | null>(null);
   $effect(() => { if (ticket) otpInput?.focus(); });
+
+  // «Tengo un código de invitación», on the front page, comes straight to its field
+  let codeInput = $state<HTMLInputElement | null>(null);
+  onMount(() => { if (page.url.hash === '#code') codeInput?.focus(); });
 
   function safeNext(): string {
     const next = page.url.searchParams.get('next') ?? '';
@@ -58,8 +63,7 @@
   }
 </script>
 
-<div class="landing">
-<div class="narrow stack enter">
+<div class="narrow stack">
   <div class="center">
     <svg width="72" height="72" aria-hidden="true"><use href="#i-logo" /></svg>
     <h1>{APP_NAME}</h1>
@@ -91,35 +95,13 @@
   </form>
   {/if}
   <form class="card stack" onsubmit={(e) => { e.preventDefault(); if (code.trim()) goto(`${base}/invite/${encodeURIComponent(code.trim().toUpperCase())}`); }}>
-    <label>{t('login.have_code')}<input autocomplete="off" autocapitalize="characters" maxlength="32" placeholder={t('login.code')} bind:value={code} /></label>
+    <label>{t('login.have_code')}<input bind:this={codeInput} autocomplete="off" autocapitalize="characters" maxlength="32" placeholder={t('login.code')} bind:value={code} /></label>
     <button class="secondary" type="submit" disabled={!code.trim()}>{t('login.use_code')}</button>
   </form>
   <p class="center small">{t('auth.no_account')} <a href="{base}/join">{t('auth.ask_access')}</a></p>
-</div>
-
-<!-- for whoever arrives without an account: what this is, in a few lines -->
-<section class="about card stack" aria-labelledby="about-title">
-  <h2 id="about-title">{t('about.title', { app: APP_NAME })}</h2>
-  <p>{t('about.intro')}</p>
-  <ol class="steps">
-    <li><strong>{t('about.step1')}</strong> {t('about.step1_text')}</li>
-    <li><strong>{t('about.step2')}</strong> {t('about.step2_text')}</li>
-    <li><strong>{t('about.step3')}</strong> {t('about.step3_text')}</li>
-  </ol>
-  <p class="muted small">{t('about.free')}</p>
-  <p><a href="{base}/help">{t('about.rules')}</a> · <a href="{base}/news">{t('news.title')}</a></p>
-</section>
+  <p class="center small"><a href="{base}/hello">{t('front.what', { app: APP_NAME })}</a></p>
 </div>
 
 <style>
-  .landing { display: grid; gap: 16px; padding-bottom: 16px; }
-  .about { max-width: 480px; margin: 0 auto; width: calc(100% - 32px); box-sizing: border-box; }
-  .about h2 { margin: 0; }
   .tfa-title { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1.15rem; }
-  .steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
-  @media (min-width: 900px) {
-    .landing { grid-template-columns: minmax(0, 480px) minmax(0, 440px); justify-content: center; align-items: start; column-gap: 32px; padding-top: 16px; }
-    .enter { margin: 0; }
-    .about { margin: 16px 0 0; width: auto; }
-  }
 </style>

@@ -77,6 +77,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Arreglado
 
+- Un ajuste recién cambiado, como el tema, podía perderse al salir de la página al momento o sin conexión.
 - Una contraoferta podía acabar en otra persona y cerraba la oferta original.
 - En el móvil, al tocar un nombre de la lista de «@» se cerraba el teclado y la mención no se ponía.
 - La casilla «Salida» se cortaba en el móvil.

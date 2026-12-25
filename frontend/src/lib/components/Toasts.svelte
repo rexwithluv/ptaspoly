@@ -68,6 +68,10 @@
     /* --toast-lift: a screen with bars fixed at the bottom (a game on a phone) sets it so notices never cover them */
     display: grid; gap: 8px; width: min(440px, calc(100% - 24px)); pointer-events: none;
   }
+  /* a question rising from the bottom has to be read: the notices wait at the top */
+  @media (max-width: 899px) {
+    :global(body:has(.sheet[aria-modal='true'])) .toasts { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
+  }
   .toast {
     background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: var(--radius); box-shadow: var(--shadow);
     font-weight: 700; animation: in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);

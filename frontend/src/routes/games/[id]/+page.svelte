@@ -193,7 +193,10 @@
    * start below the screen (always on a tablet). Until it is in view, the bar says so and takes you there.
    */
   const task = $derived.by(() => {
-    if (!phone || !game || !gs || game.status !== 'active' || spectating || actionBar) return null;
+    if (!phone || !game || !gs || spectating) return null;
+    // it ended while you were in the chat or the history: how, and the next one
+    if (game.status === 'finished') return { text: t('game.task_end'), icon: 'trophy', auctions: false };
+    if (game.status !== 'active' || actionBar) return null;
     const bids = me?.autopilot || !myPlayer || myPlayer.bankrupt ? 0 : game.auctions.filter((a) => a.my_bid == null).length;
     const auctions = bids ? { text: t('auction.waiting', { n: bids }), icon: 'gavel', auctions: true } : null;
     if (!game.my_turn) return auctions;
@@ -241,7 +244,7 @@
   // notices (toasts) appear above the bars fixed at the bottom, never over their buttons
   $effect(() => {
     // on the chat tab the box for writing sits above the bars too
-    const lift = !phone ? 0 : (actionBar || taskBar ? 140 : 68) + (tab === 'wall' ? 96 : 0);
+    const lift = !phone ? 0 : (actionBar || taskBar ? 140 : 68) + (tab === 'wall' ? 124 : 0);
     document.documentElement.style.setProperty('--toast-lift', `${lift}px`);
     return () => document.documentElement.style.removeProperty('--toast-lift');
   });
@@ -249,6 +252,8 @@
   const highlight = $derived.by(() => {
     if (!board || !game) return null;
     for (let i = events.length - 1; i >= 0; i--) {
+      // (who won is already said, in big)
+      if (events[i].kind === 'game_finished' && game.status === 'finished') continue;
       if (HIGHLIGHT_KINDS.has(events[i].kind)) {
         return ui.narrator ? narrate(events[i], board, game.participants, myId, true) : describeEvent(events[i], board, game.participants, myId, true);
       }
@@ -854,6 +859,7 @@
 
     <section class="side" class:chat={tab === 'wall'}>
       {#if tip}<PracticeTip {tip} over={phone && (actionBar || taskBar) ? barHeight + 4 : 0} onread={() => readTip(tip)} onoff={() => readTip(tip, true)} />{/if}
+      {#if task && !task.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
       {#if game.status === 'finished' && game.practice && !spectating}
         <PracticeEnd how={outcomeOf(game, events)} />
       {:else if game.status === 'finished'}
@@ -863,7 +869,6 @@
         </div>
       {/if}
 
-      {#if task && !task.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
       {#if game.my_turn && gs.phase === 'prayer' && gs.prayer && gs.prayer.player === myId}
         {@const pr = gs.prayer}
         <PrayerCard questions={pr.questions} amount={pr.debt.amount} to={nameOf(pr.debt.creditor)} busy={busy || animating}
@@ -1114,7 +1119,7 @@
     </div>
   {/if}
   {#if taskBar && task}
-    <div class="actionbar" bind:offsetHeight={barHeight} role="group" aria-label={task.auctions ? t('auction.many', { n: game.auctions.length }) : t('game.your_turn')} inert={playersOpen && phone}>
+    <div class="actionbar" bind:offsetHeight={barHeight} role="group" aria-label={task.auctions ? t('auction.many', { n: game.auctions.length }) : game.status === 'finished' ? t('game.finished') : t('game.your_turn')} inert={playersOpen && phone}>
       <button onclick={goToTask}><Icon name={task.icon} /> {task.text}</button>
     </div>
   {/if}
@@ -1258,7 +1263,8 @@
     .strip-item { flex: 1 0 auto; display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--surface);
       border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); font-size: 0.85rem; }
     .strip-item.current { box-shadow: inset 0 0 0 2px var(--accent); }
-    .strip-item.out { opacity: 0.5; }
+    .strip-item.out { color: var(--muted); }
+    .strip-item.out > :global(svg) { opacity: 0.45; }
     .others { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 6px; min-width: 0; }
     /* proposal A (#151): one screen per tab. «Tablero»: the board, the money and what you have to do;
        any other tab: only its panel, which starts right under the header */
@@ -1314,7 +1320,9 @@
   .players { list-style: none; margin: 0; display: grid; gap: 6px; }
   .players li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--radius-sm); }
   .players li.current { background: var(--surface-2); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent); }
-  .players li.out { opacity: 0.55; }
+  /* out of the game: the token fades and the words go quiet, but they can still be read */
+  .players li.out { color: var(--muted); }
+  .players li.out > :global(svg), .players li.out .dots { opacity: 0.45; }
   .who { flex: 1; display: grid; gap: 2px; min-width: 0; font-weight: 800; }
   .tags { display: flex; gap: 4px; flex-wrap: wrap; }
   .tags:empty { display: none; }

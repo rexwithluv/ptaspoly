@@ -209,12 +209,7 @@
   const plain = (text: string) => text.replace(CHIP_RE, (_, id: string) => sqName(id));
   const pending = $derived(offers.filter((o) => o.status === 'pending'));
   const past = $derived(offers.filter((o) => o.status !== 'pending'));
-  function summary(side: TradeSide) {
-    const parts = side.squares.map((id) => CHIP(id));
-    if (side.cash) parts.push(ptas(side.cash));
-    if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards }));
-    return parts.length ? parts.join(', ') : t('common.nothing');
-  }
+  const summary = (side: TradeSide) => sideText(board, side) || t('common.nothing');
   /** an offer from my side: what I give and what I get */
   const mine = (o: TradeOffer) => (o.incoming ? { give: o.receive, get: o.give, other: o.from, was: o.answers && { give: o.answers.receive, get: o.answers.give } } : { give: o.give, get: o.receive, other: o.to, was: o.answers && { give: o.answers.give, get: o.answers.receive } });
   const hintsFor = (other: Participant | null | undefined, g: TradeSide, r: TradeSide) =>

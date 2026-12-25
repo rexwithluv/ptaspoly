@@ -3,6 +3,7 @@ import { boardVoice, loc, t } from './i18n/index.svelte';
 import { wholeGroup } from './groupbuild';
 import { cardText } from './boards';
 import { CHIP } from './squares';
+import { listed } from './trade';
 import { deeds, found } from './prayer';
 import type { Board, GameEvent, Participant } from './types';
 
@@ -48,7 +49,9 @@ export function describeEvent(
     const parts = [...(side.squares ?? []).map((s) => sq(s))];
     if (side.cash) parts.push(ptas(side.cash));
     if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards, voice: boardVoice(board) }));
-    return parts.length ? parts.join(', ') : t('common.nothing');
+    // «A, B y 10 ptas»: the last one is a square only when nothing else comes with them
+    const last = side.cash || side.jail_cards ? undefined : loc(board.squares.find((s) => s.id === side.squares?.at(-1))?.name);
+    return parts.length ? listed(parts, last) : t('common.nothing');
   };
 
   switch (ev.kind) {

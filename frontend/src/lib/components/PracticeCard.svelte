@@ -1,6 +1,7 @@
 <script lang="ts">
   /* «Aprende jugando» (v3): the way into the practice game, or back to the one under way.
-     In the welcome it can be put off (`onlater`); at home and in the manual it just waits there. */
+     In the welcome it can be put off (`onlater`); at home and in the manual it just waits there,
+     `quiet` once put off. */
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { api, ApiError } from '$lib/api';
@@ -11,7 +12,7 @@
   import type { Game } from '$lib/types';
   import Piece from './Piece.svelte';
 
-  let { going = null, onlater }: { going?: string | null; onlater?: () => void } = $props();
+  let { going = null, onlater, quiet = false }: { going?: string | null; onlater?: () => void; quiet?: boolean } = $props();
   let busy = $state(false);
 
   async function start() {
@@ -30,7 +31,7 @@
   }
 </script>
 
-<section class="card practice" aria-labelledby="h-practice">
+<section class="card practice" class:quiet aria-labelledby="h-practice">
   <h2 id="h-practice"><Icon name="dice" size="26px" />{t(going ? 'practice.going' : 'practice.title')}</h2>
   {#if onlater}
     <!-- who sits at the table: you with your token, and two bots -->
@@ -45,13 +46,14 @@
   {#if !going}<p class="muted small">{t('practice.small')}</p>{/if}
   <div class="buttons">
     {#if going}<a class="btn" href="{base}/games/{going}">{t('practice.go_on')}</a>
-    {:else}<button disabled={busy} onclick={start}>{t('practice.play')}</button>{/if}
+    {:else}<button class:secondary={quiet} disabled={busy} onclick={start}>{t('practice.play')}</button>{/if}
     {#if onlater}<button class="secondary" onclick={onlater}>{t('practice.later')}</button>{/if}
   </div>
 </section>
 
 <style>
   .practice { display: grid; gap: 10px; border-color: var(--accent); }
+  .practice.quiet { border-color: var(--line); }
   h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.2rem; }
   h2 :global(svg) { flex: none; }
   p { margin: 0; }

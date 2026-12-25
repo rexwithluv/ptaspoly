@@ -40,8 +40,8 @@ cards:
       es: "Se te empañan las gafas en el laberinto. Ve al servicio más cercano; si ya es de alguien, paga 10 veces los dados."
       gl: "Embázanseche as lentes no labirinto. Vai ao servizo máis próximo; se xa é de alguén, paga 10 veces os dados."
     alt:
-      es: "Hace tanto calor que sudan hasta las paredes. Ve al servicio más cercano; si ya es de alguien, paga 10 veces los dados."
-      gl: "Vai tanta calor que suan ata as paredes. Vai ao servizo máis próximo; se xa é de alguén, paga 10 veces os dados."
+      es: "Rebuscas en la riñonera y no te queda nada. Ve al servicio más cercano; si ya es de alguien, paga 10 veces los dados."
+      gl: "Rebuscas na riñoneira e non che queda nada. Vai ao servizo máis próximo; se xa é de alguén, paga 10 veces os dados."
     effect: { type: move_to_nearest, square_type: utility, dice_multiplier: 10 }
   - id: ch_back3
     text:

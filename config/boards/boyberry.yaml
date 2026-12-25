@@ -35,7 +35,7 @@ squares:
   - { id: s05, short: { es: "Sex on the Beach", gl: "Sex on the Beach" }, type: street, group: g2, price: 130, rents: [9, 45, 125, 340, 450, 575], name: { es: "Cóctel «Sex on the Beach»", gl: "Cóctel «Sex on the Beach»" } }
   - { id: jail, icon: lamp, short: { es: "Cruising", gl: "Cruising" }, type: jail, name: { es: "Cruising (solo mirando desde la barra)", gl: "Cruising (só mirando dende a barra)" } }
   - { id: s06, short: { es: "Lubricantes", gl: "Lubricantes" }, type: street, group: g3, price: 150, rents: [11, 55, 155, 420, 550, 705], name: { es: "Lubricantes a granel", gl: "Lubricantes a granel" } }
-  - { id: u01, icon: tap, short: { es: "Hielo", gl: "Xeo" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "La máquina del hielo", gl: "A máquina do xeo" } }
+  - { id: u01, icon: condom, short: { es: "Condones", gl: "Condóns" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "Condones (coge, que invita la casa)", gl: "Condóns (colle, que convida a casa)" } }
   - { id: s07, short: { es: "Juguetes", gl: "Xoguetes" }, type: street, group: g3, price: 150, rents: [11, 55, 155, 420, 550, 705], name: { es: "Juguetes con pilas", gl: "Xoguetes con pilas" } }
   - { id: s08, short: { es: "Arneses", gl: "Arneses" }, type: street, group: g3, price: 170, rents: [12, 60, 170, 455, 600, 770], name: { es: "Arneses (tallas grandes)", gl: "Arneses (tallas grandes)" } }
   - { id: t02, icon: bus, short: { es: "Búho", gl: "Búho" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Búho de Cibeles (con la camiseta del revés)", gl: "Búho de Cibeles (coa camiseta do revés)" } }
@@ -48,10 +48,10 @@ squares:
   - { id: ch2, icon: star, short: { es: "Guiño", gl: "Chiscadela" }, type: chance, name: { es: "Guiño", gl: "Chiscadela" } }
   - { id: s13, short: { es: "Callejón", gl: "Calello" }, type: street, group: g5, price: 230, rents: [16, 80, 225, 610, 800, 1025], name: { es: "Callejón sin salida (o sí)", gl: "Calello sen saída (ou si)" } }
   - { id: s14, short: { es: "Sin luz", gl: "Sen luz" }, type: street, group: g5, price: 250, rents: [18, 90, 250, 685, 900, 1150], name: { es: "El rincón sin luz", gl: "O recanto sen luz" } }
-  - { id: t03, icon: train, short: { es: "Gran Vía", gl: "Gran Vía" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Metro de Gran Vía", gl: "Metro de Gran Vía" } }
+  - { id: t03, icon: train, short: { es: "G. Vía", gl: "G. Vía" }, type: transit, price: 200, rents: [25, 50, 100, 200], name: { es: "Metro de Gran Vía", gl: "Metro de Gran Vía" } }
   - { id: s15, short: { es: "C. doble", gl: "C. dobre" }, type: street, group: g6, price: 270, rents: [19, 95, 265, 720, 950, 1215], name: { es: "Cabina doble (caben cinco)", gl: "Cabina dobre (caben cinco)" } }
   - { id: s16, short: { es: "Agujero", gl: "Burato" }, type: street, group: g6, price: 270, rents: [19, 95, 265, 720, 950, 1215], name: { es: "Cabina con agujero", gl: "Cabina con burato" } }
-  - { id: u02, icon: bulb, short: { es: "Clima", gl: "Clima" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "La climatización (a tope)", gl: "A climatización (a tope)" } }
+  - { id: u02, icon: wipes, short: { es: "Papel", gl: "Papel" }, type: utility, price: 150, multipliers: [4, 10], name: { es: "Pañuelos y toallitas (nunca sobran)", gl: "Panos e toalliñas (nunca sobran)" } }
   - { id: s17, short: { es: "Pestillo", gl: "Pecho" }, type: street, group: g6, price: 290, rents: [20, 100, 280, 760, 1000, 1280], name: { es: "Cabina con pestillo (que no cierra)", gl: "Cabina con pecho (que non pecha)" } }
   - { id: gtj, icon: taxi, short: { es: "¡Trakatrá!", gl: "¡Trakatrá!" }, type: go_to_jail, name: { es: "¡TRAKATRÁ!", gl: "¡TRAKATRÁ!" } }
   - { id: s18, short: { es: "Pantallas", gl: "Pantallas" }, type: street, group: g7, price: 310, rents: [22, 110, 310, 835, 1100, 1410], name: { es: "Las pantallas (nadie las mira)", gl: "As pantallas (ninguén as mira)" } }

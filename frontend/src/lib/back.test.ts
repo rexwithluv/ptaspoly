@@ -16,7 +16,8 @@ describe('backFrom', () => {
   it('goes home from everything else', () => {
     for (const p of ['/settings', '/profile', '/help', '/news', '/privacy', '/admin']) expect(backFrom(p, true)).toEqual({ path: '/', label: 'nav.home' });
   });
-  it('goes to the sign-in page without a session', () => {
-    for (const p of ['/join', '/forgot', '/help', '/privacy']) expect(backFrom(p, false)).toEqual({ path: '/login', label: 'auth.login' });
+  it('goes to the front page without a session, and to the sign-in page from the password screens', () => {
+    for (const p of ['/join', '/help', '/privacy']) expect(backFrom(p, false)).toEqual({ path: '/', label: 'nav.home' });
+    for (const p of ['/forgot', '/reset']) expect(backFrom(p, false)).toEqual({ path: '/login', label: 'auth.login' });
   });
 });

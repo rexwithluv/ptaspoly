@@ -27,6 +27,16 @@
     <link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="%sveltekit.assets%/icons/splash/splash-1668x2388.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="%sveltekit.assets%/icons/splash/splash-2048x2732.png" />
     <!-- /launch screens -->
+    <!-- the card of a shared link. Here and not in the pages: whoever draws it does not run the app -->
+    <meta name="description" content="Compra calles, construye casiñas y arruina a tu gente. Un juego de mesa por turnos, en castellano y en gallego." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="%sveltekit.env.PUBLIC_APP_NAME%" />
+    <meta property="og:title" content="%sveltekit.env.PUBLIC_APP_NAME%" />
+    <meta property="og:description" content="Compra calles, construye casiñas y arruina a tu gente. Un juego de mesa por turnos, en castellano y en gallego." />
+    <meta property="og:image" content="%sveltekit.env.PUBLIC_SITE_URL%/screens/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>%sveltekit.env.PUBLIC_APP_NAME%</title>
     %sveltekit.head%
   </head>

@@ -1429,14 +1429,26 @@ await axe(cris.page, 'news (gl)');
   await visitor.context().close();
   log(`installed app: manifest, ${manifest.shortcuts.length} shortcuts, ${manifest.screenshots.length} screenshots and ${splash.length} launch screens`);
 }
-// the page strangers land on: sign in, plus what the game is
+// the page strangers land on (v3): the front page, with the ways in, and nothing for adults
 {
   const visitor = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' })).newPage();
-  await visitor.goto(`${BASE}/login`);
-  await visitor.getByRole('heading', { name: /^¿Qué es / }).waitFor();
-  await visitor.getByText(/para jugar con tu gente sin quedar/).waitFor(); // no account: no gender
-  await visitor.getByRole('link', { name: 'Pide acceso' }).waitFor(); // the waiting list (#27)
-  await axe(visitor, 'login and about');
+  await visitor.goto(`${BASE}/`);
+  await visitor.waitForURL(/\/hello$/);
+  await visitor.getByRole('heading', { name: 'Compra calles, construye casiñas y arruina a tu gente' }).waitFor();
+  await visitor.getByRole('heading', { name: 'Campus USC (Santiago)' }).waitFor();
+  assert(!/boyberry/i.test(await visitor.content()), 'the boards for adults are not on the front page');
+  assert(await visitor.getByRole('link', { name: 'Pide acceso' }).count() === 2, 'the waiting list (#27), at the top and at the end');
+  await axe(visitor, 'front page');
+  await visitor.screenshot({ path: `${SHOTS}/portada.png`, fullPage: true });
+  await visitor.getByRole('link', { name: 'Tengo un código de invitación' }).first().click();
+  await visitor.waitForFunction(() => document.activeElement?.getAttribute('placeholder') === 'Código');
+  await axe(visitor, 'login');
+  // a link to somewhere inside keeps its place through the sign-in
+  await visitor.goto(`${BASE}/games/public`);
+  await visitor.waitForURL((u) => u.pathname.endsWith('/login') && u.searchParams.get('next')?.endsWith('/games/public'));
+  // the card of a shared link has its picture
+  const card = await visitor.locator('meta[property="og:image"]').getAttribute('content');
+  assert((await visitor.request.get(new URL(new URL(card).pathname, BASE).href)).ok(), 'the picture of a shared link is served');
   // legal texts on a phone: every table column fits, nothing hidden to the right
   const phone = await (await browser.newContext({ ...devices['iPhone 13'], locale: 'es-ES' })).newPage();
   for (const doc of ['privacy', 'cookies']) {

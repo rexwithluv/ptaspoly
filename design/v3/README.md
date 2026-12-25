@@ -8,3 +8,5 @@
 `fuentes/` guarda los programas que las dibujaron, tal como eran. Se recuperaron de una copia y faltan `base.mjs`, `comp.mjs`, `m1.mjs` y `piezas.json`, así que sirven de referencia pero no todos arrancan. Los dibujos definitivos están en la app (`frontend/src/lib`).
 
 `fuentes/contraoferta-y-carcel/` es un boceto con los componentes de la app: se copia a `frontend/src/routes/login/lamina/` (`page.svelte` como `+page.svelte`), se arranca con `npx vite dev --port 5199` y se captura con `cap.mjs` y `hojas.mjs`. Esa ruta no se sube.
+
+`fuentes/carcel/` es el boceto de las cárceles: `page.svelte` se copia igual que el anterior, y `node cap.mjs <carpeta>` saca las dos láminas. La parte de la cárcel de `contraoferta-y-carcel/` quedó descartada.

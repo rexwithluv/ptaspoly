@@ -51,6 +51,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Para quien administra
 
+- **Copias cifradas fuera del servidor,** preparadas y apagadas. Se encienden poniendo cuatro claves en el Secret (`docs/DEPLOY.md`, sección 6). Con el registro abierto conviene, igual que los avisos por si algo se para (sección 7).
 - **Al desplegar no hay que hacer nada especial:** `git pull` y `kubectl apply -k .`, como siempre. Se ha ensayado desde la v2.54.1 con partidas reales, también la vuelta atrás.
 - **`scripts/rehearse-release.sh`,** nuevo: ensaya en tu ordenador la actualización desde la versión publicada, y la vuelta atrás.
 - **Cinco migraciones nuevas:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`); `681706e91f56`, con la tabla `news_reactions`; `5e9c1a7b3d04`, con las tablas `achievements` y `game_feats` y las columnas de los premios en `users`; `c4e7a1d2b9f6`, con la columna `notified_version`; y `a8d3f0c61e57`, con la columna `games.practice`. No tocan los datos que ya hay.

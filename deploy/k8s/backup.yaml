@@ -37,7 +37,8 @@ spec:
             runAsGroup: 10001
             fsGroup: 10001
             seccompProfile: { type: RuntimeDefault }
-          # the copy runs first; only when it succeeded the ping tells the monitor (if configured)
+          # the copy runs first, then the encrypted one outside the server (if configured); only when
+          # both succeeded the ping tells the monitor (if configured)
           initContainers:
             - name: dump
               image: mariadb:11.4
@@ -62,6 +63,30 @@ spec:
                 - { name: backups, mountPath: /backups }
                 - { name: scripts, mountPath: /scripts, readOnly: true }
                 - { name: tmp, mountPath: /tmp }
+            - name: offsite
+              image: restic/restic:0.18.1
+              command: ["sh", "/scripts/offsite.sh"]
+              env:
+                - name: RESTIC_REPOSITORY
+                  valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_OFFSITE_REPOSITORY, optional: true } }
+                - name: RESTIC_PASSWORD
+                  valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_OFFSITE_PASSWORD, optional: true } }
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_OFFSITE_KEY_ID, optional: true } }
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_OFFSITE_KEY, optional: true } }
+                - { name: RESTIC_CACHE_DIR, value: /tmp/restic }
+              resources:
+                requests: { cpu: 20m, memory: 64Mi }
+                limits: { cpu: 500m, memory: 256Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: ["ALL"] }
+              volumeMounts:
+                - { name: backups, mountPath: /backups, readOnly: true }
+                - { name: scripts, mountPath: /scripts, readOnly: true }
+                - { name: tmp, mountPath: /tmp }
           containers:
             - name: ping
               image: curlimages/curl:8.11.1
@@ -84,4 +109,4 @@ spec:
               persistentVolumeClaim: { claimName: ptaspoly-backups }
             - name: scripts
               configMap: { name: ptaspoly-backup-script }
-            - { name: tmp, emptyDir: { sizeLimit: 16Mi } }
+            - { name: tmp, emptyDir: { sizeLimit: 256Mi } }

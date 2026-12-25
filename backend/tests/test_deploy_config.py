@@ -91,3 +91,16 @@ def test_the_app_lives_on_its_subdomain_and_the_old_address_redirects():
     assert regex["permanent"] is True
     kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
     assert kustomization["namespace"] == "ptaspoly"
+
+
+def test_the_copy_outside_the_server_is_off_until_it_is_set_up(tmp_path):
+    import os
+    import subprocess
+
+    script = str(ROOT / "deploy/scripts/offsite.sh")
+    env = {"PATH": os.environ["PATH"], "BACKUP_DIR": str(tmp_path)}
+    off = subprocess.run(["sh", script], env=env, capture_output=True, text=True)
+    assert off.returncode == 0 and "no storage" in off.stdout
+    # and never without encryption
+    bare = subprocess.run(["sh", script], env={**env, "RESTIC_REPOSITORY": "/x"}, capture_output=True, text=True)
+    assert bare.returncode != 0 and "PTASPOLY_OFFSITE_PASSWORD" in bare.stdout

@@ -4,11 +4,12 @@
   import { APP_NAME } from '$lib/brand';
   import ChatImage from '$lib/components/ChatImage.svelte';
   import CopyLink from '$lib/components/CopyLink.svelte';
+  import Feedback from './Feedback.svelte';
   import Filters from './Filters.svelte';
   import Games from './Games.svelte';
   import Summary from './Summary.svelte';
   import Users from './Users.svelte';
-  import { FILTERS, type Filter, type Overview } from './types';
+  import { FEEDBACK_FILTERS, FILTERS, type FeedbackFilter, type Filter, type Overview } from './types';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -39,7 +40,7 @@
   /** what can be said was done when resolving by hand (hiding and disabling resolve on their own) */
   const RESOLVE_ACTIONS = ['none', 'warned', 'other'] as const;
 
-  const TABS = ['summary', 'requests', 'reports', 'games', 'users', 'invites'] as const;
+  const TABS = ['summary', 'requests', 'reports', 'feedback', 'games', 'users', 'invites'] as const;
   type Tab = (typeof TABS)[number];
   // the tab and the games filter live in the address, so «back» from a game lands in the same place
   const fromUrl = (key: string, list: readonly string[], fallback: string) => {
@@ -64,6 +65,7 @@
   let requests = $state<{ pending: AccessRow[]; decided: AccessRow[] } | null>(null);
   let deciding = $state<number | null>(null);
   let reportFilter = $state<ReportFilter>(fromUrl('status', REPORT_FILTERS, 'open') as ReportFilter);
+  let feedbackFilter = $state<FeedbackFilter>(fromUrl('box', FEEDBACK_FILTERS, 'open') as FeedbackFilter);
   let reports = $state<ReportRow[]>([]);
   let reportCounts = $state<Record<ReportStatus, number> | null>(null);
   let moreReports = $state(false);
@@ -175,15 +177,16 @@
   }
   const langName = (l: string) => t(`lang.${l === 'gl' ? 'gl' : 'es'}`);
 
-  function show(next: Tab, nextFilter: Filter = filter, nextStatus: ReportFilter = reportFilter) {
+  function show(next: Tab, nextFilter: Filter = filter, nextStatus: ReportFilter = reportFilter, nextBox: FeedbackFilter = feedbackFilter) {
     if (next !== 'users') look = '';
     // never show the rows of the previous filter under the new one, not even for a moment
     if (nextStatus !== reportFilter) { reports = []; moreReports = false; }
     tab = next;
     filter = nextFilter;
     reportFilter = nextStatus;
+    feedbackFilter = nextBox;
     const params = new URLSearchParams({ tab: next, ...(next === 'games' ? { filter: nextFilter } : {}),
-      ...(next === 'reports' ? { status: nextStatus } : {}) });
+      ...(next === 'reports' ? { status: nextStatus } : {}), ...(next === 'feedback' ? { box: nextBox } : {}) });
     goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
   }
   // the open tab stays in sight in its row, also when arriving from a link
@@ -217,7 +220,7 @@
 
   /** from a report to the account it is about */
   let look = $state('');
-  function seeAccount(p: NonNullable<ReportPerson>) {
+  function seeAccount(p: { name: string; username: string | null }) {
     look = p.username ? `@${p.username}` : p.name;
     show('users');
   }
@@ -240,12 +243,12 @@
     {#if error}<p class="error">{error}</p>{/if}
     <div class="tabline" role="tablist" data-slides bind:this={tabRow} aria-label={t('admin.title')}>
       {#each TABS as key (key)}
-        <button role="tab" id="tab-{key}" aria-selected={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending}{' '}<span class="count alert">{overview.access_requests.pending}</span>{/if}{#if key === 'reports' && openReports}{' '}<span class="count alert">{openReports}</span>{/if}</button>
+        <button role="tab" id="tab-{key}" aria-selected={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending}{' '}<span class="count alert">{overview.access_requests.pending}</span>{/if}{#if key === 'reports' && openReports}{' '}<span class="count alert">{openReports}</span>{/if}{#if key === 'feedback' && overview?.feedback?.open}{' '}<span class="count alert">{overview.feedback.open}</span>{/if}</button>
       {/each}
     </div>
 
     {#if tab === 'summary' && overview}
-      <Summary {overview} onrequests={() => show('requests')} onreports={() => show('reports', filter, 'open')} onstuck={() => show('games', 'stuck')} />
+      <Summary {overview} onrequests={() => show('requests')} onreports={() => show('reports', filter, 'open')} onfeedback={() => show('feedback', filter, reportFilter, 'open')} onstuck={() => show('games', 'stuck')} />
     {:else if tab === 'requests'}
       <section class="card stack" aria-labelledby="door-title">
         <h2 id="door-title" class="sub">{t('admin.door.title')}</h2>
@@ -375,6 +378,8 @@
         </ul>
         {#if moreReports}<button class="secondary" onclick={() => loadReports(reportFilter, true)}>{t('admin.rep.more')}</button>{/if}
       </section>
+    {:else if tab === 'feedback'}
+      <Feedback filter={feedbackFilter} onfilter={(f) => show('feedback', filter, reportFilter, f)} onaccount={seeAccount} oncount={(open) => { if (overview) overview.feedback = { open }; }} />
     {:else if tab === 'games'}
       <Games {filter} {wide} onfilter={(f) => show('games', f)} />
     {:else if tab === 'users'}

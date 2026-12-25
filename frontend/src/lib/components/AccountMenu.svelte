@@ -54,6 +54,7 @@
       {/if}
       <li><a href="{base}/settings" aria-current={here('/settings') ? 'page' : undefined}>{t('nav.settings')}</a></li>
       <li><a href="{base}/help" aria-current={here('/help') ? 'page' : undefined}>{t('nav.help')}</a></li>
+      <li><a href="{base}/feedback" aria-current={here('/feedback') ? 'page' : undefined}>{t('feedback.title')}{#if me.feedback_replies}<span class="new">{t('news.new')}</span>{/if}</a></li>
       <!-- «Novedades» (#62) shows up here only while a version is unread; the release notes are always in the footer -->
       {#if me.news.length}
         <li><a href="{base}/news" aria-current={here('/news') ? 'page' : undefined}>{t('news.title')}<span class="new">{t('news.new')}</span></a></li>

@@ -37,6 +37,7 @@ from ..notifications.dispatcher import enqueue
 from ..security import log_security_event, new_token, token_hash
 from ..settings import get_settings
 from . import achievements as achievements_svc
+from . import feedback as feedback_svc
 from . import friends as friends_svc
 from . import home as home_svc
 from . import reports as reports_svc
@@ -219,6 +220,7 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
         "achievements": achievements_svc.export(db, user),
         "news_reactions": home_svc.export(db, user),
         "reports_sent": reports_svc.export(db, user),
+        "feedback": feedback_svc.export(db, user),
     }
 
 
@@ -245,5 +247,6 @@ def delete_account(db: Session, user: User, request: Request, dice: Dice) -> Non
     home_svc.forget(db, user)
     achievements_svc.forget(db, user)
     reports_svc.forget(db, user)
+    feedback_svc.forget(db, user)
     log_security_event(db, request, "account_deleted", None)
     db.delete(user)

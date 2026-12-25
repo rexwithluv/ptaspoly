@@ -21,6 +21,7 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Tu perfil: portada, frase (opcional), desde cuándo juegas, tus números y tus últimas partidas | Que lo vean tus amistades | Ejecución del servicio |
 | Tus logros: cuáles has conseguido, cuándo y con qué jugada (por ejemplo, la hora de un turno), y los premios que llevas puestos | Que veas tu progreso y que tus amistades vean los que has conseguido | Ejecución del servicio |
 | Mensajes del chat de cada partida, con las imágenes que envíes | Hablar con el resto de participantes de esa partida | Ejecución del servicio |
+| Lo que dejas en el buzón: el tipo de mensaje, lo que escribas y la respuesta | Que la administración lo lea, te conteste y mejore el juego | Interés legítimo en atender a quien juega y mejorar el juego (art. 6.1.f RGPD) |
 | Denuncias que envías: qué denuncias (un mensaje del chat o a una persona), el motivo, lo que escribas y un extracto del mensaje tal como estaba | Que la administración revise el problema y cuide la convivencia | Interés legítimo en mantener un espacio seguro (art. 6.1.f RGPD) |
 | Personas que bloqueas | No ver sus mensajes en el chat ni coincidir en salas públicas | Ejecución del servicio |
 | Ajustes: tema, vista del tablero, sonido, animaciones, zona horaria, horas de silencio y modo vacaciones | Que la app funcione como la configuraste | Ejecución del servicio |
@@ -40,6 +41,8 @@ No usamos analítica, rastreadores, publicidad ni hacemos perfiles comerciales. 
 
 **El Inicio.** Quien juega contigo y tus amistades te ven en su plaza, por orden de quién espera su jugada, quién está jugando y quién entró hace menos; no se dice cuándo entraste. En «O Xornal» sale lo más sonado de tus partidas. A tus amistades que no juegan esa partida solo les cuenta lo que hiciste tú, sin decir qué partida es ni con quién jugabas, y puedes evitarlo ocultando tus últimas partidas en el perfil. De las reacciones se ve cuántas hay, no de quién son.
 
+**El buzón.** Lo que escribes en el buzón lo lee solo quien administra, con tu nombre, y puede contestarte ahí mismo. Puedes borrar cada mensaje cuando quieras, y su respuesta se borra con él.
+
 **Denuncias y bloqueos.** Puedes denunciar un mensaje del chat o a una persona, y bloquear a alguien. Quien administra lee el mensaje denunciado, y su imagen si la tiene, para revisar la denuncia; la denuncia guarda un extracto del mensaje tal como estaba. A la persona denunciada no se le avisa, y bloquear tampoco avisa a la otra persona.
 
 ## Con quién se comparten
@@ -52,7 +55,7 @@ El resto de participantes de una partida ven tu nombre visible, tu @nick y tus p
 
 Tus amistades ven además tu perfil, menos lo que hayas ocultado.
 
-Quien administra ve el nombre y el correo de las solicitudes de acceso para decidir si da paso, y las denuncias (quién denuncia, a quién y el mensaje denunciado) para revisarlas.
+Quien administra ve el nombre y el correo de las solicitudes de acceso para decidir si da paso, y las denuncias (quién denuncia, a quién y el mensaje denunciado) para revisarlas. También los mensajes del buzón, con el nombre de quien los escribe.
 
 ## Cuánto tiempo los guardamos
 - Cuenta y partidas empezadas o terminadas: mientras tengas la cuenta, porque son tu historial y el del resto de participantes.
@@ -61,6 +64,7 @@ Quien administra ve el nombre y el correo de las solicitudes de acceso para deci
 - Imágenes del chat: se borran {chat_image_days} días después de que termine la partida (o de que se archive), y antes si borras el mensaje o tu cuenta. El texto del mensaje se queda; en lugar de la imagen pone «Imagen caducada».
 - Cuentas que nunca verificaron el correo ni jugaron ninguna partida: se borran a los {unverified_days} días.
 - Solicitudes de acceso: si no confirmas el correo, se borran a los {access_unconfirmed_days} días; si esperan respuesta, se guardan hasta tenerla; ya respondidas, se borran a los {access_decided_days} días.
+- Mensajes del buzón: hasta que los borras; los ya contestados o archivados, {feedback_days} días como mucho.
 - Denuncias: hasta que se revisan; ya revisadas, se borran a los {report_days} días.
 - Reacciones a las noticias: hasta que las quitas, borras tu cuenta o se borra la partida.
 - Bloqueos: hasta que los quitas o borras tu cuenta.
@@ -72,7 +76,7 @@ Quien administra ve el nombre y el correo de las solicitudes de acceso para deci
 
 La limpieza es automática y se hace varias veces al día.
 
-Si borras tu cuenta, eliminamos tus datos personales y el texto y las imágenes de tus mensajes del chat. Las denuncias que enviaste se quedan sin tu nombre, y las que hablaban de ti pierden el extracto de tu mensaje. En las partidas compartidas tu plaza queda como «Cuenta borrada», sin nada que te identifique, para que el historial del resto siga teniendo sentido.
+Si borras tu cuenta, eliminamos tus datos personales y el texto y las imágenes de tus mensajes del chat, y lo que dejaste en el buzón. Las denuncias que enviaste se quedan sin tu nombre, y las que hablaban de ti pierden el extracto de tu mensaje. En las partidas compartidas tu plaza queda como «Cuenta borrada», sin nada que te identifique, para que el historial del resto siga teniendo sentido.
 
 ## Tus derechos
 Puedes acceder a tus datos, rectificarlos, suprimirlos, oponerte a su tratamiento, limitarlo y llevártelos (portabilidad):

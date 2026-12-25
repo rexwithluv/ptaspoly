@@ -17,7 +17,7 @@ from ..db import utcnow
 from ..i18n import t
 from ..models import AccessRequest, Invitation, User
 from ..notifications.base import Delivery, Message, Notifier, Recipient
-from ..notifications.dispatcher import enqueue
+from ..notifications.dispatcher import tell_admins
 from ..notifications.mail import compose
 from ..security import new_code, new_token, token_hash
 from ..settings import Settings, get_settings
@@ -60,16 +60,8 @@ def confirm(db: Session, token: str) -> AccessRequest | None:
     req.status, req.confirmed_at, req.token_hash = "pending", now, None
     req.mail = req.mail_link = None  # the confirmation e-mail did its job
     db.flush()
-    _tell_admins(db, now)
+    tell_admins(db, "access_requests", pending_count(db))
     return req
-
-
-def _tell_admins(db: Session, now) -> None:
-    """At most one notice a day per admin: «there are N requests waiting»."""
-    n = pending_count(db)
-    admins = db.scalars(select(User.id).where(User.is_admin.is_(True), User.disabled_at.is_(None))).all()
-    for admin_id in admins:
-        enqueue(db, admin_id, "access_requests", {"n": n}, f"access_requests:{admin_id}:{now.date().isoformat()}")
 
 
 def approve(db: Session, req: AccessRequest, admin: User) -> Invitation:

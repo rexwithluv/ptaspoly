@@ -133,6 +133,7 @@ Si algún día interesa, `?since=` permite pasar a SSE sin tocar el modelo.
 | `auctions`, `auction_bids` | Plazo y pujas selladas de cada subasta (el motor solo guarda la casilla y la puja mínima) |
 | `security_events`, `rate_limit_hits` | Auditoría de seguridad y límite de intentos |
 | `reports` | Denuncias (#130) de un mensaje del mural o de una persona: motivo, estado y qué hizo la administración. Guarda el texto del mensaje tal como era al denunciarlo. Los mensajes ocultados por la administración llevan `game_messages.hidden_at` |
+| `feedback` | El buzón (v3): lo que alguien le cuenta a la administración, con la versión del servidor, y su única respuesta. Se borra con la cuenta de quien lo escribió. |
 
 Columnas nuevas de la fase 2: `games.activity`, `game_participants.last_seen_seq`, y en `users`: `ui_prefs`, `away_until`, `quiet_start`, `quiet_end` y `timezone`.
 

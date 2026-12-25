@@ -22,7 +22,6 @@ from ..notifications.dispatcher import GAME_KINDS, preferences
 from ..security import (
     check_rate_limit,
     clear_session_cookie,
-    create_session,
     get_account_user,
     get_current_session,
     get_current_user,
@@ -30,10 +29,11 @@ from ..security import (
     log_security_event,
     must_verify,
     password_problem,
+    renew_session,
     revoke_sessions,
     verify_password,
 )
-from ..services import achievements
+from ..services import achievements, feedback
 from ..services import friends as friends_svc
 from ..services import home as home_svc
 from ..services import two_factor as tf
@@ -129,6 +129,7 @@ def serialize_me(db: Session, user: User) -> dict:
         "news": [v["version"] for v in unseen(user.last_seen_version)],
         "friend_requests": friends_svc.requests_waiting(db, user),
         "to_claim": achievements.to_claim(db, user),
+        "feedback_replies": feedback.replies_waiting(db, user),
         "push_available": s.push_enabled,
         "email_available": s.email_enabled,
         "ui_prefs": {**DEFAULT_UI, **(user.ui_prefs or {}), "theme": known_skin((user.ui_prefs or {}).get("theme", "tradicional"))},
@@ -523,8 +524,7 @@ def change_password(
     if problem := password_problem(body.new_password, user.email):
         raise error(problem)
     user.password_hash = hash_password(body.new_password)
-    revoke_sessions(db, user.id)  # including this one: rotate
-    create_session(db, user, request, response)
+    renew_session(db, user, request, response)
     log_security_event(db, request, "password_changed", user.id)
     db.commit()
     return {"ok": True}

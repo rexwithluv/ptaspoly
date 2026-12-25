@@ -39,13 +39,14 @@ GAME_KINDS = (
     *("friend_request", "friend_accepted", "friend_invite"),  # friends (#26)
     "chat_mention",  # someone wrote your @nick in the game chat (#217)
     "new_version",  # the app has new functions (#339): once per version
+    "feedback_reply",  # the administration answered what you left in the mailbox
 )
 STILL_ON_AUTOPILOT = ("game_finished",)  # the only news from a game you left to the bank
 FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
 ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
-# for the administration: «there are N requests waiting» (#27) and «N reports waiting» (#130),
+# for the administration: «there are N requests waiting» (#27), «N reports waiting» (#130) and the mailbox,
 # at most once a day each, push or e-mail; the value is the tab of the panel they open
-ADMIN_KINDS = {"access_requests": "requests", "reports": "reports"}
+ADMIN_KINDS = {"access_requests": "requests", "reports": "reports", "feedback": "feedback"}
 ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS, *ADMIN_KINDS)
 # e-mail is only a fallback when push is unavailable; frequent kinds default to off
 EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention", "new_version"}
@@ -115,6 +116,18 @@ def enqueue(
     except IntegrityError:
         return None
     return note
+
+
+def tell_admins(db: Session, kind: str, waiting: int) -> None:
+    """One of ADMIN_KINDS, at most once a day per admin: «there are N waiting».
+
+    Commits what the caller has done first, and then each notice on its own: two people writing at
+    once tell the same administrators, and holding several of those rows would end in a deadlock."""
+    db.commit()
+    admins = db.scalars(select(User.id).where(User.is_admin.is_(True), User.disabled_at.is_(None))).all()
+    for admin_id in admins:
+        enqueue(db, admin_id, kind, {"n": waiting}, f"{kind}:{admin_id}:{utcnow().date().isoformat()}")
+        db.commit()
 
 
 def preferences(db: Session, user_id: int) -> dict[tuple[str, str], bool]:
@@ -205,6 +218,8 @@ class Dispatcher:
             url = f"{base}/friends"
         elif note.kind == "new_version":
             url = f"{base}/news"
+        elif note.kind == "feedback_reply":
+            url = f"{base}/feedback"
         return Message(
             title=title, body=body, url=url, tag=f"{note.kind}:{p.get('game_public_id', '')}",
             subject=f"{title} · {app}",

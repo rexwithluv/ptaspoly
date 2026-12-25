@@ -23,9 +23,11 @@
 <article class="card" style="margin-top:16px">
   {#if markdown}<Markdown source={markdown} />{:else}<p class="muted">{t('common.loading')}</p>{/if}
   <p><a href="{base}/news">{t('news.title')}</a>: {t('news.help_link')}</p>
+  {#if session.me}<p class="ask">{t('feedback.help_text')} <a class="btn secondary small" href="{base}/feedback">{t('feedback.help_go')}</a></p>{/if}
 </article>
 </ReadingLayout>
 
 <style>
+  .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   .learn { margin-top: 16px; max-width: 560px; }
 </style>

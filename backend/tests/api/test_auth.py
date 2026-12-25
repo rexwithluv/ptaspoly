@@ -1,7 +1,12 @@
-import pytest
-from sqlalchemy import select
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 
+import pytest
+from sqlalchemy import delete, select
+
+from ptaspoly_api.db import utcnow
 from ptaspoly_api.models import EmailToken, Notification, SecurityEvent, User, UserSession
+from ptaspoly_api.security import new_token, token_hash
 
 from .conftest import API, PASSWORD, create_invite, make_client
 
@@ -110,6 +115,28 @@ def test_password_reset_revokes_sessions(register, app, db):
     assert r.status_code == 200
     assert c.get(f"{API}/me").status_code == 401  # old session revoked
     assert anon.get(f"{API}/me").status_code == 200
+
+
+def test_several_people_changing_their_password_at_once(register, app, db):
+    """All signed out, so their sessions share the same gap in the index: nobody gets an error."""
+    people = [register(f"Persoa{i}") for i in range(4)]
+    at_once = 1 if db.get_bind().dialect.name == "sqlite" else len(people)  # one connection at a time there
+
+    def reset(token):
+        r = make_client(app).post(f"{API}/auth/reset-password", json={"token": token, "password": "outra-contrasinal-longa"})
+        return r.status_code
+
+    with ThreadPoolExecutor(at_once) as pool:
+        for _ in range(5):  # the clash needs some luck
+            db.execute(delete(UserSession))
+            tokens = [new_token() for _ in people]
+            for user_id, token in zip(db.scalars(select(User.id)), tokens, strict=True):
+                db.add(EmailToken(user_id=user_id, purpose="reset", token_hash=token_hash(token),
+                                  expires_at=utcnow() + timedelta(hours=1)))
+            db.commit()
+            assert list(pool.map(reset, tokens)) == [200] * len(people)
+            assert len(db.scalars(select(UserSession)).all()) == len(people)
+            db.commit()
 
 
 def test_change_password_requires_current(register):

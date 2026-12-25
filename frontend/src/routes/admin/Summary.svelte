@@ -4,14 +4,15 @@
   import { formatDateTime, t } from '$lib/i18n/index.svelte';
   import type { Overview } from './types';
 
-  let { overview, onrequests, onreports, onstuck }: {
-    overview: Overview; onrequests: () => void; onreports: () => void; onstuck: () => void;
+  let { overview, onrequests, onreports, onfeedback, onstuck }: {
+    overview: Overview; onrequests: () => void; onreports: () => void; onfeedback: () => void; onstuck: () => void;
   } = $props();
 
   type Todo = { key: string; n: number; help: string; go?: () => void };
   const todo = $derived(([
     { key: 'requests', n: overview.access_requests.pending, help: t('admin.todo.requests_help'), go: onrequests },
     { key: 'reports', n: overview.reports?.open ?? 0, help: t('admin.todo.reports_help'), go: onreports },
+    { key: 'feedback', n: overview.feedback?.open ?? 0, help: t('admin.todo.feedback_help'), go: onfeedback },
     { key: 'stuck', n: overview.stuck_games.count, go: onstuck,
       help: overview.stuck_games.count > 1 ? t('admin.todo.stuck_more', { name: overview.stuck_games.first, n: overview.stuck_games.count - 1 }) : overview.stuck_games.first ?? '' },
     // nothing to press here: they go out by themselves when the worker is back

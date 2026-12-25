@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from ..db import utcnow
 from ..models import REPORT_STATUSES, Game, GameMessage, GameMessageImage, GameParticipant, Report, User
-from ..notifications.dispatcher import enqueue
+from ..notifications.dispatcher import tell_admins
 from . import friends as friends_svc
 from . import messages as messages_svc
 from .games import bump_activity, display_name, error, participant_of
@@ -30,14 +30,6 @@ PAGE = 50
 
 def open_count(db: Session) -> int:
     return int(db.scalar(select(func.count()).select_from(Report).where(Report.status == "open")) or 0)
-
-
-def _tell_admins(db: Session) -> None:
-    """At most one notice a day per admin: «there are N reports waiting»."""
-    now, n = utcnow(), open_count(db)
-    admins = db.scalars(select(User.id).where(User.is_admin.is_(True), User.disabled_at.is_(None))).all()
-    for admin_id in admins:
-        enqueue(db, admin_id, "reports", {"n": n}, f"reports:{admin_id}:{now.date().isoformat()}")
 
 
 def _readable_message(db: Session, me: User, message_id: int) -> tuple[GameMessage, Game, GameParticipant]:
@@ -84,7 +76,7 @@ def create(db: Session, me: User, kind: str, target_id: int, reason: str, detail
                     game_id=game_id, reason=reason, details=details, excerpt=excerpt, status="open")
     db.add(report)
     db.flush()
-    _tell_admins(db)
+    tell_admins(db, "reports", open_count(db))
     return report
 
 

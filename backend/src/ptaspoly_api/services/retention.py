@@ -19,6 +19,7 @@ from ..models import (
     AuctionBid,
     AuctionRow,
     EmailToken,
+    Feedback,
     Game,
     GameEvent,
     GameFeats,
@@ -136,7 +137,7 @@ def delete_users(db: Session, user_ids: list[int]) -> None:
     db.execute(delete(NewsReaction).where(NewsReaction.achievement_id.in_(
         select(Achievement.id).where(Achievement.user_id.in_(user_ids)))))
     for model in (UserSession, PushSubscription, NotificationPreference, EmailToken, Notification,
-                  LegalAcceptance, SecurityEvent, LobbyRemoval, NewsReaction, Achievement):
+                  LegalAcceptance, SecurityEvent, LobbyRemoval, NewsReaction, Achievement, Feedback):
         db.execute(delete(model).where(model.user_id.in_(user_ids)))
     db.execute(update(InvitationUse).where(InvitationUse.user_id.in_(user_ids)).values(user_id=None))
     db.execute(update(Invitation).where(Invitation.created_by.in_(user_ids)).values(created_by=None))
@@ -177,6 +178,10 @@ def purge(db: Session, settings: Settings | None = None) -> dict[str, int]:
     # reports (#130) already resolved or dismissed
     done["reports_closed"] = _rowcount(db.execute(delete(Report).where(
         Report.status != "open", Report.resolved_at < now - timedelta(days=s.retention_report_days),
+    )))
+    # the mailbox: already answered or archived
+    done["feedback_closed"] = _rowcount(db.execute(delete(Feedback).where(
+        Feedback.status != "open", Feedback.closed_at < now - timedelta(days=s.retention_feedback_days),
     )))
     done["chat_images"] = expire_chat_images(db, s.retention_chat_image_days)
     lobbies = abandoned_lobbies(db, s.retention_lobby_days)

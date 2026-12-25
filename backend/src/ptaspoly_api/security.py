@@ -195,6 +195,15 @@ def revoke_sessions(db: Session, user_id: int, keep_session_id: int | None = Non
     db.execute(stmt)
 
 
+def renew_session(db: Session, user: User, request: Request, response: Response) -> UserSession:
+    """A new session here and none anywhere else. In this order: deleting first would lock the gap where
+    the new one goes, and two people doing it at once would wait for each other (a deadlock)."""
+    session = create_session(db, user, request, response)
+    db.flush()
+    revoke_sessions(db, user.id, keep_session_id=session.id)
+    return session
+
+
 def _load_session(request: Request, db: Session) -> UserSession | None:
     token = request.cookies.get(get_settings().session_cookie)
     if not token or len(token) > 200:

@@ -156,6 +156,10 @@ Cada partida ten un chat para falar entre quen xogades.
 - As mensaxes só se ven dentro da app: non mandan avisos.
 - Para mandar unha imaxe, pégaa con Ctrl+V (Cmd+V en Mac) ou escóllea co botón da imaxe. Redúcese no teu dispositivo, perde os datos da cámara (como o lugar) e só a ve quen xoga a partida. Tócaa para vela en grande. As imaxes bórranse {chat_image_days} días despois de que remate a partida: a mensaxe queda e pon «Imaxe caducada».
 
+## O buzón
+
+Tes unha idea, unha queixa ou algo que falla? Cóntao en **Buzón**, no menú da túa conta. Leo só a administración, e se che contesta veralo aí. Para denunciar unha mensaxe ou unha persoa, usa «Denunciar» no chat ou en Amizades.
+
 ## Taboleiros
 Ao crear unha sala escolles o taboleiro: **Diócese Tui-Vigo**, **Campus USC (Santiago)** ou **BoyBerry**. Todos teñen os mesmos prezos e alugueres. Cambian os lugares, as cartas e o nome dalgunhas casas. No Campus, por exemplo:
 - a igrexa é o **piso universitario**;

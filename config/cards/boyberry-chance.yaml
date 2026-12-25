@@ -69,11 +69,11 @@ cards:
     effect: { type: get_out_card }
   - id: ch_galicia
     text:
-      es: "Le explicas al camarero que «todos en Galicia somos así» y te invita a un licor café. Cobra 50 ptas."
-      gl: "Explícaslle ao camareiro que «todos en Galicia somos así» e convídate a un licor café. Cobra 50 ptas."
+      es: "Haces el Camino de Santiago al revés: de la catedral a la barra. Mia Skylar te sella la credencial. Cobra 50 ptas."
+      gl: "Fas o Camiño de Santiago ao revés: da catedral á barra. Mia Skylar sélache a credencial. Cobra 50 ptas."
     alt:
-      es: "Te invitan a una copa creyendo que eres otra persona. No dices nada. Cobra 50 ptas."
-      gl: "Convídante a unha copa crendo que es outra persoa. Non dis nada. Cobra 50 ptas."
+      es: "Pides un licor café y no tienen. Mia Skylar tampoco se lo perdonaría. Te compensan con 50 ptas."
+      gl: "Pides un licor café e non teñen. Mia Skylar tampouco llelo perdoaría. Compénsante con 50 ptas."
     effect: { type: collect, amount: 50 }
   - id: ch_dance
     text:

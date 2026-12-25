@@ -109,8 +109,8 @@ cards:
     effect: { type: move_to, target: s11 }
   - id: cm_nose
     text:
-      es: "Pides en la barra con la nariz y la boca cerrada, como Mia Skylar en su vídeo. No te entienden. Retrocede 2 casillas."
-      gl: "Pides na barra co nariz e a boca pechada, coma Mia Skylar no seu vídeo. Non te entenden. Retrocede 2 casas."
+      es: "«¿Tú sabes dónde estoy yo? Sacándome mi segunda carrera», dices, como Mia Skylar en pleno debate. Estás en el cuarto oscuro. Retrocede 2 casillas."
+      gl: "«Ti sabes onde estou eu? Sacando a miña segunda carreira», dis, coma Mia Skylar en pleno debate. Estás no cuarto escuro. Retrocede 2 casas."
     alt:
       es: "Saludas con mucha efusión a quien no era. Retrocede 2 casillas."
       gl: "Saúdas con moita efusión a quen non era. Retrocede 2 casas."

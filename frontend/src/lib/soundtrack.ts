@@ -26,7 +26,8 @@ const MOMENT_TRACK: Record<Moment, TrackId> = {
 export const BOARD_MUSIC: Record<string, { track: TrackId; moments?: Partial<Record<Moment, TrackId>> }> = {
   default: { track: 'tui' }, // Diócesis Tui-Vigo
   usc: { track: 'usc' }, // Campus USC
-  boyberry: { track: 'boyberry' } // BoyBerry
+  // BoyBerry: its perreo, and each moment in the same mood
+  boyberry: { track: 'boyberry', moments: { end: 'bb_end', auction: 'bb_auction', pray: 'bb_pray', my_night: 'bb_night', jail: 'bb_jail', night: 'bb_night' } }
 };
 const FALLBACK = BOARD_MUSIC.default;
 

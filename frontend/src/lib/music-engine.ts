@@ -11,7 +11,8 @@
  *   still had sounding and lets go of its nodes: nothing is left hanging.
  */
 
-export type TrackId = 'menu' | 'tui' | 'usc' | 'jail' | 'night' | 'pray' | 'auction' | 'end' | 'boyberry';
+export type TrackId = 'menu' | 'tui' | 'usc' | 'jail' | 'night' | 'pray' | 'auction' | 'end' | 'boyberry'
+  | 'bb_jail' | 'bb_night' | 'bb_pray' | 'bb_auction' | 'bb_end';
 
 /** a bar: the bass root and the chord on top (MIDI notes) */
 type Chord = [number, number[]];
@@ -29,6 +30,9 @@ type Groove = {
   hat: string;
   open: string;
   stab: string;
+  /** hands clapping, and the wooden clock of the auctions */
+  clap?: string;
+  tick?: string;
   /** by bar in turn: [sixteenth, semitones over the root, length, semitones it slides from] */
   bass: [number, number, number, number?][][];
   /** by bar: [sixteenth, note, length] */
@@ -93,6 +97,58 @@ const PERREO: Groove = {
 };
 const PERREO_CH: Chord[] = [[33, [57, 60, 64]], [29, [57, 60, 65]], [36, [55, 60, 64]], [31, [55, 59, 62]], [33, [57, 60, 64]], [29, [57, 60, 65]], [26, [57, 62, 65]], [28, [56, 59, 64]]];
 
+// Its moments, in the same key so one fades into the other.
+const NONE = '-'.repeat(16);
+const REST: Groove['lead'] = Array.from({ length: 8 }, () => []);
+// Cruising: the same perreo from the stairs below, only the kick and the bass come through the wall
+const DOWNSTAIRS: Groove = { ...PERREO, snare: NONE, fill: NONE, hat: NONE, open: NONE, stab: NONE, lead: REST, talk: {} };
+// the dark room: slow, few notes and low ones, and somebody saying «uah» at the back
+const DARK_A: Groove['lead'][number] = [[0, 57, 3], [6, 60, 2], [11, 59, 4]];
+const DARK_B: Groove['lead'][number] = [[3, 64, 3], [8, 63, 2], [11, 60, 4]];
+const DARK: Groove = {
+  kick: 'x-----x---x-----',
+  snare: '---o--x----o--x-',
+  fill: '---o--x---oo--x-',
+  hat: '--o---o---o---o-',
+  open: NONE,
+  stab: NONE,
+  bass: [[[0, 0, 5], [6, 0, 3], [10, 12, 4, 0]], [[0, 0, 5], [6, -5, 3], [10, 0, 5]]],
+  lead: [DARK_A, [], DARK_B, [], DARK_A, [], DARK_B, [[0, 56, 6]]],
+  talk: { 1: [[8, 57, 5, 'u', 'a']], 5: [[8, 57, 5, 'o', 'u']], 7: [[8, 52, 7, 'u', 'a']] }
+};
+const DARK_CH: Chord[] = [[33, [57, 60, 64]], [33, [57, 60, 64]], [29, [57, 60, 65]], [28, [56, 59, 64]], [33, [57, 60, 64]], [38, [57, 62, 65]], [29, [57, 60, 65]], [28, [56, 59, 64]]];
+// praying to the queen of pop: four on the floor, claps, a bass in octaves and a synth that goes up
+const DISCO: Groove = {
+  kick: 'x---x---x---x---',
+  snare: NONE,
+  fill: '------------xxxx',
+  clap: '----x-------x---',
+  hat: 'o-o-o-o-o-o-o-o-',
+  open: '--x---x---x---x-',
+  stab: '--x---x---x---x-',
+  bass: [[[0, 0, 2], [2, 12, 2], [4, 0, 2], [6, 12, 2], [8, 0, 2], [10, 12, 2], [12, 0, 2], [14, 12, 2]]],
+  lead: [
+    [[0, 69, 2], [3, 72, 2], [6, 77, 4], [12, 76, 2], [14, 72, 2]], [[0, 74, 6], [8, 71, 3], [12, 74, 3]],
+    [[0, 76, 2], [3, 72, 2], [6, 69, 4], [12, 72, 2], [14, 74, 2]], [[0, 76, 8], [10, 79, 2], [13, 76, 3]],
+    [[0, 77, 2], [3, 76, 2], [6, 72, 4], [12, 76, 2], [14, 77, 2]], [[0, 79, 6], [8, 74, 3], [12, 71, 3]],
+    [[0, 72, 2], [3, 76, 2], [6, 81, 6], [14, 79, 2]], [[0, 80, 4], [6, 76, 2], [8, 71, 4]]
+  ],
+  talk: {}
+};
+const DISCO_CH: Chord[] = [[29, [57, 60, 65]], [31, [55, 59, 62]], [33, [57, 60, 64]], [36, [55, 60, 64]], [29, [57, 60, 65]], [31, [55, 59, 62]], [33, [57, 60, 64]], [28, [56, 59, 64]]];
+// an auction: the perreo in a hurry, with the clock on top
+const HURRY: Groove = { ...PERREO, hat: 'xoxoxoxoxoxoxoxo', tick: 'x---x---x---x---', lead: [HOOK, [], HOOK, [], HOOK, [], HOOK, TURN], talk: {} };
+// the end: a tone higher, clapping, a tune that climbs and the robot delighted
+const CHEER: Groove['lead'][number] = [[0, 78, 1], [2, 78, 1], [3, 83, 2], [6, 86, 2], [8, 83, 1], [10, 81, 1], [11, 83, 2], [14, 86, 2]];
+const CHEER_B: Groove['lead'][number] = [[0, 81, 2], [3, 78, 2], [6, 74, 2], [8, 78, 1], [11, 81, 2], [14, 83, 2]];
+const up8 = (l: Groove['lead'][number], n: number): Groove['lead'][number] => l.map(([at, m, len]) => [at, m + n, len]);
+const PARTY: Groove = {
+  ...PERREO,
+  clap: '----x-------x---',
+  lead: [CHEER, CHEER_B, CHEER, up8(TURN, 2), CHEER, CHEER_B, CHEER, up8(TURN, 2)],
+  talk: { 1: [[8, 71, 3, 'u', 'a'], [12, 71, 3, 'u', 'a']], 3: [[0, 74, 2, 'e', 'e'], [3, 74, 2, 'e', 'e'], [6, 71, 6, 'u', 'a']], 5: [[8, 71, 3, 'u', 'a'], [12, 71, 3, 'u', 'a']], 7: [[0, 73, 2, 'a', 'a'], [3, 73, 2, 'a', 'a'], [6, 70, 8, 'u', 'a']] }
+};
+
 export const STYLES: Record<TrackId, Style> = {
   // outside the games (home, menus, lobby): the same tune, slower and higher, on a vibraphone and
   // with only the hats behind, so it can stay on without tiring
@@ -112,7 +168,13 @@ export const STYLES: Record<TrackId, Style> = {
   // the end of the game: a tone higher, brighter, with a flourish
   end: { bpm: 104, ch: up(MAJ, 2), keys: 'ep', drums: 2, mel: PENT.map((m) => m + 2), bright: true, cut: 20000 },
   // BoyBerry: perreo
-  boyberry: { bpm: 97, ch: PERREO_CH, keys: 'ep', drums: 1, mel: null, groove: PERREO, level: 0.25, cut: 20000 }
+  boyberry: { bpm: 97, ch: PERREO_CH, keys: 'ep', drums: 1, mel: null, groove: PERREO, level: 0.25, cut: 20000 },
+  // and its moments: Cruising, the dark room, praying, an auction and the end
+  bb_jail: { bpm: 97, ch: PERREO_CH, keys: 'ep', drums: 0, mel: null, groove: DOWNSTAIRS, level: 0.32, cut: 260 },
+  bb_night: { bpm: 80, ch: DARK_CH, keys: 'ep', drums: 1, mel: null, groove: DARK, level: 0.3, cut: 3200, echo: 0.3 },
+  bb_pray: { bpm: 120, ch: DISCO_CH, keys: 'ep', drums: 2, mel: null, groove: DISCO, level: 0.25, cut: 20000 },
+  bb_auction: { bpm: 116, ch: PERREO_CH, keys: 'ep', drums: 2, mel: null, groove: HURRY, level: 0.25, cut: 20000 },
+  bb_end: { bpm: 102, ch: up(PERREO_CH, 2), keys: 'ep', drums: 2, mel: null, groove: PARTY, level: 0.25, cut: 20000 }
 };
 
 /** crossfade between pieces, and fade in and out (seconds) */
@@ -458,6 +520,12 @@ class Player {
     f.connect(g);
   }
 
+  /** a few hands, never quite at once */
+  private clap(t: number) {
+    for (const d of [0, 0.011, 0.024]) this.hat(t + d, 0.22, 0.02, 1100);
+    this.hat(t + 0.036, 0.3, 0.14, 1100);
+  }
+
   private stab(ch: number[], t: number, dur: number) {
     const f = this.sweep('lowpass', 3, t, 3000, 600, 0.18);
     const g = this.gain(0);
@@ -503,6 +571,8 @@ class Player {
       if (hit(gr.hat)) this.hat(t, 0.2 * hit(gr.hat), 0.035);
       if (hit(gr.open)) this.hat(t, 0.13, 0.15, 7000);
       if (hit(gr.stab)) this.stab(ch, t, x * 1.1);
+      if (gr.clap && hit(gr.clap)) this.clap(t);
+      if (gr.tick && hit(gr.tick)) this.wood(t, n === 0 ? 1.1 : 0.7, n === 0 ? 1500 : 2100);
       for (const [at, semi, len, from] of gr.bass[bar % gr.bass.length])
         if (at === n && !drop) this.sub(root + semi, t, len * x * 0.92, from === undefined ? undefined : root + from);
       for (const [at, m, len] of gr.lead[bar]) if (at === n) this.pluck(m, t, len * x);

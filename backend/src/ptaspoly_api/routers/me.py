@@ -178,6 +178,7 @@ class UiPrefs(BaseModel):
     text: Literal["normal", "large", "xlarge"] = "normal"  # text size (#79)
     contrast: bool = False  # high contrast (#79)
     hide_adult: bool = False  # +18 boards out of «Nueva partida» and «Buscar partida» (#23)
+    festive: bool = True  # dressed up on the holidays: snow in Nadal, confetti in Entroido…
     chat_order: Literal["old_first", "new_first"] = "old_first"  # newest at the bottom (as always) or on top
     chat_box: Literal["bar", "card"] = "bar"  # the box to write: a tray at the foot of the chat, or a card
     # your properties in a game (#184): the list, title deeds by group, cards with buttons, or a pile per group

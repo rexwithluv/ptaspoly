@@ -550,6 +550,35 @@ function inspect() {
 }
 
 const AXE_SCREENS = new Set(['portada', 'novedades-v3', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-final', 'partida-estadisticas', 'partida-estadisticas-final', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+/* LAYOUT_THEMES=1: every screen, besides, in the four themes, in light and dark: that what is written still fits with the
+   letters of each one, its contrast, and that no letter is one the browser has to invent. Slower: to review before a release,
+   with LAYOUT_SIZES=phone-375,desktop-1280 */
+const LOOKS = process.env.LAYOUT_THEMES ? ['tradicional', 'casina', 'burbuja', 'rua'].flatMap((skin) => ['light', 'dark'].map((mode) => [skin, mode])) : [];
+/** the weights each family is loaded with (themes.css) */
+const WEIGHTS = {
+  'Abril Fatface': ['400'], Oswald: ['500', '600', '700'], Alegreya: ['400', '700', '800', '400i', '700i'], Fraunces: ['700', '900'],
+  'Nunito Sans': ['400', '700', '800', '400i'], 'Baloo 2': ['600', '800'], Inter: ['400', '600', '700', '400i'], 'Space Grotesk': ['500', '700']
+};
+function letters(weights) {
+  const out = new Set();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const el = n.parentElement;
+    if (!n.data.trim() || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('script, style, title, .vh')) continue;
+    const cs = getComputedStyle(el), family = cs.fontFamily.split(',')[0].replace(/["']/g, ''), w = +cs.fontWeight, i = cs.fontStyle === 'italic';
+    const say = `«${n.data.trim().slice(0, 30)}» (${el.tagName.toLowerCase()}.${el.className?.baseVal ?? el.className})`;
+    if (!weights[family]) { if (!/^(ui-)?monospace$/.test(family)) out.add(`letter ${family} is not one of ours: ${say}`); }
+    // bolder than what there is: the browser fattens it; and slanted, if there is no italic
+    else {
+      const has = weights[family];
+      if (i && !has.some((x) => x.endsWith('i'))) out.add(`invented italic of ${family}: ${say}`);
+      const top = Math.max(...has.filter((x) => x.endsWith('i') === i).map(parseFloat));
+      if (w >= 600 && top < 600) out.add(`invented bold of ${family} ${w}${i ? ' italic' : ''}: ${say}`);
+    }
+    if (parseFloat(cs.fontSize) < 10.5 && !el.closest('.board, .mini, svg')) out.add(`${cs.fontSize} is too small: ${say}`);
+  }
+  return [...out];
+}
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 
@@ -592,6 +621,17 @@ async function check([size, width, height], screens) {
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       for (const v of result.violations) found.push(`axe ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
     }
+    for (const [skin, mode] of LOOKS) {
+      const dressed = await page.evaluate(([s, m]) => { const d = document.documentElement.dataset; if (d.skin === 'boyberry') return false; d.skin = s; d.mode = m; return true; }, [skin, mode]);
+      if (!dressed) break; // a game of the BoyBerry has its own look
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(350); // the colours change little by little
+      const say = (f) => `[${skin} ${mode}] ${f}`;
+      if (mode === 'light') found.push(...[...await page.evaluate(inspect), ...await page.evaluate(letters, WEIGHTS)].map(say));
+      const seen = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      for (const v of seen.violations) found.push(...v.nodes.slice(0, 4).map((n) => say(`contrast: ${n.target.join(' ')}: ${n.any[0]?.data?.contrastRatio} ${n.any[0]?.data?.fgColor} on ${n.any[0]?.data?.bgColor}`)));
+      if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${SHOTS}/theme-${screen}-${size}-${skin}-${mode}.png` }).catch(() => {});
+    }
     // LAYOUT_SHOTS=1: a picture of every screen, to review by eye
     if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${SHOTS}/look-${screen}-${size}${process.env.LAYOUT_DARK ? '-dark' : ''}.png`, fullPage: true }).catch(() => {});
     if (found.length) {
@@ -614,15 +654,17 @@ const started = Date.now();
 const results = new Map(sizes.map(([s]) => [s, []]));
 // first everything that only reads, several sizes at once...
 {
-  const queue = [...sizes];
+  // with every theme each size takes long: in two halves, at once
+  const parts = LOOKS.length ? 2 : 1;
+  const queue = sizes.flatMap((s) => Array.from({ length: parts }, (_, i) => [...s, i]));
   const worker = async () => {
     for (let s = queue.shift(); s; s = queue.shift()) {
       const t = Date.now();
-      results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => !SHARED.has(n) && wanted(n))));
+      results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => !SHARED.has(n) && wanted(n)).filter((_, i) => i % parts === s[3])));
       console.error(`  (${s[0]} checked in ${Math.round((Date.now() - t) / 1000)} s)`);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(LIMIT, sizes.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(LIMIT, queue.length) }, worker));
 }
 // ...then what changes the account, one size after another
 for (const s of sizes) results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => SHARED.has(n) && wanted(n))));

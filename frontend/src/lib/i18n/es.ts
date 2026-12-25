@@ -1384,6 +1384,8 @@ export const es = {
   'appearance.contrast_help': 'Textos y bordes más marcados, enlaces subrayados.',
   'appearance.motion_help': 'Las fichas y las cartas cambian de golpe.',
   'appearance.sound_help': 'Los dados, tu turno y las subastas.',
+  'appearance.festive': 'Decorar en las fiestas',
+  'appearance.festive_help': 'Nieve en Navidad, confeti en Entroido... Empieza y acaba sola, según la fecha.',
   'appearance.hide_adult': 'Ocultar lo +18',
   'appearance.hide_adult_help': 'No verás los tableros +18 al crear ni al buscar partida. Las que ya juegas siguen ahí.',
   'appearance.auto_end_help': 'Tras tirar, si no queda nada que decidir.',

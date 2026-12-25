@@ -9,30 +9,35 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import { momentOf } from '$lib/moment';
+  import { isReis } from '$lib/season';
+  import { season } from '$lib/theme.svelte';
   import Piece from './Piece.svelte';
+  import PlazaSeason from './PlazaSeason.svelte';
 
   let { plaza, now }: { plaza: Home['plaza'] | null; now: number } = $props();
 
   const at = $derived(new Date(now));
   const moment = $derived(momentOf(at));
-  const rain = $derived(moment !== 'night' && drizzles(at));
+  const festive = $derived(season());
+  const rain = $derived(moment !== 'night' && festive !== 'nadal' && drizzles(at));
   const people = $derived(plaza ? place(plaza.people, at, moment === 'night') : []);
   const BUILDINGS: [string, number, number][] = [['house', 40, 6], ['house', 56, 21], ['church', 118, 48], ['house', 60, 77], ['house', 40, 94]];
 </script>
 
-<section class="plaza {moment}" class:rain aria-label={t('home.plaza')}>
+<section class="plaza {moment}" class:rain class:hats={festive === 'nadal'} aria-label={t('home.plaza')}>
   <div class="scene" aria-hidden="true">
     {#each BUILDINGS as [icon, size, x] (x)}<span class="building" style="left: {x}%"><Icon name={icon} size="{size}px" /></span>{/each}
     {#each [30, 67] as x (x)}<span class="lamp" style="left: {x}%"><Icon name="lamp" size="60px" /></span>{/each}
+    {#if festive}<PlazaSeason season={festive} night={moment === 'night'} />{/if}
     {#if rain}<span class="drops"></span>{/if}
   </div>
   {#if people.length}
     <ul>
       {#each people as p, i (p.id)}
-        <li class:walks={p.walks} class:third={i === 2} style="left: {p.x}%; top: {p.y}%; --s: {p.size}px; --i: {i}">
+        <li class:walks={p.walks} class:third={i === 2} style="left: {p.x}%; top: {p.y}%; --x: {p.x}; --s: {p.size}px; --i: {i}">
           {#if p.line}<span class="bubble" aria-hidden="true">{p.line}</span>{/if}
           <a href={p.friend ? `${base}/friends/${p.id}` : `${base}/games/${(p.waits ?? p.shared)?.id}`}>
-            <span class="token" aria-hidden="true"><Piece piece={p.piece} color={p.color} size={p.size} ring /></span>
+            <span class="token" aria-hidden="true"><Piece piece={p.piece} color={p.color} size={p.size} ring />{#if festive === 'nadal'}{#if isReis(at)}<span class="crown"><Icon name="crown" size="{p.size * 0.62}px" /></span>{:else}<svg class="hat" width={p.size * 0.86} viewBox="0 0 60 40"><path d="M8 32Q10 6 34 5q14 0 19 17l-5 2q-4-7-9-7 5 6 6 15z" fill="#c22f2a" stroke="#1f1a14" stroke-width="2" /><rect x="4" y="28" width="44" height="10" rx="5" fill="#fffaf0" stroke="#1f1a14" stroke-width="2" /><circle cx="52" cy="25" r="6" fill="#fffaf0" stroke="#1f1a14" stroke-width="2" /></svg>{/if}{/if}</span>
             <b>{p.name}</b><span class="for-reader">{p.waits ? t('home.plaza.waits', { game: p.waits.name }) : p.line ? `: «${p.line}»` : ''}</span>
           </a>
         </li>
@@ -67,12 +72,17 @@
   li { position: absolute; transform: translate(-50%, calc(var(--s) / -2)); }
   li a { display: grid; justify-items: center; color: inherit; text-decoration: none; border-radius: var(--radius-sm); }
   .token { position: relative; line-height: 0; animation: sway 6s ease-in-out calc(var(--i) * -1.3s) infinite; }
+  .hat { position: absolute; left: 50%; bottom: calc(100% - 22%); transform: translateX(-46%) rotate(-7deg); height: auto; overflow: visible; }
+  .crown { position: absolute; left: 50%; bottom: 84%; transform: translateX(-50%) rotate(-6deg); color: #ffd24a; --icon-sw: 2; filter: drop-shadow(0 1px 0 #1f1a14) drop-shadow(0 -1px 0 #1f1a14); }
   li a::before { content: ''; position: absolute; top: calc(var(--s) - 5px); width: calc(var(--s) * 0.8); height: 9px; border-radius: 50%; background: rgb(0 0 0 / 0.28); }
   li b { position: relative; margin-top: 3px; max-width: 5.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; line-height: 1.25; padding: 1px 6px; border-radius: 3px; background: var(--surface); color: var(--text); }
   li a:hover b { text-decoration: underline; }
-  .bubble { position: absolute; z-index: 1; bottom: calc(100% + 9px); left: 50%; transform: translateX(-50%); width: max-content; pointer-events: none;
+  .bubble { position: absolute; z-index: 1; bottom: calc(100% + 9px); left: 50%; width: max-content;
+    /* the nearer to a side, the more it leans to the other: it never goes out of the picture */
+    transform: translateX(calc(var(--x) * -1%)); pointer-events: none;
     background: var(--surface); color: var(--text); border: 2px solid var(--text); border-radius: 8px; padding: 5px 9px; font-size: 0.92rem; line-height: 1.2; }
-  .bubble::after { content: ''; position: absolute; left: calc(50% - 6px); bottom: -7px; width: 10px; height: 10px; background: inherit; border: solid var(--text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .hats .bubble { bottom: calc(100% + 22px); }
+  .bubble::after { content: ''; position: absolute; left: clamp(6px, calc(var(--x) * 1% - 6px), calc(100% - 18px)); bottom: -7px; width: 10px; height: 10px; background: inherit; border: solid var(--text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .more { position: absolute; right: 10px; bottom: 10px; padding: 5px 10px; font-size: 0.92rem; font-weight: 700; text-decoration: none;
     background: var(--surface); color: var(--text); border: 1.5px solid var(--text); border-radius: var(--radius-sm); }
   /* on a phone three at once would talk over each other, and the bottom corner is taken */

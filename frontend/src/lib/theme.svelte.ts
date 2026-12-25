@@ -1,6 +1,7 @@
 import { api, ApiError } from './api';
 import { coinMark, svgDoc } from './brand-mark';
 import type { PropsView } from './propsview';
+import { seasonOf, type Season } from './season';
 
 export type Skin = 'tradicional' | 'casina' | 'burbuja' | 'rua';
 export type UiPrefs = {
@@ -26,6 +27,8 @@ export type UiPrefs = {
   contrast: boolean;
   /** the +18 boards out of «Nueva partida» and «Buscar partida» (#23) */
   hide_adult: boolean;
+  /** snow in Nadal, confetti in Entroido… by the date (season.ts) */
+  festive: boolean;
   /** the chat: the newest message at the bottom (as always) or on top, with the box to write above */
   chat_order: 'old_first' | 'new_first';
   /** the box to write in the chat: a tray stuck to its foot, or a card like a Suerte card */
@@ -41,7 +44,7 @@ export function knownSkin(name: unknown): Skin {
   if ((SKINS as string[]).includes(name)) return name as Skin;
   return 'tradicional';
 }
-const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, hide_adult: false, chat_order: 'old_first', chat_box: 'bar', props_view: 'list' };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, hide_adult: false, festive: true, chat_order: 'old_first', chat_box: 'bar', props_view: 'list' };
 const KEY = 'ptaspoly.ui';
 
 function load(): UiPrefs {
@@ -84,6 +87,11 @@ export function resolvedMode(): 'light' | 'dark' {
 export function reducedMotion(): boolean {
   return ui.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+let today = $state(new Date());
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) today = new Date(); });
+/** the holiday to dress up for now, if any and if it is wanted */
+export const season = (): Season | null => (ui.festive ? seasonOf(today) : null);
 
 export function applyTheme() {
   const root = document.documentElement;

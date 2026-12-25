@@ -237,6 +237,7 @@
     </Segmented>
     <CheckRow label={t('appearance.contrast')} help={t('appearance.contrast_help')} checked={ui.contrast} onchange={(contrast) => set({ contrast })} />
     <CheckRow label={t('appearance.motion')} help={t('appearance.motion_help')} checked={ui.motion === 'reduced'} onchange={(on) => set({ motion: on ? 'reduced' : 'full' })} />
+    <CheckRow label={t('appearance.festive')} help={t('appearance.festive_help')} checked={ui.festive} onchange={(festive) => set({ festive })} />
   </div>
   <div class={card} id="p-language">
     <h3>{t('settings.language')}</h3>

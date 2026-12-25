@@ -117,7 +117,7 @@ async function look(page, device, name) {
   if (wide > 1) problems.push(`${name} (${device}): ${wide}px wider than the screen`);
 }
 const inRoom = (page, id) => page.waitForURL((u) => u.pathname.endsWith(`/games/${id}`), { timeout: 15000 })
-  .catch(() => { throw new Error(`not in the room but at ${path(page)}`); });
+  .catch(async () => { throw new Error(`not in the room but at ${path(page)}, which says: ${(await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 300)}`); });
 
 // ---------------------------------------------------------------- no account, or not signed in
 const flows = {
@@ -579,6 +579,72 @@ const flows = {
     await look(second, device, 'j26-inicio-con-partidas');
     await second.goto(`${BASE}/games`);
     await look(second, device, 'j27-partidas');
+  },
+
+  /** your people and your account: friends by @nick, and every page of the menu, there and back */
+  async people(device) {
+    const ana = await member(device, 'Ana'), bea = await member(device, 'Bea');
+    const { username } = await api(bea.page, 'GET', '/me');
+    // (a phone has them in tabs, a computer all in sight)
+    const section = async (page, name) => { if (device === 'phone') await page.getByRole('tab', { name }).click(); };
+    await ana.page.goto(`${BASE}/`);
+    await ana.page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Amigas' }).click();
+    await ana.page.getByRole('heading', { name: 'Aún no tienes amistades' }).waitFor();
+    await look(ana.page, device, 'p1-amistades-vacio');
+    // the square leads straight to where somebody is added
+    await ana.page.goto(`${BASE}/`);
+    await ana.page.getByRole('link', { name: 'Trae a tu gente' }).click();
+    await ana.page.getByLabel('@nick o código de amistad').fill(`@${username}`);
+    await ana.page.getByRole('button', { name: 'Enviar solicitud' }).click();
+    await ana.page.getByText('Solicitud enviada a Bea.').waitFor();
+    // the one asked finds it from the top bar
+    await bea.page.goto(`${BASE}/`);
+    await bea.page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: /^Amigas/ }).click();
+    await section(bea.page, /Solicitudes/);
+    await look(bea.page, device, 'p2-solicitud');
+    await bea.page.getByRole('button', { name: 'Aceptar a Ana' }).click();
+    await bea.page.getByText('Ana y tú ya tenéis amistad.').waitFor();
+    await section(bea.page, /^Amistades/);
+    await bea.page.getByRole('link', { name: /Ana/ }).first().click();
+    await bea.page.waitForURL(/\/friends\/\d+/);
+    await bea.page.getByRole('heading', { name: 'Ana' }).first().waitFor();
+    await look(bea.page, device, 'p3-perfil-ajeno');
+    // and seats her straight away in a room
+    const id = await room(ana);
+    await ana.page.goto(`${BASE}/games/${id}`);
+    await ana.page.getByRole('button', { name: 'Invitar amistades' }).click();
+    const sheet = ana.page.getByRole('dialog', { name: 'Invitar amistades' });
+    await sheet.getByRole('checkbox', { name: /Bea/ }).check();
+    await look(ana.page, device, 'p4-invitar-amistades');
+    await sheet.getByRole('button', { name: /^Invitar/ }).click();
+    await ana.page.locator('.players').getByText('Bea', { exact: true }).waitFor();
+    await bea.page.goto(`${BASE}/`);
+    await bea.page.locator('main').getByRole('link', { name: /Sala dos domingos.*Sala de espera/ }).click();
+    await inRoom(bea.page, id);
+
+    // the account: each page says what it is, marks itself in the menu and has a way back
+    const { page } = ana;
+    for (const [i, name] of ['Perfil', 'Logros', 'Ajustes', 'Cómo se juega'].entries()) {
+      await page.goto(`${BASE}/`);
+      await page.locator('.account button.who').click();
+      if (!i) await look(page, device, 'p5-menu');
+      await page.locator('#account-menu').getByRole('link', { name: new RegExp(`^${name}`) }).click();
+      await page.waitForURL((u) => u.pathname !== new URL(`${BASE}/`).pathname);
+      await page.locator('main h1').first().waitFor();
+      await look(page, device, `p6-${name.toLowerCase().normalize('NFD').replace(/[^a-z]+/g, '')}`);
+      const at = page.url();
+      await page.locator('main').getByRole('link', { name: /^Volver a/ }).first().click();
+      await page.waitForURL((u) => u.href !== at);
+      await page.locator('main h1').first().waitFor({ state: 'attached' });
+    }
+    // the profile is changed and it is seen at once
+    await page.goto(`${BASE}/profile`);
+    await page.getByRole('link', { name: /Editar/ }).first().click();
+    if (device === 'phone') await page.getByRole('button', { name: /^Nombre/ }).click(); // a phone edits one thing at a time
+    await page.getByLabel('Nombre visible').fill('Ana de Teis');
+    await look(page, device, 'p7-editar');
+    await page.getByRole('button', { name: /^Guardar/ }).first().click();
+    await page.locator('.account').getByText('Ana de Teis').waitFor({ state: 'attached' });
   },
 
   // -------------------------------------------------------------- the administration

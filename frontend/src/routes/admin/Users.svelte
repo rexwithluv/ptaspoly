@@ -185,7 +185,7 @@
   dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
   dd .small { display: block; font-weight: 400; }
   .actions { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
-  .actions.line { display: flex; justify-content: flex-end; border: 0; padding: 0; gap: 6px; }
+  .actions.line { display: flex; flex-wrap: wrap; justify-content: flex-end; border: 0; padding: 0; gap: 6px; }
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; vertical-align: middle; padding: 8px 10px; border-bottom: 1px solid var(--line); }

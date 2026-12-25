@@ -106,5 +106,6 @@
   details { border-block: 1px solid var(--line); }
   summary { min-height: 44px; display: list-item; align-content: center; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
   .more { padding-bottom: 12px; }
+  .address, .pieces { margin-top: 4px; }
   .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 </style>

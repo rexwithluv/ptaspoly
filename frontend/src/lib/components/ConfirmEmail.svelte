@@ -62,11 +62,11 @@
 <svelte:window onfocus={() => { if (!busy) loadMe().catch(() => {}); }} />
 
 <div class="narrow stack">
-  <div class="card stack">
+  <div class="card confirm">
     <div class="center"><Icon name="mail" size="64px" /><h1>{t('confirm_mail.title')}</h1></div>
     <p>{t('confirm_mail.text')} <strong class="address">{session.me?.email}</strong></p>
     <p class="muted small">{t('confirm_mail.games')}</p>
-    <div role="status">{#if note && !note.bad}<div class="notice">{note.text}</div>{/if}</div>
+    <div role="status" class:empty={!note || note.bad}>{#if note && !note.bad}<div class="notice">{note.text}</div>{/if}</div>
     {#if note?.bad}<ErrorBox message={note.text} />{/if}
     <button disabled={busy} onclick={resend}>{t('confirm_mail.resend')}</button>
     <button class="secondary" disabled={busy} onclick={check}>{t('confirm_mail.done')}</button>
@@ -103,6 +103,10 @@
 <style>
   h1, p { margin: 0; }
   .center { display: grid; justify-items: center; gap: 8px; }
+  .confirm { display: grid; gap: 14px; }
+  .confirm > button { width: 100%; }
+  .confirm form { padding-top: 4px; }
+  .empty { margin-bottom: -14px; } /* it stays in the page to be read out, without taking room */
   .address { overflow-wrap: anywhere; }
   .out { justify-content: center; flex-wrap: wrap; }
 </style>

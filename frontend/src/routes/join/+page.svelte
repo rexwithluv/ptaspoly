@@ -3,18 +3,21 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import BackLink from '$lib/components/BackLink.svelte';
-  import { api, ApiError } from '$lib/api';
+  import { api } from '$lib/api';
   import { APP_NAME } from '$lib/brand';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import { askDoor } from '$lib/door.svelte';
-  import { errorMessage, i18n, setLocale, t } from '$lib/i18n/index.svelte';
+  import Field from '$lib/components/Field.svelte';
+  import { FormErrors } from '$lib/form-errors.svelte';
+  import { i18n, setLocale, t } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
 
   /* Waiting list (#27): leave your address, confirm it, and someone from the administration lets you in. */
   let form = $state({ email: '', display_name: '', adult: false, accept_privacy: false, website: '' });
   let sent = $state(false);
   let busy = $state(false);
-  let error = $state<string | null>(null);
+  const errors = new FormErrors(['email', 'display_name']);
+  let formEl = $state<HTMLFormElement | null>(null);
   let done: HTMLElement | undefined = $state();
 
   // with the registration open there is nothing to wait for (v3)
@@ -26,13 +29,13 @@
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     busy = true;
-    error = null;
+    errors.clear();
     try {
       await api('/access-requests', { method: 'POST', body: { ...form, locale: i18n.locale } });
       sent = true;
       queueMicrotask(() => done?.focus());
     } catch (err) {
-      error = errorMessage(err instanceof ApiError ? err.code : undefined);
+      await errors.show(err, formEl);
     } finally {
       busy = false;
     }
@@ -52,10 +55,14 @@
     </div>
   {:else}
     <p class="muted">{t('join.intro', { app: APP_NAME })}</p>
-    <form class="card stack" onsubmit={submit}>
-      <ErrorBox message={error} />
-      <label>{t('auth.email')}<input type="email" required maxlength="254" autocomplete="email" bind:value={form.email} /></label>
-      <label>{t('join.name')}<input required maxlength="40" autocomplete="nickname" bind:value={form.display_name} /></label>
+    <form class="card stack" onsubmit={submit} bind:this={formEl}>
+      <ErrorBox message={errors.top} />
+      <Field label={t('auth.email')} error={errors.of('email')}>
+        {#snippet children(a)}<input {...a} type="email" required maxlength="254" autocomplete="email" bind:value={form.email} />{/snippet}
+      </Field>
+      <Field label={t('join.name')} error={errors.of('display_name')}>
+        {#snippet children(a)}<input {...a} required maxlength="40" autocomplete="nickname" bind:value={form.display_name} />{/snippet}
+      </Field>
       <label>{t('profile.language')}
         <select value={i18n.locale} onchange={(e) => setLocale((e.currentTarget as HTMLSelectElement).value as 'es' | 'gl')}>
           <option value="es">{t('lang.es')}</option><option value="gl">{t('lang.gl')}</option>

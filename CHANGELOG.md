@@ -50,7 +50,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Arreglado:** la casilla «Salida» se cortaba en el móvil.
 - **Ya no hace falta invitación.** Cualquiera crea su cuenta y empieza a jugar al momento. Las invitaciones siguen funcionando y llevan directas a su partida.
 - **Confirma tu correo.** Hay tres días para hacerlo mientras juegas. Si se pasan, la app te lo pide antes de seguir, y ahí mismo puedes pedir otro enlace o corregir el correo. Si tu cuenta es de antes y no lo confirmaste, tienes siete días.
-- **Crear la cuenta es más corto,** y si algo está mal te lo dice junto a su campo.
+- **Crear la cuenta es más corto,** y si algo está mal te lo dice junto a su campo. También al entrar, en tu contraseña y tu correo, y en la verificación en dos pasos.
 - **Las imágenes del chat** se pueden enviar en cuanto confirmas tu correo.
 - **Los correos, con el aspecto del juego.** El botón dice lo que hace («Confirmar mi correo», «Jugar mi turno»), y se leen bien en claro y en oscuro.
 

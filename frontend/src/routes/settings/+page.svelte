@@ -17,6 +17,7 @@
   import CheckRow from '$lib/components/CheckRow.svelte';
   import CopyLink from '$lib/components/CopyLink.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import Field from '$lib/components/Field.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import Piece from '$lib/components/Piece.svelte';
@@ -25,6 +26,7 @@
   import Segmented from '$lib/components/Segmented.svelte';
   import TwoFactor from '$lib/components/TwoFactor.svelte';
   import { describeAgent } from '$lib/device';
+  import { FormErrors } from '$lib/form-errors.svelte';
   import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
   import { PROPS_VIEWS } from '$lib/propsview';
   import { currentSubscription, pushSupported } from '$lib/push';
@@ -92,6 +94,14 @@
     try { await fn(); if (ok) msg = t(ok); }
     catch (err) { error = errorMessage(err instanceof ApiError ? err.code : undefined); }
   }
+  /** a form of its own: what is wrong with a field goes under it, and the rest on top, as always */
+  async function send(e: SubmitEvent, errors: FormErrors, fn: () => Promise<unknown>, ok?: string) {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    error = null; msg = null; errors.clear();
+    try { await fn(); if (ok) msg = t(ok); }
+    catch (err) { await errors.show(err, form); error = errors.top; }
+  }
 
   // ---- appearance
   const SWATCH: Record<string, string[]> = {
@@ -153,14 +163,17 @@
   let pw = $state({ current_password: '', new_password: '' });
   let em = $state({ current_password: '', new_email: '' });
   let del = $state('');
+  const pwErrors = new FormErrors(['current_password', 'new_password'], { password: 'new_password' });
+  const emErrors = new FormErrors(['current_password', 'email'], { new_email: 'email' });
+  const delErrors = new FormErrors(['password'], { current_password: 'password' });
   let invite = $state<string | null>(null);
-  const changePassword = () => run(async () => { await api('/me/password', { method: 'PUT', body: pw }); pw = { current_password: '', new_password: '' }; sessions = await api('/me/sessions'); }, 'profile.saved');
-  const changeEmail = () => run(async () => { await api('/me/email', { method: 'PUT', body: em }); if (!me.email_verified) await loadMe(); }, 'profile.email_change_sent');
+  const changePassword = (e: SubmitEvent) => send(e, pwErrors, async () => { await api('/me/password', { method: 'PUT', body: pw }); pw = { current_password: '', new_password: '' }; sessions = await api('/me/sessions'); }, 'profile.saved');
+  const changeEmail = (e: SubmitEvent) => send(e, emErrors, async () => { await api('/me/email', { method: 'PUT', body: em }); if (!me.email_verified) await loadMe(); }, 'profile.email_change_sent');
   const resend = () => run(() => api('/me/resend-verification', { method: 'POST' }), 'welcome.verify_email');
   const closeOthers = () => run(async () => { await api('/me/sessions/close-others', { method: 'POST' }); sessions = sessions.filter((s) => s.current); }, 'profile.saved');
   const closeSession = (id: number) => run(async () => { await api(`/me/sessions/${id}`, { method: 'DELETE' }); sessions = sessions.filter((s) => s.id !== id); });
   const createInvite = () => run(async () => { invite = (await api('/invitations', { method: 'POST', body: { max_uses: 1, expires_days: 7 } })).link; });
-  const deleteAccount = () => run(async () => {
+  const deleteAccount = (e: SubmitEvent) => send(e, delErrors, async () => {
     await api('/me', { method: 'DELETE', body: { password: del } });
     setMe(null);
     alert(t('profile.deleted'));
@@ -345,18 +358,27 @@
 {/snippet}
 
 {#snippet security()}
-  <form class={card} onsubmit={(e) => { e.preventDefault(); changePassword(); }}>
+  <form class={card} onsubmit={changePassword}>
     <h3>{t('profile.password')}</h3>
-    <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" required bind:value={pw.current_password} /></label>
-    <label>{t('profile.new_password')}<input type="password" autocomplete="new-password" minlength="10" required bind:value={pw.new_password} /><PasswordMeter password={pw.new_password} /></label>
+    <Field label={t('profile.current_password')} error={pwErrors.of('current_password')}>
+      {#snippet children(a)}<input {...a} type="password" autocomplete="current-password" required bind:value={pw.current_password} />{/snippet}
+    </Field>
+    <Field label={t('profile.new_password')} error={pwErrors.of('new_password')}>
+      {#snippet children(a)}<input {...a} type="password" autocomplete="new-password" minlength="10" required bind:value={pw.new_password} />{/snippet}
+      {#snippet after()}<PasswordMeter password={pw.new_password} />{/snippet}
+    </Field>
     <button class="secondary">{t('profile.change_password')}</button>
   </form>
   {#if me.email_available}
-    <form class={card} onsubmit={(e) => { e.preventDefault(); changeEmail(); }}>
+    <form class={card} onsubmit={changeEmail}>
       <h3>{t('profile.email')}</h3>
       <p class="muted small mail">{t('profile.email_now', { email: me.email })}</p>
-      <label>{t('profile.new_email')}<input type="email" autocomplete="email" required bind:value={em.new_email} /></label>
-      <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" required bind:value={em.current_password} /></label>
+      <Field label={t('profile.new_email')} error={emErrors.of('email')}>
+        {#snippet children(a)}<input {...a} type="email" autocomplete="email" required bind:value={em.new_email} />{/snippet}
+      </Field>
+      <Field label={t('profile.current_password')} error={emErrors.of('current_password')}>
+        {#snippet children(a)}<input {...a} type="password" autocomplete="current-password" required bind:value={em.current_password} />{/snippet}
+      </Field>
       <button class="secondary">{t('profile.change_email')}</button>
     </form>
   {/if}
@@ -389,10 +411,12 @@
     <p class="muted small">{t('profile.export_help')}</p>
     <div><a class="btn secondary" href="{API}/me/export" download><Icon name="download" /> {t('profile.export')}</a></div>
   </div>
-  <form class={card} onsubmit={(e) => { e.preventDefault(); deleteAccount(); }}>
+  <form class={card} onsubmit={deleteAccount}>
     <h3>{t('profile.delete')}</h3>
     <p class="muted small">{t('profile.delete_help')}</p>
-    <label>{t('profile.delete_confirm')}<input type="password" autocomplete="current-password" bind:value={del} /></label>
+    <Field label={t('profile.delete_confirm')} error={delErrors.of('password')}>
+      {#snippet children(a)}<input {...a} type="password" autocomplete="current-password" bind:value={del} />{/snippet}
+    </Field>
     <div><button class="quiet danger" disabled={!del}><Icon name="alert" />{t('profile.delete')}</button></div>
   </form>
 {/snippet}

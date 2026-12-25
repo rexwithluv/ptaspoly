@@ -99,10 +99,15 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - El Inicio enseña las salas en las que esperas cuando no te toca en ninguna partida.
 - Los tratos se leen mejor: «Paseo da Corredoira y 10 ptas», sin una coma en medio.
 - Una sala completa lo dice, en lugar de enseñar un «Unirme» que no funcionaba.
+- Con el tema Burbuja, las casillas del tablero y los botones altos ya no salen ovalados.
+- En la sala, los nombres cortos de los bots caben en una línea en el móvil. Y al invitar amistades, el botón pide que elijas a alguien en lugar de decir «Invitar a 0».
+- Con la letra «Muy grande» en un móvil pequeño, el botón «Jugar» de tus partidas ya no se sale de la pantalla.
+- Con el teclado, lo que tienes seleccionado ya no queda escondido debajo de las barras fijas.
 - Con la verificación en dos pasos, cambiar la contraseña desde el correo ya no te deja entrar sin el código.
 
 ### Para quien administra
 
+- **Las solicitudes de acceso se leen bien en el móvil:** los botones van debajo del correo.
 - **Copias cifradas fuera del servidor,** preparadas y apagadas. Se encienden poniendo cuatro claves en el Secret (`docs/DEPLOY.md`, sección 6). Con el registro abierto conviene, igual que los avisos por si algo se para (sección 7).
 - **Cuentas, por páginas.** «Usuarias» dice cuántas hay y tiene «Ver más», filtros («Sin confirmar» y «Desactivadas») y búsqueda por @nick. Antes se cortaba en 100 sin avisar.
 - **Confirmar un correo a mano,** para quien no reciba el mensaje. Queda en el registro de seguridad.

@@ -207,7 +207,7 @@
         </section>
         <!-- one bar for everything, only while there is something to save -->
         {#if changed.length || error}
-          <div class="card savebar">
+          <div class="card savebar" data-dock>
             <ErrorBox message={error} />
             <strong role="status">{t('profile.unsaved')}</strong>
             <button type="button" class="secondary" onclick={discard}>{t('profile.discard')}</button>
@@ -248,7 +248,7 @@
           {@render coverPicker()}
         {/if}
         <ErrorBox message={error} />
-        <div class="foot"><button type="submit" class="big-save" disabled={busy}>{t('common.save')}</button></div>
+        <div class="foot" data-dock><button type="submit" class="big-save" disabled={busy}>{t('common.save')}</button></div>
       </form>
   </Sheet>
 {/if}

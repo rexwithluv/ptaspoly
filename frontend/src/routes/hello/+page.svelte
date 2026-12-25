@@ -135,6 +135,7 @@
   .go { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
   .go .btn { flex: 1 1 130px; min-height: 54px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; text-align: center; }
   .mid { height: 100%; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; font-family: var(--f-display); font-size: 1.5rem; }
+  .mid b { font-weight: var(--display-weight); }
   .mid p { font-family: var(--f-body, inherit); font-size: 1rem; line-height: 1.2; max-width: 13em; }
   ol, ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   li.card { margin: 0; display: grid; gap: 14px; align-items: center; }

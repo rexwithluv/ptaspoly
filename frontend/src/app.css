@@ -26,7 +26,9 @@ body { font-size: 1rem; }
 /* page layout: header, main (takes the spare height) and the footer always at the very bottom */
 body { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); display: flex; flex-direction: column; }
 /* the app header is sticky: whatever gets focus or is scrolled to stays below it (WCAG 2.4.11) */
-html { scroll-padding-top: var(--top-chrome, 72px); }
+html { scroll-padding: var(--top-chrome, 72px) 0 72px; }
+/* and above whatever sits at the bottom: the summary of a new game, the way into a room, the tabs of a game */
+html:has([data-dock]) { scroll-padding-bottom: 190px; }
 
 a { color: var(--link); }
 h1, h2, h3 {

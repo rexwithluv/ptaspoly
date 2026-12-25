@@ -236,6 +236,9 @@
   .flags .badge { flex: none; }
   .section > button { justify-self: start; }
   .play { flex: none; pointer-events: none; }
+  /* a small phone with very large letters: the button goes below, instead of off the screen */
+  .list li { container-type: inline-size; }
+  @container (max-width: 17.9rem) { .game { flex-wrap: wrap; } .info { flex-basis: 60%; } .play { margin-left: 64px; } }
   @media (min-width: 900px) {
     .page { grid-template-columns: 240px minmax(0, 1fr); column-gap: 24px; grid-template-areas: 'head head' 'tools main' 'invite main'; grid-template-rows: auto auto 1fr; }
     .tools { position: sticky; top: var(--top-chrome, 72px); }

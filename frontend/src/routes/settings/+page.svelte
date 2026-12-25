@@ -114,8 +114,8 @@
   };
   /** each skin's name is written in its own display font, as a preview */
   const SKIN_FONT: Record<string, string> = {
-    tradicional: "'Abril Fatface', serif", casina: "'Fraunces', serif",
-    burbuja: "'Baloo 2', sans-serif", rua: "'Space Grotesk', sans-serif"
+    tradicional: "400 1.15em 'Abril Fatface', serif", casina: "900 1.15em 'Fraunces', serif",
+    burbuja: "800 1.15em 'Baloo 2', sans-serif", rua: "700 1.15em 'Space Grotesk', sans-serif"
   };
   const opts = <const T extends string>(prefix: string, values: readonly T[]) => values.map((value) => ({ value, label: t(`${prefix}.${value}`) }));
 
@@ -223,7 +223,7 @@
       {#each SKINS as skin (skin)}
         <button type="button" role="radio" aria-checked={ui.theme === skin} class="skin plain" class:on={ui.theme === skin} onclick={() => set({ theme: skin })}>
           <span class="sw">{#each SWATCH[skin] as c (c)}<i style="background:{c}"></i>{/each}</span>
-          <strong style="font-family: {SKIN_FONT[skin]}; font-size: 1.15em">{t(`theme.${skin}`)}</strong>
+          <strong style="font: {SKIN_FONT[skin]}">{t(`theme.${skin}`)}</strong>
           <span class="muted small">{t(`theme.${skin}.desc`)}</span>
         </button>
       {/each}

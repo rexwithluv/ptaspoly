@@ -1627,6 +1627,7 @@ export const gl: Dict = {
   'friends.room_help': 'Entran directamente na sala e chégalles un aviso. Se non lles apetece, poden saír.',
   'friends.invite_friends': 'Invitar amizades',
   'friends.in_room': 'xa está na sala',
+  'friends.invite_who': 'Escolle a quen convidar',
   'friends.invite_n': (p: P) => `Invitar a ${p.n}`,
   'friends.seats_left': (p: P) => (p.n === 1 ? 'Queda 1 sitio.' : `Quedan ${p.n} sitios.`),
   'err.already_friends': 'Xa tedes amizade.',

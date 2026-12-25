@@ -157,6 +157,32 @@ export type GroupBuild = {
   blocked: 'no_houses_left' | 'no_hotels_left' | null;
 };
 
+/** How a finished game ended (v3): everybody's place, first to last. */
+export type Standings = {
+  reason: 'last_standing' | 'max_rounds' | 'ended_by_admin' | null;
+  round: number;
+  rows: { participant_id: number; place: number; worth: number; out: 'bankrupt' | 'resigned' | null }[];
+};
+
+/** The numbers of one game (v3), from `GET /games/{id}/stats`. */
+export type GameNumbers = {
+  participant_id: number;
+  turns: number; rent: number; rent_paid: number; top_rent: number; top_cash: number; salary: number; taxes: number;
+  bought: number; built: number; at_once: number; mortgages: number; auctions: number; trades: number;
+  rolls: number; doubles: number; jailed: number; cards: number; ruined: number;
+};
+export type GameStats = {
+  round: number;
+  finished: boolean;
+  players: GameNumbers[];
+  /** how many times each roll came up, from 2 to 12 */
+  sums: number[];
+  visited: { square: string; n: number } | null;
+  earned: { square: string; n: number } | null;
+  /** what everybody had when each round ended, only once the game is over; nobody who was already out */
+  worth: { round: number; worth: Record<string, number> }[];
+};
+
 export type Game = {
   id: string;
   name: string;
@@ -168,6 +194,8 @@ export type Game = {
   turn_deadline: string | null;
   current_participant_id: number | null;
   winner_participant_id: number | null;
+  /** only in a finished game */
+  standings?: Standings;
   participants: Participant[];
   me: number | null;
   my_turn: boolean;

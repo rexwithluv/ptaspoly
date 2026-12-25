@@ -26,6 +26,7 @@ from ..services import messages as messages_svc
 from ..services import practice as practice_svc
 from ..services import tone as tone_svc
 from ..services import trades as trade_svc
+from ..services.game_stats import game_stats
 from ..services.pieces import is_free, seat_piece
 from ..settings import get_settings
 from .background import dispatch_now
@@ -359,6 +360,12 @@ def get_state(
     if since is not None and since == game.activity:
         return Response(status_code=status.HTTP_304_NOT_MODIFIED)
     return svc.serialize_game(game, user, db=db)
+
+
+@router.get("/games/{public_id}/stats")
+def get_stats(public_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The numbers of this game; how the money went, only when it is over."""
+    return game_stats(db, _visible_game(db, public_id, user))
 
 
 @router.get("/games/{public_id}/events")

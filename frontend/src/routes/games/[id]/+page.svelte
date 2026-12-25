@@ -52,6 +52,7 @@
   import { reducedMotion, ui } from '$lib/theme.svelte';
   import { toast } from '$lib/toast.svelte';
   import type { Board as BoardT, Game, GameEvent, GameState } from '$lib/types';
+  import GameEnd from '$lib/components/GameEnd.svelte';
   import PracticeEnd from '$lib/components/PracticeEnd.svelte';
   import PracticeTip from '$lib/components/PracticeTip.svelte';
   import { memory, outcomeOf, tipFor, type Tip } from '$lib/practice';
@@ -61,6 +62,7 @@
   const id = page.params.id ?? '';
   /** the administration looking at any game (#116): same screen, read-only, never the chat */
   const spectating = page.url.searchParams.has('admin');
+  const statsHref = `${base}/games/${id}/stats${spectating ? '?admin' : ''}`;
   const src = spectating ? `/admin/games/${id}` : `/games/${id}`;
   let game = $state<Game | null>(null);
   let board = $state<BoardT | null>(null);
@@ -77,8 +79,8 @@
     const who = game.my_turn ? me : current;
     setGameBar({
       name: game.name,
-      sub: t('game.bar_sub', { n: gs.round, board: loc(board.name) }),
-      round: t('game.round', { n: gs.round }),
+      sub: t('game.bar_sub', { n: game.standings?.round ?? gs.round, board: loc(board.name) }),
+      round: t('game.round', { n: game.standings?.round ?? gs.round }),
       cash: game.status === 'active' && myPlayer && !myPlayer.bankrupt ? myPlayer.cash : null,
       active: game.status === 'active',
       mine: game.my_turn,
@@ -721,6 +723,10 @@
   </span>
 {/snippet}
 
+{#snippet ending()}
+  {#if game}<GameEnd {game} title={winnerText} stats={statsHref} onrematch={spectating ? undefined : rematch} />{/if}
+{/snippet}
+
 {#snippet playersList()}
   {#if game && gs}
     <ul class="card players">
@@ -804,6 +810,8 @@
 {:else if gs}
   <div class="layout container" class:has-bar={actionBar || !!task} class:has-tip={!!tip} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating} inert={playersOpen && phone}>
     <section class="board-col" id="board-col">
+      <!-- on a phone it goes first: under the board nobody would see it -->
+      {#if game.status === 'finished' && !game.practice && phone}<div class="ending" tabindex="-1" bind:this={taskEl} role="group" aria-label={t('game.finished')}>{@render ending()}</div>{/if}
       <div class="head">
         <div class="row">{@render tools()}</div>
       </div>
@@ -859,14 +867,11 @@
 
     <section class="side" class:chat={tab === 'wall'}>
       {#if tip}<PracticeTip {tip} over={phone && (actionBar || taskBar) ? barHeight + 4 : 0} onread={() => readTip(tip)} onoff={() => readTip(tip, true)} />{/if}
-      {#if task && !task.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
+      {#if task && !task.auctions && !(game.status === 'finished' && !game.practice)}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
       {#if game.status === 'finished' && game.practice && !spectating}
         <PracticeEnd how={outcomeOf(game, events)} />
-      {:else if game.status === 'finished'}
-        <div class="card status">
-          <strong>{winnerText}</strong>
-          {#if !spectating}<button class="small" onclick={rematch}>{t('game.rematch')}</button>{/if}
-        </div>
+      {:else if game.status === 'finished' && !phone}
+        {@render ending()}
       {/if}
 
       {#if game.my_turn && gs.phase === 'prayer' && gs.prayer && gs.prayer.player === myId}
@@ -1081,6 +1086,7 @@
         <div class="card"><TradePanel {game} {board} propose={proposing} onproposed={() => (proposing = null)} onchanged={(g) => (g ? applyUpdate(g) : poll())} /></div>
       {:else}
         <div class="card history">
+          {#if !game.practice}<a class="btn secondary to-stats" href={statsHref}><Icon name="spark" />{t('gs.short')}</a>{/if}
           {#each historyGroups as group, gi (gi)}
             <section>
               <div class="turn-head">
@@ -1169,8 +1175,8 @@
   .head { margin-bottom: 8px; }
   .tool { width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 10px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
   .tool.rules-btn { width: auto; padding: 0 12px; gap: 6px; display: inline-flex; align-items: center; color: var(--text); font-weight: 600; }
+  .ending { margin-bottom: 12px; outline: none; }
   .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-content: start; }
-  .status { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .debt { border-left: 4px solid var(--bad); }
   .debt h2, .debt p { margin: 0; }
   .debt .short { color: var(--bad); }
@@ -1351,6 +1357,7 @@
     text-transform: uppercase; letter-spacing: 0.04em; border: 1.5px solid var(--text); border-radius: 4px; padding: 0 6px; background: var(--surface); color: var(--text); }
   .props-summary { margin: 0; }
   .history { max-height: 62dvh; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: 0.92rem; overflow-wrap: anywhere; }
+  .to-stats { justify-self: start; }
   .history h3 { margin: 0; font-size: 0.9rem; color: var(--accent); }
   .turn-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; padding-bottom: 2px; }
   .balance { font-weight: 800; color: var(--muted); white-space: nowrap; }

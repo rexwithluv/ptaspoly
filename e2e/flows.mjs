@@ -338,6 +338,47 @@ const flows = {
     await page.getByRole('button', { name: /^Invitar a .* a la app$/ }).click();
     const box = page.getByLabel(/^Enlace de /);
     assert(new URL(await box.inputValue()).pathname === `${new URL(BASE).pathname.replace(/\/$/, '')}/`, 'the address of the app');
+  },
+
+  // -------------------------------------------------------------- the account
+  /** new legal texts: what fails is said, and there is a way out */
+  async legal(device) {
+    const { page, email } = await member(device, 'Ana');
+    sql(`DELETE FROM legal_acceptances WHERE user_id = (SELECT id FROM users WHERE email = '${email}')`);
+    await page.goto(`${BASE}/`);
+    const dialog = page.getByRole('dialog', { name: 'Hemos actualizado los textos legales' });
+    await dialog.waitFor();
+    assert(await dialog.evaluate((el) => el.contains(document.activeElement)), 'the focus is in the dialog');
+    await page.route('**/api/me/legal-acceptances', (r) => r.abort());
+    await dialog.getByRole('button', { name: 'Aceptar y continuar' }).click();
+    await dialog.getByRole('alert').waitFor();
+    await look(page, device, 'condiciones-nuevas');
+    await page.unroute('**/api/me/legal-acceptances');
+    await dialog.getByRole('button', { name: 'Aceptar y continuar' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    sql(`DELETE FROM legal_acceptances WHERE user_id = (SELECT id FROM users WHERE email = '${email}')`);
+    await page.reload();
+    await dialog.getByRole('button', { name: 'Salir' }).click();
+    await page.waitForURL(/\/login/);
+  },
+
+  /** deleting the account: its password, a message of the app, and out */
+  async goodbye(device) {
+    const { page, email } = await member(device, 'Ana');
+    page.on('dialog', (d) => { problems.push(`a box of the browser: ${d.message()}`); d.dismiss(); });
+    await page.goto(`${BASE}/settings#p-data`);
+    const form = page.locator('form', { has: page.getByRole('button', { name: /Borrar (mi|la) cuenta/ }) });
+    await form.getByRole('textbox').fill('esta no es la buena');
+    await form.getByRole('button', { name: /Borrar (mi|la) cuenta/ }).click();
+    await form.getByText('no es correcta').waitFor();
+    await look(page, device, 'borrar-cuenta');
+    await form.getByRole('textbox').fill(PASSWORD);
+    await form.getByRole('button', { name: /Borrar (mi|la) cuenta/ }).click();
+    await page.waitForURL(/\/hello$/);
+    await page.getByText('Cuenta borrada').waitFor();
+    await page.goto(`${BASE}/login`);
+    await signIn(page, email);
+    await page.getByText('Correo o contraseña incorrectos').waitFor();
   }
 };
 

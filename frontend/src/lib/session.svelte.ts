@@ -48,6 +48,13 @@ export type Me = {
 
 export const session = $state<{ me: Me | null; loaded: boolean }>({ me: null, loaded: false });
 
+/** Leaving on purpose (signing out, deleting the account): where to, and not «sign in to go on where you were». */
+export const leaving: { to: string | null } = { to: null };
+export function leave(to: string) {
+  leaving.to = to;
+  setMe(null);
+}
+
 export function setMe(me: Me | null) {
   session.me = me;
   session.loaded = true;

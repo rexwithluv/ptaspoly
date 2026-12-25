@@ -4,9 +4,10 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
-  import { api } from '$lib/api';
-  import { formatDateTime, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
+  import { api, ApiError } from '$lib/api';
+  import { errorMessage, formatDateTime, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
+  import { toast } from '$lib/toast.svelte';
   import { turns, waitsForYou, type GameRow } from '$lib/turns.svelte';
 
   /*
@@ -59,6 +60,8 @@
       const page = await api<{ games: GameRow[]; more: boolean }>(`/games/finished?offset=${finishedLoaded}`);
       older = [...older, ...page.games];
       moreFinished = page.more;
+    } catch (e) {
+      toast(errorMessage(e instanceof ApiError ? e.code : undefined), 'error');
     } finally {
       loadingMore = false;
     }

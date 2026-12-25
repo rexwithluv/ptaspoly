@@ -86,6 +86,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - Una invitación abierta con la sesión iniciada te dejaba en el Inicio. Ahora te lleva a la partida.
 - En un dispositivo nuevo salía otra vez la bienvenida. Ahora solo se ofrecen los avisos, una vez.
 - Si un enlace del correo ha caducado, ahí mismo puedes pedir otro.
+- Si algo falla al activar los avisos, al aceptar las condiciones o al pedir más partidas terminadas, la app lo dice.
+- En el Inicio, si te toca jugar, eso va lo primero.
 - Una sala completa lo dice, en lugar de enseñar un «Unirme» que no funcionaba.
 - Con la verificación en dos pasos, cambiar la contraseña desde el correo ya no te deja entrar sin el código.
 

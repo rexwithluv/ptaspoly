@@ -63,9 +63,14 @@
   <h1 class="for-reader">{greeting}</h1>
   <Plaza plaza={home?.plaza ?? null} {now} />
 
-  <VerifyNotice />
-  <div class="cols">
+  <!-- a game waiting for you goes before anything else -->
+  {#snippet starting()}
+    <VerifyNotice />
     {#if practice || (home && !home.started)}<div class="learn"><PracticeCard going={practice} /></div>{/if}
+  {/snippet}
+
+  <div class="cols">
+    {#if !mine.length}{@render starting()}{/if}
     <section class="turn card" aria-labelledby="home-turn">
       {#if mine.length}
         <h2 id="home-turn">{t('home.your_turn', { n: mine.length })}</h2>
@@ -91,6 +96,7 @@
         <h2 id="home-turn">{turns.loaded ? t('home.no_turn') : t('common.loading')}</h2>
       {/if}
     </section>
+    {#if mine.length}{@render starting()}{/if}
 
     <div class="side">
       <nav class="start" aria-label={t('home.begin')}>
@@ -115,9 +121,10 @@
   @media (min-width: 900px) {
     .home { max-width: 1080px; }
     .cols { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-    .side { order: 0; grid-row: 1 / span 3; grid-column: 2; display: grid; gap: 16px; }
+    .side { order: 0; grid-row: 1 / span 4; grid-column: 2; display: grid; gap: 16px; }
     .almost { display: block; }
-    .learn, .turn, .paper-side { grid-column: 1; }
+    .cols > :global(*) { grid-column: 1; }
+    .cols > .side { grid-column: 2; }
   }
 
   /* your turns: the most urgent one big, with its little board */

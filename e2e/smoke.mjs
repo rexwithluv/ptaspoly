@@ -419,6 +419,33 @@ log('wall message posted by Ana, unread for Bea, plain text with a square chip')
   await big.waitFor({ state: 'detached' });
   assert(await thumbs.last().evaluate((el) => el === document.activeElement), 'Escape closes it and gives the focus back');
   log('chat: Bea sees the pictures (private, shrunk, with alt) and opens one big in a dialog; Escape closes it');
+  // whatever you send is in view, even if you were reading old messages; someone else's does not move you (#343)
+  const chat = (page) => page.locator('.wall ol');
+  const inView = (page, text) => page.waitForFunction((text) => {
+    const list = document.querySelector('.wall ol'), li = [...list.children].find((x) => x.textContent.includes(text));
+    if (!li) return false;
+    const a = list.getBoundingClientRect(), b = li.getBoundingClientRect();
+    return b.bottom <= a.bottom + 1 && b.bottom > a.top;
+  }, text, { timeout: 5000 });
+  const say = async (who, text) => {
+    await who.page.getByLabel('Escribe en el chat').fill(text);
+    await who.page.getByRole('button', { name: 'Enviar' }).click();
+    await who.page.locator('.wall li', { hasText: text }).waitFor();
+  };
+  for (let i = 1; i <= 6; i++) await say(ana, `Mensaje largo ${i}: ${'bla '.repeat(30)}`);
+  await inView(ana.page, 'Mensaje largo 6');
+  await bea.page.locator('.wall li', { hasText: 'Mensaje largo 6' }).waitFor();
+  await inView(bea.page, 'Mensaje largo 6'); // she was at the end: she follows it
+  assert(await chat(bea.page).evaluate((el) => el.scrollHeight > el.clientHeight + 80), 'the chat has more messages than fit');
+  await chat(bea.page).evaluate((el) => { el.scrollTop = 0; });
+  await bea.page.waitForTimeout(200);
+  await say(ana, 'Bea está leyendo lo de antes');
+  await bea.page.locator('.wall li', { hasText: 'Bea está leyendo lo de antes' }).waitFor();
+  await bea.page.waitForTimeout(300);
+  assert(await chat(bea.page).evaluate((el) => el.scrollTop < 5), 'reading old messages, a new one does not move the list');
+  await say(bea, 'Ya voy, ya voy');
+  await inView(bea.page, 'Ya voy, ya voy');
+  log('chat: your own message is always in view; the others only when you were at the end');
 }
 // the box to write is chosen in Ajustes (bar or card); Intro sends and Mayús+Intro starts a new line
 await bea.page.goto(`${BASE}/settings#p-play`);

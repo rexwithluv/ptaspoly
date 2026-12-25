@@ -1342,6 +1342,7 @@ export const es = {
   'profile.kind.friend_accepted': 'Aceptan tu solicitud de amistad',
   'profile.kind.friend_invite': 'Una amistad te invita a una partida',
   'profile.kind.chat_mention': 'Te mencionan en el chat',
+  'profile.kind.new_version': 'Hay una versión nueva',
   // friends (#26)
   'nav.friends': (p: P) => gm(p, 'Amigas', 'Amigos', 'Amistades'),
   'friends.title': (p: P) => gm(p, 'Amigas', 'Amigos', 'Amistades'),
@@ -2126,6 +2127,7 @@ export const es = {
   'notices.turns': 'Tus turnos',
   'notices.game': 'La partida',
   'notices.friends': 'Amistades',
+  'notices.app': 'La app',
   'notices.count': (p: P) => `${p.push} por push, ${p.email} por email`,
   'notices.count_push': (p: P) => `${p.push} de ${p.all} activados`,
   'profile.channel.push': 'Push',

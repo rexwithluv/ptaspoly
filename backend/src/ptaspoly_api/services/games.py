@@ -37,9 +37,11 @@ from ptaspoly_engine import (
     apply_action,
     group_builds,
     list_boards,
+    list_jails,
     load_board,
     new_game,
     square_actions,
+    with_jail,
 )
 from ptaspoly_engine.building import unmortgage_cost
 
@@ -70,6 +72,8 @@ class GameSettings(BaseModel):
     autopilot_after_timeout: bool = False
     # «Perdón divino»: how long a prayer takes before God answers
     prayer_minutes: int = Field(default=10, ge=1, le=24 * 60)
+    # the jail of this game (#294), one of config/jails.yaml; None is the board's own
+    jail: str | None = Field(default=None, max_length=20)
 
 
 AWAY_TURN_MINUTES = 10  # vacation mode: turns are auto-played this soon
@@ -195,6 +199,11 @@ def create_game(
     if board_id not in list_boards(cfg.config_dir):
         raise error("unknown_board")
     board = load_board(cfg.config_dir, board_id)
+    if settings.jail:
+        jails = list_jails(cfg.config_dir, board_id)
+        if settings.jail not in jails:
+            raise error("unknown_jail")
+        board = with_jail(board, settings.jail, jails[settings.jail])
     if "autopilot_after_timeout" not in settings.model_fields_set:
         settings = settings.model_copy(update={"autopilot_after_timeout": True})
     # new games: no gifts, and God does not keep the last two waiting

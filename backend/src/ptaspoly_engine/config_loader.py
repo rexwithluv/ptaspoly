@@ -5,6 +5,7 @@ Layout of the configuration directory::
     config/
       boards/<board_id>.yaml   # squares, groups, prices, rents
       cards/<file>.yaml        # decks referenced by boards
+      jails.yaml               # other jails to choose from (#294)
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from typing import Any
 
 import yaml
 
-from .board import Board, Deck
+from .board import Board, Deck, Jail
 
 
 def _read_yaml(path: Path) -> Any:
@@ -41,3 +42,29 @@ def load_board(config_dir: Path | str, board_id: str) -> Board:
 
 def list_boards(config_dir: Path | str) -> list[str]:
     return sorted(p.stem for p in (Path(config_dir) / "boards").glob("*.yaml"))
+
+
+def list_jails(config_dir: Path | str, board_id: str) -> dict[str, Jail]:
+    """The jails a game on this board can choose from, besides the board's own. Some boards keep theirs."""
+    path = Path(config_dir) / "jails.yaml"
+    raw = _read_yaml(path) if path.is_file() else {}
+    if board_id in raw.get("fixed", []):
+        return {}
+    return {jail_id: Jail.model_validate(j) for jail_id, j in raw.get("jails", {}).items()}
+
+
+def with_jail(board: Board, jail_id: str, jail: Jail) -> Board:
+    """A copy of the board with that jail: its two corners and the cards that send you there or get you out."""
+    squares = [
+        s.model_copy(update=dict(getattr(jail, s.type))) if s.type in ("jail", "go_to_jail") else s
+        for s in board.squares
+    ]
+    decks = {
+        deck_id: deck.model_copy(update={"cards": [
+            c.model_copy(update={"text": getattr(jail.cards[deck_id], c.effect.type), "alt": None})
+            if c.effect.type in ("go_to_jail", "get_out_card") else c
+            for c in deck.cards
+        ]})
+        for deck_id, deck in board.decks.items()
+    }
+    return board.model_copy(update={"jail": jail_id, "squares": squares, "decks": decks})

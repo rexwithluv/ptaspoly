@@ -35,12 +35,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **«O Xornal» cuenta los logros de tu gente.** Los secretos, sin decir cuál es. Si no quieres que se vean los tuyos, ocúltalos en tu perfil.
 - **En el chat, siempre ves lo que acabas de escribir.** Al enviar un mensaje, la lista va hasta él. Si estás leyendo mensajes antiguos y escribe otra persona, no se mueve.
 - **Un aviso cuando hay versión nueva.** Solo si trae novedades de verdad, una vez por versión y nunca en tus horas de silencio. Se apaga en Ajustes, en «Avisos».
+- **La cárcel, a tu gusto.** Cruising sigue siendo la de siempre, pero al crear la partida puedes cambiarla por la casa de la abuela o por la cárcel de toda la vida. Cambian el nombre, los dibujos y las cartas; las reglas son las mismas.
 - **Cambian los textos de privacidad:** al entrar te pedirá que los leas y los aceptes, porque ahora explican quién ve tu perfil y tus logros y qué sale en «O Xornal».
 
 ### Para quien administra
 
-- **Cuatro migraciones nuevas:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`); `681706e91f56`, con la tabla `news_reactions`; y `5e9c1a7b3d04`, con las tablas `achievements` y `game_feats` y las columnas de los premios en `users`; `c4e7a1d2b9f6`, con la columna `notified_version`. No tocan los datos que ya hay.
+- **Cuatro migraciones nuevas:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`); `681706e91f56`, con la tabla `news_reactions`; `5e9c1a7b3d04`, con las tablas `achievements` y `game_feats` y las columnas de los premios en `users`; y `c4e7a1d2b9f6`, con la columna `notified_version`. No tocan los datos que ya hay.
 - **Tipo de aviso nuevo `new_version`:** push activado y correo desactivado por defecto. Lo manda el worker al arrancar con una versión `vX.Y.0`; los parches no avisan.
+- **Las cárceles se definen en `config/jails.yaml`,** y sus frases en `lib/i18n/*.ts` con la clave `…@<id>`. No hay migración: cada partida guarda la suya en su copia del tablero.
 - **Los logros los calcula el worker.** Al arrancar lee poco a poco las partidas que ya existen, así que los logros de antes pueden tardar un rato en salir. No hay que hacer nada.
 - **Rutas nuevas de la API:** `GET /api/me/profile` y `GET /api/friends/{id}/profile`, que responde 404 a quien no tiene amistad con esa persona; `GET /api/me/achievements`, `POST /api/me/achievements/claim` y `PUT /api/me/news/{id}/reaction`.
 - **Cambia `GET /api/me/home`** (plaza y noticias, sin las cifras) y desaparece `POST /api/me/paper-seen`.

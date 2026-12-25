@@ -78,6 +78,8 @@ Para volver tienes tres opciones:
 
 Al **tercer intento** sin dobles pagas el taxi y sales igualmente. Mientras estás en Cruising **sigues cobrando** tus alquileres. Si solo caes en la casilla de Cruising, estás de visita: no pasa nada.
 
+Quien crea la partida puede cambiar Cruising por **la casa de la abuela** o por **la cárcel de siempre**, en «Reglas de la casa». Cambian el nombre, los dibujos y las cartas; se entra y se sale igual. En el BoyBerry siempre es Cruising.
+
 ## Tratos
 ![Ana ofrece una calle y Bea da dinero; Bea tiene dos días para aceptar, hacer una contraoferta o rechazar](fig:tratos)
 

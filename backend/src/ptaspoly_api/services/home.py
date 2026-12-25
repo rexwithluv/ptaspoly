@@ -169,7 +169,7 @@ def _item(e: GameEvent, game: Game, user: User, inside: bool, friends: dict[int,
         # who else was in it is only for who plays that game too
         "other": who(_other(e)) if inside else None,
         "game": {"id": game.public_id, "name": game.name} if inside else None,
-        "voice": board.get("voice") or "default",
+        "voice": "+".join(filter(None, [board.get("voice") or "default", board.get("jail")])),  # as boardVoice() in the app
         "square": squares.get(where),
         "count": len(d.get("squares") or []) or 1,
         "amount": int(d.get("amount") or d.get("price") or 0),

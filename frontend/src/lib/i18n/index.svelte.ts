@@ -27,6 +27,11 @@ export function setBoardVoice(voice: string | null | undefined) {
   i18n.voice = voice || 'default';
 }
 
+/** how a board talks: its voice and, if the game chose another jail (#294), the jail's: «usc+grandma» */
+export function boardVoice(board: { voice?: string; jail?: string | null } | null | undefined): string {
+  return [board?.voice || 'default', board?.jail].filter(Boolean).join('+');
+}
+
 export function setReaderAddress(address: Address | null | undefined) {
   i18n.address = address === 'f' || address === 'm' ? address : 'n';
 }
@@ -48,8 +53,10 @@ export function t(key: Key | string, params: Record<string, unknown> = {}): stri
   const dict = dicts[i18n.locale] as Record<string, unknown>;
   const base = dicts.es as Record<string, unknown>;
   const voice = (params.voice as string | undefined) ?? i18n.voice;
-  const voiced = voice && voice !== 'default' ? `${key}@${voice}` : null;
-  const value = (voiced && (dict[voiced] ?? base[voiced])) ?? dict[key] ?? base[key];
+  // «usc+grandma»: the words of the jail chosen for the game (#294) come before the board's
+  let value: unknown;
+  for (const v of voice.split('+').reverse()) if (v !== 'default') value ??= dict[`${key}@${v}`] ?? base[`${key}@${v}`];
+  value ??= dict[key] ?? base[key];
   // `me`: the reader's form of address, for texts that speak to or about people in general
   if (typeof value === 'function') return (value as (p: Record<string, unknown>) => string)({ me: i18n.address, ...params });
   if (typeof value === 'string') return value;

@@ -158,6 +158,30 @@ class Deck(BaseModel):
     cards: list[Card] = Field(min_length=1)
 
 
+# ----- jails (#294) ------------------------------------------------------
+
+
+class JailSquare(BaseModel):
+    icon: str
+    short: LocalizedText
+    name: LocalizedText
+
+
+class JailCards(BaseModel):
+    go_to_jail: LocalizedText
+    get_out_card: LocalizedText
+
+
+class Jail(BaseModel):
+    """Another jail to play with: how its two corners and its cards look. The rules are the same."""
+
+    name: LocalizedText
+    help: LocalizedText
+    jail: JailSquare
+    go_to_jail: JailSquare
+    cards: dict[Literal["chance", "community"], JailCards]
+
+
 # ----- board -------------------------------------------------------------
 
 
@@ -171,6 +195,9 @@ class Board(BaseModel):
     # the picture in the middle of the little boards (games list, choosing a board): an icon of the
     # app's sprite. Optional; copies saved by games before this existed take the current board's
     emblem: str | None = None
+    # the jail chosen for this game (#294), one of config/jails.yaml; None is the board's own. Only its
+    # name, pictures and words change: no rule depends on it
+    jail: str | None = None
     groups: list[ColorGroup]
     squares: list[Square]
     decks: dict[str, Deck] = Field(default_factory=dict)

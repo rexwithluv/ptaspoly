@@ -19,6 +19,8 @@
     id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number; emblem?: string | null;
     groups: { id: string; color: string; name: Record<string, string> }[];
     squares: { type: string; group: string | null; name: Record<string, string> }[];
+    /** the jails to choose from (#294): the board's own first, with no id; some boards have only that one */
+    jails: { id: string | null; name: Record<string, string>; help: Record<string, string> | null; corners: { icon: string | null; short: Record<string, string> }[] }[];
   };
   let boards = $state<BoardOption[]>([]);
   let name = $state('');
@@ -31,6 +33,8 @@
   let lampsAnytime = $state(false);
   let divinePardon = $state(false);
   let gifts = $state(false);
+  // the jail (#294): what it is called and looks like; null is the board's own
+  let jailId = $state<string | null>(null);
   let isPublic = $state(false);
   // friends seated straight away (#26): at most the free seats of a new room
   const MAX_FRIENDS = 5;
@@ -74,6 +78,7 @@
       lampsAnytime = !!r.streetlights_anytime;
       divinePardon = !!r.divine_pardon;
       gifts = r.two_sided_trades === false;
+      jailId = (s as { jail?: string | null }).jail ?? null;
       isPublic = !!g.public;
       comers = others.map((p) => p.id);
     } catch (err) {
@@ -115,8 +120,8 @@
         method: 'POST',
         body: prev
           ? { name, board_id: boardId, public: isPublic, invite: comers, friends: picked, bots,
-              settings: { ...prev, turn_timeout_minutes: timeout, rules: { ...prev.rules, ...rules } } }
-          : { name, board_id: boardId, public: isPublic, friends: picked, bots, settings: { turn_timeout_minutes: timeout, rules } }
+              settings: { ...prev, turn_timeout_minutes: timeout, jail: jail?.id ?? null, rules: { ...prev.rules, ...rules } } }
+          : { name, board_id: boardId, public: isPublic, friends: picked, bots, settings: { turn_timeout_minutes: timeout, jail: jail?.id ?? null, rules } }
       });
       goto(`${base}/games/${g.id}`);
     } catch (err) {
@@ -143,6 +148,8 @@
   let byHand = $state(typeof window !== 'undefined' && window.matchMedia('(min-width: 1000px)').matches);
 
   const chosenBoard = $derived(boards.find((b) => b.id === boardId));
+  // one this board does not have gives way to the board's own, and comes back with the board
+  const jail = $derived(chosenBoard?.jails.find((j) => j.id === jailId) ?? chosenBoard?.jails[0]);
   const ruleNames = $derived([
     streetlights ? (lampsAnytime ? t('new.streetlights_anytime_short') : t('new.streetlights')) : '',
     divinePardon ? t('new.divine_pardon') : '',
@@ -158,6 +165,7 @@
     chosenBoard ? t('new.sum_board', { board: loc(chosenBoard.name), cash }) : '',
     t('new.sum_pace', { time: label(timeout), rounds: maxRounds }),
     ruleNames.length ? t('new.sum_rules', { list: ruleNames.join(', ') }) : t('new.sum_no_rules'),
+    jail?.id ? t('new.sum_jail', { name: loc(jail.name) }) : '',
     (isPublic ? t('new.who_anyone') : t('new.who_link')) + (invited.length ? ' · ' + t('new.sum_invites', { names: invited.join(', ') }) : '') + (botsIn ? ' · ' + t('new.sum_bots', { n: botsIn }) : '')
   ].filter(Boolean));
 </script>
@@ -210,6 +218,23 @@
             <span><strong><span class="rule-ico"><Icon name="swap" /></span> {t('new.gifts')}</strong><span class="small muted block" id="gifts-help">{t('new.gifts_help')}</span></span></label>
         </div>
         </fieldset>
+        {#if chosenBoard && chosenBoard.jails.length > 1}
+          <fieldset class="jails" aria-describedby="jail-help">
+            <legend>{t('new.jail')}</legend>
+            <p class="small muted" id="jail-help">{t('new.jail_help')}</p>
+            <div class="jail-row">
+              {#each chosenBoard.jails as j (j.id)}
+                <label class="jail choice" class:on={jail?.id === j.id}><input type="radio" name="jail" checked={jail?.id === j.id} onchange={() => (jailId = j.id)} />
+                  <Icon name={j.corners[0].icon ?? 'lamp'} size="28px" />
+                  <span><strong>{loc(j.name)}</strong><span class="small muted block">{j.help ? loc(j.help) : t('new.jail_own')}</span></span></label>
+              {/each}
+            </div>
+            {#if jail}
+              <div class="corners"><span class="small muted">{t('new.jail_corners')}</span>
+                {#each jail.corners as c}<span class="corner"><Icon name={c.icon ?? 'lamp'} size="26px" /><b>{loc(c.short)}</b></span>{/each}</div>
+            {/if}
+          </fieldset>
+        {/if}
       </div>
 
       <div class="card stack whobox">
@@ -328,6 +353,14 @@
   .rule { gap: 10px; }
   .rule input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; }
   .rule-wrap { display: grid; gap: 10px; align-content: start; }
+  .jails { margin-top: 18px; display: grid; gap: 10px; }
+  .jails p { margin: -4px 0 0; }
+  .jail-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 10px; }
+  .jail { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 0; cursor: pointer; }
+  .corners { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .corners > .small { flex: 1 0 100%; }
+  .corner { width: 92px; min-height: 80px; display: grid; justify-items: center; align-content: center; gap: 6px; padding: 6px 4px; text-align: center; background: var(--surface-2); border: 2px solid var(--board-line, var(--line)); border-radius: var(--radius-sm); }
+  .corner b { font-size: 0.8rem; line-height: 1.15; }
   .sub-rule { margin-left: 32px; padding-left: 14px; border-left: 2px solid var(--board-line); }
   .txt { display: grid; gap: 2px; min-width: 0; }
   .txt strong { display: inline-flex; align-items: center; gap: 6px; }

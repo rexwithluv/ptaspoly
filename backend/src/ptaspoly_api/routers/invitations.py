@@ -12,6 +12,7 @@ from ..models import Game, Invitation, User
 from ..security import check_rate_limit, client_ip, get_current_user, new_code
 from ..services import two_factor as tf
 from ..services.games import error, participant_of
+from ..services.tone import game_tone
 from ..settings import get_settings
 from .auth import valid_invitation
 
@@ -81,4 +82,5 @@ def check_invitation(code: str, request: Request, db: Session = Depends(get_db))
         "valid": True,
         "invited_by": inviter.display_name if inviter else None,
         "game_name": game.name if game else None,
+        "game_tone": game_tone(game) if game else None,
     }

@@ -234,6 +234,10 @@
 
 {#snippet play()}
   <div class={card}>
+    <h3>{t('settings.group.boards')}</h3>
+    <CheckRow label={t('appearance.hide_adult')} help={t('appearance.hide_adult_help')} checked={ui.hide_adult} onchange={(hide_adult) => set({ hide_adult })} />
+  </div>
+  <div class={card}>
     <h3>{t('settings.group.pace')}</h3>
     <Segmented label={t('appearance.speed')} name="speed" value={ui.speed} onchange={(speed) => set({ speed })} options={opts('speed', ['normal', 'slow', 'step'])} />
     {#if ui.speed === 'step'}<p class="small muted">{t('speed.step_help')}</p>{/if}

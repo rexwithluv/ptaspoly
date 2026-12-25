@@ -80,6 +80,8 @@ Al **tercer intento** sin dobles pagas el taxi y sales igualmente. Mientras est�
 
 Quien crea la partida puede cambiar Cruising por **la casa de la abuela** o por **la cárcel de siempre**, en «Reglas de la casa». Cambian el nombre, los dibujos y las cartas; se entra y se sale igual. En el BoyBerry siempre es Cruising.
 
+Cada tablero dice **para quién es**: «Para todo el público», «Subidito de tono» o «+18». El de Tui-Vigo es subidito de tono por Cruising; con otra cárcel es para todo el público. La Noche de farolas sube el tono de cualquiera, y el BoyBerry es siempre +18. En Ajustes puedes **ocultar lo +18**.
+
 ## Tratos
 ![Ana ofrece una calle y Bea da dinero; Bea tiene dos días para aceptar, hacer una contraoferta o rechazar](fig:tratos)
 

@@ -23,6 +23,7 @@ from ..services import friends as friends_svc
 from ..services import games as svc
 from ..services import images
 from ..services import messages as messages_svc
+from ..services import tone as tone_svc
 from ..services import trades as trade_svc
 from ..services.pieces import is_free, seat_piece
 from ..settings import get_settings
@@ -85,9 +86,10 @@ def _jails(config_dir, board) -> list[dict]:
 
     own = {s.type: s for s in board.squares if s.type in ("jail", "go_to_jail")}
     out = [{"id": None, "name": own["jail"].short or own["jail"].name, "help": None,
-            "corners": [corner(own[k]) for k in ("jail", "go_to_jail") if k in own]}]
+            "tone": board.tone, "corners": [corner(own[k]) for k in ("jail", "go_to_jail") if k in own]}]
     for jail_id, j in list_jails(config_dir, board.id).items():
-        out.append({"id": jail_id, "name": j.name, "help": j.help, "corners": [corner(j.jail), corner(j.go_to_jail)]})
+        out.append({"id": jail_id, "name": j.name, "help": j.help, "tone": j.tone,
+                    "corners": [corner(j.jail), corner(j.go_to_jail)]})
     return out
 
 
@@ -107,6 +109,7 @@ def boards(user: User = Depends(get_current_user)):
             "price_min": min(prices, default=0),
             "price_max": max(prices, default=0),
             "emblem": board.emblem,
+            "tone": board.tone,
             "groups": [{"id": g.id, "color": g.color, "name": g.name} for g in board.groups],
             "squares": [{"type": s.type, "group": s.group, "name": s.name} for s in board.squares],
             "jails": _jails(cfg.config_dir, board),
@@ -281,6 +284,7 @@ def _public_row(g: Game, user: User) -> dict:
         "board_name": (g.board_snapshot or {}).get("name"),
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
         "board_emblem": svc.board_emblem(g),
+        "tone": tone_svc.game_tone(g),
         "turn_timeout_minutes": s.turn_timeout_minutes,
         "max_players": s.max_players,
         "max_rounds": s.rules.max_rounds,
@@ -305,6 +309,8 @@ def public_games(
         Game.status == "lobby", Game.public.is_(True), Game.archived_at.is_(None),
         Game.created_at >= utcnow() - PUBLIC_MAX_AGE, Game.id.not_in(mine), Game.id.not_in(removed),
     )
+    if (user.ui_prefs or {}).get("hide_adult"):
+        stmt = stmt.where(Game.board_id.not_in(tone_svc.adult_boards()))
     blocks = friends_svc.blocked_either_way_ids(db, user.id)
     if blocks:
         stmt = stmt.where(Game.id.not_in(select(GameParticipant.game_id).where(GameParticipant.user_id.in_(blocks))))

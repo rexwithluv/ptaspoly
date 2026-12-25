@@ -4,6 +4,7 @@
 #
 # - `jail` and `go_to_jail`: the two corners of the board (icon, short name and name).
 # - `cards`: what the cards of each deck that send you there or get you out say.
+# - `tone`: who a game with this jail is for: all or spicy (a +18 board stays +18).
 # - The sentences of the app are in frontend/src/lib/i18n/*.ts, as «key@<id>».
 
 # boards that always keep their own: half of the BoyBerry's jokes are about it
@@ -12,6 +13,7 @@ fixed: [boyberry]
 jails:
   grandma:
     name: { es: "Casa de la abuela", gl: "Casa da avoa" }
+    tone: all
     help: { es: "Hasta el postre no sales", gl: "Ata a sobremesa non saes" }
     jail: { icon: pot, short: { es: "Abuela", gl: "Avoa" }, name: { es: "Casa de la abuela (solo a saludar)", gl: "Casa da avoa (só a saudar)" } }
     go_to_jail: { icon: cutlery, short: { es: "¡A comer!", gl: "¡A xantar!" }, name: { es: "¡A comer a casa de la abuela!", gl: "¡A xantar á casa da avoa!" } }
@@ -24,6 +26,7 @@ jails:
         get_out_card: { es: "Tu prima llega con hambre y se sienta en tu sitio. Guarda esta carta para salir de casa de la abuela.", gl: "A túa curmá chega con fame e senta no teu sitio. Garda esta carta para saír da casa da avoa." }
   classic:
     name: { es: "La cárcel de siempre", gl: "O cárcere de sempre" }
+    tone: all
     help: { es: "La de toda la vida", gl: "O de toda a vida" }
     jail: { icon: bars, short: { es: "Cárcel", gl: "Cárcere" }, name: { es: "Cárcel (solo de visita)", gl: "Cárcere (só de visita)" } }
     go_to_jail: { icon: whistle, short: { es: "¡A la cárcel!", gl: "¡Ao cárcere!" }, name: { es: "¡A la cárcel!", gl: "¡Ao cárcere!" } }

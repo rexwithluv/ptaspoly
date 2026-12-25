@@ -8,6 +8,8 @@
 # - Place names: Tui, Vigo and around. Other boards: usc.yaml (Santiago), tui.yaml (only Tui).
 # - Optional per square: `short` (name shown on small screens) and `icon` (go, chest, star, coins,
 #   ticket, train, bus, ferry, plane, tap, bulb, lamp, cunca, coffee, exam, cap, bottle, taxi).
+# - `tone`: who it is for, with its own jail: all, spicy or adult (+18). The jail chosen and the
+#   streetlights change it (backend services/tone.py, frontend lib/tone.ts).
 # - Optional `voice`: how the app's texts talk on this board (default: Cruising, taxi, Salida; usc:
 #   «revisión», tasas, Matrícula). The texts are the «key@voice» entries in frontend/src/lib/i18n.
 # - Optional `emblem`: an icon of the app's sprite drawn in the middle of the little boards (the games
@@ -15,6 +17,7 @@
 id: default
 version: 1
 emblem: church
+tone: spicy
 name: { es: "Diócesis Tui-Vigo", gl: "Diócese Tui-Vigo" }
 
 decks:

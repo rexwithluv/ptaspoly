@@ -53,6 +53,7 @@ from ..settings import get_settings
 from .bot_names import bot_address
 from .colors import pick_distinct, too_close
 from .pieces import BOARD_PIECES, fixed_color, is_free, seat_piece
+from .tone import game_tone
 
 
 class GameSettings(BaseModel):
@@ -865,6 +866,7 @@ def serialize_game(
         "spectator": spectator,
         "archived_at": game.archived_at.isoformat() if game.archived_at else None,
         "public": bool(game.public),
+        "tone": game_tone(game),
         # in the room, on a board with tokens of its own: the ones to choose from
         "pieces": [{"piece": k, "color": c} for k, c in BOARD_PIECES.get(game.board_id, {}).items()]
         if game.status == "lobby" else [],

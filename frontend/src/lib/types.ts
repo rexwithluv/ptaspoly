@@ -13,6 +13,9 @@ export type Square = {
   short?: Localized | null;
 };
 
+/** who a game or a board is for (#23): everyone, a little spicy, or adults only */
+export type Tone = 'all' | 'spicy' | 'adult';
+
 export type Group = { id: string; name: Localized; color: string; build_cost: number };
 export type Card = { id: string; text: Localized; /** a second way of saying it (see cardText) */ alt?: Localized | null; effect: { type: string } };
 export type Board = {
@@ -24,6 +27,8 @@ export type Board = {
   name: Localized;
   /** the picture in the middle of the little board; boards saved before v2.18.1 have none */
   emblem?: string | null;
+  /** who it is for, with its own jail (#23) */
+  tone?: Tone | null;
   groups: Group[];
   squares: Square[];
   decks: Record<string, { id: string; name: Localized; cards: Card[] }>;
@@ -183,6 +188,8 @@ export type Game = {
   archived_at?: string | null;
   /** listed in «Find a game» (#34) */
   public?: boolean;
+  /** who it is for (#23) */
+  tone?: Tone | null;
   /** in the room, on a board with tokens of its own: the ones to choose from (empty elsewhere) */
   pieces?: { piece: string; color: string }[];
   latest_seq?: number;

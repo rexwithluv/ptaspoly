@@ -24,6 +24,8 @@ export type UiPrefs = {
   text: 'normal' | 'large' | 'xlarge';
   /** high contrast (#79); also on when the device asks for more contrast */
   contrast: boolean;
+  /** the +18 boards out of «Nueva partida» and «Buscar partida» (#23) */
+  hide_adult: boolean;
   /** the chat: the newest message at the bottom (as always) or on top, with the box to write above */
   chat_order: 'old_first' | 'new_first';
   /** the box to write in the chat: a tray stuck to its foot, or a card like a Suerte card */
@@ -39,7 +41,7 @@ export function knownSkin(name: unknown): Skin {
   if ((SKINS as string[]).includes(name)) return name as Skin;
   return 'tradicional';
 }
-const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, chat_order: 'old_first', chat_box: 'bar', props_view: 'list' };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, hide_adult: false, chat_order: 'old_first', chat_box: 'bar', props_view: 'list' };
 const KEY = 'ptaspoly.ui';
 
 function load(): UiPrefs {

@@ -13,56 +13,81 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+### El BoyBerry
+
 - **Tablero nuevo: BoyBerry.** Una noche en el local, de la calle Valverde a los sofás, con el letrero en neón y la bola de espejos en el centro. Después de cuatro casiñas llega el gloryhole. Los precios y los alquileres son los de siempre.
 - **Y con su propio aspecto.** Mientras tienes abierta una partida del BoyBerry, toda la pantalla se viste de noche y de neón, sea cual sea tu tema. Al salir vuelve el tuyo.
 - **Once fichas que solo salen en ese tablero,** cada una con su color: mora, abanico, bola de espejos, cóctel, antifaz, labios, candado, berenjena, melocotón, salpicadura y tacón. En la sala, «Cambiar ficha» te deja elegir entre las libres.
 - **Cada carta del BoyBerry tiene dos frases,** y sale una u otra. En «Tableros» puedes leer las dos.
 - **Siete logros que solo se consiguen en el BoyBerry,** con dos portadas, un marco de neón y un título de premio.
 - **Música propia: perreo.** Con su bajo gordo y una voz robótica que suelta algún «uah». Como toda la música, está apagada hasta que la actives en Ajustes.
+
+### Inicio y «O Xornal»
+
 - **El Inicio, nuevo: tu gente en una plaza.** Quien te espera, delante y con su frase; después, quien está jugando. La plaza cambia con la hora, algún día orballa y de noche se encienden las farolas. Toca a una amistad para abrir su perfil.
 - **«O Xornal» es ahora el tablón de noticias de tu gente.** Victorias, bancarrotas, iglesias y alquileres grandes de tus partidas y de tus amistades, con la más sonada en portada. Ya no sale solo una vez al día.
 - **Reacciona a las noticias** con «¡Viva!», «Jajá» o «Pésame». Una por noticia, y puedes cambiarla o quitarla.
 - **De una partida que no juegas** solo se cuenta lo que hizo tu amistad: ni qué partida es ni con quién. Si no quieres salir, oculta tus últimas partidas en tu perfil.
 - **Tus números ya no están en el Inicio:** ahora viven en tu perfil.
+- **En el móvil, «Buscar partida» y «Nueva partida» van juntos** debajo del título de tus partidas.
+
+### Tu perfil y tus amistades
+
 - **Tu perfil es ahora una página que pueden visitar tus amistades.** Con una portada de tu color, tu ficha, una frase tuya, tus números y tus últimas partidas. Solo la ven ellas, y puedes ocultar los números y las partidas.
 - **El perfil de cada amistad.** Toca su nombre en «Amistades»: verás cómo os va cuando jugáis en la misma partida (victorias, alquileres, subastas y bancarrotas) y podrás retarla a una partida con un botón.
+- **El perfil de tus amistades, desde la partida.** Toca su nombre en la lista de la partida.
 - **Todas tus estadísticas.** Un botón bajo «Tus números» las abre por temas: partidas, dinero, propiedades, tratos y suerte, con lo que más te sale en los dados. También cuentan las partidas de antes, pero no las de práctica. Si ocultas tus números, tampoco se ven estas.
 - **Tu escritura, para compartir.** Una imagen con tu ficha, tu frase y tus números, para mandarla por donde quieras o guardarla. Si ocultas tus números, no salen.
 - **Cuatro portadas para elegir:** la villa, la ría, la noche y el campus. Y una frase de hasta 80 letras.
+
+### Logros
+
 - **Logros: 91, y nueve son secretos.** Por madrugar, por levantar iglesias, por quedarte sin blanca, por ganar en pocos turnos... Algunos tienen varios niveles. Están en «Logros», en el menú de tu cuenta y en tu perfil, con lo que llevas de cada uno.
 - **Los de tus partidas de antes también cuentan.** La primera vez puedes encontrarte unos cuantos por reclamar.
 - **Reclámalos y llévate el premio:** portadas nuevas para el perfil, marcos para tu ficha y títulos bajo tu nombre. Te los pones al momento o cuando quieras, en «Editar perfil».
 - **Tu vitrina.** Elige tres logros para enseñarlos en tu perfil y en tu escritura. En «Te falta poco» ves los que tienes más cerca.
 - **«O Xornal» cuenta los logros de tu gente.** Los secretos, sin decir cuál es. Si no quieres que se vean los tuyos, ocúltalos en tu perfil.
-- **En el chat, siempre ves lo que acabas de escribir.** Al enviar un mensaje, la lista va hasta él. Si estás leyendo mensajes antiguos y escribe otra persona, no se mueve.
-- **Un aviso cuando hay versión nueva.** Solo si trae novedades de verdad, una vez por versión y nunca en tus horas de silencio. Se apaga en Ajustes, en «Avisos».
-- **Contraofertas mucho más claras.** Se abre lo que te ofrecen y lo cambias en una sola pantalla: quitas, añades o tocas el dinero. Lo que cambias queda marcado («antes 200», «añadida», «quitada») y la otra persona lo ve al recibirla. En «Anteriores» ahora se lee qué se ofrecía en cada trato.
-- **Arreglado:** una contraoferta podía acabar en otra persona y cerraba la oferta original.
-- **Arreglado:** en el móvil, al tocar un nombre de la lista de «@» se cerraba el teclado y la mención no se ponía.
-- **Un trato a medias ya no se pierde.** Mira el tablero o el chat y, al volver, sigue como lo dejaste. También las contraofertas y el mensaje que estabas escribiendo.
+
+### En la partida
+
+- **Aprende jugando.** Una partida de práctica con dos bots que contestan al momento, sin reloj y con un consejo la primera vez que pasa cada cosa. Diez rondas, y la dejas cuando quieras. Se ofrece al crear la cuenta, en el Inicio si aún no has jugado, y en «Cómo se juega». No cuenta para tus números ni para los logros, ni manda avisos.
+- **Toca cualquier casilla del tablero y te cuenta qué pasa ahí.** En la cárcel ves quién está dentro, cuántos intentos lleva, quién está solo de visita y cómo se sale. También la Salida, los impuestos, las cartas y el Furancho. Y en todas, quién está ahí ahora.
 - **La cárcel, a tu gusto.** Cruising sigue siendo la de siempre, pero al crear la partida puedes cambiarla por la casa de la abuela o por la cárcel de toda la vida. Cambian el nombre, los dibujos y las cartas; las reglas son las mismas.
 - **Se ve para quién es cada tablero.** «Para todo el público», «Subidito de tono» o «+18», al crear la partida, al buscarla y en la sala antes de unirte. Con la casa de la abuela o la cárcel de siempre, el tablero de Tui-Vigo pasa a ser para todo el público.
 - **Y puedes quitar lo +18.** En Ajustes, «Al jugar», marca «Ocultar lo +18» y no lo verás al crear ni al buscar partida. Las que ya juegas siguen ahí.
-- **Las versiones antiguas, recogidas.** «Novedades» abre con lo último y guarda el resto en «Versiones anteriores».
-- **Esta versión se estrena con dibujos.** En «Novedades», seis tarjetas con lo más grande, y la lista completa debajo.
-- **En el móvil, «Buscar partida» y «Nueva partida» van juntos** debajo del título de tus partidas.
-- **Cambian las condiciones y la privacidad:** al entrar te pedirá que las leas y las aceptes. Ahora explican cómo se crea la cuenta, quién ve tu perfil y tus logros y qué sale en «O Xornal».
-- **Aprende jugando.** Una partida de práctica con dos bots que contestan al momento, sin reloj y con un consejo la primera vez que pasa cada cosa. Diez rondas, y la dejas cuando quieras. Se ofrece al crear la cuenta, en el Inicio si aún no has jugado, y en «Cómo se juega». No cuenta para tus números ni para los logros, ni manda avisos.
-- **Una portada para quien aún no tiene cuenta.** Cuenta de qué va el juego, con el tablero y los pasos para empezar, y desde ella se crea la cuenta o se entra. Al compartir la dirección sale una tarjeta con su imagen.
-- **Toca cualquier casilla del tablero y te cuenta qué pasa ahí.** En la cárcel ves quién está dentro, cuántos intentos lleva, quién está solo de visita y cómo se sale. También la Salida, los impuestos, las cartas y el Furancho. Y en todas, quién está ahí ahora.
-- **El perfil de tus amistades, desde la partida.** Toca su nombre en la lista de la partida.
-- **Arreglado:** la casilla «Salida» se cortaba en el móvil.
+- **Contraofertas mucho más claras.** Se abre lo que te ofrecen y lo cambias en una sola pantalla: quitas, añades o tocas el dinero. Lo que cambias queda marcado («antes 200», «añadida», «quitada») y la otra persona lo ve al recibirla. En «Anteriores» ahora se lee qué se ofrecía en cada trato.
+- **Un trato a medias ya no se pierde.** Mira el tablero o el chat y, al volver, sigue como lo dejaste. También las contraofertas y el mensaje que estabas escribiendo.
+- **En el chat, siempre ves lo que acabas de escribir.** Al enviar un mensaje, la lista va hasta él. Si estás leyendo mensajes antiguos y escribe otra persona, no se mueve.
+
+### Tu cuenta
+
 - **Ya no hace falta invitación.** Cualquiera crea su cuenta y empieza a jugar al momento. Las invitaciones siguen funcionando y llevan directas a su partida.
-- **Confirma tu correo.** Hay tres días para hacerlo mientras juegas. Si se pasan, la app te lo pide antes de seguir, y ahí mismo puedes pedir otro enlace o corregir el correo. Si tu cuenta es de antes y no lo confirmaste, tienes siete días.
+- **Una portada para quien aún no tiene cuenta.** Cuenta de qué va el juego, con el tablero y los pasos para empezar, y desde ella se crea la cuenta o se entra. Al compartir la dirección sale una tarjeta con su imagen.
 - **Crear la cuenta es más corto,** y si algo está mal te lo dice junto a su campo. También al entrar, en tu contraseña y tu correo, y en la verificación en dos pasos.
+- **Confirma tu correo.** Hay tres días para hacerlo mientras juegas. Si se pasan, la app te lo pide antes de seguir, y ahí mismo puedes pedir otro enlace o corregir el correo. Si tu cuenta es de antes y no lo confirmaste, tienes siete días.
 - **Las imágenes del chat** se pueden enviar en cuanto confirmas tu correo.
 - **Los correos, con el aspecto del juego.** El botón dice lo que hace («Confirmar mi correo», «Jugar mi turno»), y se leen bien en claro y en oscuro.
+- **Cambian las condiciones y la privacidad:** al entrar te pedirá que las leas y las aceptes. Ahora explican cómo se crea la cuenta, quién ve tu perfil y tus logros y qué sale en «O Xornal».
+
+### Avisos y novedades
+
+- **Un aviso cuando hay versión nueva.** Solo si trae novedades de verdad, una vez por versión y nunca en tus horas de silencio. Se apaga en Ajustes, en «Avisos».
+- **Esta versión se estrena con dibujos.** En «Novedades», seis tarjetas con lo más grande, y la lista completa debajo.
+- **Las versiones antiguas, recogidas.** «Novedades» abre con lo último y guarda el resto en «Versiones anteriores».
+
+### Arreglado
+
+- Un ajuste recién cambiado, como el tema, podía perderse al salir de la página al momento o sin conexión.
+- Una contraoferta podía acabar en otra persona y cerraba la oferta original.
+- En el móvil, al tocar un nombre de la lista de «@» se cerraba el teclado y la mención no se ponía.
+- La casilla «Salida» se cortaba en el móvil.
 
 ### Para quien administra
 
 - **Copias cifradas fuera del servidor,** preparadas y apagadas. Se encienden poniendo cuatro claves en el Secret (`docs/DEPLOY.md`, sección 6). Con el registro abierto conviene, igual que los avisos por si algo se para (sección 7).
 - **Los correos** llevan el logo desde `PTASPOLY_PUBLIC_URL`. Para verlos todos sin enviarlos: `backend/scripts/preview_mails.py`.
 - **Al desplegar no hay que hacer nada especial:** `git pull` y `kubectl apply -k .`, como siempre. Se ha ensayado desde la v2.54.1 con partidas reales, también la vuelta atrás.
+- **Los nombres `CASINA_*` siguen valiendo,** aunque se anunció que dejarían de hacerlo en la v3.0. El log avisa de los que queden.
 - **`scripts/rehearse-release.sh`,** nuevo: ensaya en tu ordenador la actualización desde la versión publicada, y la vuelta atrás.
 - **El registro queda abierto al actualizar.** Se cierra en Administración, «Solicitudes», quitando «Registro abierto»; entonces vuelve «Pide acceso». A partir de 200 cuentas nuevas en 24 horas se para solo hasta el día siguiente (`PTASPOLY_OPEN_REGISTRATIONS_PER_DAY`).
 - **Confirmar el correo** solo se exige si hay SMTP configurado, y nunca a las cuentas de administración. Migración `d5b9e3a7c182`: `users.verify_by` (siete días para las cuentas sin confirmar que ya existen) y la tabla `server_settings`.

@@ -107,8 +107,18 @@ export function applyTheme() {
 media?.addEventListener('change', () => applyTheme());
 moreContrast?.addEventListener('change', () => applyTheme());
 
-/** what was changed here and the account does not have yet */
-let unsaved: Partial<UiPrefs> = {};
+/** what was changed here and the account does not have yet; kept on this device too, because the page
+ *  can be closed or loaded again before the account gets it */
+const UNSAVED = 'ptaspoly.ui.unsaved';
+let unsaved: Partial<UiPrefs> = (() => {
+  try { return JSON.parse(localStorage.getItem(UNSAVED) ?? '{}') as Partial<UiPrefs>; } catch { return {}; }
+})();
+function keepUnsaved() {
+  try {
+    if (Object.keys(unsaved).length) localStorage.setItem(UNSAVED, JSON.stringify(unsaved));
+    else localStorage.removeItem(UNSAVED);
+  } catch { /* storage unavailable: they last while the page is open */ }
+}
 let saving: Promise<boolean> | null = null;
 
 /**
@@ -124,13 +134,14 @@ function saveUi(): Promise<boolean> {
         await api('/me', { method: 'PATCH', body: { ui_prefs: patch } });
       } catch (e) {
         ok = false;
-        // no connection: they stay here and go with the next save, or when the account is read again.
-        // If the server said no, there is no point in insisting
-        if (!(e instanceof ApiError)) break;
+        // no connection (0), or the server is being restarted: they stay here and go with the next save,
+        // or when the account is read again. If the server said no, there is no point in insisting
+        if (!(e instanceof ApiError) || e.status === 0 || e.status >= 502) break;
       }
       for (const [k, v] of Object.entries(patch)) {
         if (unsaved[k as keyof UiPrefs] === v) delete unsaved[k as keyof UiPrefs];
       }
+      keepUnsaved();
     }
     saving = null;
     return ok;
@@ -153,6 +164,7 @@ function show(prefs: Partial<UiPrefs>) {
 export async function setUi(patch: Partial<UiPrefs>): Promise<boolean> {
   show(patch);
   Object.assign(unsaved, patch);
+  keepUnsaved();
   return saveUi();
 }
 
@@ -162,6 +174,7 @@ export async function setUi(patch: Partial<UiPrefs>): Promise<boolean> {
 export function adoptServerPrefs(prefs: Partial<UiPrefs> | null | undefined) {
   if (!prefs) {
     unsaved = {}; // signed out: nothing to carry over to the next account
+    keepUnsaved();
     return;
   }
   const next: UiPrefs = { ...DEFAULTS, ...prefs, theme: knownSkin(prefs.theme), ...unsaved };

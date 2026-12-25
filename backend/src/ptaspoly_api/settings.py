@@ -1,6 +1,6 @@
 """Runtime configuration, read from environment variables (prefix ``PTASPOLY_``).
 
-Until v2.0 the prefix was ``CASINA_``: during the whole 2.x those names still work (they are
+Until v2.0 the prefix was ``CASINA_``: those names still work (they are
 copied to the new ones when these are not set) and the app logs which ones to rename.
 """
 
@@ -23,7 +23,7 @@ OLD_PREFIX = "CASINA" + "_"  # the name before v2.0 (split so the leftover check
 
 def adopt_old_names(environ: MutableMapping[str, str] | None = None) -> list[str]:
     """Copy each old-prefix variable to its PTASPOLY_ name when that one is not set. Returns the
-    old names found, so they can be reported (they stop working in v3.0)."""
+    old names found, so they can be reported (they may go in a later major version)."""
     env = os.environ if environ is None else environ
     found = []
     for key, value in list(env.items()):
@@ -146,6 +146,6 @@ def get_settings() -> Settings:
     old = adopt_old_names()
     if old:
         logging.getLogger("ptaspoly.settings").warning(
-            "old variable names still in use (rename them to %s…; they stop working in v3.0): %s",
+            "old variable names still in use (rename them to %s…; they may stop working in a later major version): %s",
             PREFIX, ", ".join(old))
     return Settings()

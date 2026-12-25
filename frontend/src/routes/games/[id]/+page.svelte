@@ -1,6 +1,6 @@
 <script lang="ts">
   import { APP_NAME } from '$lib/brand';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -52,6 +52,9 @@
   import { reducedMotion, ui } from '$lib/theme.svelte';
   import { toast } from '$lib/toast.svelte';
   import type { Board as BoardT, Game, GameEvent, GameState } from '$lib/types';
+  import PracticeEnd from '$lib/components/PracticeEnd.svelte';
+  import PracticeTip from '$lib/components/PracticeTip.svelte';
+  import { memory, outcomeOf, tipFor, type Tip } from '$lib/practice';
   import Lobby from './Lobby.svelte';
   import { clearGameBar, flashGameBar, setGameBar } from '$lib/gamebar.svelte';
 
@@ -211,6 +214,27 @@
     taskEl?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
     taskEl?.focus({ preventScroll: true });
   }
+  /**
+   * The practice game (v3): advice the first time each thing happens. Read once: «Entendido», or going
+   * on with the game without it. Not while something moves (the screen still shows the state of before)
+   * nor before the history is here: another piece of advice would take its place, and it would count as read.
+   */
+  const learnt = memory.read(id);
+  let tipsOff = $state(learnt.off);
+  let tipsSeen = $state<Tip[]>(learnt.seen);
+  const tip = $derived(!game?.practice || !board || !events.length || tipsOff || busy || animating || me?.autopilot ? null : tipFor(game, board, events, new Set(tipsSeen)));
+  let barHeight = $state(0);
+  let shownTip: Tip | null = null;
+  $effect(() => {
+    const before = shownTip;
+    shownTip = tip;
+    if (before && before !== tip) untrack(() => readTip(before));
+  });
+  function readTip(which: Tip, off = tipsOff) {
+    tipsOff = off;
+    if (!tipsSeen.includes(which)) tipsSeen = [...tipsSeen, which];
+    memory.write(id, tipsOff, tipsSeen);
+  }
   // notices (toasts) appear above the bars fixed at the bottom, never over their buttons
   $effect(() => {
     // on the chat tab the box for writing sits above the bars too
@@ -362,7 +386,7 @@
     }
     // back after a while (or a lot happened): a summary instead of replaying every move
     const others = newOnes.filter((e) => e.player !== myId && !QUIET_KINDS.has(e.kind));
-    if ((away && others.length) || newOnes.length > REPLAY_MAX) {
+    if ((away && others.length) || newOnes.length > (g.practice ? REPLAY_PRACTICE : REPLAY_MAX)) {
       events = mergeEvents(events, newOnes);
       game = { ...g, board: undefined };
       positions = statePositions(g.state);
@@ -380,6 +404,8 @@
   let pollAgain = false;
   /** more events than this in one update are summarised, not replayed */
   const REPLAY_MAX = 24;
+  /** in a practice game, both bots' turns come with your move, and they are there to be watched */
+  const REPLAY_PRACTICE = 120;
   /** away from the tab for a while: the next update is a summary (set below) */
   let cameBack = false;
   const AWAY_MS = 20_000;
@@ -618,6 +644,17 @@
     if (ok) act('resign');
   }
 
+  async function leavePractice() {
+    const ok = await askConfirm({ title: t('practice.leave_title'), body: t('practice.leave_body'), confirm: t('practice.leave'), danger: true });
+    if (!ok) return;
+    try {
+      await api(`/games/${id}/practice`, { method: 'DELETE' });
+      goto(`${base}/`);
+    } catch (err) {
+      toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
+    }
+  }
+
   async function autoLiquidate() {
     const ok = await askConfirm({ title: t('confirm.liquidate.title'), body: t('confirm.liquidate.body'), confirm: t('debt.auto'), danger: true });
     if (ok) act('auto_liquidate');
@@ -705,7 +742,7 @@
       {/each}
     </ul>
     {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
-      <button class="quiet danger resign" onclick={resign}><Icon name="alert" />{t('game.resign')}</button>
+      <button class="quiet danger resign" onclick={game.practice ? leavePractice : resign}><Icon name="alert" />{t(game.practice ? 'practice.leave' : 'game.resign')}</button>
     {/if}
   {/if}
 {/snippet}
@@ -757,7 +794,7 @@
 {:else if game.status === 'lobby'}
   <Lobby {game} {board} onchange={(g) => { board = g.board ?? board; game = g; if (g.status !== 'lobby') loadAll(); }} />
 {:else if gs}
-  <div class="layout container" class:has-bar={actionBar || !!task} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating} inert={playersOpen && phone}>
+  <div class="layout container" class:has-bar={actionBar || !!task} class:has-tip={!!tip} class:on-board={phone && tab === 'board'} class:on-panel={phone && tab !== 'board'} data-animating={animating} inert={playersOpen && phone}>
     <section class="board-col" id="board-col">
       <div class="head">
         <div class="row">{@render tools()}</div>
@@ -813,7 +850,10 @@
     </section>
 
     <section class="side" class:chat={tab === 'wall'}>
-      {#if game.status === 'finished'}
+      {#if tip}<PracticeTip {tip} over={phone && (actionBar || taskBar) ? barHeight + 4 : 0} onread={() => readTip(tip)} onoff={() => readTip(tip, true)} />{/if}
+      {#if game.status === 'finished' && game.practice && !spectating}
+        <PracticeEnd how={outcomeOf(game, events)} />
+      {:else if game.status === 'finished'}
         <div class="card status">
           <strong>{winnerText}</strong>
           {#if !spectating}<button class="small" onclick={rematch}>{t('game.rematch')}</button>{/if}
@@ -933,11 +973,11 @@
           {#if allowed.has('go_streetlights')}
             <button class="secondary lamps-go" disabled={busy || animating} onclick={goStreetlights}><Icon name="night" /> {t('lamps.go')}</button>
           {/if}
-          <p class="muted small">{t('game.auto_soon')}</p>
+          {#if !game.practice}<p class="muted small">{t('game.auto_soon')}</p>{/if}
         </div>
       {/if}
 
-      {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
+      {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me && (!game.practice || me.autopilot)}
         <div class="card autopilot" class:auto-on={me.autopilot}>
           {#if me.autopilot_reason === 'timeout'}
             <p class="why"><Icon name="clock" size="1.1em" /> {t('game.autopilot_timeout')}</p>
@@ -1057,7 +1097,7 @@
 
   {#if actionBar}
     <!-- phones: the main move always at hand, right above the sections bar (proposal A, #24) -->
-    <div class="actionbar" role="group" aria-label={t('game.your_turn')} inert={playersOpen && phone}>
+    <div class="actionbar" bind:offsetHeight={barHeight} role="group" aria-label={t('game.your_turn')} inert={playersOpen && phone}>
       {#if allowed.has('buy') && pendingSquare && !stamped}
         <button disabled={busy || animating || (myPlayer?.cash ?? 0) < (pendingSquare.price ?? 0)} onclick={() => act('buy')}>{t('game.buy_short', { price: pendingSquare.price })}</button>
         <button class="secondary" disabled={busy || animating} onclick={() => act('decline')}>{gs.rules.auction_mode === 'off' ? t('game.decline') : t('game.auction_it')}</button>
@@ -1069,7 +1109,7 @@
     </div>
   {/if}
   {#if taskBar && task}
-    <div class="actionbar" role="group" aria-label={t('game.your_turn')} inert={playersOpen && phone}>
+    <div class="actionbar" bind:offsetHeight={barHeight} role="group" aria-label={t('game.your_turn')} inert={playersOpen && phone}>
       <button onclick={goToTask}><Icon name={task.icon} /> {task.text}</button>
     </div>
   {/if}
@@ -1248,6 +1288,8 @@
     .tabs button.active { color: var(--text); font-weight: 800; box-shadow: inset 0 3px 0 var(--accent); background: transparent; }
     .actions .cta { display: none; }
     .layout.has-bar { padding-bottom: calc(148px + env(safe-area-inset-bottom)); }
+    /* room under the last card, so the advice of a practice game never covers it for good */
+    .layout.has-tip.on-board { padding-bottom: calc(360px + env(safe-area-inset-bottom)); }
     .actionbar {
       position: fixed; z-index: 24; left: 8px; right: 8px; bottom: calc(66px + env(safe-area-inset-bottom));
       display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 2px solid var(--line);

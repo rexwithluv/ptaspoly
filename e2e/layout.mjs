@@ -44,7 +44,7 @@ async function register(name) {
   for (const box of await page.getByRole('checkbox').all()) await box.check(); // terms and 18+
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
-  await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
+  await page.locator('.practice').getByRole('button', { name: 'Ahora no' }).click();
   await page.waitForURL(new RegExp(`${BASE}/?$`));
   return { name, ctx, page };
 }
@@ -124,6 +124,10 @@ await api(ana.page, 'POST', '/games', { name: 'Sala abierta', board_id: 'default
 const botLobby = await api(ana.page, 'POST', '/games', { name: 'Con un bot', board_id: 'default' });
 await api(ana.page, 'POST', `/games/${botLobby.id}/bots`);
 
+// the practice game (v3): somebody who has just arrived, with the first advice on screen
+const pau = await register('Pau');
+const { id: practiceId } = await api(pau.page, 'POST', '/games/practice');
+
 /** another started game between the two, and who plays first in it */
 async function another(name, settings = undefined) {
   const { id } = await api(ana.page, 'POST', '/games', { name, board_id: 'default', settings });
@@ -201,6 +205,9 @@ const propsView = (view) => async (page) => {
 };
 const SCREENS = [
   ['inicio', '/'],
+  ['practica-bienvenida', '/welcome', null, pau],
+  ['practica-inicio', '/', null, pau],
+  ['practica', `/games/${practiceId}`, async (page) => { await page.locator('.tip').waitFor({ timeout: 8000 }); }, pau],
   // friends (#26): on a phone three tabs, on a wide screen two columns
   ['amigos', '/friends#amistades', null, ana],
   ['amigos-solicitudes', '/friends#solicitudes', null, ana],
@@ -499,7 +506,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /** screens that change something saved on the account: one size at a time, at the end */
 const SHARED = new Set(['ajustes-musica']);
 
@@ -526,7 +533,8 @@ async function check([size, width, height], screens) {
     if (/^\/games\/(?!new(\?|$)|public$)[^/?]+/.test(path) && ![`/games/${lobbyId}`, `/games/${botLobby.id}`, `/games/${berryLobby}`].includes(path) && !['espectador', 'partida-no-existe'].includes(screen)) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
     else await page.locator('h1, main h2').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(late('heading'));
     await page.waitForTimeout(400);
-    for (const label of ['Vale', 'Entendido', 'Ver el final']) {
+    // the advice of the practice game is what that screen is there to check: it stays
+    if (screen !== 'practica') for (const label of ['Vale', 'Entendido', 'Ver el final']) {
       const b = page.getByRole('button', { name: label, exact: true });
       if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); }
     }

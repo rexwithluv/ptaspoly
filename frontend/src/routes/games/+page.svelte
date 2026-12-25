@@ -151,7 +151,7 @@
                       <strong class="name">{g.name}</strong>
                       <span class="muted small">
                         {#if s.key === 'turn' && g.turn_deadline}{timeLeft(g)}{' · '}{/if}
-                        {#if s.key === 'active' && g.current_player}{t('games.waiting_for', { name: g.current_player })}{' · '}{/if}
+                        {#if s.key === 'active' && g.current_player && !g.practice}{t('games.waiting_for', { name: g.current_player })}{' · '}{/if}
                         {#if s.key === 'active' && g.turn_deadline}{t('games.deadline', { when: formatDateTime(g.turn_deadline) })}{' · '}{/if}
                         {#if g.winner}{t('games.winner', { name: g.winner })}{' · '}{/if}
                         {g.players.join(', ')}
@@ -159,8 +159,9 @@
                       {#if g.my_cash != null && g.my_rank}
                         <span class="small standing">{t('games.standing', { cash: g.my_cash, rank: g.my_rank, of: g.players_in, g: session.me?.address })}</span>
                       {/if}
-                      {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades || g.autopilot}
+                      {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades || g.autopilot || g.practice}
                         <span class="row flags">
+                          {#if g.practice}<span class="badge">{t('practice.badge')}</span>{/if}
                           {#if g.autopilot}<span class="badge auto"><Icon name="dice" size="1em" />{t('game.autopilot_badge')}</span>{/if}
                           {#if g.unread}<span class="badge info">{t('games.unread', { n: g.unread })}</span>{/if}
                           {#if g.unread_messages}<span class="badge">{t('games.messages', { n: g.unread_messages })}</span>{/if}

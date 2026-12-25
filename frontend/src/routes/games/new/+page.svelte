@@ -374,8 +374,6 @@
   .corner { width: 92px; min-height: 80px; display: grid; justify-items: center; align-content: center; gap: 6px; padding: 6px 4px; text-align: center; background: var(--surface-2); border: 2px solid var(--board-line, var(--line)); border-radius: var(--radius-sm); }
   .corner b { font-size: 0.8rem; line-height: 1.15; }
   .sub-rule { margin-left: 32px; padding-left: 14px; border-left: 2px solid var(--board-line); }
-  .txt { display: grid; gap: 2px; min-width: 0; }
-  .txt strong { display: inline-flex; align-items: center; gap: 6px; }
 
   .who-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 8px; }
   .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; }

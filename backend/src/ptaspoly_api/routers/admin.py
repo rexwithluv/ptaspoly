@@ -25,6 +25,7 @@ from ptaspoly_engine import Dice
 from ..db import get_db, utcnow
 from ..deps import get_dice
 from ..models import (
+    COUNTS,
     AccessRequest,
     Game,
     GameEvent,
@@ -71,7 +72,7 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
         migration = None
     last = _last_event_at()
     stuck = _filtered(select(Game.name), "stuck", last, now)
-    games = dict(db.execute(select(Game.status, func.count()).group_by(Game.status)).all())
+    games = dict(db.execute(select(Game.status, func.count()).where(COUNTS).group_by(Game.status)).all())
     return {
         "version": get_settings().version,
         "migration": migration,
@@ -333,6 +334,7 @@ def _stuck(last, now: datetime):
 
 
 def _filtered(stmt, which: str, last, now: datetime):
+    stmt = stmt.where(COUNTS)  # practice games are nobody else's business, and nobody waits in them
     if which == "archived":
         return stmt.where(Game.archived_at.is_not(None))
     if which == "stuck":

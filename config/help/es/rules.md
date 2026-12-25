@@ -7,6 +7,8 @@ Compra calles, junta **grupos de color** y construye **casiñas** e **iglesias**
 - Cada vez que pasas por la **Salida** (o caes en ella) cobras **200 ptas**.
 - No hace falta estar a la vez: cada turno tiene su plazo y la app te avisa cuando te toca.
 
+**Si es tu primera vez,** juega antes una **partida de práctica**: tú y dos bots que contestan al momento, sin reloj y con un consejo la primera vez que pasa cada cosa. Son diez rondas y no cuenta para nada. La tienes arriba en esta página y en el Inicio, si aún no has jugado. Solo puedes tener una a la vez, y se borra si pasas 7 días sin tocarla.
+
 ## Tu turno, paso a paso
 ![Los cuatro pasos de un turno: tirar los dados, avanzar, comprar o subastar la calle y terminar el turno](fig:turno)
 

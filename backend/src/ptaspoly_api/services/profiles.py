@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer
 
-from ..models import Friendship, Game, GameEvent, GameParticipant, User
+from ..models import COUNTS, Friendship, Game, GameEvent, GameParticipant, User
 from . import achievements
 from .friends import person
 from .stats import player_stats
@@ -46,7 +46,7 @@ def recent_games(db: Session, user: User, viewer: User) -> list[dict[str, Any]]:
     """The last finished games and how they went, newest first."""
     rows = db.execute(
         select(GameParticipant, Game).join(Game, Game.id == GameParticipant.game_id)
-        .where(GameParticipant.user_id == user.id, Game.status == "finished", Game.finished_at.is_not(None))
+        .where(GameParticipant.user_id == user.id, Game.status == "finished", COUNTS, Game.finished_at.is_not(None))
         .options(defer(Game.state), defer(Game.settings))
         .order_by(Game.finished_at.desc(), Game.id.desc()).limit(RECENT)
     ).all()

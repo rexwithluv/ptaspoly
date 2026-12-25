@@ -55,5 +55,6 @@
   "access_requests.title": "Solicitudes de acceso",
   "access_requests.body": "Solicitudes de acceso agardando resposta no panel: {n}.",
   "reports.title": "Denuncias",
-  "reports.body": "Denuncias sen revisar no panel: {n}."
+  "reports.body": "Denuncias sen revisar no panel: {n}.",
+  "practice.name": "Partida de práctica"
 }

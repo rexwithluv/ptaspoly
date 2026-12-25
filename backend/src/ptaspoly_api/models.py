@@ -243,12 +243,18 @@ class Game(Base):
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
     # public room (#34): listed in «Find a game» while it waits for people
     public: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    # a practice game (services.practice): one person and two bots, no clock, no notices, counted nowhere
+    practice: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     participants: Mapped[list[GameParticipant]] = relationship(
         back_populates="game", order_by="GameParticipant.id", cascade="all, delete-orphan"
     )
     auctions: Mapped[list[AuctionRow]] = relationship(order_by="AuctionRow.id", viewonly=True)
     trade_offers: Mapped[list[TradeOfferRow]] = relationship(order_by="TradeOfferRow.id", viewonly=True)
+
+
+# The games that count: every number, achievement, piece of news and list of the past asks for this.
+COUNTS = Game.practice.is_(False)
 
 
 class LobbyRemoval(Base):

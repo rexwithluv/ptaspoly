@@ -6,6 +6,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import AlmostCard from '$lib/components/AlmostCard.svelte';
   import Plaza from '$lib/components/Plaza.svelte';
+  import PracticeCard from '$lib/components/PracticeCard.svelte';
   import Xornal from '$lib/components/Xornal.svelte';
   import type { Home } from '$lib/home';
   import { t, timeLeft as leftText } from '$lib/i18n/index.svelte';
@@ -29,6 +30,9 @@
   const timeLeft = (g: GameRow) => (g.turn_deadline ? leftText(deadline(g) - now) : '');
   /** games where it is your turn, the most urgent first */
   const mine = $derived(turns.games.filter(waitsForYou).sort((a, b) => deadline(a) - deadline(b)));
+
+  /** the practice game under way; it is offered until you have played a real one */
+  const practice = $derived(turns.games.find((g) => g.practice && g.status === 'active')?.id ?? null);
 
   // who waits for you and the news go with the turns: a move somewhere, and they are asked again
   const moves = $derived(turns.games.map((g) => `${g.id}:${g.turn_number}:${g.status}`).join());
@@ -59,6 +63,7 @@
   <Plaza plaza={home?.plaza ?? null} {now} />
 
   <div class="cols">
+    {#if practice || (home && !home.started)}<div class="learn"><PracticeCard going={practice} /></div>{/if}
     <section class="turn card" aria-labelledby="home-turn">
       {#if mine.length}
         <h2 id="home-turn">{t('home.your_turn', { n: mine.length })}</h2>
@@ -108,9 +113,9 @@
   @media (min-width: 900px) {
     .home { max-width: 1080px; }
     .cols { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-    .side { order: 0; grid-row: 1 / span 2; grid-column: 2; display: grid; gap: 16px; }
+    .side { order: 0; grid-row: 1 / span 3; grid-column: 2; display: grid; gap: 16px; }
     .almost { display: block; }
-    .turn, .paper-side { grid-column: 1; }
+    .learn, .turn, .paper-side { grid-column: 1; }
   }
 
   /* your turns: the most urgent one big, with its little board */

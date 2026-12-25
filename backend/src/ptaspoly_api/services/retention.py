@@ -42,6 +42,8 @@ from ..models import (
 )
 from ..settings import Settings, get_settings
 
+PRACTICE_DAYS = 7
+
 
 def _rowcount(result) -> int:
     return max(result.rowcount or 0, 0)
@@ -56,6 +58,21 @@ def abandoned_lobbies(db: Session, days: int) -> list[int]:
     return list(db.scalars(
         select(Game.id).where(Game.status == "lobby", Game.created_at < cutoff, ~recent_join, ~recent_message)
     ))
+
+
+def practice_of(db: Session, user_id: int) -> list[int]:
+    """This person's practice games (services.practice): one, as a rule."""
+    return list(db.scalars(
+        select(Game.id).join(GameParticipant, GameParticipant.game_id == Game.id)
+        .where(Game.practice.is_(True), GameParticipant.user_id == user_id)
+    ))
+
+
+def stale_practice(db: Session) -> list[int]:
+    """Practice games, finished or not, where nothing has happened for a week."""
+    cutoff = utcnow() - timedelta(days=PRACTICE_DAYS)
+    played = exists().where(GameEvent.game_id == Game.id, GameEvent.created_at >= cutoff)
+    return list(db.scalars(select(Game.id).where(Game.practice.is_(True), Game.created_at < cutoff, ~played)))
 
 
 def expire_chat_images(db: Session, days: int) -> int:
@@ -165,12 +182,15 @@ def purge(db: Session, settings: Settings | None = None) -> dict[str, int]:
     lobbies = abandoned_lobbies(db, s.retention_lobby_days)
     delete_games(db, lobbies)
     done["lobbies"] = len(lobbies)
+    practice = stale_practice(db)
+    delete_games(db, practice)
+    done["practice"] = len(practice)
     users = stale_unverified_accounts(db, s)
     delete_users(db, users)
     done["unverified_accounts"] = len(users)
     return done
 
 
-__all__ = ["abandoned_lobbies", "delete_games", "delete_users", "expire_chat_images", "purge",
-           "stale_unverified_accounts"]
+__all__ = ["abandoned_lobbies", "delete_games", "delete_users", "expire_chat_images", "practice_of",
+           "purge", "stale_practice", "stale_unverified_accounts"]
 

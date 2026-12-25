@@ -90,7 +90,8 @@ def awaited_in_auctions(game: Game, now: datetime | None = None) -> set[int]:
     now (on autopilot or on holiday). They can bid while it is open, but nobody answers for them,
     so waiting would leave the auction stuck until its deadline."""
     return {p.id for p in game.participants
-            if p.status in ("active", "dormant") and not p.autopilot and not is_away(p.user, now)}
+            if p.status in ("active", "dormant") and not p.autopilot
+            and (game.practice or not is_away(p.user, now))}
 
 
 def bump_activity(db: Session, game: Game) -> None:
@@ -475,7 +476,7 @@ def set_autopilot(db: Session, game: Game, user: User, on: bool) -> None:
             game.reminder_at = None
         else:
             settings = GameSettings.model_validate(game.settings)
-            game.turn_deadline = now + timedelta(minutes=settings.turn_timeout_minutes)
+            game.turn_deadline = None if game.practice else now + timedelta(minutes=settings.turn_timeout_minutes)
     game.activity = (game.activity or 0) + 1
 
 
@@ -504,6 +505,9 @@ def send_reminders(db: Session, now: datetime | None = None, limit: int = 50) ->
 
 def resign_everywhere(db: Session, user: User, dice: Dice) -> None:
     """Used when an account is deleted: leave lobbies and resign from running games."""
+    from .retention import delete_games, practice_of  # noqa: PLC0415 - only here
+
+    delete_games(db, practice_of(db, user.id))
     rows = db.scalars(select(GameParticipant).where(GameParticipant.user_id == user.id)).all()
     for participant in rows:
         game = get_game(db, participant.game.public_id, lock=True)
@@ -624,6 +628,8 @@ def _persist(
             if settings.reminder_at_pct and current.status != "dormant" and not away
             else None
         )
+        if game.practice and not current.autopilot and not current.is_bot:  # no clock: it waits as long as it takes
+            game.turn_deadline = game.reminder_at = None
         if current.user_id and not away:
             enqueue(
                 db, current.user_id, "your_turn", _note_payload(game),
@@ -866,6 +872,7 @@ def serialize_game(
         "spectator": spectator,
         "archived_at": game.archived_at.isoformat() if game.archived_at else None,
         "public": bool(game.public),
+        "practice": bool(game.practice),
         "tone": game_tone(game),
         # in the room, on a board with tokens of its own: the ones to choose from
         "pieces": [{"piece": k, "color": c} for k, c in BOARD_PIECES.get(game.board_id, {}).items()]

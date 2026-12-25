@@ -140,8 +140,6 @@ def play_turn(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
 def bid_open_auctions(db: Session, dice: Dice, now: datetime | None = None, limit: int = 50) -> int:
     """Every bot still in answers every open auction of its game it has not answered yet; an
     auction everyone awaited has answered closes at once, as when a person sends the last bid."""
-    from .auctions import resolve  # noqa: PLC0415 - auctions imports games, as this module does
-
     now = now or utcnow()
     pending = db.execute(
         select(AuctionRow.id, GameParticipant.id)
@@ -164,20 +162,30 @@ def bid_open_auctions(db: Session, dice: Dice, now: datetime | None = None, limi
         game = db.scalar(select(Game).where(Game.id == auction.game_id).with_for_update(skip_locked=True))
         if game is None or game.status != "active":
             continue
-        db.refresh(auction, with_for_update=True)
-        if auction.status != "open":
-            continue
-        board, state = game_board(game), game_state(game)
-        answered = {b.participant_id for b in auction.bids}
-        for p in game.participants:
-            if p.id in bot_ids and p.id not in answered:
-                amount = bot_bid(board, state, p.engine_id, auction.auction_key, dice)
-                auction.bids.append(AuctionBid(participant_id=p.id, amount=amount, created_at=now, updated_at=now))
-                answered.add(p.id)
-                done += 1
-        bump_activity(db, game)
-        db.flush()
-        if awaited_in_auctions(game, now) <= answered:
-            resolve(db, game, auction, dice)
+        done += answer(db, game, auction, set(bot_ids), dice, now)
     db.commit()
+    return done
+
+
+def answer(db: Session, game: Game, auction: AuctionRow, bot_ids: set[int], dice: Dice, now: datetime) -> int:
+    """These bots bid in one auction, and it closes if nobody else is awaited. The caller holds the
+    game's lock."""
+    from .auctions import resolve  # noqa: PLC0415 - auctions imports games, as this module does
+
+    db.refresh(auction, with_for_update=True)
+    if auction.status != "open":
+        return 0
+    board, state = game_board(game), game_state(game)
+    answered = {b.participant_id for b in auction.bids}
+    done = 0
+    for p in game.participants:
+        if p.id in bot_ids and p.id not in answered:
+            amount = bot_bid(board, state, p.engine_id, auction.auction_key, dice)
+            auction.bids.append(AuctionBid(participant_id=p.id, amount=amount, created_at=now, updated_at=now))
+            answered.add(p.id)
+            done += 1
+    bump_activity(db, game)
+    db.flush()
+    if awaited_in_auctions(game, now) <= answered:
+        resolve(db, game, auction, dice)
     return done

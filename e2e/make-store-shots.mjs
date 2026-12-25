@@ -25,7 +25,7 @@ async function register(name, context) {
   for (const box of await page.getByRole('checkbox').all()) await box.check(); // terms and 18+
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
-  await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
+  await page.locator('.practice').getByRole('button', { name: 'Ahora no' }).click();
   return page;
 }
 const api = (page, method, path, body) => page.evaluate(async ([url, method, body]) => {

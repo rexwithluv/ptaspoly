@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
+  import PracticeCard from '$lib/components/PracticeCard.svelte';
   import PushSetup from '$lib/components/PushSetup.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import { needsInstallForPush } from '$lib/push';
@@ -20,6 +21,7 @@
     <h1>{t('welcome.title', { g: session.me?.address })}</h1>
     <p>{t('welcome.intro')}</p>
   </div>
+  <PracticeCard onlater={done} />
   <div class="card stack">
     <h2>{t('welcome.how_title')}</h2>
     <PushSetup />
@@ -27,7 +29,6 @@
   {#if session.me?.email_available && !session.me.email_verified}
     <p class="muted small">{t('welcome.verify_email')}</p>
   {/if}
-  <button class:secondary={!needsInstallForPush()} onclick={done}>
-    {needsInstallForPush() ? t(session.me?.email_available ? 'welcome.skip_install' : 'welcome.skip_install_no_email') : t('welcome.continue')}
-  </button>
+  <!-- an iPhone has to install the app to get notices: what happens if you go on without it -->
+  {#if needsInstallForPush()}<button class="secondary" onclick={done}>{t(session.me?.email_available ? 'welcome.skip_install' : 'welcome.skip_install_no_email')}</button>{/if}
 </div>

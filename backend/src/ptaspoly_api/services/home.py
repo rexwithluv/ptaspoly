@@ -17,7 +17,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, defer, selectinload
 
-from ..models import Achievement, Game, GameEvent, GameParticipant, NewsReaction, User
+from ..models import COUNTS, Achievement, Game, GameEvent, GameParticipant, NewsReaction, User
 from . import achievements
 from .friends import are_friends, blocked_either_way_ids, friend_ids, person
 from .games import address_of, display_name, error, player_colors
@@ -62,7 +62,7 @@ def home(db: Session, user: User, now: datetime) -> dict[str, Any]:
         User.id.in_(friend_ids(db, user.id)), User.disabled_at.is_(None)))}
     my_games = {gid: st for gid, st in db.execute(
         select(Game.id, Game.status).join(GameParticipant, GameParticipant.game_id == Game.id)
-        .where(GameParticipant.user_id == user.id, Game.status.in_(STARTED)))}
+        .where(GameParticipant.user_id == user.id, Game.status.in_(STARTED), COUNTS))}
     news = _news(db, user, friends, set(my_games), now)
     plaza = _plaza(db, user, friends, [gid for gid, st in my_games.items() if st == "active"], news)
     for n in news:
@@ -83,7 +83,7 @@ def _news(db: Session, user: User, friends: dict[int, User], mine: set[int], now
     if open_friends:
         seats: dict[int, set[str]] = {}
         for seat in db.scalars(select(GameParticipant).join(Game, Game.id == GameParticipant.game_id).where(
-            GameParticipant.user_id.in_(open_friends), Game.status.in_(STARTED), GameParticipant.game_id.not_in(mine),
+            GameParticipant.user_id.in_(open_friends), Game.status.in_(STARTED), COUNTS, GameParticipant.game_id.not_in(mine),
             or_(Game.finished_at.is_(None), Game.finished_at >= since),
         )):
             seats.setdefault(seat.game_id, set()).add(seat.engine_id)
@@ -206,7 +206,7 @@ def _plaza(db: Session, user: User, friends: dict[int, User], active: list[int],
                     waits.setdefault(p.user.id, {"id": game.public_id, "name": game.name})
     playing = set(shared) | (set(db.scalars(
         select(GameParticipant.user_id).join(Game, Game.id == GameParticipant.game_id)
-        .where(Game.status == "active", GameParticipant.user_id.in_(friends),
+        .where(Game.status == "active", COUNTS, GameParticipant.user_id.in_(friends),
                GameParticipant.status.not_in(("bankrupt", "left"))))) if friends else set())
     never = datetime(1970, 1, 1)
     # a page hidden from friends does not say either that they are playing somewhere

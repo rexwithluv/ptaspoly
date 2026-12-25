@@ -1,0 +1,8 @@
+# Láminas de la v3
+
+- El nombre dice la parte y el orden. Las que acaban en «hecho» son capturas de la app con cuentas de ejemplo.
+- Lo que se decidió sobre cada una está en [`docs/V3.md`](../../docs/V3.md).
+- `boyberry-5-tres-centros` está recortada: la parte de arriba enseñaba el logo del local.
+
+## Fuentes
+`fuentes/` guarda los programas que las dibujaron, tal como eran. Se recuperaron de una copia y faltan `base.mjs`, `comp.mjs`, `m1.mjs` y `piezas.json`, así que sirven de referencia pero no todos arrancan. Los dibujos definitivos están en la app (`frontend/src/lib`).

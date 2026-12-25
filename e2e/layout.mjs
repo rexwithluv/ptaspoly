@@ -533,7 +533,8 @@ async function check([size, width, height], screens) {
     if (/^\/games\/(?!new(\?|$)|public$)[^/?]+/.test(path) && ![`/games/${lobbyId}`, `/games/${botLobby.id}`, `/games/${berryLobby}`].includes(path) && !['espectador', 'partida-no-existe'].includes(screen)) await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 10000 }).catch(late('«Historial» tab'));
     else await page.locator('h1, main h2').filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(late('heading'));
     await page.waitForTimeout(400);
-    for (const label of ['Vale', 'Entendido', 'Ver el final']) {
+    // the advice of the practice game is what that screen is there to check: it stays
+    if (screen !== 'practica') for (const label of ['Vale', 'Entendido', 'Ver el final']) {
       const b = page.getByRole('button', { name: label, exact: true });
       if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); }
     }

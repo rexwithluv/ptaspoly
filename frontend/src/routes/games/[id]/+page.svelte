@@ -216,12 +216,13 @@
   }
   /**
    * The practice game (v3): advice the first time each thing happens. Read once: «Entendido», or going
-   * on with the game without it. Not while something moves: the screen still shows the state of before.
+   * on with the game without it. Not while something moves (the screen still shows the state of before)
+   * nor before the history is here: another piece of advice would take its place, and it would count as read.
    */
   const learnt = memory.read(id);
   let tipsOff = $state(learnt.off);
   let tipsSeen = $state<Tip[]>(learnt.seen);
-  const tip = $derived(!game?.practice || !board || tipsOff || busy || animating || me?.autopilot ? null : tipFor(game, board, events, new Set(tipsSeen)));
+  const tip = $derived(!game?.practice || !board || !events.length || tipsOff || busy || animating || me?.autopilot ? null : tipFor(game, board, events, new Set(tipsSeen)));
   let barHeight = $state(0);
   let shownTip: Tip | null = null;
   $effect(() => {

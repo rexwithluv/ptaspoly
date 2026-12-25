@@ -22,6 +22,7 @@ from ..security import (
     log_security_event,
     new_token,
     password_problem,
+    renew_session,
     revoke_sessions,
     token_hash,
     verify_password,
@@ -319,12 +320,12 @@ def reset_password(body: ResetIn, request: Request, response: Response, db: Sess
     user.password_hash = hash_password(body.password)
     if user.email_verified_at is None:
         confirm_address(db, user)  # they proved access to the inbox
-    revoke_sessions(db, user.id)
     log_security_event(db, request, "password_reset", user.id)
     if user.totp_enabled_at is not None and tf.available():
         # the inbox alone does not get past two-step verification: they sign in, with the code
+        revoke_sessions(db, user.id)
         db.commit()
         return {"two_factor": True}
-    create_session(db, user, request, response)
+    renew_session(db, user, request, response)
     db.commit()
     return {"user": serialize_me(db, user)}

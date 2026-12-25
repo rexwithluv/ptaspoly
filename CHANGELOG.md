@@ -52,10 +52,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Confirma tu correo.** Hay tres días para hacerlo mientras juegas. Si se pasan, la app te lo pide antes de seguir, y ahí mismo puedes pedir otro enlace o corregir el correo. Si tu cuenta es de antes y no lo confirmaste, tienes siete días.
 - **Crear la cuenta es más corto,** y si algo está mal te lo dice junto a su campo.
 - **Las imágenes del chat** se pueden enviar en cuanto confirmas tu correo.
+- **Los correos, con el aspecto del juego.** El botón dice lo que hace («Confirmar mi correo», «Jugar mi turno»), y se leen bien en claro y en oscuro.
 
 ### Para quien administra
 
 - **Copias cifradas fuera del servidor,** preparadas y apagadas. Se encienden poniendo cuatro claves en el Secret (`docs/DEPLOY.md`, sección 6). Con el registro abierto conviene, igual que los avisos por si algo se para (sección 7).
+- **Los correos** llevan el logo desde `PTASPOLY_PUBLIC_URL`. Para verlos todos sin enviarlos: `backend/scripts/preview_mails.py`.
 - **Al desplegar no hay que hacer nada especial:** `git pull` y `kubectl apply -k .`, como siempre. Se ha ensayado desde la v2.54.1 con partidas reales, también la vuelta atrás.
 - **`scripts/rehearse-release.sh`,** nuevo: ensaya en tu ordenador la actualización desde la versión publicada, y la vuelta atrás.
 - **El registro queda abierto al actualizar.** Se cierra en Administración, «Solicitudes», quitando «Registro abierto»; entonces vuelve «Pide acceso». A partir de 200 cuentas nuevas en 24 horas se para solo hasta el día siguiente (`PTASPOLY_OPEN_REGISTRATIONS_PER_DAY`).

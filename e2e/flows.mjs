@@ -86,6 +86,22 @@ async function mailLink(to, subject) {
   }
   throw new Error(`no e-mail «${subject}» for ${to}`);
 }
+/** what the dice will say, and the throw: one queue for the whole server, so one walk at a time */
+let table = Promise.resolve();
+function throwing(page, dice, fn) {
+  const mine = table.then(async () => { await api(page, 'POST', '/test/dice', { rolls: [dice] }); await fn(); });
+  table = mine.catch(() => {});
+  return mine;
+}
+/** the advice shown once in each device */
+async function readAdvice(page) {
+  for (const label of ['Vale', 'Entendido']) {
+    const b = page.getByRole('button', { name: label, exact: true });
+    if (await b.first().isVisible().catch(() => false)) await b.first().click();
+  }
+}
+/** a button that may still be waiting for the animation to end */
+const press = async (scope, name) => { const b = scope.getByRole('button', { name }).first(); await b.waitFor({ timeout: 20000 }); await b.click({ timeout: 20000 }); };
 const seen = new Set();
 /** a screen that matters: its accessibility and, if asked for, its picture */
 async function look(page, device, name) {
@@ -101,7 +117,7 @@ async function look(page, device, name) {
   if (wide > 1) problems.push(`${name} (${device}): ${wide}px wider than the screen`);
 }
 const inRoom = (page, id) => page.waitForURL((u) => u.pathname.endsWith(`/games/${id}`), { timeout: 15000 })
-  .catch(() => { throw new Error(`not in the room but at ${path(page)}`); });
+  .catch(async () => { throw new Error(`not in the room but at ${path(page)}, which says: ${(await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 300)}`); });
 
 // ---------------------------------------------------------------- no account, or not signed in
 const flows = {
@@ -379,6 +395,256 @@ const flows = {
     await page.goto(`${BASE}/login`);
     await signIn(page, email);
     await page.getByText('Correo o contraseña incorrectos').waitFor();
+  },
+
+  // -------------------------------------------------------------- the room and the game
+  /** leaving a room you made: it says who keeps it, or that it goes */
+  async leaving(device) {
+    const ana = await member(device, 'Ana'), bea = await member(device, 'Bea');
+    const id = await room(ana);
+    let joins = 0;
+    await bea.page.route('**/join', async (r) => { joins++; await new Promise((ok) => setTimeout(ok, 500)); await r.continue(); });
+    await bea.page.goto(`${BASE}/games/${id}`);
+    await bea.page.getByRole('button', { name: /^Unirme/ }).dblclick();
+    await bea.page.getByText(/^Esperando a que Ana/).waitFor();
+    assert(joins === 1, `pressed twice, asked once (${joins})`);
+    await ana.page.goto(`${BASE}/games/${id}`);
+    await ana.page.getByText('Bea', { exact: true }).waitFor();
+    await ana.page.getByRole('button', { name: 'Salir de la sala' }).click();
+    const box = ana.page.getByRole('alertdialog');
+    await box.getByText('la lleva Bea').waitFor();
+    await look(ana.page, device, 'salir-de-la-sala');
+    await box.getByRole('button', { name: 'Salir de la sala' }).click();
+    await ana.page.waitForURL(/\/games$/);
+    // hers now: she can start it, and if she leaves there is nobody left
+    await bea.page.reload();
+    await bea.page.getByRole('button', { name: 'Empezar partida' }).waitFor();
+    await bea.page.getByRole('button', { name: 'Salir de la sala' }).click();
+    await bea.page.getByRole('alertdialog').getByRole('button', { name: 'Salir y borrar la sala' }).click();
+    await bea.page.waitForURL(/\/games$/);
+    await ana.page.goto(`${BASE}/games/${id}`);
+    await ana.page.getByRole('heading', { name: 'No puedes ver esta partida' }).waitFor();
+  },
+
+  /** an auction waiting for your bid: on a phone the bar takes you to it */
+  async auction(device) {
+    const ana = await member(device, 'Ana'), bea = await member(device, 'Bea');
+    const id = await room(ana);
+    await api(bea.page, 'POST', `/games/${id}/join`, {});
+    const game = await api(ana.page, 'POST', `/games/${id}/start`);
+    const [first, second] = game.participants.find((p) => p.id === game.current_participant_id).is_me ? [ana, bea] : [bea, ana];
+    // straight onto a property nobody has: declined, it goes to auction
+    const act = async (type) => api(first.page, 'POST', `/games/${id}/actions`, { type, version: (await api(first.page, 'GET', `/games/${id}`)).version });
+    await throwing(first.page, [1, 2], () => act('roll'));
+    await act('decline');
+    const { page } = second;
+    await page.goto(`${BASE}/games/${id}`);
+    await page.getByRole('tab', { name: /Historial/ }).waitFor();
+    await readAdvice(page);
+    const card = page.locator('.auction').first();
+    const above = await page.evaluate(() => document.querySelector('.auction').getBoundingClientRect().top < document.querySelector('.autopilot').getBoundingClientRect().top);
+    assert(above, 'the auction goes before «Jugar en automático»');
+    if (device === 'phone') {
+      const bar = page.getByRole('button', { name: 'Te falta 1 puja' });
+      await bar.waitFor();
+      await look(page, device, 'subasta-en-la-barra');
+      await bar.click();
+      await page.waitForFunction(() => { const r = document.querySelector('.auction').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * 0.7; });
+      await bar.waitFor({ state: 'detached' });
+    }
+    await card.waitFor();
+  },
+
+  /** somebody who plays: from the account just made to the next game, always through what is on screen */
+  async player(device) {
+    const ana = await open(device), bea = await open(device);
+    const main = (page) => page.locator('main');
+    await ana.goto(`${BASE}/hello`);
+    await main(ana).getByRole('link', { name: 'Crear cuenta' }).first().click();
+    await ana.waitForURL(/\/register/);
+    await signUp(ana, 'Ana');
+    await look(ana, device, 'j01-bienvenida');
+    await ana.locator('.practice').getByRole('button', { name: 'Ahora no' }).click();
+    await ana.waitForURL((u) => !u.pathname.includes('welcome'));
+    // what to do next is in sight, and the practice just put off does not come first again
+    const start = main(ana).getByRole('link', { name: 'Nueva partida' });
+    await ana.getByRole('heading', { name: 'Tu primera partida' }).waitFor();
+    await ana.locator('.practice').waitFor();
+    assert((await start.boundingBox()).y < (await ana.locator('.practice').boundingBox()).y, '«Nueva partida» before the practice');
+    await look(ana, device, 'j02-inicio-nuevo');
+
+    // a game: created, with somebody who comes from the link
+    await ana.getByRole('link', { name: 'Partidas', exact: true }).first().click();
+    await ana.waitForURL(/\/games$/);
+    await look(ana, device, 'j03-partidas-vacio');
+    await ana.getByRole('link', { name: /Nueva partida/ }).first().click();
+    await ana.getByLabel('Nombre de la partida').fill('A de sempre');
+    await look(ana, device, 'j04-nueva');
+    await ana.getByRole('button', { name: 'Crear partida' }).click();
+    await ana.getByRole('heading', { name: 'A de sempre' }).waitFor();
+    await look(ana, device, 'j05-sala');
+    const link = ana.url();
+    await bea.goto(link);
+    await bea.getByRole('link', { name: 'Crear cuenta' }).click();
+    await bea.waitForURL(/\/register/);
+    await signUp(bea, 'Bea');
+    await bea.getByRole('button', { name: 'Ir a la partida' }).click();
+    await look(bea, device, 'j06-sala-sin-entrar');
+    await bea.getByRole('button', { name: 'Unirme' }).click();
+    await bea.getByText(/^Esperando a que Ana/).waitFor();
+    // the room fills by itself, without reloading
+    await ana.getByText('Bea', { exact: true }).waitFor({ timeout: 15000 });
+    await ana.getByRole('button', { name: 'Empezar partida' }).click();
+    for (const page of [ana, bea]) { await page.getByRole('tab', { name: /Historial/ }).waitFor({ timeout: 20000 }); await page.waitForTimeout(500); await readAdvice(page); }
+
+    // a turn each: roll, buy, end
+    const roll = /Tirar los dados/;
+    await Promise.race([ana, bea].map((p) => p.getByRole('button', { name: roll }).first().waitFor({ timeout: 20000 })));
+    const [first, second] = await ana.getByRole('button', { name: roll }).first().isVisible() ? [ana, bea] : [bea, ana];
+    await look(first, device, 'j07-tu-turno');
+    await look(second, device, 'j08-turno-ajeno');
+    for (const [page, dice, name] of [[first, [1, 2], 'j09-compra'], [second, [2, 4], null]]) {
+      await throwing(page, dice, async () => {
+        await press(page, roll);
+        await page.getByRole('button', { name: /^Comprar/ }).first().waitFor({ timeout: 20000 });
+      });
+      if (name) await look(page, device, name);
+      await press(page, /^Comprar/);
+      const end = page.getByRole('button', { name: /Terminar turno/ }).first();
+      await end.waitFor({ timeout: 20000 });
+      if (name) await look(page, device, 'j10-terminar');
+      await end.click({ timeout: 20000 });
+      await end.waitFor({ state: 'detached', timeout: 20000 });
+    }
+    // a trade: offered, changed by the other side and accepted
+    await second.getByRole('tab', { name: 'Tratos' }).click();
+    await look(second, device, 'j11-tratos');
+    await second.getByRole('button', { name: /Proponer intercambio/ }).click();
+    await second.locator('.trades').getByRole('button', { name: 'Añadir 10' }).first().or(second.locator('.trades').getByRole('radio').first()).first().waitFor();
+    await look(second, device, 'j12-proponer');
+    // a property for a property: on a phone one step each, on a computer both in sight
+    const send = second.getByRole('button', { name: /^Enviar oferta/ });
+    const next = second.getByRole('button', { name: 'Siguiente' });
+    await second.locator('.trades').getByRole('button', { name: /Paseo da Corredoira/ }).click();
+    if (device === 'phone') await next.click();
+    await second.locator('.trades').getByRole('button', { name: /Catedral de Tui/ }).click();
+    if (device === 'phone') await next.click();
+    await look(second, device, 'j13-proponer-enviar');
+    await send.click();
+    await first.getByRole('tab', { name: /Tratos/ }).click();
+    await first.getByRole('button', { name: 'Contraoferta' }).waitFor({ timeout: 15000 });
+    await look(first, device, 'j14-oferta');
+    await first.getByRole('button', { name: 'Contraoferta' }).click();
+    await look(first, device, 'j15-contraoferta');
+    await first.locator('.trades').getByRole('button', { name: 'Añadir 10' }).first().click();
+    await press(first.locator('.trades'), /^Enviar/);
+    await press(second, 'Aceptar');
+    // a notice never covers the question
+    const covered = await second.evaluate(() => { const q = document.querySelector('[role=alertdialog] p').getBoundingClientRect(); return [...document.querySelectorAll('.toast')].some((n) => { const r = n.getBoundingClientRect(); return r.top < q.bottom && r.bottom > q.top && r.left < q.right && r.right > q.left; }); });
+    assert(!covered, 'the question can be read');
+    await look(second, device, 'j16-aceptar');
+    await press(second.getByRole('alertdialog'), 'Aceptar');
+    await second.getByText('Aceptado').first().waitFor({ timeout: 15000 });
+    await look(second, device, 'j17-trato-hecho');
+    // a word in the chat
+    await second.getByRole('tab', { name: /Chat/ }).click();
+    await second.getByLabel('Escribe en el chat').fill('Boa xogada');
+    await second.getByRole('button', { name: 'Enviar', exact: true }).click();
+    await first.getByRole('tab', { name: /Chat/ }).click();
+    await first.getByText('Boa xogada').waitFor({ timeout: 15000 });
+    await look(first, device, 'j18-chat');
+    for (const [tab, name] of [['Propiedades', 'j19-propiedades'], ['Historial', 'j20-historial']]) {
+      await first.getByRole('tab', { name: tab }).click();
+      await look(first, device, name);
+    }
+    // the end: one gives up, the other wins, and another round from there
+    if (device === 'phone') await second.getByRole('tab', { name: /Tablero/ }).click();
+    await second.locator('.strip.has-mine').click();
+    await look(second, device, 'j21-jugadoras');
+    await press(second, 'Abandonar partida');
+    await look(second, device, 'j22-abandonar');
+    await second.getByRole('alertdialog').getByRole('button').last().click();
+    // a phone was on another tab: the bar says it is over and takes you there
+    if (device === 'phone') await press(first, 'Ver cómo acabó');
+    await first.getByRole('button', { name: /Revancha/ }).waitFor({ timeout: 20000 });
+    await look(first, device, 'j23-final');
+    await look(second, device, 'j24-final-perdiendo');
+    await first.getByRole('button', { name: /Revancha/ }).click();
+    await first.getByRole('button', { name: 'Crear la revancha' }).waitFor();
+    await look(first, device, 'j25-revancha');
+    await first.getByRole('button', { name: 'Crear la revancha' }).click();
+    await first.getByRole('button', { name: 'Empezar partida' }).waitFor();
+    await second.goto(`${BASE}/`);
+    await main(second).getByRole('link', { name: /A de sempre \(revancha\).*Sala de espera/ }).waitFor();
+    await look(second, device, 'j26-inicio-con-partidas');
+    await second.goto(`${BASE}/games`);
+    await look(second, device, 'j27-partidas');
+  },
+
+  /** your people and your account: friends by @nick, and every page of the menu, there and back */
+  async people(device) {
+    const ana = await member(device, 'Ana'), bea = await member(device, 'Bea');
+    const { username } = await api(bea.page, 'GET', '/me');
+    // (a phone has them in tabs, a computer all in sight)
+    const section = async (page, name) => { if (device === 'phone') await page.getByRole('tab', { name }).click(); };
+    await ana.page.goto(`${BASE}/`);
+    await ana.page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Amigas' }).click();
+    await ana.page.getByRole('heading', { name: 'Aún no tienes amistades' }).waitFor();
+    await look(ana.page, device, 'p1-amistades-vacio');
+    // the square leads straight to where somebody is added
+    await ana.page.goto(`${BASE}/`);
+    await ana.page.getByRole('link', { name: 'Trae a tu gente' }).click();
+    await ana.page.getByLabel('@nick o código de amistad').fill(`@${username}`);
+    await ana.page.getByRole('button', { name: 'Enviar solicitud' }).click();
+    await ana.page.getByText('Solicitud enviada a Bea.').waitFor();
+    // the one asked finds it from the top bar
+    await bea.page.goto(`${BASE}/`);
+    await bea.page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: /^Amigas/ }).click();
+    await section(bea.page, /Solicitudes/);
+    await look(bea.page, device, 'p2-solicitud');
+    await bea.page.getByRole('button', { name: 'Aceptar a Ana' }).click();
+    await bea.page.getByText('Ana y tú ya tenéis amistad.').waitFor();
+    await section(bea.page, /^Amistades/);
+    await bea.page.getByRole('link', { name: /Ana/ }).first().click();
+    await bea.page.waitForURL(/\/friends\/\d+/);
+    await bea.page.getByRole('heading', { name: 'Ana' }).first().waitFor();
+    await look(bea.page, device, 'p3-perfil-ajeno');
+    // and seats her straight away in a room
+    const id = await room(ana);
+    await ana.page.goto(`${BASE}/games/${id}`);
+    await ana.page.getByRole('button', { name: 'Invitar amistades' }).click();
+    const sheet = ana.page.getByRole('dialog', { name: 'Invitar amistades' });
+    await sheet.getByRole('checkbox', { name: /Bea/ }).check();
+    await look(ana.page, device, 'p4-invitar-amistades');
+    await sheet.getByRole('button', { name: /^Invitar/ }).click();
+    await ana.page.locator('.players').getByText('Bea', { exact: true }).waitFor();
+    await bea.page.goto(`${BASE}/`);
+    await bea.page.locator('main').getByRole('link', { name: /Sala dos domingos.*Sala de espera/ }).click();
+    await inRoom(bea.page, id);
+
+    // the account: each page says what it is, marks itself in the menu and has a way back
+    const { page } = ana;
+    for (const [i, name] of ['Perfil', 'Logros', 'Ajustes', 'Cómo se juega'].entries()) {
+      await page.goto(`${BASE}/`);
+      await page.locator('.account button.who').click();
+      if (!i) await look(page, device, 'p5-menu');
+      await page.locator('#account-menu').getByRole('link', { name: new RegExp(`^${name}`) }).click();
+      await page.waitForURL((u) => u.pathname !== new URL(`${BASE}/`).pathname);
+      await page.locator('main h1').first().waitFor();
+      await look(page, device, `p6-${name.toLowerCase().normalize('NFD').replace(/[^a-z]+/g, '')}`);
+      const at = page.url();
+      await page.locator('main').getByRole('link', { name: /^Volver a/ }).first().click();
+      await page.waitForURL((u) => u.href !== at);
+      await page.locator('main h1').first().waitFor({ state: 'attached' });
+    }
+    // the profile is changed and it is seen at once
+    await page.goto(`${BASE}/profile`);
+    await page.getByRole('link', { name: /Editar/ }).first().click();
+    if (device === 'phone') await page.getByRole('button', { name: /^Nombre/ }).click(); // a phone edits one thing at a time
+    await page.getByLabel('Nombre visible').fill('Ana de Teis');
+    await look(page, device, 'p7-editar');
+    await page.getByRole('button', { name: /^Guardar/ }).first().click();
+    await page.locator('.account').getByText('Ana de Teis').waitFor({ state: 'attached' });
   },
 
   // -------------------------------------------------------------- the administration

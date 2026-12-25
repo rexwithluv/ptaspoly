@@ -85,7 +85,7 @@ const browser = await chromium.launch();
 const stamp = Date.now();
 
 const ADDRESS = { f: /En femenino/, m: /En masculino/, n: /Sin género/ };
-const HOME_START = { f: 'invita a tus amigas', m: 'invita a tus amigos', n: 'invita a tu gente' };
+const HOME_START = { f: 'comparte el enlace con tus amigas', m: 'comparte el enlace con tus amigos', n: 'comparte el enlace con tu gente' };
 const INVITE_FRIEND = { f: 'Invitar a una amiga a la app', m: 'Invitar a un amigo a la app', n: 'Invitar a alguien a la app' };
 async function newPlayer(name, device, address = 'f') {
   const ctx = await browser.newContext({ ...(device ? devices[device] : { viewport: { width: 1280, height: 900 } }), locale: 'es-ES' });
@@ -1539,7 +1539,7 @@ await axe(cris.page, 'news (gl)');
   await visitor.waitForURL(/\/hello$/);
   await visitor.getByRole('heading', { name: 'Compra calles, construye casiñas y arruina a tu gente' }).waitFor();
   await visitor.getByRole('heading', { name: 'Campus USC (Santiago)' }).waitFor();
-  assert(!/boyberry/i.test(await visitor.content()), 'the boards for adults are not on the front page');
+  assert(!/boyberry/i.test((await visitor.content()).replace(/<style[^]*?<\/style>/g, '')), 'the boards for adults are not on the front page');
   assert(await visitor.getByRole('link', { name: 'Crear cuenta' }).count() === 2, 'the way in, at the top and at the end');
   await axe(visitor, 'front page');
   await visitor.screenshot({ path: `${SHOTS}/portada.png`, fullPage: true });

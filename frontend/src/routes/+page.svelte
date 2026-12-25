@@ -32,8 +32,16 @@
   /** games where it is your turn, the most urgent first */
   const mine = $derived(turns.games.filter(waitsForYou).sort((a, b) => deadline(a) - deadline(b)));
 
+  /** the rooms you are in, waiting for them to start: when nothing else calls you */
+  const rooms = $derived(turns.games.filter((g) => g.status === 'lobby').slice(0, 3));
+
   /** the practice game under way; it is offered until you have played a real one */
   const practice = $derived(turns.games.find((g) => g.practice && g.status === 'active')?.id ?? null);
+
+  /** somebody who has not played yet: their first game goes before the rest (and the practice, unless put off) */
+  const fresh = $derived(!!home && !home.started && turns.loaded && !turns.games.length);
+  let putOff = $state(false);
+  onMount(() => { try { putOff = localStorage.getItem('ptaspoly.practice') === 'later'; } catch { /* ignore */ } });
 
   // who waits for you and the news go with the turns: a move somewhere, and they are asked again
   const moves = $derived(turns.games.map((g) => `${g.id}:${g.turn_number}:${g.status}`).join());
@@ -59,20 +67,32 @@
 
 <svelte:head><title>{mine.length ? `(${mine.length}) ` : ''}{APP_NAME}</title></svelte:head>
 
-<div class="container home">
+<div class="container home" class:one={fresh && !home?.almost.length}>
   <h1 class="for-reader">{greeting}</h1>
   <Plaza plaza={home?.plaza ?? null} {now} />
 
   <!-- a game waiting for you goes before anything else -->
+  {#snippet learning()}
+    {#if practice || (home && !home.started)}<div class="learn"><PracticeCard going={practice} quiet={putOff && !practice} /></div>{/if}
+  {/snippet}
   {#snippet starting()}
     <VerifyNotice />
-    {#if practice || (home && !home.started)}<div class="learn"><PracticeCard going={practice} /></div>{/if}
+    {@render learning()}
+  {/snippet}
+  {#snippet ways()}
+    <a class="btn" class:secondary={!fresh || !putOff} href="{base}/games/new"><Icon name="dice" />{t('games.new')}</a>
+    <a class="btn secondary" href="{base}/games/public"><Icon name="people" />{t('home.tile.find')}</a>
   {/snippet}
 
   <div class="cols">
-    {#if !mine.length}{@render starting()}{/if}
+    {#if fresh}{#if !putOff}{@render learning()}{/if}
+    {:else if !mine.length}{@render starting()}{/if}
     <section class="turn card" aria-labelledby="home-turn">
-      {#if mine.length}
+      {#if fresh}
+        <h2 id="home-turn">{t('home.first')}</h2>
+        <p>{t('home.first_text', { g: session.me?.address })}</p>
+        <div class="start">{@render ways()}</div>
+      {:else if mine.length}
         <h2 id="home-turn">{t('home.your_turn', { n: mine.length })}</h2>
         <ul>
           {#each mine.slice(0, 3) as g, i (g.id)}
@@ -94,19 +114,24 @@
         {#if mine.length > 3}<a class="btn secondary" href="{base}/games">{t('home.all_games')}</a>{/if}
       {:else}
         <h2 id="home-turn">{turns.loaded ? t('home.no_turn') : t('common.loading')}</h2>
+        {#if rooms.length}
+          <ul>
+            {#each rooms as g (g.id)}
+              <li><a class="game" href="{base}/games/{g.id}"><span class="info"><strong>{g.name}</strong><span class="small muted">{t('lobby.title')} · {g.players.join(', ')}</span></span><Icon name="next" /></a></li>
+            {/each}
+          </ul>
+        {/if}
       {/if}
     </section>
-    {#if mine.length}{@render starting()}{/if}
+    {#if fresh}<VerifyNotice />{#if putOff}{@render learning()}{/if}
+    {:else if mine.length}{@render starting()}{/if}
 
     <div class="side">
-      <nav class="start" aria-label={t('home.begin')}>
-        <a class="btn secondary" href="{base}/games/new"><Icon name="dice" />{t('games.new')}</a>
-        <a class="btn secondary" href="{base}/games/public"><Icon name="people" />{t('home.tile.find')}</a>
-      </nav>
+      {#if !fresh}<nav class="start" aria-label={t('home.begin')}>{@render ways()}</nav>{/if}
       {#if home?.almost.length}<div class="almost"><AlmostCard almost={home.almost} link /></div>{/if}
     </div>
 
-    {#if home}<div class="paper-side"><Xornal bind:news={home.news} {now} {quiet} /></div>{/if}
+    {#if home && (!fresh || home.news.length)}<div class="paper-side"><Xornal bind:news={home.news} {now} {quiet} /></div>{/if}
   </div>
 </div>
 
@@ -125,11 +150,16 @@
     .almost { display: block; }
     .cols > :global(*) { grid-column: 1; }
     .cols > .side { grid-column: 2; }
+    .home.one { max-width: 760px; }
+    .one .cols { grid-template-columns: minmax(0, 1fr); }
+    .one .side { display: none; }
   }
 
   /* your turns: the most urgent one big, with its little board */
   .turn { display: grid; gap: 8px; }
   .turn h2 { margin: 0; font-size: 1.15rem; }
+  .turn p { margin: 0; }
+  @media (max-width: 479px) { .turn .start { grid-template-columns: minmax(0, 1fr); } }
   .turn ul { list-style: none; margin: 0; padding: 0; }
   .turn li + li { border-top: 1px solid var(--line); }
   .turn .game { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; }

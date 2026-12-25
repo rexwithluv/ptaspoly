@@ -42,13 +42,29 @@
   let rulesOpen = $state(false);
   let shareOpen = $state(false);
 
+  /** one thing at a time: a second press while the first is on its way does nothing */
+  let busy = $state(false);
   async function run(fn: () => Promise<void>) {
+    if (busy) return;
+    busy = true;
     error = null;
-    try { await fn(); } catch (err) { error = errorMessage(err instanceof ApiError ? err.code : undefined); }
+    try { await fn(); } catch (err) { error = errorMessage(err instanceof ApiError ? err.code : undefined); } finally { busy = false; }
   }
   const join = () => run(async () => onchange(await api(`/games/${game.id}/join`, { method: 'POST', body: {} })));
   const start = () => run(async () => onchange(await api(`/games/${game.id}/start`, { method: 'POST' })));
-  const leave = () => run(async () => { await api(`/games/${game.id}/leave`, { method: 'POST' }); goto(`${base}/games`); });
+  /** who created the room is asked first: it passes to somebody else, or goes with them */
+  async function leave() {
+    if (me?.is_creator) {
+      const heir = game.participants.find((p) => !p.is_me && !p.is_bot);
+      if (!(await askConfirm(heir
+        ? { title: t('lobby.leave_title'), body: t('lobby.leave_heir', { name: heir.name }), confirm: t('lobby.leave') }
+        : { title: t('lobby.leave_title'), body: t('lobby.leave_last'), confirm: t('lobby.leave_delete'), danger: true }))) return;
+    }
+    await run(async () => {
+      await api(`/games/${game.id}/leave`, { method: 'POST' });
+      await goto(`${base}/games`);
+    });
+  }
   /* the creator takes someone out of the room before it starts (#34): they cannot come back */
   async function remove(p: Game['participants'][number]) {
     // a bot (#250) can be added again at any time: no question
@@ -131,7 +147,7 @@
       <div class="fill">
         {#if seatsLeft > 0}
           <button class="secondary" onclick={openFriends}><Icon name="people" size="1.6em" />{t('friends.invite_friends')}</button>
-          {#if me.is_creator}<button class="secondary" onclick={addBot}><Icon name="bot" size="1.6em" />{t('lobby.add_bot')}</button>{/if}
+          {#if me.is_creator}<button class="secondary" onclick={addBot} disabled={busy}><Icon name="bot" size="1.6em" />{t('lobby.add_bot')}</button>{/if}
         {/if}
         <button class="secondary" onclick={() => { askDoor(); shareOpen = true; }}><Icon name="share" size="1.6em" />{t('lobby.share_link')}</button>
       </div>
@@ -165,16 +181,16 @@
   <div class="cols">
     <!-- who arrives with the link sees first what they are joining -->
     {#if me}{@render table()}{@render about()}{:else}{@render about()}{@render table()}{/if}
-    {#if me}<button class="quiet danger small leave" onclick={leave}><Icon name="alert" />{t('lobby.leave')}</button>{/if}
+    {#if me}<button class="quiet danger small leave" onclick={leave} disabled={busy}><Icon name="alert" />{t('lobby.leave')}</button>{/if}
     <div class="dock" bind:clientHeight={dockHeight}>
       <ErrorBox message={error} />
       {#if !me && seatsLeft <= 0}
         <p><strong>{t('lobby.full')}</strong></p>
         <p class="muted">{t('lobby.full_help')}</p>
       {:else if !me}
-        <button class="big" onclick={join}>{t('lobby.join')}</button>
+        <button class="big" onclick={join} disabled={busy}>{t('lobby.join')}</button>
       {:else if me.is_creator}
-        <button class="big" onclick={start} disabled={game.participants.length < 2} aria-describedby={game.participants.length < 2 ? 'need-players' : undefined}>{t('lobby.start')}</button>
+        <button class="big" onclick={start} disabled={busy || game.participants.length < 2} aria-describedby={game.participants.length < 2 ? 'need-players' : undefined}>{t('lobby.start')}</button>
         {#if game.participants.length < 2}<p class="muted" id="need-players">{t('lobby.need_players')}</p>{/if}
       {:else}
         <p><strong>{host ? t('lobby.waiting_for', { name: host.name }) : t('lobby.waiting_creator')}</strong></p>
@@ -220,7 +236,7 @@
     <p class="muted">{t('lobby.invite_new_help', { n: INVITE.max_uses, days: INVITE.expires_days })}</p>
     <ErrorBox message={error} />
     {#if invite}<CopyLink value={invite} label={t('admin.link')} title={game.name} autocopy />
-    {:else}<button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button>{/if}
+    {:else}<button class="secondary" onclick={createInvite} disabled={busy}>{t('lobby.create_invite')}</button>{/if}
     {/if}
   </Sheet>
 {/if}
@@ -246,7 +262,7 @@
           </label></li>
         {/each}
       </ul>
-      <button onclick={inviteFriends} disabled={!picked.length}>{t('friends.invite_n', { n: picked.length })}</button>
+      <button onclick={inviteFriends} disabled={busy || !picked.length}>{t('friends.invite_n', { n: picked.length })}</button>
       <p class="small muted center">{t('friends.seats_left', { n: seatsLeft })}</p>
     {/if}
   </Sheet>

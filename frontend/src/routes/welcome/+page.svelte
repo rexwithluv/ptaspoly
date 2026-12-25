@@ -10,7 +10,8 @@
   import { session } from '$lib/session.svelte';
 
   function done() {
-    try { localStorage.setItem('ptaspoly.onboarding', 'done'); } catch { /* ignore */ }
+    // (home does not put the practice first again)
+    try { localStorage.setItem('ptaspoly.onboarding', 'done'); localStorage.setItem('ptaspoly.practice', 'later'); } catch { /* ignore */ }
     goto(next ?? `${base}/`);
   }
   const next = $derived(nextOf(page.url, base));

@@ -88,6 +88,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - Si un enlace del correo ha caducado, ahí mismo puedes pedir otro.
 - Si algo falla al activar los avisos, al aceptar las condiciones o al pedir más partidas terminadas, la app lo dice.
 - En el Inicio, si te toca jugar, eso va lo primero.
+- Las subastas que esperan tu puja van antes que «Jugar en automático» y, en el móvil, la barra de abajo te lleva a ellas.
+- Al salir de una sala que has creado, la app pregunta antes y dice quién se queda con ella, o que se borra.
+- En la sala, pulsar dos veces seguidas ya no repite la acción.
+- En el móvil, si la partida acaba mientras miras otra pestaña, la barra de abajo te lo dice y te lleva al final.
+- En el móvil, un aviso podía tapar lo que se te estaba preguntando, por ejemplo al aceptar un trato. Ahora sale arriba.
+- Si acabas de crear la cuenta, el Inicio te propone tu primera partida, y no insiste con la de práctica si has dicho «Ahora no».
+- El Inicio enseña las salas en las que esperas cuando no te toca en ninguna partida.
+- Los tratos se leen mejor: «Paseo da Corredoira y 10 ptas», sin una coma en medio.
 - Una sala completa lo dice, en lugar de enseñar un «Unirme» que no funcionaba.
 - Con la verificación en dos pasos, cambiar la contraseña desde el correo ya no te deja entrar sin el código.
 

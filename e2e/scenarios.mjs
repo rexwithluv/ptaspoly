@@ -1262,9 +1262,10 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   log('the practice game: advice read once, bots that answer at once, no clock, and it leaves nothing behind');
 }
 
+// from here on Bea opens the games: each account can create twenty a day
 // ---------------------------------------------------------------- the space bar rolls the dice, but not while you write
 {
-  const K = await startGame([ana, bea]), who = K.first, page = who.page, was = page.viewportSize(), turn = async () => (await api(who, 'GET', `/games/${K.gid}`)).state.phase;
+  const K = await startGame([bea, ana]), who = K.first, page = who.page, was = page.viewportSize(), turn = async () => (await api(who, 'GET', `/games/${K.gid}`)).state.phase;
   await page.setViewportSize({ width: 1280, height: 800 });
   await api(who, 'POST', '/test/dice', { rolls: [[1, 2]] });
   await open(who, K.gid);
@@ -1297,7 +1298,7 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
 {
   const prefs = async (on) => { for (const p of [ana, bea]) await api(p, 'PATCH', '/me', { ui_prefs: { ...(await api(p, 'GET', '/me')).ui_prefs, auto_end: on } }); };
   await prefs(true);
-  const E = await startGame([ana, bea]), who = E.first, page = who.page, mine = async () => (await api(who, 'GET', `/games/${E.gid}`)).my_turn;
+  const E = await startGame([bea, ana]), who = E.first, page = who.page, mine = async () => (await api(who, 'GET', `/games/${E.gid}`)).my_turn;
   await api(who, 'POST', '/test/dice', { rolls: [[1, 2], [1, 3], [2, 3]] });
   await open(who, E.gid);
   await act(page, 'Tirar los dados');

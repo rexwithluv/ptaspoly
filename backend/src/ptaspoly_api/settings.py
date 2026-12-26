@@ -105,6 +105,11 @@ class Settings(BaseSettings):
     # the running release, set when the image is built (v1.2.3 or sha-xxxxxxx; "dev" locally)
     version: str = "dev"
 
+    # the mailbox in a PRIVATE GitHub repository («owner/name»): one unsigned issue per message. Empty: it stays here.
+    # The key (only the worker needs it) can be limited to that repository. See docs/DEPLOY.md
+    mailbox_repo: str = Field(default="", pattern=r"^([\w.-]+/[\w.-]+)?$")
+    mailbox_token: str = ""
+
     # monitoring: "json" in production (one JSON object per log line)
     log_format: Literal["text", "json"] = "text"
     # dead man's switch (e.g. Healthchecks.io): the worker pings this URL every few minutes

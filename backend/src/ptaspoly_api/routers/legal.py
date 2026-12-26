@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from fastapi import APIRouter
@@ -10,10 +11,12 @@ from ..services.games import error
 from ..settings import get_settings
 
 router = APIRouter(prefix="/legal", tags=["legal"])
+# {if:github}…{/if} only when the mailbox has a repository connected, {if:no-github}…{/if} only when it has not
+CONDITION = re.compile(r"\{if:(no-)?github\}(.*?)\{/if\}", re.DOTALL)
 
 
 def _render(path, s) -> str:
-    text = path.read_text("utf-8")
+    text = CONDITION.sub(lambda m: m[2] if bool(m[1]) != bool(s.mailbox_repo) else "", path.read_text("utf-8"))
     for key, value in {
         "{app}": s.app_name,
         "{controller}": s.data_controller,

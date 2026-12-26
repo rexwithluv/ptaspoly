@@ -426,7 +426,53 @@ Sin estas URLs no se envía nada.
 kubectl -n ptaspoly logs deploy/backend -c api --since=1h | grep -E '"level": "(warning|error)"'
 ```
 
-## 8. Recursos
+## 8. El buzón en GitHub (opcional)
+
+Cada mensaje del buzón crea una issue, **sin decir quién lo escribió**, en un repositorio privado tuyo. Desde allí vuelve cómo va: quien escribió ve «En ello» o «Hecho» y recibe un aviso cuando está. Nada se contesta ni se cierra solo.
+
+1. **Crea un repositorio privado** en GitHub, por ejemplo `ptaspoly-buzon`. Si no es privado, no se envía nada.
+2. **Crea una clave limitada** en [github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new):
+   - *Repository access*: «Only select repositories», y solo ese repositorio;
+   - *Permissions*: «Issues», «Read and write». «Metadata» se añade sola;
+   - tiene que crearla la cuenta dueña del repositorio: es la única que puede borrar issues.
+3. **Guárdala en el Secret.** El primer comando la pide sin enseñarla ni dejarla en el historial:
+
+   ```bash
+   read -rs CLAVE
+   ```
+
+   ```bash
+   kubectl -n ptaspoly patch secret ptaspoly-secrets --type merge -p "{\"stringData\":{\"PTASPOLY_MAILBOX_TOKEN\":\"$CLAVE\"}}"; unset CLAVE
+   ```
+
+4. **Pon el repositorio** en `deploy/instance.env`:
+
+   ```bash
+   echo 'PTASPOLY_MAILBOX_REPO=tu-usuario/ptaspoly-buzon' >> deploy/instance.env
+   ```
+
+5. **Aplica:**
+
+   ```bash
+   kubectl apply -k .
+   ```
+
+| En la issue | Lo que ve quien escribió |
+|---|---|
+| Abierta | Recibido |
+| Con la etiqueta `en-ello` | En ello |
+| Cerrada como completada, con un hito `v3.2.0` | «Hecho» y un aviso, cuando esa versión esté desplegada. Hasta entonces, «En ello» |
+| Cerrada como completada, sin hito de versión | «Hecho» y un aviso, en unos minutos |
+| Cerrada como no planeada o duplicada | «Leído», sin aviso |
+
+- **Al cerrar la issue,** el mensaje pasa a «Archivados» en el panel, y aún puedes contestarlo. Si la vuelves a abrir, vuelve a «Sin contestar».
+- **Borradores:** el último comentario que empiece por `Borrador:` aparece en el panel, listo para revisarlo y enviarlo.
+- **No cambies la primera línea** de la issue: es la que la une a su mensaje.
+- **Los cambios tardan** hasta 5 minutos en verse en la app.
+- **Si algo falla** (la clave caducó, el repositorio no existe o es público), lo dice el resumen de Administración. Los mensajes esperan y salen al arreglarlo.
+- **Para dejarlo,** quita `PTASPOLY_MAILBOX_REPO` y aplica. Las issues que ya existan se quedan en GitHub.
+
+## 9. Recursos
 
 | Pod | requests | limits |
 |---|---|---|
@@ -436,7 +482,7 @@ kubectl -n ptaspoly logs deploy/backend -c api --since=1h | grep -E '"level": "(
 | mariadb | 50m / 192Mi | — / 512Mi |
 | backup (unos segundos al día) | 20m / 64Mi | 500m / 256Mi |
 
-## 9. Problemas frecuentes
+## 10. Problemas frecuentes
 
 - **`ImagePullBackOff`:** los paquetes de GHCR son privados (ver el paso 1).
 - **Error 502 o timeout desde fuera:** comprueba la NetworkPolicy `allow-traefik` (paso 0.2). Para descartarla, bórrala temporalmente:

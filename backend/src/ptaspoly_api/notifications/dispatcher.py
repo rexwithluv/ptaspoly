@@ -40,6 +40,7 @@ GAME_KINDS = (
     "chat_mention",  # someone wrote your @nick in the game chat (#217)
     "new_version",  # the app has new functions (#339): once per version
     "feedback_reply",  # the administration answered what you left in the mailbox
+    "feedback_done",  # what you left in the mailbox is done
 )
 STILL_ON_AUTOPILOT = ("game_finished",)  # the only news from a game you left to the bank
 FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
@@ -211,6 +212,8 @@ class Dispatcher:
             kind = f"trade_result.{p.get('result', 'rejected')}"
         elif kind == "trade_offer" and p.get("counter"):
             kind = "trade_offer.counter"
+        elif kind == "feedback_done" and p.get("version"):
+            kind = "feedback_done.version"
         title = t(loc, f"{kind}.title")
         body = t(loc, f"{kind}.body", **params)
         url = f"{base}/games/{p['game_public_id']}" if p.get("game_public_id") else f"{base}/"
@@ -218,7 +221,7 @@ class Dispatcher:
             url = f"{base}/friends"
         elif note.kind == "new_version":
             url = f"{base}/news"
-        elif note.kind == "feedback_reply":
+        elif note.kind in ("feedback_reply", "feedback_done"):
             url = f"{base}/feedback"
         return Message(
             title=title, body=body, url=url, tag=f"{note.kind}:{p.get('game_public_id', '')}",

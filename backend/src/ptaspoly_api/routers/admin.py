@@ -38,7 +38,7 @@ from ..models import (
     User,
 )
 from ..security import get_current_user, log_security_event, revoke_sessions
-from ..services import access, signup
+from ..services import access, mailbox_issues, signup
 from ..services import feedback as feedback_svc
 from ..services import games as svc
 from ..services import reports as reports_svc
@@ -91,7 +91,7 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
         "games": {k: int(games.get(k, 0)) for k in ("lobby", "active", "finished", "abandoned")},
         "access_requests": {"pending": access.pending_count(db)},
         "reports": {"open": reports_svc.open_count(db)},
-        "feedback": {"open": feedback_svc.open_count(db)},
+        "feedback": {"open": feedback_svc.open_count(db), "problem": mailbox_issues.problem(db)},
         # what the «stuck» filter shows: turns nobody played on time and games idle for days
         "stuck_games": {
             "count": _count(db, _filtered(select(func.count()).select_from(Game), "stuck", last, now)),

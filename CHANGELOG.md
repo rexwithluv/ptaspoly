@@ -13,6 +13,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **La política de privacidad cambia** en lo que cuenta del buzón. La app te pedirá aceptarla al entrar.
+
+### Para quien administra
+
+- **El buzón, en un repositorio privado de GitHub (opcional).** Cada mensaje crea una issue sin decir quién lo escribió, y de ella vuelven el estado y un borrador de respuesta que solo ve la administración. Nada se contesta ni se cierra solo. Se activa con `PTASPOLY_MAILBOX_REPO` y `PTASPOLY_MAILBOX_TOKEN`: ver `docs/DEPLOY.md`, sección 8. **Sin ellos todo sigue igual** y no se envía nada.
+- Los mensajes enviados antes de activarlo no salen de la app. Al borrar un mensaje, una cuenta o lo ya vencido, se borra también su issue.
+
 ## [v3.0.0] — 2026-12-26
 
 ### El BoyBerry

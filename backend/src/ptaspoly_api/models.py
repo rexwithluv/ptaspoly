@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.dialects.mysql import MEDIUMBLOB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -582,13 +583,18 @@ class Report(Base):
 
 
 FEEDBACK_STATUSES = ("open", "answered", "archived")
+FEEDBACK_PROGRESS = ("received", "doing", "done", "read")
 
 
 class Feedback(Base):
     """The mailbox (v3): what someone tells the administration, which can answer it once.
 
     It goes with the account of whoever wrote it. ``closed_*`` is the answer or the archiving, and
-    ``read_at`` when they read the answer.
+    ``read_at`` when they read the last news about it (the answer, or that it is done).
+
+    With a private repository connected (services/mailbox_issues.py), each message has an issue there,
+    unsigned; ``progress``, ``done_in`` and ``draft`` come from it. None of that answers or closes a
+    message: only the administration does, here or by closing the issue.
     """
 
     __tablename__ = "feedback"
@@ -604,3 +610,36 @@ class Feedback(Base):
     closed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime)
     read_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # the notice about GitHub was on their screen when they sent it; without it, it never goes there
+    shared: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    issue_number: Mapped[int | None] = mapped_column(Integer)
+    issue_tried_at: Mapped[datetime | None] = mapped_column(DateTime)
+    issue_tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    issue_status: Mapped[str] = mapped_column(String(10), default="open", server_default="open")  # as the issue has it
+    progress: Mapped[str] = mapped_column(String(10), default="received", server_default="received")  # FEEDBACK_PROGRESS
+    done_in: Mapped[str | None] = mapped_column(String(40))  # the version it comes out in, once its issue is closed
+    done_told_at: Mapped[datetime | None] = mapped_column(DateTime)
+    draft: Mapped[str | None] = mapped_column(String(1000))  # an answer to review: only the administration sees it
+
+
+class FeedbackIssueGone(Base):
+    """An issue still to be deleted: its message was deleted here. Nothing about who wrote it."""
+
+    __tablename__ = "feedback_issue_gone"
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    feedback_id: Mapped[int] = mapped_column(BigId)
+    issue_number: Mapped[int | None] = mapped_column(Integer)  # None: it may exist, look for it
+    written_at: Mapped[datetime] = mapped_column(DateTime)
+    next_try_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class FeedbackSync(Base):
+    """One row: how far the worker has read the issues, and what is wrong with the connection."""
+
+    __tablename__ = "feedback_sync"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    read_until: Mapped[datetime | None] = mapped_column(DateTime)
+    problem: Mapped[str | None] = mapped_column(String(20))  # services/mailbox_issues.PROBLEMS

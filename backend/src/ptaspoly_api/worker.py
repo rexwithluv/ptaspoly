@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import signal
+import threading
 import time
 from pathlib import Path
 
@@ -18,7 +19,7 @@ from ptaspoly_engine import SecureDice
 from .db import get_sessionmaker, utcnow
 from .logs import setup_logging
 from .notifications.dispatcher import Dispatcher
-from .services import access, achievements, bots, changelog, prayers, retention
+from .services import access, achievements, bots, changelog, mailbox_issues, prayers, retention
 from .services.auctions import resolve_answered, resolve_due
 from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
@@ -37,6 +38,8 @@ class Worker:
         self.dice = SecureDice()
         self.sessions = get_sessionmaker()
         self.running = True
+        self.mailbox = mailbox_issues.Mailbox(self.sessions, self.settings)
+        self.mailbox_thread: threading.Thread | None = None
         self.last_purge = 0.0
         self.last_ping = float("-inf")  # the first ping goes out at once, whatever the uptime
         self.failing = False
@@ -89,6 +92,9 @@ class Worker:
             self.dispatcher.process_pending(db)
         with self.sessions() as db:
             access.send_mails(db, self.dispatcher.notifiers.get("email"), self.settings)
+        if not (self.mailbox_thread and self.mailbox_thread.is_alive()):  # aside: a slow GitHub does not hold the turns
+            self.mailbox_thread = threading.Thread(target=self.mailbox.step, name="mailbox", daemon=True)
+            self.mailbox_thread.start()
         if time.monotonic() - self.last_purge > PURGE_EVERY_SECONDS:
             with self.sessions() as db:
                 removed = retention.purge(db, self.settings)

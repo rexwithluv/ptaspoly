@@ -49,6 +49,9 @@ spec:
             # dead man's switch: pinged every 5 minutes, /fail when a tick fails (docs/DEPLOY.md, 7)
             - name: PTASPOLY_HEALTHCHECK_WORKER_URL
               valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_HEALTHCHECK_WORKER_URL, optional: true } }
+            # the mailbox in a private GitHub repository (docs/DEPLOY.md, 8): only the worker has the key
+            - name: PTASPOLY_MAILBOX_TOKEN
+              valueFrom: { secretKeyRef: { name: ptaspoly-secrets, key: PTASPOLY_MAILBOX_TOKEN, optional: true } }
           livenessProbe:
             # Bare Python, without importing the app: the probe runs inside the worker's container and shares
             # its memory limit. `cli check-worker` loads the whole backend (~160 MiB) and got the worker OOMKilled.

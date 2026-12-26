@@ -53,7 +53,7 @@ def test_a_message_its_answer_and_the_mark_that_goes(register, db):
     box = _box(admin)
     assert box["counts"] == {"open": 1, "answered": 0, "archived": 0} and box["more"] is False
     assert box["messages"][0]["from"]["name"] == "Ana" and box["messages"][0]["app_version"]
-    assert admin.get(f"{API}/admin/overview").json()["feedback"] == {"open": 1}
+    assert admin.get(f"{API}/admin/overview").json()["feedback"] == {"open": 1, "problem": None}
 
     done = _answer(admin, mid, " Lo apuntamos ")
     assert done.status_code == 200, done.text

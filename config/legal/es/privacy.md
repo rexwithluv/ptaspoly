@@ -1,6 +1,6 @@
 # Política de privacidad
 
-_Última actualización: 24 de diciembre de 2026._
+_Última actualización: 26 de diciembre de 2026._
 
 **{app}** es un juego de mesa por turnos para jugar con tu gente: sin ánimo de lucro, sin publicidad y sin dinero real. Es solo para mayores de 18 años.
 
@@ -21,7 +21,7 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Tu perfil: portada, frase (opcional), desde cuándo juegas, tus números y tus últimas partidas | Que lo vean tus amistades | Ejecución del servicio |
 | Tus logros: cuáles has conseguido, cuándo y con qué jugada (por ejemplo, la hora de un turno), y los premios que llevas puestos | Que veas tu progreso y que tus amistades vean los que has conseguido | Ejecución del servicio |
 | Mensajes del chat de cada partida, con las imágenes que envíes | Hablar con el resto de participantes de esa partida | Ejecución del servicio |
-| Lo que dejas en el buzón: el tipo de mensaje, lo que escribas y la respuesta | Que la administración lo lea, te conteste y mejore el juego | Interés legítimo en atender a quien juega y mejorar el juego (art. 6.1.f RGPD) |
+| Lo que dejas en el buzón: el tipo de mensaje, lo que escribas y la respuesta | Que la administración lo lea, lo ordene, te conteste y mejore el juego | Interés legítimo en atender a quien juega y mejorar el juego (art. 6.1.f RGPD) |
 | Denuncias que envías: qué denuncias (un mensaje del chat o a una persona), el motivo, lo que escribas y un extracto del mensaje tal como estaba | Que la administración revise el problema y cuide la convivencia | Interés legítimo en mantener un espacio seguro (art. 6.1.f RGPD) |
 | Personas que bloqueas | No ver sus mensajes en el chat ni coincidir en salas públicas | Ejecución del servicio |
 | Ajustes: tema, vista del tablero, sonido, animaciones, zona horaria, horas de silencio y modo vacaciones | Que la app funcione como la configuraste | Ejecución del servicio |
@@ -41,7 +41,9 @@ No usamos analítica, rastreadores, publicidad ni hacemos perfiles comerciales. 
 
 **El Inicio.** Quien juega contigo y tus amistades te ven en su plaza, por orden de quién espera su jugada, quién está jugando y quién entró hace menos; no se dice cuándo entraste. En «O Xornal» sale lo más sonado de tus partidas. A tus amistades que no juegan esa partida solo les cuenta lo que hiciste tú, sin decir qué partida es ni con quién jugabas, y puedes evitarlo ocultando tus últimas partidas en el perfil. De las reacciones se ve cuántas hay, no de quién son.
 
-**El buzón.** Lo que escribes en el buzón lo lee solo quien administra, con tu nombre, y puede contestarte ahí mismo. Puedes borrar cada mensaje cuando quieras, y su respuesta se borra con él.
+**El buzón.** Lo que escribes en el buzón lo lee{if:no-github} solo{/if} quien administra, con tu nombre, y puede contestarte ahí mismo. Puedes borrar cada mensaje cuando quieras, y su respuesta se borra con él.{if:github}
+
+Para ordenar las ideas y los fallos, el texto se copia además en un repositorio **privado** de GitHub, con el tipo de mensaje, la fecha, la versión del juego y un número. **No va tu nombre, ni tu @nick, ni tu correo, ni la respuesta que recibas.** Una herramienta de inteligencia artificial (Claude, de Anthropic) lee esa copia para agrupar lo repetido y preparar borradores. No decide nada ni te contesta: cada respuesta la revisa y la envía una persona. Como el texto se copia tal cual, no escribas en él datos personales, ni tuyos ni de otra gente. Si borras el mensaje o tu cuenta, la copia de GitHub también se borra. Los mensajes que enviaste antes de que existiera esta copia no se han copiado.{/if}
 
 **Denuncias y bloqueos.** Puedes denunciar un mensaje del chat o a una persona, y bloquear a alguien. Quien administra lee el mensaje denunciado, y su imagen si la tiene, para revisar la denuncia; la denuncia guarda un extracto del mensaje tal como estaba. A la persona denunciada no se le avisa, y bloquear tampoco avisa a la otra persona.
 
@@ -49,7 +51,8 @@ No usamos analítica, rastreadores, publicidad ni hacemos perfiles comerciales. 
 Solo con quien hace falta para que el servicio funcione (encargados del tratamiento):
 - El **proveedor del servidor** donde se aloja la aplicación.
 - El **proveedor de correo (SMTP)** que envía los emails.
-- Los **servicios de avisos del navegador** (Apple, Google o Mozilla, según tu dispositivo). Reciben el aviso **cifrado de extremo a extremo** y no pueden leerlo.
+- Los **servicios de avisos del navegador** (Apple, Google o Mozilla, según tu dispositivo). Reciben el aviso **cifrado de extremo a extremo** y no pueden leerlo.{if:github}
+- **GitHub**, que guarda la copia sin nombre de los mensajes del buzón, y **Anthropic**, cuya herramienta Claude ayuda a ordenarlos. Pueden tratar esos textos en Estados Unidos, con las garantías que pide el RGPD: decisiones de adecuación o cláusulas contractuales tipo.{/if}
 
 El resto de participantes de una partida ven tu nombre visible, tu @nick y tus pronombres si los pusiste, tu ficha, tus jugadas y tus mensajes del chat en esa partida, con sus imágenes. Nunca ven tu correo.
 

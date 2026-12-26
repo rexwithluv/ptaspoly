@@ -42,6 +42,7 @@ from ..models import (
     UserSession,
 )
 from ..settings import Settings, get_settings
+from . import feedback
 
 PRACTICE_DAYS = 7
 
@@ -137,8 +138,9 @@ def delete_users(db: Session, user_ids: list[int]) -> None:
     db.execute(delete(NewsReaction).where(NewsReaction.achievement_id.in_(
         select(Achievement.id).where(Achievement.user_id.in_(user_ids)))))
     for model in (UserSession, PushSubscription, NotificationPreference, EmailToken, Notification,
-                  LegalAcceptance, SecurityEvent, LobbyRemoval, NewsReaction, Achievement, Feedback):
+                  LegalAcceptance, SecurityEvent, LobbyRemoval, NewsReaction, Achievement):
         db.execute(delete(model).where(model.user_id.in_(user_ids)))
+    feedback.drop(db, Feedback.user_id.in_(user_ids))
     db.execute(update(InvitationUse).where(InvitationUse.user_id.in_(user_ids)).values(user_id=None))
     db.execute(update(Invitation).where(Invitation.created_by.in_(user_ids)).values(created_by=None))
     db.execute(update(Game).where(Game.created_by.in_(user_ids)).values(created_by=None))
@@ -180,9 +182,8 @@ def purge(db: Session, settings: Settings | None = None) -> dict[str, int]:
         Report.status != "open", Report.resolved_at < now - timedelta(days=s.retention_report_days),
     )))
     # the mailbox: already answered or archived
-    done["feedback_closed"] = _rowcount(db.execute(delete(Feedback).where(
-        Feedback.status != "open", Feedback.closed_at < now - timedelta(days=s.retention_feedback_days),
-    )))
+    done["feedback_closed"] = feedback.drop(
+        db, Feedback.status != "open", Feedback.closed_at < now - timedelta(days=s.retention_feedback_days))
     done["chat_images"] = expire_chat_images(db, s.retention_chat_image_days)
     lobbies = abandoned_lobbies(db, s.retention_lobby_days)
     delete_games(db, lobbies)

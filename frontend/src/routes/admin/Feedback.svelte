@@ -1,5 +1,6 @@
 <script lang="ts">
   /* The mailbox, for the administration: read, answer (once) or put away. Who wrote it is told only of the answer. */
+  import { base } from '$app/paths';
   import Icon from '$lib/components/Icon.svelte';
   import { api, ApiError } from '$lib/api';
   import { MAX_TEXT, type FeedbackKind } from '$lib/feedback';
@@ -12,8 +13,8 @@
   type Row = { id: number; kind: FeedbackKind; text: string; status: FeedbackStatus; at: string; app_version: string | null; from: Person;
     reply: string | null; replied_at: string | null; replied_by: string | null };
   type Page = { counts: Record<FeedbackStatus, number>; messages: Row[]; more: boolean };
-  let { filter, onfilter, onaccount, oncount }: {
-    filter: FeedbackFilter; onfilter: (f: FeedbackFilter) => void; onaccount: (p: Person) => void; oncount: (open: number) => void;
+  let { filter, reach, onfilter, onaccount, oncount }: {
+    filter: FeedbackFilter; reach?: { push: boolean; email: boolean }; onfilter: (f: FeedbackFilter) => void; onaccount: (p: Person) => void; oncount: (open: number) => void;
   } = $props();
 
   let page = $state<Page | null>(null);
@@ -58,6 +59,13 @@
 <section class="card" aria-labelledby="fb-title">
   <h2 id="fb-title">{t('admin.tab.feedback')}</h2>
   <p class="muted small">{t('admin.fb.help')}</p>
+  {#if reach}
+    <div class="reach small" class:warn={!reach.push && !reach.email}>
+      <Icon name={reach.push || reach.email ? 'bell' : 'alert'} />
+      <p>{t(`admin.fb.reach.${reach.push && reach.email ? 'both' : reach.push ? 'push' : reach.email ? 'email' : 'none'}`)}</p>
+      {#if !reach.push}<a class="btn small secondary" href="{base}/settings#p-notifications">{t('admin.fb.reach.go')}</a>{/if}
+    </div>
+  {/if}
   <Filters label={t('admin.fb.filters')} value={filter} onpick={onfilter}
     items={FEEDBACK_FILTERS.map((f) => ({ key: f, text: t(`admin.fb.filter.${f}`), count: count(f), alert: f === 'open' && !!page?.counts.open }))} />
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
@@ -114,6 +122,9 @@
   h3 { font-size: 1rem; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
   li { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); min-width: 0; }
+  .reach { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .reach p { flex: 1 1 14rem; min-width: 0; }
+  .reach.warn { padding: 8px 12px; border: 1px solid var(--line); border-left: 4px solid var(--bad); border-radius: var(--radius-sm); }
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
   .head time { margin-left: auto; }
   blockquote, .reply { margin: 0; padding: 8px 12px; border-left: 4px solid var(--text); background: var(--surface); border-radius: var(--radius-sm); }

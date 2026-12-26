@@ -34,6 +34,7 @@ from ..models import (
     GameParticipant,
     Invitation,
     Notification,
+    PushSubscription,
     SecurityEvent,
     User,
 )
@@ -92,6 +93,12 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
         "access_requests": {"pending": access.pending_count(db)},
         "reports": {"open": reports_svc.open_count(db)},
         "feedback": {"open": feedback_svc.open_count(db)},
+        # where the notices of those three reach whoever is looking: nowhere at all is worth saying
+        "notices_to_you": {
+            "push": get_settings().push_enabled and bool(
+                _count(db, select(func.count()).select_from(PushSubscription).where(PushSubscription.user_id == admin.id))),
+            "email": get_settings().email_enabled and admin.email_verified_at is not None,
+        },
         # what the «stuck» filter shows: turns nobody played on time and games idle for days
         "stuck_games": {
             "count": _count(db, _filtered(select(func.count()).select_from(Game), "stuck", last, now)),

@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import utcnow
@@ -21,6 +21,7 @@ from ..notifications.dispatcher import tell_admins
 from ..notifications.mail import compose
 from ..security import new_code, new_token, token_hash
 from ..settings import Settings, get_settings
+from . import inbox
 
 log = logging.getLogger(__name__)
 
@@ -30,7 +31,7 @@ MAX_MAIL_ATTEMPTS = 6
 
 
 def pending_count(db: Session) -> int:
-    return int(db.scalar(select(func.count()).select_from(AccessRequest).where(AccessRequest.status == "pending")) or 0)
+    return inbox.waiting(db, "access_requests")
 
 
 def ask(db: Session, email: str, display_name: str, locale: str) -> None:
@@ -60,7 +61,7 @@ def confirm(db: Session, token: str) -> AccessRequest | None:
     req.status, req.confirmed_at, req.token_hash = "pending", now, None
     req.mail = req.mail_link = None  # the confirmation e-mail did its job
     db.flush()
-    tell_admins(db, "access_requests", pending_count(db))
+    tell_admins(db, "access_requests")
     return req
 
 

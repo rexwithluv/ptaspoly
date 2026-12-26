@@ -105,19 +105,20 @@ def test_confirm_only_once_and_not_too_late(client, db):
     assert r.status_code == 400 and r.json()["detail"]["code"] == "invalid_token"
 
 
-def test_admins_hear_about_it_at_most_once_a_day(client, register, db):
+def test_admins_hear_about_it_together_when_they_arrive_together(client, register, db):
     register("Admin", admin=True)
     register("Normal")
     _ask_and_confirm(client, db)
     _ask_and_confirm(client, db, email="iria@example.com")
     notes = db.scalars(select(Notification).where(Notification.kind == "access_requests")).all()
-    assert len(notes) == 1 and notes[0].payload == {"n": 1}
+    assert [n.payload["channel"] for n in notes] == ["push", "email"] * 2
     db.execute(update(User).values(email_verified_at=utcnow()))  # e-mail only goes to verified addresses
     db.commit()
     email = FakeNotifier("email")
-    Dispatcher(notifiers={"email": email}).process_pending(db, ids=[notes[0].id])
-    (_, msg), = email.sent
-    assert msg.url.endswith("/admin?tab=requests") and "1" in msg.body
+    Dispatcher(notifiers={"email": email}).process_pending(db)
+    msg = email.sent[-1][1]
+    assert len([m for _, m in email.sent if m.tag == "access_requests"]) == 1  # the next one waits its turn
+    assert msg.url.endswith("/admin?tab=requests") and "2" in msg.body
 
 
 def test_only_admins_see_and_decide(client, register, db):

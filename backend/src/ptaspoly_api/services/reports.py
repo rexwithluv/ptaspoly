@@ -18,6 +18,7 @@ from ..db import utcnow
 from ..models import REPORT_STATUSES, Game, GameMessage, GameMessageImage, GameParticipant, Report, User
 from ..notifications.dispatcher import tell_admins
 from . import friends as friends_svc
+from . import inbox
 from . import messages as messages_svc
 from .games import bump_activity, display_name, error, participant_of
 
@@ -29,7 +30,7 @@ PAGE = 50
 
 
 def open_count(db: Session) -> int:
-    return int(db.scalar(select(func.count()).select_from(Report).where(Report.status == "open")) or 0)
+    return inbox.waiting(db, "reports")
 
 
 def _readable_message(db: Session, me: User, message_id: int) -> tuple[GameMessage, Game, GameParticipant]:
@@ -76,7 +77,7 @@ def create(db: Session, me: User, kind: str, target_id: int, reason: str, detail
                     game_id=game_id, reason=reason, details=details, excerpt=excerpt, status="open")
     db.add(report)
     db.flush()
-    tell_admins(db, "reports", open_count(db))
+    tell_admins(db, "reports")
     return report
 
 

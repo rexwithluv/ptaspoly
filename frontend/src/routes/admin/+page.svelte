@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import BackLink from '$lib/components/BackLink.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME } from '$lib/brand';
@@ -87,6 +88,11 @@
   // two-step verification is mandatory for the administration (#129): nothing loads without it
   const canAdmin = $derived(!!session.me?.is_admin && !session.me.two_factor_required);
   $effect(() => { if (canAdmin) load(); });
+  // what is dealt with here goes from the number in the menu at once
+  $effect(() => {
+    const n = overview && overview.access_requests.pending + (overview.reports?.open ?? 0) + (overview.feedback?.open ?? 0);
+    if (n !== null) untrack(() => { if (session.me) session.me.admin_waiting = n; });
+  });
   $effect(() => { if (canAdmin && tab === 'requests') { loadRequests(); loadDoor(); } });
   $effect(() => { if (canAdmin && tab === 'reports') loadReports(reportFilter); });
 
@@ -379,7 +385,7 @@
         {#if moreReports}<button class="secondary" onclick={() => loadReports(reportFilter, true)}>{t('admin.rep.more')}</button>{/if}
       </section>
     {:else if tab === 'feedback'}
-      <Feedback filter={feedbackFilter} onfilter={(f) => show('feedback', filter, reportFilter, f)} onaccount={seeAccount} oncount={(open) => { if (overview) overview.feedback = { open }; }} />
+      <Feedback filter={feedbackFilter} reach={overview?.notices_to_you} onfilter={(f) => show('feedback', filter, reportFilter, f)} onaccount={seeAccount} oncount={(open) => { if (overview) overview.feedback = { open }; }} />
     {:else if tab === 'games'}
       <Games {filter} {wide} onfilter={(f) => show('games', f)} />
     {:else if tab === 'users'}

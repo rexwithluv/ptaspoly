@@ -42,8 +42,8 @@
   <div class="account" bind:this={box}>
     <!-- named by what it shows (WCAG 2.5.3): "Ana, menú de tu cuenta" -->
     <button bind:this={button} class="plain who" aria-expanded={open} aria-controls="account-menu" onclick={() => (open = !open)}>
-      <span aria-hidden="true" class="token"><Piece piece={me.piece} color={me.avatar_color} size={30} ring />{#if friends && me.friend_requests}<i class="dot"></i>{/if}</span>
-      <span class="name">{me.display_name}</span><span class="vh">{#if friends && me.friend_requests}, {t('friends.unanswered', { n: me.friend_requests })}{/if}, {t('account.menu')}</span>
+      <span aria-hidden="true" class="token"><Piece piece={me.piece} color={me.avatar_color} size={30} ring />{#if (friends && me.friend_requests) || me.admin_waiting}<i class="dot"></i>{/if}</span>
+      <span class="name">{me.display_name}</span><span class="vh">{#if friends && me.friend_requests}, {t('friends.unanswered', { n: me.friend_requests })}{/if}{#if me.admin_waiting}, {t('account.admin_waiting', { n: me.admin_waiting })}{/if}, {t('account.menu')}</span>
       <span class="caret" aria-hidden="true">▾</span>
     </button>
     <ul id="account-menu" class="menu card" hidden={!open}>
@@ -60,7 +60,7 @@
         <li><a href="{base}/news" aria-current={here('/news') ? 'page' : undefined}>{t('news.title')}<span class="new">{t('news.new')}</span></a></li>
       {/if}
       {#if me.is_admin}
-        <li><a href="{base}/admin" aria-current={here('/admin') ? 'page' : undefined}>{t('admin.title')}</a></li>
+        <li><a href="{base}/admin" aria-current={here('/admin') ? 'page' : undefined}>{t('admin.title')}{#if me.admin_waiting}<span class="new">{me.admin_waiting}<span class="vh"> {t('admin.waiting')}</span></span>{/if}</a></li>
       {/if}
       <li class="sep"><button class="quiet danger out" onclick={() => { open = false; onlogout(); }}><Icon name="alert" />{t('nav.logout')}</button></li>
     </ul>
@@ -89,7 +89,7 @@
   .new { margin-left: 8px; padding: 0 8px; border-radius: var(--radius-tag); background: var(--accent); color: var(--accent-ink); font-size: 0.75rem; font-weight: 800; }
   .sep { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
   .token { display: inline-flex; position: relative; }
-  /* a request waiting (#26): a dot on your token, read out in the button's name */
+  /* a request waiting (#26), or something for the administration: a dot on your token, read out in the button's name */
   .dot { position: absolute; top: -1px; right: -1px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* on a phone the token alone: the name is still read out */

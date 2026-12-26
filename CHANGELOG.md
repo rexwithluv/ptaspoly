@@ -13,6 +13,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Tus mensajes del buzón se leen antes.** La administración se entera de cada uno al momento, y no solo del primero del día. Lo mismo con las denuncias y las solicitudes de acceso.
+
+### Para quien administra
+
+- **Avisos de administración al móvil y también al correo,** por cada mensaje, denuncia o solicitud. Lo que llega en los 15 minutos siguientes va junto en el próximo aviso. Antes salía uno al día como mucho, y el correo solo si fallaba el móvil.
+- **Respetan tus horas de silencio.**
+- **El menú dice cuánto queda por atender,** junto a «Administración» y con un punto en tu ficha. Baja al contestar, archivar o resolver.
+- **El buzón del panel dice por dónde te llegan los avisos,** y te lo advierte si no te puede llegar ninguno. «Sin leer» pasa a llamarse «Sin contestar».
+- **Al desplegar:** nada especial. Sin migraciones ni ajustes nuevos.
+
 ## [v3.0.0] — 2026-12-26
 
 ### El BoyBerry

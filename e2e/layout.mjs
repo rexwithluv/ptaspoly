@@ -318,7 +318,7 @@ const SCREENS = [
   }, ana],
   ['admin-usuarias', '/admin?tab=users', null, ana],
   ['buzon', '/feedback', async (page) => { await page.getByText('Respuesta de').waitFor({ timeout: 5000 }); }, bea],
-  ['admin-buzon', '/admin?tab=feedback', async (page) => { await page.getByRole('button', { name: 'Contestar' }).first().click({ timeout: 5000 }); await page.getByRole('button', { name: 'Enviar respuesta' }).waitFor(); }, ana],
+  ['admin-buzon', '/admin?tab=feedback', async (page) => { await page.getByRole('button', { name: 'Contestar', exact: true }).first().click({ timeout: 5000 }); await page.getByRole('button', { name: 'Enviar respuesta' }).waitFor(); }, ana],
   ['admin-solicitudes', '/admin?tab=requests', null, ana],
   ['portada', '/hello', async (page) => { await page.locator('.show .board').waitFor(); }, guest],
   ['entrar', '/login', null, guest],

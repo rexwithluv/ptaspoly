@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from ..db import utcnow
 from ..i18n import t
 from ..models import Game, GameParticipant, Notification, NotificationPreference, PushSubscription, User
+from ..services import inbox
 from ..settings import Settings, get_settings
 from .base import Delivery, Message, Notifier, Recipient
 from .email import EmailNotifier
@@ -45,8 +46,9 @@ STILL_ON_AUTOPILOT = ("game_finished",)  # the only news from a game you left to
 FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
 ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
 # for the administration: «there are N requests waiting» (#27), «N reports waiting» (#130) and the mailbox,
-# at most once a day each, push or e-mail; the value is the tab of the panel they open
+# by push and also by e-mail; the value is the tab of the panel they open
 ADMIN_KINDS = {"access_requests": "requests", "reports": "reports", "feedback": "feedback"}
+ADMIN_EVERY = timedelta(minutes=15)  # what arrives sooner than this after a notice goes together in the next one
 ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS, *ADMIN_KINDS)
 # e-mail is only a fallback when push is unavailable; frequent kinds default to off
 EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention", "new_version"}
@@ -118,16 +120,35 @@ def enqueue(
     return note
 
 
-def tell_admins(db: Session, kind: str, waiting: int) -> None:
-    """One of ADMIN_KINDS, at most once a day per admin: «there are N waiting».
+def tell_admins(db: Session, kind: str) -> None:
+    """Something of ADMIN_KINDS has just arrived: each admin hears at once, by push and by e-mail.
 
-    Commits what the caller has done first, and then each notice on its own: two people writing at
-    once tell the same administrators, and holding several of those rows would end in a deadlock."""
+    What comes within ADMIN_EVERY of a notice waits for the next one, which says how many there are
+    when it goes out. Commits what the caller has done first, and then each notice on its own: two
+    people writing at once tell the same administrators, and holding several of those rows would end
+    in a deadlock."""
     db.commit()
     admins = db.scalars(select(User.id).where(User.is_admin.is_(True), User.disabled_at.is_(None))).all()
     for admin_id in admins:
-        enqueue(db, admin_id, kind, {"n": waiting}, f"{kind}:{admin_id}:{utcnow().date().isoformat()}")
-        db.commit()
+        for channel in ("push", "email"):  # one each: if the e-mail fails, only the e-mail is sent again
+            _tell(db, admin_id, kind, channel)
+            db.commit()
+
+
+def _tell(db: Session, admin_id: int, kind: str, channel: str) -> None:
+    mine = f"{kind}:{admin_id}:{channel}:"
+    last = db.execute(
+        select(Notification.id, Notification.status, Notification.next_attempt_at)
+        .where(Notification.dedup_key.startswith(mine, autoescape=True)).order_by(Notification.id.desc()).limit(1)
+    ).first()
+    now = utcnow()
+    if last and last.status == "pending" and last.next_attempt_at > now:
+        return  # it has not gone out yet, and it counts when it does
+    # a pending one that is due may be going out right now without this in it: hence another after it.
+    # Named after the one before, so that two people at once add only one.
+    note = enqueue(db, admin_id, kind, {"channel": channel}, f"{mine}{last.id if last else 0}")
+    if note is not None and last:
+        note.next_attempt_at = max(now, last.next_attempt_at + ADMIN_EVERY)
 
 
 def preferences(db: Session, user_id: int) -> dict[tuple[str, str], bool]:
@@ -235,6 +256,16 @@ class Dispatcher:
             note.status = "skipped"
             return
         now = utcnow()
+        if note.kind in ADMIN_KINDS:
+            until = quiet_until(user, now)
+            if until is not None:
+                note.next_attempt_at = until
+                return
+            waiting = inbox.waiting(db, note.kind)
+            if not waiting or not user.is_admin or self._another_due(db, note, now):
+                note.status, note.last_error = "skipped", "answered" if not waiting else "joined" if user.is_admin else "not_admin"
+                return
+            note.payload = {**note.payload, "n": waiting}
         if note.kind in GAME_KINDS:
             if user.away_until and user.away_until > now:
                 note.status, note.last_error = "skipped", "away"  # vacation mode
@@ -261,6 +292,8 @@ class Dispatcher:
             channels = [c for c in ("push", "email") if prefs.get((c, note.kind), True)]
             if note.kind == "test":
                 channels = ["push"]
+            elif note.payload.get("channel"):
+                channels = [note.payload["channel"]]
 
         for channel in channels:
             notifier = self.notifiers.get(channel)
@@ -310,6 +343,14 @@ class Dispatcher:
         else:
             # nothing could deliver it (no channel configured / no subscription): give up quietly
             note.status = "skipped" if not errors else "failed"
+
+    @staticmethod
+    def _another_due(db: Session, note: Notification, now: datetime) -> bool:
+        """The same notice again, later in the queue: after a stop of the worker or the quiet hours, one is enough."""
+        channel = note.payload.get("channel")
+        return bool(channel and db.scalar(select(Notification.id).where(
+            Notification.dedup_key.startswith(f"{note.kind}:{note.user_id}:{channel}:", autoescape=True),
+            Notification.id > note.id, Notification.status == "pending", Notification.next_attempt_at <= now).limit(1)))
 
     @staticmethod
     def _mark_sent(note: Notification, channel: str) -> None:

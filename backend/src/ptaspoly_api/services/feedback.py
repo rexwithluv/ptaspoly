@@ -18,6 +18,7 @@ from ..db import utcnow
 from ..models import FEEDBACK_STATUSES, Feedback, User
 from ..notifications.dispatcher import enqueue, tell_admins
 from ..settings import get_settings
+from . import inbox
 from .games import error
 
 MAX_TEXT = 1000  # of the message and of the answer
@@ -37,7 +38,7 @@ def _clean(text: str) -> str:
 
 
 def open_count(db: Session) -> int:
-    return int(db.scalar(select(func.count()).select_from(Feedback).where(Feedback.status == "open")) or 0)
+    return inbox.waiting(db, "feedback")
 
 
 # ------------------------------------------------------------------ whoever writes
@@ -58,7 +59,7 @@ def create(db: Session, me: User, kind: str, text: str) -> Feedback:
     message = Feedback(user_id=me.id, kind=kind, text=_clean(text), status="open", app_version=get_settings().version[:40])
     db.add(message)
     db.flush()
-    tell_admins(db, "feedback", open_count(db))
+    tell_admins(db, "feedback")
     return message
 
 

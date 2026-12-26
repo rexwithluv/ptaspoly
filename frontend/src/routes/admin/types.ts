@@ -8,6 +8,8 @@ export type Overview = {
   access_requests: { pending: number };
   reports?: { open: number };
   feedback?: { open: number };
+  /** where the notices of the three above reach you */
+  notices_to_you?: { push: boolean; email: boolean };
   /** the running games the «Atascadas» filter shows: how many, and the name of the first */
   stuck_games: { count: number; first: string | null };
 };

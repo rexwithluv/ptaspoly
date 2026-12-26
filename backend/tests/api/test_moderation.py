@@ -59,7 +59,7 @@ def test_report_a_message_reaches_the_admins_and_not_the_author(register, db):
     assert row.excerpt == "eres un paquete" and row.details == "me insulta desde el principio"
     assert row.target_user_id == _me(a)["id"] and row.status == "open"
     notes = db.scalars(select(Notification).where(Notification.kind == "reports")).all()
-    assert [n.user_id for n in notes] == [_me(admin)["id"]] and notes[0].payload == {"n": 1}
+    assert [(n.user_id, n.payload) for n in notes] == [(_me(admin)["id"], {"channel": c}) for c in ("push", "email")]
     # Ana is not told anything
     assert db.scalars(select(Notification.id).where(Notification.user_id == _me(a)["id"])).all() == before
     data = admin.get(f"{API}/admin/reports").json()

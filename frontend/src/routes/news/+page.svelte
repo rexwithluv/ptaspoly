@@ -43,7 +43,7 @@
   <h1>{t('news.title')}</h1>
   <p class="muted">{t('news.intro', { app: APP_NAME, v: APP_VERSION })}</p>
   {#if failed}<p class="error">{t('err.network')}</p>
-  {:else if versions === null}<p class="muted">{t('common.loading')}</p>
+  {:else if versions === null}<p class="muted loading">{t('common.loading')}</p>
   {:else if versions.length === 0}<p class="muted">{t('news.empty')}</p>
   {:else}
     {#snippet entry(v: Version, isNew: boolean)}

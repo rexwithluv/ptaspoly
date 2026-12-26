@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -18,6 +19,8 @@
   /** they came for a game or for a friend: that goes first, and the practice can wait */
   const place = $derived(placeOf(next, base));
 </script>
+
+<svelte:head><title>{t('welcome.title', { g: session.me?.address })} · {APP_NAME}</title></svelte:head>
 
 <div class="narrow stack">
   <div class="center">

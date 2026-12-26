@@ -17,6 +17,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **«Borrar» lleva una papelera** en lugar del triángulo de aviso.
 - **Con la letra más grande,** las pestañas de la partida caben enteras en una ventana mediana.
 - **Tu mensaje sale una sola vez y ninguno desaparece,** aunque alguien escriba o juegue justo mientras lo envías.
+- **La portada y la ayuda ya no dan un salto al abrirse.** El pie de página salía arriba y bajaba de golpe al llegar el texto.
+- **El juego abre un poco antes,** sobre todo con mala cobertura: pide un tercio menos de ficheros.
+- **Cada pestaña del navegador dice dónde estás:** «Entrar», «Nueva partida», «Privacidad»… Antes, 11 pantallas ponían solo «PtasPoly».
+- **Tus partidas, invitaciones y perfiles no salen en los buscadores.** Solo las páginas públicas, cada una con su descripción.
 - **Lo que dejas en el buzón avisa al momento.** La administración se entera de cada uno, y no solo del primero del día. Lo mismo con las denuncias y las solicitudes de acceso.
 
 ### Para quien administra
@@ -26,6 +30,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **El menú dice cuánto queda por atender,** junto a «Administración» y con un punto en tu ficha. Baja al contestar, archivar o resolver.
 - **El buzón del panel dice por dónde te llegan los avisos,** y te lo advierte si no te puede llegar ninguno. «Sin leer» pasa a llamarse «Sin contestar».
 - `e2e/layout.mjs` comprueba el chat con nombres largos, una imagen, una casilla y la letra más grande. Falla si las cabeceras no miden lo mismo.
+- **`http://ptaspoly.rexwithluv.dev` lleva a `https://`.** Antes contestaba «404 page not found». Solo cambia esa dirección, con una entrada nueva en `deploy/k8s/ingress.yaml`.
+- **`robots.txt`, `sitemap.xml` y `favicon.ico` propios.** Los dos primeros se generan al construir, con la dirección de la instancia (`SITE_URL`).
+- **Un fichero que no existe contesta 404** (`/.env`, `/wp-login.php`…). Antes, cualquier dirección contestaba «200» con la app.
+- `e2e/flows.mjs` recorre todo lo anterior (`FLOWS=web`), y mide que nada salte al cargar.
 - **Al desplegar:** nada especial. Sin migraciones ni ajustes nuevos.
 
 ## [v3.0.0] — 2026-12-26

@@ -261,13 +261,13 @@
         {#if registration}
           <CheckRow label={t('admin.door.open')} help={t('admin.door.help')} checked={registration.open} onchange={setDoor} />
           <p class="muted small">{t('admin.door.today', { n: registration.today, max: registration.per_day })}</p>
-        {:else}<p class="muted">{t('common.loading')}</p>{/if}
+        {:else}<p class="muted loading">{t('common.loading')}</p>{/if}
       </section>
       <section class="card stack" aria-labelledby="req-title">
         <h2 id="req-title" class="sub">{t('admin.req.title')}</h2>
         <p class="muted small">{t('admin.req.help')}</p>
         {#if !requests}
-          <p class="muted">{t('common.loading')}</p>
+          <p class="muted loading">{t('common.loading')}</p>
         {:else if requests.pending.length === 0}
           <p class="muted">{t('admin.req.none')}</p>
         {:else}

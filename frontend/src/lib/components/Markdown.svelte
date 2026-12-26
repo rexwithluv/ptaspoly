@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { marked } from 'marked';
+  import { marked, type Token } from 'marked';
   import DOMPurify from 'dompurify';
   import { FIGURES, sections } from './help/figures';
   let { source }: { source: string } = $props();
-  const toHtml = (md: string) => DOMPurify.sanitize(marked.parse(md, { async: false }) as string);
+  // an address written bare (www.aepd.es) becomes a link to http://: to https://, like every other
+  const secure = (token: Token) => { if (token.type === 'link' && token.raw.startsWith('www.')) token.href = `https://${token.raw}`; };
+  const toHtml = (md: string) => DOMPurify.sanitize(marked.parse(md, { async: false, walkTokens: secure }) as string);
   // only the manual has drawings: anything else is one piece of text
   const parts = $derived(source.includes('](fig:') ? sections(source) : null);
 </script>

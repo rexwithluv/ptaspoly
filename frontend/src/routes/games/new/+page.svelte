@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -178,6 +179,8 @@
     (isPublic ? t('new.who_anyone') : t('new.who_link')) + (invited.length ? ' · ' + t('new.sum_invites', { names: invited.join(', ') }) : '') + (botsIn ? ' · ' + t('new.sum_bots', { n: botsIn }) : '')
   ].filter(Boolean));
 </script>
+
+<svelte:head><title>{old ? t('new.rematch_title') : t('new.title')} · {APP_NAME}</title></svelte:head>
 
 <div class="container np-page">
   <BackLink />

@@ -37,6 +37,6 @@
     <RegisterForm {next} />
     <p class="small">{t('auth.have_account')} <a href="{base}{withNext('/login', next)}">{t('join.to_login')}</a></p>
   {:else}
-    <p class="muted">{t('common.loading')}</p>
+    <p class="muted loading">{t('common.loading')}</p>
   {/if}
 </div>

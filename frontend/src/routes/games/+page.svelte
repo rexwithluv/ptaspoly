@@ -123,7 +123,7 @@
 
   <div class="main">
     {#if games === null}
-      <p class="muted">{t('common.loading')}</p>
+      <p class="muted loading">{t('common.loading')}</p>
     {:else if games.length === 0}
       <div class="card center stack"><p>{t('games.empty')}</p><p><a class="btn secondary" href="{base}/games/public">{t('games.empty_find')}</a></p></div>
     {:else if !sections.length}

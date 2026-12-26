@@ -191,6 +191,26 @@ Repasado en la v2.46.3 con 300 cuentas, 500 partidas y 570.000 eventos inventado
 - Las preferencias de apariencia se guardan en la cuenta (`users.ui_prefs`) y en el navegador, para aplicarlas sin parpadeo.
 - La galería interactiva para elegir temas está en `design/theme-gallery.html`.
 
+### La web pública: buscadores, 404 y carga
+
+Salió de contrastar el juego con una lista de 20 comprobaciones antes de publicar una web. Qué es cada cosa y para qué sirve:
+
+| Qué | Para qué | Dónde |
+|---|---|---|
+| **De `http` a `https`** | `https` es la conexión cifrada. Quien llegue por la dirección sin cifrar pasa a la buena, en vez de ver «404 page not found» | `deploy/k8s/ingress.yaml` (`to-https`) |
+| **Título y descripción** | Lo que se lee en la pestaña, en el historial y en los resultados de Google | `<svelte:head>` de cada pantalla; descripciones en `site.*` de `lib/i18n` |
+| **`robots.txt`** | La nota que los buscadores leen al llegar: por dónde pueden pasar y dónde está el mapa. Cloudflare añade delante la suya | `lib/site.ts` |
+| **`sitemap.xml`** | El mapa: la lista de páginas públicas | `lib/site.ts` (`PUBLIC_PAGES`) |
+| **`noindex`** | «Esta página no la enseñes». La lleva todo lo que no esté en `PUBLIC_PAGES`: una pantalla nueva es privada mientras no se diga lo contrario | `routes/+layout.svelte` |
+| **404** | La respuesta de «esto no existe». Con un «200» para todo, los robots que buscan fallos creen que hay algo | `frontend/nginx.conf` |
+| **`favicon.ico`** | El icono de la pestaña, para lo que no entiende el SVG | `e2e/make-icons.mjs` |
+
+- **`robots.txt` no cierra nada, a propósito.** Un buscador tiene que abrir la página para leer su `noindex`; la ayuda y los textos legales llegan por `/api`; y sin la página de una invitación, WhatsApp no enseña su tarjeta.
+- **Una dirección inventada sin extensión** (`/loquesea`) contesta 200: el servidor no conoce las pantallas de la app. La página dice que no existe y lleva `noindex`.
+- **El pie espera** mientras haya un `.loading` en la página: sin eso salía arriba y saltaba (0,19 en la portada; lo recomendado es menos de 0,1). Un «Cargando…» nuevo lleva esa clase.
+- **Menos ficheros:** `vite.config.ts` junta los pequeños. Portada en un móvil lento simulado, mediana de 5: de 55 peticiones de código a 33, y el título sale en 2,23 s en vez de 2,40.
+- **Sin analítica ni aviso de cookies, a propósito:** solo hay una cookie técnica, la política de privacidad promete que no se sigue a nadie, y el panel ya da las cifras de uso.
+
 ## 6 ter. Partidas en curso y actualizaciones
 
 Una actualización **nunca cambia cómo se juega una partida ya empezada**. Al empezar, cada partida guarda en su estado:

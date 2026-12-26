@@ -75,6 +75,8 @@
   }
 </script>
 
+<svelte:head><title>{t('auth.login')} · {APP_NAME}</title></svelte:head>
+
 <div class="narrow stack">
   <div class="center">
     <svg width="72" height="72" aria-hidden="true"><use href="#i-logo" /></svg>

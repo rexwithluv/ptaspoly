@@ -79,7 +79,7 @@ def test_the_app_lives_on_its_subdomain_and_the_old_address_redirects():
     [rule] = main["spec"]["rules"]
     assert rule["host"] == "ptaspoly.rexwithluv.dev"
     assert {p["path"] for p in rule["http"]["paths"]} == {"/api", "/"}
-    middleware = next(d for d in docs if d["kind"] == "Middleware")
+    middleware = next(d for d in docs if d["kind"] == "Middleware" and d["metadata"]["name"] == "old-address")
     old = next(d for d in docs if d["kind"] == "Ingress" and d["metadata"]["name"] == "ptaspoly-old-address")
     assert old["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == f"ptaspoly-{middleware['metadata']['name']}@kubernetescrd"
     import re
@@ -91,6 +91,18 @@ def test_the_app_lives_on_its_subdomain_and_the_old_address_redirects():
     assert regex["permanent"] is True
     kustomization = yaml.safe_load((ROOT / "kustomization.yaml").read_text())
     assert kustomization["namespace"] == "ptaspoly"
+
+
+def test_http_goes_to_https_for_our_host_only():
+    """Port 80 answered «404 page not found». The redirect is on that entrypoint alone (on websecure it would
+    never end), and claims no other host of the domain."""
+    docs = {(d["kind"], d["metadata"]["name"]): d for d in _docs(ROOT / "deploy" / "k8s" / "ingress.yaml")}
+    assert docs["Middleware", "to-https"]["spec"] == {"redirectScheme": {"scheme": "https", "permanent": True}}
+    ingress = docs["Ingress", "ptaspoly-http"]
+    notes = ingress["metadata"]["annotations"]
+    assert notes["traefik.ingress.kubernetes.io/router.entrypoints"] == "web"
+    assert notes["traefik.ingress.kubernetes.io/router.middlewares"] == "ptaspoly-to-https@kubernetescrd"
+    assert [r["host"] for r in ingress["spec"]["rules"]] == ["ptaspoly.rexwithluv.dev"]
 
 
 def test_the_copy_outside_the_server_is_off_until_it_is_set_up(tmp_path):

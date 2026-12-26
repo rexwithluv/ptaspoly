@@ -174,7 +174,7 @@
       <SquareSheet {board} state={empty} participants={[]} index={selected} preview onclose={() => (selected = null)} />
     {/if}
   {:else if !error}
-    <p class="muted">{t('common.loading')}</p>
+    <p class="muted loading">{t('common.loading')}</p>
   {/if}
 </div>
 

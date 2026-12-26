@@ -48,7 +48,7 @@
   const TEXTS = { default: 'front.board_default', usc: 'front.board_usc' } as const;
 </script>
 
-<svelte:head><title>{APP_NAME}</title></svelte:head>
+<svelte:head><title>{APP_NAME}: {t('site.title')}</title></svelte:head>
 
 {#snippet go()}
   <div class="go">

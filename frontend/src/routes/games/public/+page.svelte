@@ -85,7 +85,7 @@
   <ErrorBox message={error} />
   {#if joined >= maxJoined}<p class="notice">{t('public.too_many', { n: maxJoined })}</p>{/if}
   {#if rooms === null}
-    <p class="muted">{t('common.loading')}</p>
+    <p class="muted loading">{t('common.loading')}</p>
   {:else if rooms.length === 0}
     <div class="card stack">
       <p>{t('public.none')}</p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import BackLink from '$lib/components/BackLink.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import { goto } from '$app/navigation';
@@ -42,6 +43,8 @@
     }
   }
 </script>
+
+<svelte:head><title>{t('auth.reset_title')} · {APP_NAME}</title></svelte:head>
 
 <div class="narrow stack">
   <BackLink />

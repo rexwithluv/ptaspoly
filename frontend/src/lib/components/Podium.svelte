@@ -1,15 +1,20 @@
 <script lang="ts">
   /*
    * The podium of a finished game (v3), in the square on the night of the festa: strings of lights, bunting in
-   * the players' colours and confetti. For a screen reader it is the ordered list of who came first, second, third.
+   * the players' colours and confetti. At the BoyBerry, on its stage: the curtain, the mirror ball and the neon. For a screen reader it is the ordered list of who came first, second, third.
    */
   import { t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { ptas } from '$lib/money';
   import type { Game, Standings } from '$lib/types';
+  import { BOYBERRY_WORD } from '$lib/icons/boyberry-word';
   import Piece from './Piece.svelte';
 
-  let { rows, colors }: { rows: (Standings['rows'][number] & { p: Game['participants'][number] })[]; colors: string[] } = $props();
+  let { rows, colors, stage = false }: {
+    rows: (Standings['rows'][number] & { p: Game['participants'][number] })[]; colors: string[];
+    /** the BoyBerry's stage instead of the square */
+    stage?: boolean;
+  } = $props();
 
   const three = $derived(rows.slice(0, 3));
   // a wire that hangs between two poles: [x, y] in a box of 100 × 24, and what hangs from it
@@ -21,14 +26,21 @@
   const bits = Array.from({ length: 26 }, (_, i) => ({ x: (i * 37 + 11) % 100, y: (i * 53 + 7) % 70, r: (i * 71) % 180, c: i }));
 </script>
 
-<div class="podium" style="--n: {three.length}">
+<div class="podium" class:stage style="--n: {three.length}">
   <div class="scene" aria-hidden="true">
+    {#if stage}
+      <div class="strips">{#each { length: 24 } as _, i (i)}<i></i>{/each}</div>
+      <i class="beam a"></i><i class="beam b"></i>
+      <svg class="ball" viewBox="0 0 118 178"><path d="M59 0v68" stroke="#03b4d9" stroke-width="3" /><circle cx="59" cy="118" r="50" fill="#03b4d9" /><g fill="none" stroke="#fffaf0" stroke-width="3"><circle cx="59" cy="118" r="50" /><ellipse cx="59" cy="118" rx="17" ry="50" /><ellipse cx="59" cy="118" rx="36" ry="50" /><path d="M9 118h100M17 92h84M17 144h84" /></g></svg>
+      {#each [0, 1] as side (side)}<svg class="word w{side}" viewBox="17.65 -738 2634.09 972"><path d={BOYBERRY_WORD} /></svg>{/each}
+    {:else}
     {#each [['house', 44, 5], ['house', 58, 20], ['church', 200, 50], ['house', 62, 80], ['house', 44, 95]] as [icon, size, x] (x)}<span class="building" style="left: {x}%"><Icon name={icon as string} size="{size}px" /></span>{/each}
     <div class="strings">
     <svg class="wires" viewBox="0 0 100 60" preserveAspectRatio="none"><path d={wire(13, 5)} /><path d={wire(15, 24)} /></svg>
     {#each flags as [x, y], i (i)}<i class="flag" style="left: {x}%; top: {y / 0.6}%; --c: {colors[i % colors.length]}"></i>{/each}
     {#each bulbs as [x, y], i (i)}<i class="bulb" style="left: {x}%; top: {y / 0.6}%; --i: {i}"></i>{/each}
     </div>
+    {/if}
     {#each bits as b (b.c)}<i class="bit" style="left: {b.x}%; top: {b.y}%; --r: {b.r}deg; --c: {colors[b.c % colors.length]}; --i: {b.c}"></i>{/each}
   </div>
   <ol>
@@ -52,6 +64,20 @@
   /* like the square of the home, the colours are the night's, not the theme's. Every word stands on its own background */
   .podium { position: relative; isolation: isolate; overflow: hidden; border: 2px solid var(--board-line); border-radius: var(--radius); padding: 104px 10px 0; }
   .scene { position: absolute; inset: 0; z-index: -1; color: #0f1626; background: radial-gradient(60% 46% at 50% 62%, rgb(255 214 120 / 0.42), transparent), linear-gradient(#17213a, #3b4f76 74%, #57536a 74%, #3f3d4d); --sq-bg: #ffd678; }
+  /* the stage: the colours of the place, as in the middle of its board (NeonCentre) */
+  .stage .scene { background: radial-gradient(70% 60% at 50% 58%, #3a47c4, #1b2260 60%, #141a46); }
+  .strips { position: absolute; inset: 0 0 30%; display: flex; opacity: 0.55; mask-image: linear-gradient(#000 55%, transparent); }
+  .strips i { flex: 1; background: #fd0274; }
+  .strips i:nth-child(even) { background: #a3004a; }
+  .strips i:nth-child(n + 8):nth-child(-n + 17) { visibility: hidden; }
+  .beam { position: absolute; top: 40px; left: 50%; width: 46%; height: 100%; background: linear-gradient(rgb(192 237 33 / 0.4), transparent 75%); clip-path: polygon(0 0, 6% 0, 100% 100%, 40% 100%); }
+  .beam.b { left: auto; right: 50%; background: linear-gradient(rgb(253 2 116 / 0.45), transparent 75%); transform: scaleX(-1); }
+  .ball { position: absolute; left: 50%; top: 0; height: 84px; transform: translateX(-50%); }
+  .word { position: absolute; top: 20px; width: min(26%, 190px); overflow: visible; filter: drop-shadow(0 0 5px #c0ed21); }
+  .word.w0 { left: 5%; transform: rotate(-5deg); } .word.w1 { right: 5%; transform: rotate(5deg); }
+  .word path { fill: none; stroke: #c0ed21; stroke-width: 30; stroke-linejoin: round; }
+  .stage .step { color: #fffaf0; background: linear-gradient(#03b4d9 0 9px, #0e1338 9px 11px, #2f3a92 11px); }
+  .stage .at1 .step { background: linear-gradient(#c0ed21 0 9px, #6d0034 9px 11px, #a3004a 11px); }
   .building { position: absolute; bottom: 26%; transform: translateX(-50%); line-height: 0; opacity: 0.9; }
   .strings { position: absolute; inset: 0 0 auto; height: 130px; }
   .wires { position: absolute; inset: 0; width: 100%; height: 100%; }

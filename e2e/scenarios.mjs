@@ -1263,6 +1263,58 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
 }
 
 // from here on Bea opens the games: each account can create twenty a day
+// ---------------------------------------------------------------- the BoyBerry's secrets: Trakatrá on the way out of Cruising, half a rent with a drink, and praying to Lady Gaga
+{
+  const G = await startGame([bea, ana], 'boyberry', { rules: { divine_pardon: true, prayer_at_once_for_two: false } });
+  const who = G.second, other = G.first, me = G.eid[who.name], them = G.eid[other.name], page = who.page;
+  const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+  const send = async (p, type) => api(p, 'POST', `/games/${G.gid}/actions`, { type, version: (await api(p, 'GET', `/games/${G.gid}`)).version });
+  const street = 's08';
+  await api(who, 'POST', `/test/games/${G.gid}/state`, { players: { [me]: { cash: 1000, position: 10, in_jail: true } }, properties: { [street]: { owner: them } } });
+  await api(who, 'POST', '/test/encounter', { tip: 200, drink: true });
+  await api(who, 'POST', '/test/dice', { rolls: [[4, 6], [2, 2], [1, 3]] }); // to Cruising, just looking; out with doubles, to a street of the first one; and the way in
+  await send(other, 'roll');
+  await send(other, 'end_turn');
+  await open(who, G.gid);
+  await page.getByRole('button', { name: 'Tirar los dados' }).click(); // not act(): it closes whatever shows
+  const meet = page.getByRole('dialog', { name: '¡Trakatrá!' });
+  await meet.waitFor({ timeout: 15000 });
+  assert(/200 ptas y un cubata/.test(await meet.innerText()), 'what you come back with');
+  const axeMeet = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(tags).analyze();
+  assert(!axeMeet.violations.length, `the encounter passes axe: ${axeMeet.violations.map((v) => v.id).join(', ')}`);
+  await page.screenshot({ path: `${SHOTS}/scenario-encounter.png` });
+  await meet.getByRole('button', { name: 'Volver a la barra' }).click();
+  await meet.waitFor({ state: 'hidden' });
+  const after = await stateOf(who, G.gid);
+  assert(playerIn(after, me).cash === 1194, `the tip, and half the rent of 12: ${playerIn(after, me).cash}`);
+  assert(!after.drinks.length, 'one drink, one rent');
+  await page.getByRole('tab', { name: 'Historial' }).click();
+  await page.getByText(/Vas con el puntito, regateas y pagas solo la mitad/).first().waitFor({ timeout: 10000 });
+  assert(!JSON.stringify((await api(who, 'GET', `/games/${G.gid}`)).board).includes('one_in'), 'how often it happens is a secret');
+  log('out of Cruising into Trakatrá: a tip, a drink, and half the next rent');
+  // the other one cannot pay the way in, and prays to Lady Gaga
+  await send(who, 'end_turn').catch(() => {});
+  await api(who, 'POST', `/test/games/${G.gid}/state`, { players: { [them]: { cash: 10, position: 0 } }, properties: { [street]: { owner: null } } });
+  await send(other, 'roll');
+  await open(other, G.gid);
+  const confession = other.page.getByRole('region', { name: 'Perdón divino' });
+  await confession.waitFor({ timeout: 15000 });
+  assert(/Lady Gaga/.test(await confession.innerText()), 'who you pray to here');
+  await other.page.screenshot({ path: `${SHOTS}/scenario-gaga-confession.png` });
+  for (let n = 0; n < 3; n++) await confession.locator('button.option').first().click();
+  await confession.getByRole('button', { name: 'Rezar a Lady Gaga', exact: true }).click();
+  assert(await until(async () => (await stateOf(other, G.gid)).prayer?.status === 'praying', 10000), 'praying');
+  await api(other, 'POST', `/test/games/${G.gid}/prayer`, { heard: true });
+  const heard = other.page.getByRole('dialog', { name: 'Lady Gaga te ha escuchado' });
+  await heard.waitFor({ timeout: 15000 });
+  const axeHeard = await new AxeBuilder({ page: other.page }).include('[role="dialog"]').withTags(tags).analyze();
+  assert(!axeHeard.violations.length, `her answer passes axe: ${axeHeard.violations.map((v) => v.id).join(', ')}`);
+  await other.page.screenshot({ path: `${SHOTS}/scenario-gaga-heard.png` });
+  await heard.getByRole('button', { name: 'Amén, reina' }).click();
+  await heard.waitFor({ state: 'hidden' });
+  log('praying to Lady Gaga, and she listens');
+}
+
 // ---------------------------------------------------------------- the space bar rolls the dice, but not while you write
 {
   const K = await startGame([bea, ana]), who = K.first, page = who.page, was = page.viewportSize(), turn = async () => (await api(who, 'GET', `/games/${K.gid}`)).state.phase;

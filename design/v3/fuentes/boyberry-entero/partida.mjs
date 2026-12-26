@@ -45,7 +45,7 @@ await step('tablero', async () => {
 await step('escritura', async () => { await open(T, M.id); await T.page.getByRole('button', { name: /^(C\. doble|Cabina doble)/ }).first().click(); await T.page.getByRole('dialog').waitFor(); await shot(T, '07-escritura'); });
 await step('bajar', async () => { await open(T, M.id); await T.page.getByRole('button', { name: 'Bajar al cuarto oscuro' }).click(); await T.page.getByRole('alertdialog').waitFor(); await shot(T, '08-bajar'); await T.page.getByRole('alertdialog').getByRole('button').first().click(); });
 await step('casilla', async () => { await open(T, M.id); await T.page.getByRole('button', { name: /^Cruising/ }).first().click(); await T.page.getByRole('dialog').waitFor(); await shot(T, '09-cruising-casilla'); });
-// de Cruising: caer en ¡TRAKATRÁ!, y el turno siguiente
+// de Cruising: caer en ¡APAGÓN!, y el turno siguiente
 const J = await begin(await make({})), Jo = J.turn === ana ? bea : ana;
 await step('salir', async () => {
   await set(J.turn, J.id, { players: { [J.mine]: { position: 26 } } }); await api(J.turn, 'POST', '/test/dice', { rolls: [[1, 3], [1, 3]] });
@@ -64,6 +64,15 @@ await step('rezar', async () => {
   await set(R.turn, R.id, { players: { [R.mine]: { cash: 10, position: 0 } } }); await roll(R.turn, R.id, 1, 3); await dismiss(R.turn.page);
   const c = R.turn.page.getByRole('region', { name: 'Perdón divino' }); await c.waitFor({ timeout: 15000 }); await c.scrollIntoViewIfNeeded(); await shot(R.turn, '12-confesion');
   for (let n = 0; n < 3; n++) await c.locator('button.option').first().click();
-  await c.getByRole('button', { name: 'Rezar', exact: true }).click(); await R.turn.page.getByRole('heading', { name: 'Estás rezando' }).waitFor({ timeout: 15000 }); await R.turn.page.getByRole('heading', { name: 'Estás rezando' }).scrollIntoViewIfNeeded(); await shot(R.turn, '13-rezando');
+  await c.getByRole('button', { name: /^Rezar/ }).click(); await R.turn.page.getByRole('heading', { name: /rezando/ }).waitFor({ timeout: 15000 }); await R.turn.page.getByRole('heading', { name: /rezando/ }).scrollIntoViewIfNeeded(); await shot(R.turn, '13-rezando');
+});
+// el encuentro con Trakatrá al salir de Cruising, y el cubata junto a la ficha
+const E = await begin(await make({})), Eo = E.turn === ana ? bea : ana;
+await step('encuentro', async () => {
+  await set(E.turn, E.id, { players: { [E.mine]: { position: 26 } } }); await api(E.turn, 'POST', '/test/dice', { rolls: [[1, 3], [1, 3], [2, 2]] });
+  await does(E.turn, E.id, 'roll', 'end_turn'); await does(Eo, E.id, 'roll', 'end_turn'); await api(E.turn, 'POST', '/test/encounter', { tip: 200, drink: true });
+  await open(E.turn, E.id); await E.turn.page.getByRole('button', { name: /Tirar/ }).first().click();
+  const d = E.turn.page.getByRole('dialog', { name: /Trakatr/ }); await d.waitFor({ timeout: 20000 }); await E.turn.page.waitForTimeout(1000); await shot(E.turn, '16-encuentro');
+  await d.getByRole('button').click(); await dismiss(E.turn.page); await shot(E.turn, '17-cubata');
 });
 await browser.close();

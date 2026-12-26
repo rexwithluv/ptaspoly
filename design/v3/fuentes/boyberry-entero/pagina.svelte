@@ -39,11 +39,11 @@
     }
   }
   /* cada texto propio del tablero, con datos de ejemplo */
-  const P = (over = {}) => ({ who: 'Ana', sq: 'Cabina doble', group: 'Las cabinas', list: 'Cabina doble y Pestillo', n: 50, count: 3, level: 5, amount: 200, salary: 200, tip: 150, to: 'Bea', attempt: 2, lost: 340, time: '3 min', find: 'entre los cojines del sofá aparece justo lo que faltaba', pick: 0, ...over });
+  const P = (over = {}) => ({ who: 'Ana', sq: 'Cabina doble', group: 'Las cabinas', list: 'Cabina doble y Pestillo', n: 50, count: 3, level: 5, amount: 200, salary: 200, tip: 150, to: 'Bea', attempt: 2, lost: 340, time: '3 min', find: 'entre los cojines del sofá aparece justo lo que faltaba', pick: 0, deeds: 'le diste papel a quien lloraba y te colaste silbando', rent: 1215, saved: 607, ...over });
   const FAMILIES: [string, RegExp][] = [
     ['Casiñas y gloryholes', /^(narr\.hotel|game\.(rent_hotel|level)|ev\.(built|group_)|act\.|confirm\.sell|err\.(max|no_)|boards\.|home\.|ev\.repairs)/],
     ['Cruising', /^(game\.(pay_fine|in_jail)|ev\.(went_to|stayed|left_jail|paid\.jail))/], ['La Salida', /^(ev\.passed_go|hist\.go)/],
-    ['Noche de cuarto oscuro', /streetlight|lamps|hospital/], ['La bola de espejos', /pray/]
+    ['Noche de cuarto oscuro', /streetlight|lamps|hospital/], ['Rezar a Lady Gaga', /pray/]
   ];
   const voice = $derived.by(() => {
     const d = (i18n.locale === 'gl' ? gl : es) as Record<string, unknown>, keys = Object.keys(d).filter((k) => /^(narr|ev|home|game\.(pay_fine|in_jail_hint)|pray\.(intro|soon)|confirm|act\.group_hotel|err|bankrupt)/.test(k) && k.endsWith('@boyberry') && !/you@/.test(k));
@@ -52,13 +52,14 @@
     const left = new Set(all.map((x) => x.k));
     const out = FAMILIES.map(([name, re]) => ({ name, rows: all.filter((x) => re.test(x.k) && left.delete(x.k)) }));
     const base = (re: RegExp) => Object.keys(d).filter((k) => re.test(k)).map((k) => ({ k, texts: [t(k)] }));
-    out.push({ name: 'Lo que contesta la bola cuando quedan dos', rows: base(/^pray\.two\.(heard|silent)\.(?!title|body)[a-z]+$/) }, { name: 'De dónde sale el dinero del milagro', rows: base(/^pray\.find\.[a-z]+$/) });
+    out.push({ name: 'El encuentro con Trakatrá y el cubata (sorpresa)', rows: ['ev.jail_encounter.small', 'ev.jail_encounter.medium', 'ev.jail_encounter.big', 'ev.jail_encounter.vip', 'ev.drink_used'].map((k) => ({ k, texts: [t(k, P({ sq: 'Cabina doble', tip: { small: 50, medium: 100, big: 200, vip: 500 }[k.split('.')[2]] ?? 0, drink: true }))] })) });
+    out.push({ name: 'Lo que contesta Lady Gaga cuando quedan dos', rows: base(/^pray\.two\.(heard|silent)\.(?!title|body)[a-z]+$/) }, { name: 'De dónde sale el dinero del milagro', rows: base(/^pray\.find\.[a-z]+$/) });
     out.push({ name: 'La confesión antes de rezar', rows: Object.keys(d).filter((k) => /^pray\.q\.[a-z_]+$/.test(k)).map((k) => ({ k, texts: [`${t(k)} Lo bueno: ${t(`${k}.good`)}. Lo malo: ${t(`${k}.bad`)}.`] })) });
     const rest = all.filter((x) => left.has(x.k));
     return rest.length ? [...out, { name: 'Otros', rows: rest }] : out;
   });
   const PIECES: Record<string, string> = { berry: '#770439', fan: '#267d68', mirrorball: '#7591ab', cocktail: '#849800', mask: '#1b150c', lips: '#e9096b', padlock: '#37337c', aubergine: '#7e3dbc', peach: '#db7350', splash: '#3397d7', heel: '#ba0c11' };
-  const ACH = ['trakatra', 'with_views', 'after_hours', 'closet', 'overbooking', 'maze', 'full_route'];
+  const ACH = ['trakatra', 'with_views', 'after_hours', 'closet', 'overbooking', 'maze', 'full_route', 'team_trakatra', 'tipsy'];
   const deck = $derived(board && (v === 'guino' || v === 'bote') ? board.decks[v === 'guino' ? 'chance' : 'community'] : null);
 </script>
 
@@ -91,7 +92,7 @@
       <h2 class="wide">Noche de cuarto oscuro, por gusto</h2>
       <div class="cell three"><StreetlightsCard amount={0} missing={0} to={null} busy={false} onpick={none} free /></div>
       {#each ['generous', 'vip', 'fair', 'beaten', 'robbed'] as const as o (o)}<div class="cell three"><StreetlightsResult outcome={o} free tip={150} amount={200} lost={340} mortgaged={3} onclose={none} /></div>{/each}
-      <h2 class="wide">La bola de espejos (Perdón divino)</h2>
+      <h2 class="wide">Rezar a Lady Gaga (Perdón divino)</h2>
       <div class="cell two"><PrayerResult heard amount={200} find={t('pray.find.sofa')} to={null} onclose={none} /></div>
       <div class="cell two"><PrayerResult heard={false} amount={200} find="" to="Bea" onclose={none} /></div>
       <div class="cell two"><PrayerResult heard amount={200} find={t('pray.find.gran')} to={null} quip={t('pray.two.heard.company')} onclose={none} /></div>
@@ -100,7 +101,7 @@
       <h2 class="wide">Todo lo que dice el juego en el BoyBerry (cada frase tiene también su versión en «tú»)</h2><div class="wide cols">{#each voice as f (f.name)}<section class="talk"><h3>{f.name}</h3><ul>{#each f.rows as r (r.k)}{#each r.texts as x (x)}<li>{x}</li>{/each}{/each}</ul></section>{/each}</div>
     {:else}
       <section class="wide"><h2>Once fichas propias</h2><div class="row">{#each Object.entries(PIECES) as [p, c] (p)}<figure><Piece piece={p} color={c} size={72} /><figcaption>{t(`piece.${p}`)}</figcaption></figure>{/each}</div></section>
-      <section class="wide"><h2>Siete logros, solo en el BoyBerry</h2><div class="row">{#each ACH as a (a)}<figure class="ach"><Medal name={a} state="gold" size={92} /><figcaption><b>{t(`ach.${a}`)}</b>{t(`ach.${a}.how`)}</figcaption></figure>{/each}</div></section>
+      <section class="wide"><h2>Nueve logros, solo en el BoyBerry (los dos últimos, secretos y con tres niveles)</h2><div class="row">{#each ACH as a (a)}<figure class="ach"><Medal name={a} state="gold" size={92} /><figcaption><b>{t(`ach.${a}`)}</b>{t(`ach.${a}.how`)}</figcaption></figure>{/each}</div></section>
       <section class="wide"><h2>Lo que se gana con ellos</h2><div class="prizes">
         <figure><div class="cv"><ProfileCover cover="boyberry" color="#141a46" height={130} /></div><figcaption><b>Portada «{t('cover.boyberry')}»</b>{t('ach.overbooking')}</figcaption></figure>
         <figure><div class="cv"><ProfileCover cover="cortina" color="#fd0274" height={130} /></div><figcaption><b>Portada «{t('cover.cortina')}»</b>{t('ach.closet')}</figcaption></figure>

@@ -13,6 +13,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+## [v3.0.0] — 2026-12-26
+
 ### El BoyBerry
 
 - **Tablero nuevo: BoyBerry.** Una noche en el local, de la calle Valverde a los sofás, con el letrero en neón y la bola de espejos en el centro. Después de cuatro casiñas llega el gloryhole. Los precios y los alquileres son los de siempre.

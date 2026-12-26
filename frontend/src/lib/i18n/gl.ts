@@ -91,7 +91,7 @@ export const gl: Dict = {
   'v3.square.text': 'O Inicio ensina quen te agarda, e «O Xornal» conta o que pasa nas vosas partidas.',
   'v3.profile': 'Un perfil de verdade',
   'v3.profile.text': 'Portada, frase e vitrina, para que o visiten as túas amizades. E todas as túas estatísticas.',
-  'v3.medals': '91 logros, nove segredos',
+  'v3.medals': '93 logros, once segredos',
   'v3.medals.text': 'Con premios para poñer. O que xogaches antes tamén conta.',
   'v3.practice': 'Aprende xogando',
   'v3.practice.text': 'Unha partida de práctica con dous bots, e cada casa cóntache que fai se a tocas.',

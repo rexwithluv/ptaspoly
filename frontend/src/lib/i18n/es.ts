@@ -90,7 +90,7 @@ export const es = {
   'v3.square.text': 'El Inicio enseña quién te espera, y «O Xornal» cuenta lo que pasa en vuestras partidas.',
   'v3.profile': 'Un perfil de verdad',
   'v3.profile.text': 'Portada, frase y vitrina, para que lo visiten tus amistades. Y todas tus estadísticas.',
-  'v3.medals': '91 logros, nueve secretos',
+  'v3.medals': '93 logros, once secretos',
   'v3.medals.text': 'Con premios para ponerte. Lo que jugaste antes también cuenta.',
   'v3.practice': 'Aprende jugando',
   'v3.practice.text': 'Una partida de práctica con dos bots, y cada casilla te cuenta qué hace si la tocas.',

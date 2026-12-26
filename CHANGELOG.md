@@ -18,9 +18,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Tablero nuevo: BoyBerry.** Una noche en el local, de la calle Valverde a los sofás, con el letrero en neón y la bola de espejos en el centro. Después de cuatro casiñas llega el gloryhole. Los precios y los alquileres son los de siempre.
 - **Y con su propio aspecto.** Mientras tienes abierta una partida del BoyBerry, toda la pantalla se viste de noche y de neón, sea cual sea tu tema. Al salir vuelve el tuyo.
 - **Once fichas que solo salen en ese tablero,** cada una con su color: mora, abanico, bola de espejos, cóctel, antifaz, labios, candado, berenjena, melocotón, salpicadura y tacón. En la sala, «Cambiar ficha» te deja elegir entre las libres.
+- **Aquí se le reza a Lady Gaga.** El Perdón divino tiene su propia confesión, con doce situaciones de noche de fiesta, y sus propias respuestas. Las reglas son las mismas.
 - **Cada carta del BoyBerry tiene dos frases,** y sale una u otra. En «Tableros» puedes leer las dos.
-- **Siete logros que solo se consiguen en el BoyBerry,** con dos portadas, un marco de neón y un título de premio.
-- **Música propia: perreo.** Con su bajo gordo y una voz robótica que suelta algún «uah». Como toda la música, está apagada hasta que la actives en Ajustes.
+- **Siete logros que solo se consiguen en el BoyBerry,** con dos portadas, un marco de neón y un título de premio. Y la noche guarda algún secreto más.
+- **El podio, en el escenario:** con su cortina, su bola de espejos y su neón.
+- **Música propia: perreo.** Con su bajo gordo y una voz robótica que suelta algún «uah». Cambia en Cruising, en el cuarto oscuro, al rezar, en las subastas y al final. Como toda la música, está apagada hasta que la actives en Ajustes.
 
 ### Inicio y «O Xornal»
 
@@ -43,7 +45,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Logros
 
-- **Logros: 91, y nueve son secretos.** Por madrugar, por levantar iglesias, por quedarte sin blanca, por ganar en pocos turnos... Algunos tienen varios niveles. Están en «Logros», en el menú de tu cuenta y en tu perfil, con lo que llevas de cada uno.
+- **Logros: 93, y once son secretos.** Por madrugar, por levantar iglesias, por quedarte sin blanca, por ganar en pocos turnos... Algunos tienen varios niveles. Están en «Logros», en el menú de tu cuenta y en tu perfil, con lo que llevas de cada uno.
 - **Los de tus partidas de antes también cuentan.** La primera vez puedes encontrarte unos cuantos por reclamar.
 - **Reclámalos y llévate el premio:** portadas nuevas para el perfil, marcos para tu ficha y títulos bajo tu nombre. Te los pones al momento o cuando quieras, en «Editar perfil».
 - **Tu vitrina.** Elige tres logros para enseñarlos en tu perfil y en tu escritura. En «Te falta poco» ves los que tienes más cerca.

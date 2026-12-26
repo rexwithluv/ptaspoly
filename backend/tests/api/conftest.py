@@ -82,14 +82,16 @@ def _empty(engine):
     test starts with none. Only the tables the last test wrote to are touched."""
     with engine.connect() as conn:
         tables = [t.name for t in Base.metadata.tables.values()]
-        used = conn.execute(text(" UNION ALL ".join(f"SELECT '{n}' WHERE EXISTS (SELECT 1 FROM `{n}`)" for n in tables))).scalars().all()
+        # our own table names, nothing from outside
+        rows = " UNION ALL ".join(f"SELECT '{n}' WHERE EXISTS (SELECT 1 FROM `{n}`)" for n in tables)  # noqa: S608
+        used = conn.execute(text(rows)).scalars().all()
         if not used:
             return
         mysql = engine.dialect.name in ("mysql", "mariadb")
         if mysql:
             conn.execute(text("SET SESSION foreign_key_checks = 0"))
         for name in used:
-            conn.execute(text(f"DELETE FROM `{name}`"))
+            conn.execute(text(f"DELETE FROM `{name}`"))  # noqa: S608
         if mysql:
             conn.execute(text("SET SESSION foreign_key_checks = 1"))
         conn.commit()

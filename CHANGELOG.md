@@ -145,6 +145,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Partidas de práctica,** en la API: `POST /api/games/practice` y `DELETE /api/games/{id}/practice`. Los bots juegan en la misma petición. No salen en las cifras de administración y el worker las borra tras 7 días sin tocarlas. Si vuelves a la versión anterior, las que haya quedan como abandonadas.
 - **Las fichas del BoyBerry se guardan por partida,** como hasta ahora: no necesitan migración.
 - **Librerías al día:** Svelte 5.63, DOMPurify 3.5.2, marked 18.4.2 y `actions/cache` 6.
+- **Pruebas en paralelo.** El CI reparte las pruebas largas entre varias máquinas, y un solo trabajo, «all tests», dice si todo ha pasado. Con variables como `SMOKE_PARTS` o `LAYOUT_PART` se puede pasar solo una parte en local (ver `CLAUDE.md`).
 
 ## [v2.54.1] — 2026-12-24
 

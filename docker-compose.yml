@@ -31,6 +31,8 @@ services:
     volumes: [mariadb-data:/var/lib/mysql]
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 60s
+      start_interval: 1s  # while it starts, asked every second: the rest waits for it
       interval: 5s
       timeout: 5s
       retries: 20

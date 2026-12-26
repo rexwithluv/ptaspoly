@@ -61,9 +61,9 @@ jobs:
                 --jq '[.tree[] | select(.type == "blob" and .path != "kustomization.yaml") | "\(.path) \(.sha)"] | sort | join(" ")' | sha256sum; }
               mine=$(files "$SHA")
               theirs=$(files "$head")
-              # every test job of the pull request's last commit passed
-              ok=$(gh api "repos/$REPO/commits/$head/check-runs?per_page=100" --jq \
-                '[.check_runs[] | select(.name | test("^(backend|frontend|manifests|e2e \\((game|screens|layout-phones|layout-tablets|layout-desktops)\\))$")) | .conclusion] | (length == 8 and all(. == "success"))')
+              # «all tests» only passes when every test job of the pull request's last commit did
+              ok=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=all%20tests&filter=latest" --jq \
+                '[.check_runs[].conclusion] | (length == 1 and all(. == "success"))')
               echo "pull request head $head: files $theirs, tests passed: $ok; main files $mine"
               [[ "$mine" == "$theirs" && "$ok" == true ]] && tested=true
             fi
@@ -73,23 +73,15 @@ jobs:
             echo "Same code as the pull request, which passed every test: not testing it again." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  backend:
+  # Every test job starts at once and the slowest one sets the wait, so the long suites are dealt out
+  # between several machines (a public repository can use 20 at a time). «all tests», at the end, is the
+  # only check that has to pass.
+
+  backend-rules:
     needs: [already-tested]
     if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      mariadb:
-        image: mariadb:11.4
-        env:
-          MARIADB_ROOT_PASSWORD: root
-          MARIADB_DATABASE: ptaspoly_test
-          MARIADB_USER: ptaspoly
-          MARIADB_PASSWORD: ptaspoly
-        ports: ["3306:3306"]
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=5s --health-timeout=5s --health-retries=20
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -106,11 +98,48 @@ jobs:
         run: pytest tests/engine -q -n auto --cov --cov-report=
       - name: Games saved by earlier releases still load and play
         run: pytest tests/compat -q -n auto --cov --cov-append --cov-report=
+      - run: mv .coverage ../coverage.rules
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: coverage-rules, path: coverage.rules, retention-days: 1 }
+      - name: Dependency audit (report only, see Dependabot alerts)
+        continue-on-error: true
+        run: pip-audit --strict --skip-editable
+
+  backend-api:
+    needs: [already-tested]
+    if: needs.already-tested.outputs.tested != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: ptaspoly_test
+          MARIADB_USER: ptaspoly
+          MARIADB_PASSWORD: ptaspoly
+        ports: ["3306:3306"]
+        # in memory: its data lasts as long as the job
+        options: >-
+          --tmpfs /var/lib/mysql
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=2s --health-timeout=5s --health-retries=60
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: backend/pyproject.toml }
+      - run: pip install -e ".[api,dev]"
       - name: API tests (MariaDB)
         env:
           # root: with -n each worker creates and uses a database of its own (tests/api/conftest.py)
           TEST_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/ptaspoly_test?charset=utf8mb4
-        run: pytest tests/api tests/test_*.py -q -n 4 --cov --cov-append --cov-report=
+        run: pytest tests/api tests/test_*.py -q -n 4 --durations=8 --cov --cov-report=
+      - run: mv .coverage ../coverage.api
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: coverage-api, path: coverage.api, retention-days: 1 }
       - name: Migrations keep running games intact and match the models
         env:
           PTASPOLY_DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/ptaspoly_test?charset=utf8mb4
@@ -138,13 +167,6 @@ jobs:
           tool rehearsal.sh drop
           # ...and the real data is untouched
           python -m ptaspoly_api.cli check-games
-      - name: Coverage (fails below the minimum in pyproject.toml)
-        run: |
-          echo "### Backend: $(coverage report --format=total)% of the code covered by tests" >> "$GITHUB_STEP_SUMMARY" || true
-          coverage report --sort=cover | tail -25
-      - name: Dependency audit (report only, see Dependabot alerts)
-        continue-on-error: true
-        run: pip-audit --strict --skip-editable
 
   frontend:
     needs: [already-tested]
@@ -175,35 +197,54 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # the Kubernetes schemas are kept between runs: a slow download is not a broken manifest
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/kubeconform
+          key: kubeconform-0.6.7-${{ hashFiles('deploy/**', 'kustomization.yaml') }}
+          restore-keys: kubeconform-0.6.7-
       - name: Render and validate Kubernetes manifests
         run: |
           cp deploy/instance.env.example deploy/instance.env  # the instance's own file is not in git
           kubectl kustomize . > rendered.yaml
-          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
-          ./kubeconform -summary -ignore-missing-schemas rendered.yaml
-          ./kubeconform -summary deploy/restore-job.yaml
+          mkdir -p ~/kubeconform/schemas
+          [[ -x ~/kubeconform/kubeconform ]] || curl -fsSL --retry 5 --retry-all-errors \
+            https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz -C ~/kubeconform kubeconform
+          check() { for i in 1 2 3; do ~/kubeconform/kubeconform -cache ~/kubeconform/schemas -summary "$@" && return; sleep $((i * 5)); done; return 1; }
+          check -ignore-missing-schemas rendered.yaml
+          check deploy/restore-job.yaml
       - name: Deploy scripts
         run: shellcheck scripts/*.sh
 
   e2e:
-    # the whole app in docker compose, played by real browsers, in suites side by side so the slowest
-    # one sets the wait: "game" (every screen checked with axe in the themes, light and dark), "screens"
-    # (a picture of every screen on a phone and a desktop, to review) and the responsive layout check at
-    # 11 widths in three groups (the widths of a group run side by side; the rule scenarios follow the desktops)
+    # the whole app in docker compose, played by real browsers. Each suite has a stack of its own (the
+    # scripted dice are one queue for the whole server), and each part of a suite does different things:
+    # - game, looks, app: a game from the invitation on; every theme, light and dark; and the rest of the
+    #   screens. All of them checked with axe (e2e/smoke.mjs)
+    # - tour: a picture of every screen on a phone and a desktop, to review by eye (e2e/screens.mjs)
+    # - flows: every way through the app, as each kind of person (e2e/flows.mjs)
+    # - scenarios: Cruising, building, debts, bankruptcy, turns elsewhere... (e2e/scenarios.mjs)
+    # - layout: the main screens at 11 widths, from 320 to 1920 px (e2e/layout.mjs)
     needs: [already-tested]
     if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        suite: [game, screens, layout-phones, layout-tablets, layout-desktops]
         include:
-          - { suite: layout-phones, sizes: "phone-320,phone-375,phone-414,tablet-600" }
-          - { suite: layout-tablets, sizes: "tablet-768,half-720,half-960,laptop-1024" }
-          # the rule scenarios use the scripted dice, one queue for the whole server, so they cannot share
-          # a stack with the game played in "game"; they go after the shortest layout group instead
-          - { suite: layout-desktops, sizes: "desktop-1280,desktop-1440,desktop-1920", scenarios: true }
+          - { suite: game, run: "SMOKE_PARTS=game node e2e/smoke.mjs", cache: true }
+          - { suite: looks, run: "node e2e/contrast.mjs && SMOKE_PARTS=looks node e2e/smoke.mjs" }
+          - { suite: app, run: "SMOKE_PARTS=app node e2e/smoke.mjs" }
+          - { suite: tour, run: "node e2e/screens.mjs" }
+          - { suite: flows-1, run: "FLOWS_PART=1/2 node e2e/flows.mjs" }
+          - { suite: flows-2, run: "FLOWS_PART=2/2 node e2e/flows.mjs" }
+          - { suite: scenarios-1, run: "SCENARIOS_PART=1 node e2e/scenarios.mjs" }
+          - { suite: scenarios-2, run: "SCENARIOS_PART=2 node e2e/scenarios.mjs" }
+          - { suite: layout-1, run: "LAYOUT_PART=1/4 node e2e/layout.mjs" }
+          - { suite: layout-2, run: "LAYOUT_PART=2/4 node e2e/layout.mjs" }
+          - { suite: layout-3, run: "LAYOUT_PART=3/4 node e2e/layout.mjs" }
+          - { suite: layout-4, run: "LAYOUT_PART=4/4 node e2e/layout.mjs" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -211,80 +252,48 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Expose the GitHub Actions cache to buildx
         uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
-      - name: Build the images (cached between runs)
-        run: |
-          docker buildx bake -f docker-compose.yml --load backend frontend \
-            --set 'backend.cache-from=type=gha,scope=e2e-backend' --set 'backend.cache-to=type=gha,mode=max,scope=e2e-backend' \
-            --set 'frontend.cache-from=type=gha,scope=e2e-frontend' --set 'frontend.cache-to=type=gha,mode=max,scope=e2e-frontend'
-      - name: Start the stack
-        run: |
-          cp .env.example .env
-          echo "PTASPOLY_TEST_MODE=true" >> .env  # scripted dice for e2e/scenarios.mjs (localhost only)
-          echo "PTASPOLY_TOTP_KEY=$(openssl rand -base64 32 | tr '+/' '-_')" >> .env  # two-step verification on, as in production
-          # in the background: "up" waits for the database to be healthy, the browser installs meanwhile
-          nohup docker compose up -d > compose-up.log 2>&1 &
-      # the browser is installed while the stack starts; the browser itself is kept between runs
       - name: Playwright version
         id: pw
-        working-directory: e2e
-        run: |
-          npm ci
-          echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(jq -r '.packages["node_modules/playwright"].version' e2e/package-lock.json)" >> "$GITHUB_OUTPUT"
       - name: Cached browser
-        id: pw-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
-      - name: Install Playwright
-        working-directory: e2e
-        run: |
-          if [[ "${{ steps.pw-cache.outputs.cache-hit }}" == true ]]; then npx playwright install-deps chromium
-          else npx playwright install --with-deps chromium; fi
-      - name: Wait for the stack
-        run: |
-          for i in $(seq 90); do curl -fsS http://localhost:8080/api/readyz >/dev/null 2>&1 && break; sleep 2; done
-          curl -fsS http://localhost:8080/ >/dev/null || { cat compose-up.log; exit 1; }
-      - name: Theme colours meet WCAG AA
-        if: matrix.suite == 'game'
-        run: node e2e/contrast.mjs
-      - name: End-to-end game and accessibility
-        if: matrix.suite == 'game'
-        shell: bash
-        run: |
-          node e2e/smoke.mjs 2>&1 | tee e2e.log
-          { echo "### End-to-end game and accessibility"; echo; grep -E '^(✓|·|  )' e2e.log | sed 's/^/- /' | head -80; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Screenshot tour (every screen on a phone and a desktop, to review by eye)
-        if: matrix.suite == 'screens'
-        env:
-          SHOTS_DIR: e2e/screenshots/screens
-        run: node e2e/screens.mjs
-      - name: The ways through the app (every link that gets you in, as each kind of person)
-        if: matrix.suite == 'screens' && !cancelled()
+      - name: Browser and stack, at the same time
         shell: bash
         env:
-          SHOTS_DIR: e2e/screenshots/flows
+          # one job keeps the images for the next run; the others only read them
+          SAVE: ${{ matrix.cache }}
         run: |
-          node e2e/flows.mjs 2>&1 | tee e2e.log
-          { echo "### The ways through the app"; echo; grep -E '^(✓|✗|·|  )' e2e.log | sed 's/^/- /' | head -80; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Responsive layout (main screens from 320 to 1920 px, half-screen desktop included)
-        if: startsWith(matrix.suite, 'layout-')
+          browser() {
+            cd e2e && npm ci --no-audit --no-fund && npx playwright install chromium
+            # the runner usually has every library a browser needs; if not, they are installed
+            node -e "require('playwright').chromium.launch().then((b) => b.close())" 2>/dev/null || npx playwright install-deps chromium
+          }
+          browser > browser.log 2>&1 & browser=$!
+          keep=()
+          if [[ "$SAVE" == true ]]; then
+            for i in backend frontend; do keep+=(--set "$i.cache-to=type=gha,mode=max,scope=e2e-$i"); done
+          fi
+          docker buildx bake -f docker-compose.yml --load backend frontend \
+            --set 'backend.cache-from=type=gha,scope=e2e-backend' --set 'frontend.cache-from=type=gha,scope=e2e-frontend' "${keep[@]}"
+          cp .env.example .env
+          echo "PTASPOLY_TEST_MODE=true" >> .env  # scripted dice for e2e/scenarios.mjs (localhost only)
+          echo "PTASPOLY_TOTP_KEY=$(openssl rand -base64 32 | tr '+/' '-_')" >> .env  # two-step verification on, as in production
+          docker compose up -d
+          wait "$browser" || { cat browser.log; exit 1; }
+          for _ in $(seq 180); do curl -fsS http://localhost:8080/api/readyz >/dev/null 2>&1 && break; sleep 1; done
+          curl -fsS http://localhost:8080/ >/dev/null
+      - name: ${{ matrix.suite }}
         shell: bash
         env:
-          LAYOUT_SIZES: ${{ matrix.sizes }}
-          # the sizes of this job side by side, each in its own tab
+          SHOTS_DIR: e2e/screenshots
           LAYOUT_CONCURRENCY: 4
           LAYOUT_TIMES: 1
         run: |
-          node e2e/layout.mjs 2>&1 | tee e2e.log
-          { echo "### Responsive layout"; echo; grep -E '^(✓|·|  )' e2e.log | sed 's/^/- /' | head -80; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Rule scenarios (Cruising, building, debts, bankruptcy, step by step, turns elsewhere)
-        # also when the layout check failed: they test different things
-        if: matrix.scenarios && !cancelled()
-        shell: bash
-        run: |
-          node e2e/scenarios.mjs 2>&1 | tee e2e.log
-          { echo "### Rule scenarios"; echo; grep -E '^(✓|·|  )' e2e.log | sed 's/^/- /' | head -80; } >> "$GITHUB_STEP_SUMMARY"
+          { ${{ matrix.run }}; } 2>&1 | tee e2e.log
+          { echo "### ${{ matrix.suite }}"; echo; grep -E '^(✓|✗|·|  )' e2e.log | sed 's/^/- /' | head -80 || true; } >> "$GITHUB_STEP_SUMMARY"
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail=200 backend worker
@@ -294,9 +303,41 @@ jobs:
           name: e2e-${{ matrix.suite }}
           path: e2e/screenshots
           retention-days: 7
+          if-no-files-found: ignore
+
+  all-tests:
+    # the one check that says everything passed (already-tested, on main, looks for it by name), and the
+    # coverage of the backend put together
+    name: all tests
+    needs: [already-tested, backend-rules, backend-api, frontend, manifests, e2e]
+    if: always() && needs.already-tested.outputs.tested != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read  # the coverage files of the other jobs
+    steps:
+      - name: Did every job pass?
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [[ "$r" == success ]] || exit 1; done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Coverage of each part
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --pattern 'coverage-*' --dir parts && mv parts/*/coverage.* backend/
+      - name: Coverage (fails below the minimum in pyproject.toml)
+        working-directory: backend
+        run: |
+          pipx run --spec coverage coverage combine coverage.rules coverage.api
+          pipx run --spec coverage coverage report --sort=cover > report.txt || { tail -25 report.txt; exit 1; }
+          tail -25 report.txt
+          echo "### Backend: $(tail -1 report.txt | grep -oE '[0-9]+%' || grep TOTAL report.txt) of the code covered by tests" >> "$GITHUB_STEP_SUMMARY"
 
   images:
-    needs: [already-tested, backend, frontend, manifests, e2e]
+    needs: [already-tested, all-tests]
     # main and version tags build, publish and scan the images. Pull requests skip this job:
     # the e2e job already builds both images from the same Dockerfiles (and so checks them).
     # The test jobs either passed or were skipped because the pull request already passed them.

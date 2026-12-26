@@ -26,6 +26,11 @@ node e2e/smoke.mjs && node e2e/flows.mjs && node e2e/scenarios.mjs && node e2e/l
 - **`flows.mjs`** hace el camino completo de cada persona, en móvil y ordenador: enlace de sala, invitación, contraseña olvidada, enlaces caducados... Todo camino nuevo va aquí.
 - **`scenarios.mjs`** juega situaciones concretas: deudas, subastas, bancarrota, farolas...
 - **`layout.mjs`** comprueba 11 anchos, de 320 a 1920 px. Toda pantalla nueva va a su lista `SCREENS`, y a `AXE_SCREENS` si es nueva.
+- **`screens.mjs`** saca una captura de cada pantalla para revisarlas a ojo, y falla si ya no encuentra un botón.
+- **Por partes:** el CI (`.github/workflows/ci.yml`) reparte cada batería entre varias máquinas; en local sirve para repetir solo lo que tocas:
+  - `SMOKE_PARTS=game,looks,app`, `SCENARIOS_PART=1` o `2`, `FLOWS_PART=1/2`, `LAYOUT_PART=1/4`;
+  - no pases a la vez dos baterías contra el mismo servidor: los dados programados son una sola cola.
+  - El único trabajo que cuenta para dar por buena una PR es «all tests».
 - Los endpoints `/test/*` (dados programados y estado forzado) solo existen en modo test.
 
 ## Reglas que no se rompen

@@ -1069,7 +1069,7 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await card.first().waitFor({ timeout: 8000 });
   // and the game says why, with the switch to take it back
   await open(late, T.gid);
-  await late.page.getByText('Se te pasó el turno, así que la banca juega por ti.').waitFor({ timeout: 8000 });
+  await late.page.getByText('Se te pasó el turno: la banca juega por ti.').waitFor({ timeout: 8000 });
   const box = late.page.getByRole('checkbox', { name: 'Jugar en automático' });
   assert(await box.isChecked(), 'the switch shows it is on');
   await box.uncheck();

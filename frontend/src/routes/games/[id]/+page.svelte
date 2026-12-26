@@ -762,22 +762,9 @@
       {/each}
     </ul>
     {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
-      {#if !game.practice && !me.autopilot}{@render automatic()}{/if}
       <button class="quiet danger resign" onclick={game.practice ? leavePractice : resign}><Icon name="alert" />{t(game.practice ? 'practice.leave' : 'game.resign')}</button>
     {/if}
   {/if}
-{/snippet}
-
-<!-- «Jugar en automático»: while it is on, one line above the sections; off, at the foot of the players -->
-{#snippet automatic()}
-  <div class="autopilot" class:auto-on={me?.autopilot}>
-    <label class="check">
-      <input type="checkbox" checked={me?.autopilot} disabled={busy} onchange={(e) => setAutopilot(e.currentTarget.checked)} aria-describedby={me?.autopilot && me.autopilot_reason !== 'timeout' ? undefined : 'autopilot-help'} />
-      <span>{t('game.autopilot')}</span>
-    </label>
-    {#if me?.autopilot_reason === 'timeout'}<p id="autopilot-help" class="muted small">{t('game.autopilot_timeout')}</p>
-    {:else if !me?.autopilot}<p id="autopilot-help" class="muted small">{t('game.autopilot_help')}</p>{/if}
-  </div>
 {/snippet}
 
 <svelte:head><title>{game ? `${game.my_turn && !me?.autopilot ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
@@ -1013,7 +1000,16 @@
       {#if task?.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
       <AuctionList {game} {board} onchanged={(g) => applyUpdate(g)} />
 
-      {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me?.autopilot}{@render automatic()}{/if}
+      <!-- one line, on or off, always here: what it does in a few words, the rest in the manual -->
+      {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me && (!game.practice || me.autopilot)}
+        <div class="autopilot" class:auto-on={me.autopilot}>
+          <label class="check">
+            <input type="checkbox" checked={me.autopilot} disabled={busy} onchange={(e) => setAutopilot(e.currentTarget.checked)} aria-describedby="autopilot-help" />
+            <span>{t('game.autopilot')}</span>
+          </label>
+          <span id="autopilot-help" class="muted small">{t(me.autopilot_reason === 'timeout' ? 'game.autopilot_timeout' : 'game.autopilot_help')}</span>
+        </div>
+      {/if}
 
       <div class="tabs" data-dock role="tablist" aria-label={t('game.sections')} tabindex="-1" onkeydown={tabKeys}>
         {#each TABS as key (key)}
@@ -1246,9 +1242,10 @@
   }
   .for-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .actionbar .stop { flex: 0 1 auto; padding-inline: 14px; }
-  .autopilot { margin-top: 14px; } .autopilot p { margin: 0 0 0 30px; }
-  .autopilot.auto-on { margin: 0; padding: 2px 12px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; background: var(--surface); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); }
-  .auto-on p { margin: 0; padding-bottom: 2px; }
+  .autopilot { padding: 0 12px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; background: var(--surface); border-left: 4px solid var(--line); border-radius: var(--radius-sm); }
+  .autopilot.auto-on { border-left-color: var(--accent); }
+  .autopilot .check { min-height: 40px; align-items: center; margin: 0; }
+  .autopilot .check input { margin: 0; }
   .strip { display: none; }
   /* «Lo mío» (#151): under the board at every width; the others' money only on a phone (on a
      computer it is in the players' tab, next to the board). Themes style buttons with a strong selector */

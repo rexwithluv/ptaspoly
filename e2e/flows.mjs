@@ -442,9 +442,9 @@ const flows = {
     await page.getByRole('tab', { name: /Historial/ }).waitFor();
     await readAdvice(page);
     const card = page.locator('.auction').first();
-    const above = await page.evaluate(() => document.querySelector('.auction').getBoundingClientRect().top < document.querySelector('.tabs').getBoundingClientRect().top || matchMedia('(max-width: 899px)').matches);
-    assert(above, 'the auction goes before the sections');
-    assert((await page.locator('.autopilot').count()) === 0 || device !== 'phone', '«Jugar en automático» takes no room until it is on');
+    const above = await page.evaluate(() => document.querySelector('.auction').getBoundingClientRect().top < document.querySelector('.autopilot').getBoundingClientRect().top);
+    assert(above, 'the auction goes before «Jugar en automático»');
+    assert(await page.evaluate(() => document.querySelector('.autopilot').getBoundingClientRect().height < 60), '«Jugar en automático» is one line');
     if (device === 'phone') {
       const bar = page.getByRole('button', { name: 'Te falta 1 puja' });
       await bar.waitFor();

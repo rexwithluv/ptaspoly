@@ -444,6 +444,7 @@ const flows = {
     const card = page.locator('.auction').first();
     const above = await page.evaluate(() => document.querySelector('.auction').getBoundingClientRect().top < document.querySelector('.autopilot').getBoundingClientRect().top);
     assert(above, 'the auction goes before «Jugar en automático»');
+    assert(await page.evaluate(() => document.querySelector('.autopilot').getBoundingClientRect().height < 60), '«Jugar en automático» is one line');
     if (device === 'phone') {
       const bar = page.getByRole('button', { name: 'Te falta 1 puja' });
       await bar.waitFor();

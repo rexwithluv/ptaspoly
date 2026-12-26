@@ -2,7 +2,7 @@
   /* The mailbox, for the administration: read, answer (once) or put away. Who wrote it is told only of the answer. */
   import Icon from '$lib/components/Icon.svelte';
   import { api, ApiError } from '$lib/api';
-  import { MAX_TEXT, type FeedbackKind } from '$lib/feedback';
+  import { MAX_TEXT, PROGRESS_ICON, type FeedbackKind, type Progress } from '$lib/feedback';
   import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
   import { toast } from '$lib/toast.svelte';
   import Filters from './Filters.svelte';
@@ -10,7 +10,8 @@
 
   type Person = { id: number; name: string; username: string | null };
   type Row = { id: number; kind: FeedbackKind; text: string; status: FeedbackStatus; at: string; app_version: string | null; from: Person;
-    reply: string | null; replied_at: string | null; replied_by: string | null };
+    reply: string | null; replied_at: string | null; replied_by: string | null;
+    progress?: Progress; done_in?: string | null; draft?: string | null; issue?: { number: number; url: string } | null };
   type Page = { counts: Record<FeedbackStatus, number>; messages: Row[]; more: boolean };
   let { filter, onfilter, onaccount, oncount }: {
     filter: FeedbackFilter; onfilter: (f: FeedbackFilter) => void; onaccount: (p: Person) => void; oncount: (open: number) => void;
@@ -51,6 +52,11 @@
     }
     await load(filter);
   }
+  /** the draft, if there is one, is already in the box: it is only sent when you say so */
+  function write(m: Row) {
+    answers[m.id] ??= m.draft ?? '';
+    writing = m.id;
+  }
   const count = (f: FeedbackFilter) => page ? (f === 'all' ? page.counts.open + page.counts.answered + page.counts.archived : page.counts[f]) : undefined;
   const who = (p: Person) => `${p.name}${p.username ? ` (@${p.username})` : ''}`;
 </script>
@@ -72,6 +78,7 @@
           <div class="head">
             <h3>{t(`feedback.kind.${m.kind}`)}</h3>
             {#if filter === 'all'}<span class="badge">{t(`admin.fb.status.${m.status}`)}</span>{/if}
+            {#if m.progress === 'doing' || m.progress === 'done'}<span class="badge"><Icon name={PROGRESS_ICON[m.progress]} />{t(`feedback.progress.${m.progress}`)}{m.done_in ? ` · ${m.done_in}` : ''}</span>{/if}
             <time class="muted small" datetime={m.at}>{formatDateTime(m.at)}</time>
           </div>
           <blockquote>{m.text}</blockquote>
@@ -80,6 +87,12 @@
             <div class="reply">
               <p class="small"><strong>{t('admin.fb.replied')}</strong> <span class="muted">{m.replied_by ? `${m.replied_by} · ` : ''}{formatDateTime(m.replied_at)}</span></p>
               <p class="words">{m.reply}</p>
+            </div>
+          {/if}
+          {#if m.draft && !m.reply && writing !== m.id}
+            <div class="draft">
+              <p class="small"><strong>{t('admin.fb.draft')}</strong> <span class="muted">{t('admin.fb.draft_help')}</span></p>
+              <p class="words">{m.draft}</p>
             </div>
           {/if}
           {#if writing === m.id}
@@ -95,9 +108,10 @@
             </form>
           {:else}
             <div class="actions">
-              {#if !m.reply}<button class="small" onclick={() => (writing = m.id)}>{t('admin.fb.answer')}</button>{/if}
+              {#if !m.reply}<button class="small" onclick={() => write(m)}>{t(m.draft ? 'admin.fb.review' : 'admin.fb.answer')}</button>{/if}
               {#if m.status === 'open'}<button class="small secondary" disabled={working === m.id} onclick={() => step(m, 'archive', undefined, t('admin.fb.archived_toast'))}>{t('admin.fb.archive')}</button>{/if}
               <button class="small secondary" onclick={() => onaccount(m.from)}>{t('admin.rep.see_account')}</button>
+              {#if m.issue}<a class="btn small secondary" href={m.issue.url} target="_blank" rel="noreferrer"><Icon name="list" />{t('admin.fb.issue', { n: m.issue.number })}</a>{/if}
             </div>
           {/if}
         </li>
@@ -119,6 +133,7 @@
   blockquote, .reply { margin: 0; padding: 8px 12px; border-left: 4px solid var(--text); background: var(--surface); border-radius: var(--radius-sm); }
   blockquote, .words { white-space: pre-wrap; overflow-wrap: anywhere; }
   .reply { border-left-color: var(--primary); display: grid; gap: 4px; }
+  .draft { display: grid; gap: 4px; padding: 8px 12px; border: 2px dashed var(--text); border-radius: var(--radius-sm); }
   .answer { display: grid; gap: 6px; }
   .answer label { font-weight: 700; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }

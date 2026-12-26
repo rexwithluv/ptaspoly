@@ -29,9 +29,9 @@
     <p class="note">Sale 1 de cada 10 veces que dejas Cruising. El cubata, en la mitad de los encuentros, con cualquier propina.</p>
   </section>
 
-  <h2 class="wide">2 · Rezar a Lady Gaga: elige dibujo</h2>
-  {#each ['gaga', 'gaga-b'] as ic, i (ic)}
-    <section class="six pick"><h3>{'AB'[i]} · {i ? 'Solo las gafas y el rayo' : 'Flequillo, gafas y rayo'}</h3>
+  <h2 class="wide">2 · Rezar a Lady Gaga</h2>
+  {#each ['gaga'] as ic, i (ic)}
+    <section class="six pick"><h3>Las gafas y el rayo</h3>
       <div class="trio">
         <div class="card"><Icon name={ic} size="6em" /><strong>{t('pray.praying.title')}</strong><small>{t('pray.left', { time: '3 min' })}</small></div>
         <div class="card"><Icon name={ic} size="6em" /><strong>{t('pray.heard.title')}</strong><small>{t('pray.heard.body', { ...P, find: t('pray.find.scratch') })}</small><span class="btn">{t('pray.heard.ok')}</span></div>

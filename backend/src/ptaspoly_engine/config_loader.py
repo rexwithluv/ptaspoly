@@ -17,10 +17,13 @@ import yaml
 
 from .board import Board, Deck, Jail
 
+# the same safe reader, written in C when it is there: about eight times faster
+_Loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 def _read_yaml(path: Path) -> Any:
     with path.open(encoding="utf-8") as fh:
-        return yaml.safe_load(fh)
+        return yaml.load(fh, Loader=_Loader)  # noqa: S506 (a safe loader)
 
 
 def load_board(config_dir: Path | str, board_id: str) -> Board:

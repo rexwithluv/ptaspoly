@@ -129,6 +129,12 @@ process.on('uncaughtException', async (e) => {
   process.exit(1);
 });
 log('2 accounts registered');
+// SCENARIOS_PART=1 or 2: only half of them, for two computers at once (.github/workflows/ci.yml). They cannot share a
+// server: the scripted dice are one queue for all its games
+const HALF = process.env.SCENARIOS_PART;
+if (HALF && !['1', '2'].includes(HALF)) throw new Error(`unknown SCENARIOS_PART: ${HALF}`);
+
+if (HALF !== '2') {
 
 // ================================================================ game A: default board
 const A = await startGame([ana, bea]);
@@ -773,6 +779,9 @@ log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital
   log(`with only two left, God answered ${sinner.name} at once`);
 }
 
+} // first half
+
+if (HALF !== '1') {
 // ================================================================ game F: updates shown once and in order
 // The live stream and coming back to the tab can ask for the same change at the same time: it
 // must be animated once (one roll of the dice heard, the piece walking its steps once).
@@ -1384,6 +1393,8 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   assert((await page.getByRole('radio', { name: /^Libres/ }).count()) === 0, 'no filter for free properties when none is left');
   log('«Libres» goes away when everything has an owner');
 }
+
+} // second half
 
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

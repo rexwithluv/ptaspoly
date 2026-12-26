@@ -37,6 +37,7 @@ os.environ["PTASPOLY_SMTP_HOST"] = ""
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 
 from ptaspoly_api.db import Base, get_engine, get_sessionmaker  # noqa: E402
 from ptaspoly_api.deps import get_dice  # noqa: E402
@@ -73,11 +74,37 @@ class FakeNotifier:
         return DeliveryResult(self.result)
 
 
+_tables_made = False
+
+
+def _empty(engine):
+    """Every table empty, without making them again: in MariaDB creating forty tables takes about a second, and each
+    test starts with none. Only the tables the last test wrote to are touched."""
+    with engine.connect() as conn:
+        tables = [t.name for t in Base.metadata.tables.values()]
+        used = conn.execute(text(" UNION ALL ".join(f"SELECT '{n}' WHERE EXISTS (SELECT 1 FROM `{n}`)" for n in tables))).scalars().all()
+        if not used:
+            return
+        mysql = engine.dialect.name in ("mysql", "mariadb")
+        if mysql:
+            conn.execute(text("SET SESSION foreign_key_checks = 0"))
+        for name in used:
+            conn.execute(text(f"DELETE FROM `{name}`"))
+        if mysql:
+            conn.execute(text("SET SESSION foreign_key_checks = 1"))
+        conn.commit()
+
+
 @pytest.fixture
 def db_reset():
+    global _tables_made
     engine = get_engine()
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
+    if _tables_made:
+        _empty(engine)
+    else:
+        Base.metadata.drop_all(engine)
+        Base.metadata.create_all(engine)
+        _tables_made = True
     yield
     engine.dispose()
 

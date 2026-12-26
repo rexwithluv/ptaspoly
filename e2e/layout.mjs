@@ -29,6 +29,9 @@ const SIZES = [
   ['desktop-1280', 1280, 800], ['desktop-1440', 1440, 900], ['desktop-1920', 1920, 1080]
 ];
 const ONLY = process.env.LAYOUT_SIZES?.split(',');
+// LAYOUT_PART=1/4: one of several computers sharing the work (.github/workflows/ci.yml): each size is cut in halves
+// and they are dealt out, so no computer gets all the slow ones
+const [PART, PARTS] = (process.env.LAYOUT_PART ?? '1/1').split('/').map(Number);
 /** LAYOUT_SCREENS=crear-cuenta,entrar: only those, while working on them */
 const ONLY_SCREENS = process.env.LAYOUT_SCREENS?.split(',');
 
@@ -665,8 +668,10 @@ const results = new Map(sizes.map(([s]) => [s, []]));
 // first everything that only reads, several sizes at once...
 {
   // with every theme each size takes long: in two halves, at once
-  const parts = LOOKS.length ? 2 : 1;
-  const queue = sizes.flatMap((s) => Array.from({ length: parts }, (_, i) => [...s, i]));
+  const parts = LOOKS.length || PARTS > 1 ? 2 : 1;
+  // the two sizes with the accessibility check take the longest: first, one on each computer
+  const slow = (s) => s === 'phone-375' || s === 'desktop-1280';
+  const queue = [...sizes].sort((a, b) => slow(b[0]) - slow(a[0])).flatMap((s) => Array.from({ length: parts }, (_, i) => [...s, i])).filter((_, i) => i % PARTS === PART - 1);
   const worker = async () => {
     for (let s = queue.shift(); s; s = queue.shift()) {
       const t = Date.now();
@@ -677,11 +682,11 @@ const results = new Map(sizes.map(([s]) => [s, []]));
   await Promise.all(Array.from({ length: Math.min(LIMIT, queue.length) }, worker));
 }
 // ...then what changes the account, one size after another
-for (const s of sizes) results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => SHARED.has(n) && wanted(n))));
+for (const s of sizes.filter((_, i) => i % PARTS === PART - 1)) results.get(s[0]).push(...await check(s, SCREENS.filter(([n]) => SHARED.has(n) && wanted(n))));
 // #266: the chat's keyboard help (Intro sends) only with a fine pointer and hover; the sizes above are
 // all a desktop browser, so a touch phone gets a look of its own, signed in as the same person
 const keyProblems = [];
-for (const [where, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['touch phone', devices['Pixel 7']]]) {
+if (PART === 1) for (const [where, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['touch phone', devices['Pixel 7']]]) {
   const ctx = await browser.newContext({ ...options, locale: 'es-ES', storageState: await me.ctx.storageState() });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/games/${gid}`);
@@ -703,7 +708,7 @@ const problems = [...keyProblems];
 for (const [size, width, height] of sizes) {
   const mine = results.get(size);
   problems.push(...mine);
-  console.log(`${mine.length ? '·' : '✓'} ${size} (${width}×${height})`);
+  console.log(`${mine.length ? '·' : '✓'} ${size} (${width}×${height})${PARTS > 1 ? `, part ${PART} of ${PARTS}` : ''}`);
 }
 console.error(`  (${sizes.length} sizes in ${Math.round((Date.now() - started) / 1000)} s, ${LIMIT} at a time)`);
 if (problems.length) {

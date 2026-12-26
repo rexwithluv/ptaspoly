@@ -14,6 +14,8 @@ const MAIL = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 const SHOTS = process.env.SHOTS_DIR;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const ONLY = process.env.FLOWS ? process.env.FLOWS.split(',') : null;
+// FLOWS_PART=1/2: one of several computers sharing the work (.github/workflows/ci.yml)
+const [PART, PARTS] = (process.env.FLOWS_PART ?? '1/1').split('/').map(Number);
 const sh = (cmd) => execSync(cmd, { encoding: 'utf8' });
 const sql = (q) => sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"$\{MARIADB_PASSWORD:-ptaspoly-dev-password\}" ptaspoly -N -e "${q}"`);
 const assert = (cond, msg) => { if (!cond) throw new Error('ASSERTION FAILED: ' + msg); };
@@ -827,14 +829,14 @@ async function run(name, device, fn) {
 }
 const list = Object.entries(flows).filter(([name]) => !ONLY || ONLY.includes(name));
 // a few at a time: each one has its own people, and only the accounts per hour are shared
-const queue = list.flatMap(([name, fn]) => Object.keys(DEVICES).map((d) => [name, d, fn]));
+const queue = list.flatMap(([name, fn]) => Object.keys(DEVICES).map((d) => [name, d, fn])).filter((_, i) => i % PARTS === PART - 1);
 await Promise.all(Array.from({ length: 3 }, async () => {
   for (let job; (job = queue.shift()); ) {
     sql('DELETE FROM rate_limit_hits');
     await run(...job);
   }
 }));
-if (!ONLY || ONLY.includes('closed')) for (const d of Object.keys(DEVICES)) { sql('DELETE FROM rate_limit_hits'); await run('closed', d, closed); }
+if (PART === PARTS && (!ONLY || ONLY.includes('closed'))) for (const d of Object.keys(DEVICES)) { sql('DELETE FROM rate_limit_hits'); await run('closed', d, closed); }
 await browser.close();
 if (!walked) { console.error('nothing was walked: is the name in FLOWS right?'); process.exit(1); }
 if (problems.length) console.error(`\n${problems.length} problems\n  - ${[...new Set(problems)].join('\n  - ')}`);

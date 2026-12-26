@@ -2,6 +2,9 @@
 //   docker compose up -d && node e2e/smoke.mjs
 // Needs: `npm ci` in e2e/ (playwright + axe), a Chromium for playwright, and `docker compose`
 // for invitations / DB tweaks. Every screen is also checked with axe (WCAG 2.2 A/AA).
+//   SMOKE_PARTS=game node e2e/smoke.mjs   only one part, or several with commas; all of them without it
+// «game»: a game with its auction, trades and chat. «looks»: every theme, light and dark, big letters and
+// contrast. «app»: everything around the game. Each one starts with the same three people in a game of theirs.
 import { execSync } from 'node:child_process';
 import { deflateSync } from 'node:zlib';
 import { totp } from './totp.mjs';
@@ -15,6 +18,9 @@ const invite = () => sh('docker compose exec -T backend python -m ptaspoly_api.c
 const sql = (q) => sh(`docker compose exec -T mariadb mariadb -uptaspoly -p"$\{MARIADB_PASSWORD:-ptaspoly-dev-password\}" ptaspoly -N -e "${q}"`);
 const assert = (cond, msg) => { if (!cond) throw new Error('ASSERTION FAILED: ' + msg); };
 const log = (msg) => console.log('✓ ' + msg);
+const PARTS = process.env.SMOKE_PARTS?.split(',') ?? ['game', 'looks', 'app'];
+if (PARTS.some((p) => !['game', 'looks', 'app'].includes(p))) throw new Error(`unknown SMOKE_PARTS: ${PARTS}`);
+const part = (name) => PARTS.includes(name);
 
 /** a small real PNG, made here (a coloured rectangle with a band): what Ana pastes in the chat */
 function pngBuffer(width, height) {
@@ -217,7 +223,7 @@ async function playTurn(p, { auction = false } = {}) {
 }
 
 let auctionOpened = false;
-for (let turn = 1; turn <= 4; turn++) {
+for (let turn = 1; turn <= (part('game') ? 4 : 3); turn++) { // once each is enough for the other parts
   const p = await whoseTurn();
   const opened = await playTurn(p, { auction: !auctionOpened });
   auctionOpened ||= opened;
@@ -228,6 +234,7 @@ for (let turn = 1; turn <= 4; turn++) {
   log(`turn ${turn} played by ${p.name}${opened ? ' (sent a property to auction)' : ''}`);
 }
 
+if (part('game')) {
 // the game screen on every device (iPhone, desktop, Pixel), whoever played turn 1
 for (const [p, device] of [[ana, 'iphone'], [bea, 'desktop'], [cris, 'pixel']]) {
   await open(p, gameUrl);
@@ -624,6 +631,7 @@ for (let i = 0; i < 25 && after === before; i++) {
 }
 assert(after !== before, 'worker auto-played the expired turn');
 log('expired turn auto-played by the worker');
+} // part «game»
 
 // ---------------------------------------------------------------- themes and language
 const themes = [['Casiña', 'casina'], ['Burbuja', 'burbuja'], ['Rúa', 'rua'], ['Tradicional', 'tradicional']];
@@ -643,6 +651,7 @@ async function savedPrefs(page, want) {
   }
   throw new Error(`preferences not saved: ${JSON.stringify(want)}`);
 }
+if (part('looks')) {
 sql(`INSERT INTO feedback (user_id, kind, text, status, reply, created_at, closed_at) SELECT id, 'idea', 'Más casiñas', 'answered', 'Lo apuntamos', NOW(), NOW() FROM users WHERE email = 'bea.${stamp}@example.com'`);
 // each person keeps the theme on their own account, so Ana (phone) and Bea (desktop) go side by side
 await Promise.all([ana, bea].map(async (p) => {
@@ -703,6 +712,9 @@ await Promise.all([ana, bea].map(async (p) => {
   }
 }));
 log('four themes in light and dark applied, captured and checked with axe (mobile and desktop)');
+} // part «looks»
+
+if (part('app')) {
 
 // ---------------------------------------------------------------- home: her people in the square and O Xornal (v3)
 await bea.page.goto(`${BASE}/`);
@@ -893,6 +905,9 @@ await ana.page.waitForTimeout(200);
 }
 await ana.page.setViewportSize({ width: 390, height: 664 }); // back to the iPhone 13
 log('«Reglas»: the rules of this game in a sheet, from the header on a phone');
+} // part «app»
+
+if (part('looks')) {
 // very large text on a phone: the game still fits the width and passes axe (#79)
 await ana.page.goto(`${BASE}/settings#p-appearance`);
 await pick(ana.page, 'Tamaño de letra', 'Muy grande');
@@ -919,6 +934,9 @@ await bea.page.goto(`${BASE}/settings#p-appearance`);
 await bea.page.getByLabel(/Alto contraste/).uncheck();
 await pick(bea.page, 'Claro u oscuro', 'Claro');
 log('high contrast in light and dark: applied and passes axe');
+} // part «looks»
+
+if (part('app')) {
 await open(bea, gameUrl);
 await bea.page.getByRole('tab', { name: 'Propiedades' }).click();
 await bea.page.getByRole('radio', { name: /Libres/ }).click();
@@ -1572,8 +1590,10 @@ await axe(cris.page, 'news (gl)');
   }
   log('legal texts: tables fit a phone');
 }
+} // part «app»
 
 await browser.close();
+if (process.env.AXE_LIST) console.log([...axeChecked].map((x) => `axe> ${x}`).join('\n'));
 if (axeFailures.length) {
   console.error(`\nAccessibility (axe, WCAG 2.2 AA): ${axeFailures.length} problems\n  - ${axeFailures.join('\n  - ')}`);
   process.exit(1);

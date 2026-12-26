@@ -142,6 +142,9 @@ En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 - En Navidad, Entroido, San Xoán, el Orgullo y Samaín el juego se **decora** solo. Se apaga en Ajustes, «Apariencia».
 - En Ajustes puedes poner **música de fondo** (viene apagada) y elegir su volumen: en el inicio y los menús suena una tranquila; en la partida, la de su tablero, que cambia mientras estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta que aún no has contestado y al final. Solo suena con la app delante y calla si quitas los sonidos.
 
+## En el ordenador
+- La **barra espaciadora** tira los dados cuando te toca. En el chat, o si estás escribiendo, solo escribe un espacio.
+
 ## En el móvil
 ![En el móvil, el dinero de cada cual está bajo el tablero, la jugada principal en una barra fija y las secciones en pestañas abajo](fig:movil)
 

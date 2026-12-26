@@ -573,6 +573,7 @@ export const es = {
   'game.time_left': (p: P) => `Quedan ${p.time}`,
   'game.auto_soon': 'Si no juegas a tiempo, jugaremos por ti con prudencia: tirar y no comprar.',
   'game.roll': 'Tirar los dados',
+  'game.space': 'espacio',
   'game.roll_again': '¡Dobles! Tira otra vez',
   'game.buy': (p: P) => `Comprar ${p.name} (${ptas(p.price)})`,
   'game.decline': 'No comprar',

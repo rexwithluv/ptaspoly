@@ -568,6 +568,7 @@ export const gl: Dict = {
   'game.time_left': (p: P) => `Quedan ${p.time}`,
   'game.auto_soon': 'Se non xogas a tempo, xogaremos por ti con prudencia: tirar e non comprar.',
   'game.roll': 'Tirar os dados',
+  'game.space': 'espazo',
   'game.roll_again': '¡Dobres! Tira outra vez',
   'game.buy': (p: P) => `Comprar ${p.name} (${ptas(p.price)})`,
   'game.decline': 'Non comprar',

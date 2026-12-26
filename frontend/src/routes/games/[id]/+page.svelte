@@ -6,6 +6,7 @@
   import { page } from '$app/state';
   import { api, ApiError } from '$lib/api';
   import { AUTO_END_SECONDS, endByHand, endsByHand, nothingLeft, takesOver } from '$lib/autoend';
+  import { spaceRolls } from '$lib/space';
   import { unsent } from '$lib/unsent';
   import AuctionList from '$lib/components/AuctionList.svelte';
   import Board from '$lib/components/Board.svelte';
@@ -631,6 +632,18 @@
     endByHand(id, game.turn_number);
   }
 
+  // the space bar rolls the dice (lib/space.ts); not in the chat, where it is easy to think you are already writing
+  const spaceBar = $derived(!!game?.my_turn && allowed.has('roll') && tab !== 'wall' && (!phone || tab === 'board'));
+  let mouse = false; // how the focus got where it is
+  function onSpace(e: KeyboardEvent) {
+    if (e.code !== 'Space') mouse = false;
+    const at = document.activeElement;
+    if (!spaceBar || busy || animating || reading || !spaceRolls(e, at, mouse)) return;
+    e.preventDefault(); // neither scroll nor press again the button clicked last
+    if (at instanceof HTMLElement) at.blur();
+    act('roll');
+  }
+
   function flushPoll() {
     if (pollAgain && !busy && !animating) {
       pollAgain = false;
@@ -767,6 +780,7 @@
   {/if}
 {/snippet}
 
+<svelte:window onkeydown={onSpace} onpointerdown={() => (mouse = true)} />
 <svelte:head><title>{game ? `${game.my_turn && !me?.autopilot ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
 
 {#if spectating && game}
@@ -976,8 +990,8 @@
             </div>
           {/if}
           {#if allowed.has('roll')}
-            <button class="big cta" disabled={busy || animating} onclick={() => act('roll')}>
-              <Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}
+            <button class="big cta" disabled={busy || animating} onclick={() => act('roll')} aria-keyshortcuts={spaceBar ? 'Space' : undefined}>
+              <Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}{#if spaceBar}<kbd aria-hidden="true">{t('game.space')}</kbd>{/if}
             </button>
           {/if}
           {#if allowed.has('pay_jail_fine')}<button class="secondary" disabled={busy || animating} onclick={() => act('pay_jail_fine')}>{t('game.pay_fine', { n: gs.rules.jail_fine })}</button>{/if}
@@ -1125,7 +1139,7 @@
         <button disabled={busy || animating} onclick={() => act('roll')}><Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}</button>
       {:else if allowed.has('end_turn')}
         <button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} {#if autoEndIn !== null}<span class="num" aria-hidden="true">({autoEndIn})</span>{:else}<Icon name="next" />{/if}</button>
-        {#if autoEndIn !== null}<button class="secondary stop" onclick={handEnd}>{t('common.cancel')}</button><span class="for-reader" role="status">{t('game.auto_end_in', { n: AUTO_END_SECONDS })}</span>{/if}
+        {#if autoEndIn !== null}<button class="secondary stop" onclick={handEnd}>{t('common.cancel')}</button>{#if phone}<span class="for-reader" role="status">{t('game.auto_end_in', { n: AUTO_END_SECONDS })}</span>{/if}{/if}
       {/if}
     </div>
   {/if}
@@ -1240,6 +1254,9 @@
       border: 0; box-shadow: none; background: transparent; font-size: 0.74rem; text-transform: none; letter-spacing: 0; }
     :global(:root[data-skin]) .tabs.tabs button.tab.tab.active { background: var(--surface); box-shadow: var(--shadow); color: var(--text); font-weight: 800; }
   }
+  /* the key, only where there is a keyboard to speak of */
+  kbd { display: none; font: inherit; font-size: 0.72em; line-height: 1; padding: 4px 8px; border: 1.5px solid currentColor; border-radius: var(--radius-tag); }
+  @media (hover: hover) and (pointer: fine) { kbd { display: inline-block; } }
   .for-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .actionbar .stop { flex: 0 1 auto; padding-inline: 14px; }
   .autopilot { padding: 0 12px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; background: var(--surface); border-left: 4px solid var(--line); border-radius: var(--radius-sm); }

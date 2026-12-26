@@ -13,7 +13,11 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-- **Lo que dejas en el buzón avisa al momento.** La administración se entera de cada uno al momento, y no solo del primero del día. Lo mismo con las denuncias y las solicitudes de acceso.
+- **Los mensajes del chat ya no se descuadran.** Con un nombre largo, el botón bajaba a otra línea y dejaba un hueco encima del texto. Ahora todos se ven igual: la ficha, el nombre, la fecha debajo y el botón siempre a la derecha.
+- **«Borrar» lleva una papelera** en lugar del triángulo de aviso.
+- **Con la letra más grande,** las pestañas de la partida caben enteras en una ventana mediana.
+- **Tu mensaje sale una sola vez y ninguno desaparece,** aunque alguien escriba o juegue justo mientras lo envías.
+- **Lo que dejas en el buzón avisa al momento.** La administración se entera de cada uno, y no solo del primero del día. Lo mismo con las denuncias y las solicitudes de acceso.
 
 ### Para quien administra
 
@@ -21,6 +25,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Respetan tus horas de silencio.**
 - **El menú dice cuánto queda por atender,** junto a «Administración» y con un punto en tu ficha. Baja al contestar, archivar o resolver.
 - **El buzón del panel dice por dónde te llegan los avisos,** y te lo advierte si no te puede llegar ninguno. «Sin leer» pasa a llamarse «Sin contestar».
+- `e2e/layout.mjs` comprueba el chat con nombres largos, una imagen, una casilla y la letra más grande. Falla si las cabeceras no miden lo mismo.
 - **Al desplegar:** nada especial. Sin migraciones ni ajustes nuevos.
 
 ## [v3.0.0] — 2026-12-26

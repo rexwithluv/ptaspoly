@@ -1355,6 +1355,54 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   log('the space bar rolls the dice, not in the chat nor while you write');
 }
 
+// ---------------------------------------------------------------- the chat: each message once and in order, whatever arrives first
+{
+  const W = await startGame([ana, bea]), page = ana.page, list = page.locator('.wall ol li .text');
+  const broken = [], hear = (e) => broken.push(e.message);
+  const texts = async () => (await list.allTextContents()).join(' | ');
+  const url = new RegExp(`/api/games/${W.gid}/messages(\\?.*)?$`);
+  page.on('pageerror', hear);
+  await api(bea, 'POST', `/games/${W.gid}/messages`, { text: 'primero' });
+  await open(ana, W.gid);
+  await page.getByRole('tab', { name: 'Chat' }).click();
+  await list.getByText('primero').waitFor();
+  // yours comes back with the list, reloaded because of it, before the answer to having sent it
+  let reloaded;
+  const seen = new Promise((r) => { reloaded = r; });
+  await page.route(url, async (route) => {
+    const res = await route.fetch();
+    if (route.request().method() === 'POST') await Promise.race([seen, new Promise((r) => setTimeout(r, 6000))]);
+    await route.fulfill({ response: res });
+    if (route.request().method() === 'GET' && (await res.text()).includes('segundo')) setTimeout(reloaded, 300);
+  });
+  await page.locator('#wall-text').fill('segundo');
+  await page.locator('.wall button.send').click();
+  await until(async () => (await page.locator('#wall-text').inputValue()) === '', 9000);
+  await page.waitForTimeout(500);
+  assert((await texts()) === 'primero | segundo' && !broken.length, `a message sent while the chat reloads is there once: ${await texts()} ${broken.join(' ')}`);
+  await page.unroute(url);
+  // a slow reload that arrives after a newer one does not take the last messages away
+  let held = 0, free;
+  const later = new Promise((r) => { free = r; });
+  await page.route(url, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const first = !held++;
+    const res = await route.fetch();
+    if (first) await later;
+    await route.fulfill({ response: res });
+  });
+  await api(bea, 'POST', `/games/${W.gid}/messages`, { text: 'tercero' });
+  assert(await until(() => held, 8000), 'the chat reloads with a new message');
+  await api(bea, 'POST', `/games/${W.gid}/messages`, { text: 'cuarto' });
+  await list.getByText('cuarto').waitFor({ timeout: 8000 });
+  free();
+  await page.waitForTimeout(800);
+  assert((await texts()) === 'primero | segundo | tercero | cuarto' && !broken.length, `an old reload does not undo a newer one: ${await texts()} ${broken.join(' ')}`);
+  await page.unroute(url);
+  page.off('pageerror', hear);
+  log('the chat shows each message once and in order, whatever arrives first');
+}
+
 // ---------------------------------------------------------------- «Terminar el turno solo», after the dice or after anything else; and «Libres»
 {
   const prefs = async (on) => { for (const p of [ana, bea]) await api(p, 'PATCH', '/me', { ui_prefs: { ...(await api(p, 'GET', '/me')).ui_prefs, auto_end: on } }); };

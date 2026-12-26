@@ -114,6 +114,7 @@ await api(bea.page, 'POST', `/games/${berryGame}/join`, {});
   await api(ana.page, 'POST', '/test/dice', { rolls: [[2, 4]] });
   for (const type of ['roll', 'buy']) await api(first.page, 'POST', `/games/${berryGame}/actions`, { type, version: (await api(first.page, 'GET', `/games/${berryGame}`)).version });
 }
+let chatGame;
 // friends (#26): Ana and Bea are friends; someone with a long name asked Ana and is waiting; Ana asked someone else
 {
   const { code } = await api(ana.page, 'GET', '/friends');
@@ -123,6 +124,21 @@ await api(bea.page, 'POST', `/games/${berryGame}/join`, {});
   await api(carmen.page, 'POST', '/friends/requests', { code });
   const xoan = await register('Xoán');
   await api(ana.page, 'POST', '/friends/requests', { code: (await api(xoan.page, 'GET', '/friends')).code });
+  // a chat with names of every length: yours and theirs, a square, a mention, a picture and one deleted
+  ({ id: chatGame } = await api(ana.page, 'POST', '/games', { name: 'Charla con nombres largos', board_id: 'usc' }));
+  for (const p of [bea, carmen]) await api(p.page, 'POST', `/games/${chatGame}/join`, {});
+  const { participants } = await api(ana.page, 'POST', `/games/${chatGame}/start`);
+  const nick = participants.find((x) => x.name === 'Ana').username;
+  const image = await ana.page.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const x = c.getContext('2d'); x.fillStyle = '#2f7f86'; x.fillRect(0, 0, 600, 400); return c.toDataURL('image/png').split(',')[1]; });
+  const say = (p, text, more = {}) => api(p.page, 'POST', `/games/${chatGame}/messages`, { text, ...more });
+  await say(ana, 'Hola');
+  await say(bea, 'Hola');
+  await say(carmen, 'Hola');
+  await say(carmen, `@${nick} ¿me vendes #Xornalismo o te lo piensas?`);
+  await api(carmen.page, 'DELETE', `/games/${chatGame}/messages/${(await say(carmen, 'Nada, nada')).id}`);
+  sql(`UPDATE users SET email_verified_at = UTC_TIMESTAMP() WHERE email LIKE 'mariadelcarmen%.layout.${stamp}@example.com'`);
+  await say(carmen, 'Mira', { image });
+  await say(ana, 'Pues ya veremos');
   await carmen.ctx.close();
   await xoan.ctx.close();
 }
@@ -407,6 +423,8 @@ const SCREENS = [
     await page.waitForTimeout(300);
   }, ana],
   ['partida-chat', `/games/${gid}`, tabTo('Chat')],
+  ['chat-nombres', `/games/${chatGame}`, tabTo('Chat'), ana],
+  ['chat-letra-grande', `/games/${chatGame}`, async (page) => { await tabTo('Chat')(page); await page.evaluate(() => { document.documentElement.dataset.text = 'xlarge'; }); await page.waitForTimeout(400); /* the header is measured again */ }, ana],
   ['partida-historial', `/games/${gid}`, tabTo('Historial')],
   ['partida-otra', `/games/${gid}`, null, them],
   ['subasta', `/games/${auctionGame.id}`, async (page) => {
@@ -448,6 +466,16 @@ function inspect() {
   if (tops.length && Math.max(...tops) - Math.min(...tops) > 1) out.push(`the icons of the game's tabs are not level (${tops.join(', ')})`);
   for (const m of document.querySelectorAll('.tabs [role=tab] .count')) if (getComputedStyle(m).backgroundColor === 'rgba(0, 0, 0, 0)') out.push('the mark on a game tab has no colour');
   if (location.pathname.includes('/games/') && document.querySelector('.layout') && document.querySelector('footer')) out.push('the footer shows inside a game');
+  // the chat: every message with the same header, however long the name, with its text right under it
+  const talk = [...document.querySelectorAll('.wall ol > li')];
+  const heads = talk.map((li) => Math.round(li.querySelector('.meta').getBoundingClientRect().height));
+  if (heads.length && Math.max(...heads) - Math.min(...heads) > 1) out.push(`the headers of the chat's messages are not alike (${heads.join(', ')}px)`);
+  for (const li of talk) {
+    const who = li.querySelector('.meta strong').textContent, body = li.querySelector('.meta').nextElementSibling;
+    const said = Math.max(...[...li.querySelectorAll('.meta strong, .meta time')].map((e) => e.getBoundingClientRect().bottom));
+    if (body && body.getBoundingClientRect().top - said > 14) out.push(`a hole of ${Math.round(body.getBoundingClientRect().top - said)}px over what «${who}» says in the chat`);
+    if (li.scrollWidth > li.clientWidth + 1 || li.getBoundingClientRect().right > li.parentElement.getBoundingClientRect().right + 1) out.push(`a message of «${who}» goes out of its box in the chat`);
+  }
   // getComputedStyle up the tree for every pair of controls is what made this slow: once per element
   const memo = (fn) => { const seen = new Map(); return (el) => { if (!seen.has(el)) seen.set(el, fn(el)); return seen.get(el); }; };
   // a modal dialog open (a sheet): what is behind it cannot be used, only what is in it counts
@@ -513,7 +541,20 @@ function inspect() {
   // the same inside a sheet: its foot stays in sight and the rest of the sheet scrolls under it
   const footOf = (foot, sheet) => foot !== sheet && sheet.contains(foot) && getComputedStyle(foot).position === 'sticky';
   const free = els.filter((el) => !onBoard(el));
-  const rect = new Map(free.map((el) => [el, el.getBoundingClientRect()]));
+  // what is seen of each one: in a box that scrolls, the part scrolled out of it is over nothing
+  const seenOf = (el) => {
+    let { left, right, top, bottom } = el.getBoundingClientRect();
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (a !== el && (cs.overflowY === 'auto' || cs.overflowY === 'scroll')) {
+        const box = a.getBoundingClientRect();
+        top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom);
+      }
+      if (cs.position === 'fixed') break;
+    }
+    return { left, right, top, bottom };
+  };
+  const rect = new Map(free.map((el) => [el, seenOf(el)]));
   for (let i = 0; i < free.length; i++) {
     for (let j = i + 1; j < free.length; j++) {
       const a = free[i], b = free[j];
@@ -562,7 +603,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['portada', 'buzon', 'admin-buzon', 'novedades-v3', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-final', 'partida-estadisticas', 'partida-estadisticas-final', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['chat-nombres', 'portada', 'buzon', 'admin-buzon', 'novedades-v3', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-final', 'partida-estadisticas', 'partida-estadisticas-final', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /* LAYOUT_THEMES=1: every screen, besides, in the four themes, in light and dark: that what is written still fits with the
    letters of each one, its contrast, and that no letter is one the browser has to invent. Slower: to review before a release,
    with LAYOUT_SIZES=phone-375,desktop-1280 */

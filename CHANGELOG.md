@@ -13,6 +13,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **Los mensajes del chat ya no se descuadran.** Con un nombre largo, el botón bajaba a otra línea y dejaba un hueco encima del texto. Ahora todos se ven igual: la ficha, el nombre, la fecha debajo y el botón siempre a la derecha.
+- **«Borrar» lleva una papelera** en lugar del triángulo de aviso.
+- **Con la letra más grande,** las pestañas de la partida caben enteras en una ventana mediana.
+- **Tu mensaje sale una sola vez y ninguno desaparece,** aunque alguien escriba o juegue justo mientras lo envías.
+
+### Para quien administra
+
+- `e2e/layout.mjs` comprueba el chat con nombres largos, una imagen, una casilla y la letra más grande. Falla si las cabeceras no miden lo mismo.
+- Se despliega como siempre: no cambia la base de datos ni la configuración.
+
 ## [v3.0.0] — 2026-12-26
 
 ### El BoyBerry

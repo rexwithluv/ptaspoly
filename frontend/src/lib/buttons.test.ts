@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 // What is a button looks like a button: a button never dresses as a link (the old `button.link`),
 // and a red quiet button (`quiet danger`, for leaving, deleting or signing out) carries its
-// warning icon, so it does not hang on the colour alone.
+// warning icon (or a bin, to delete a message of the chat, where it can be alone), so it does not hang on the colour alone.
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -23,11 +23,11 @@ describe('buttons look like buttons', () => {
     const bad = sources.flatMap(([f, src]) => [...src.matchAll(BUTTON)].filter((m) => classOf(m[0]).includes('link')).map(() => f));
     expect(bad).toEqual([]);
   });
-  it('a red quiet button has its warning icon', () => {
+  it('a red quiet button has its icon', () => {
     const bad = sources.flatMap(([f, src]) =>
       [...src.matchAll(BUTTON)]
         .filter((m) => { const c = classOf(m[0]); return c.includes('quiet') && c.includes('danger'); })
-        .filter((m) => !m[0].includes('<Icon name="alert"'))
+        .filter((m) => !/<Icon name="(alert|bin)"/.test(m[0]))
         .map(() => f));
     expect(bad).toEqual([]);
   });

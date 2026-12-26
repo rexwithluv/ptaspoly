@@ -11,6 +11,7 @@
   import Icon from './Icon.svelte';
   import ChatImage from './ChatImage.svelte';
   import ChatImagePicker from './ChatImagePicker.svelte';
+  import { newestOnly, withLoaded, withSent } from '$lib/chat-messages';
   import { imageFromClipboard, looksLikeImage, prepareImage, type PreparedImage } from '$lib/chat-image';
   import MentionPicker from './MentionPicker.svelte';
   import Piece from './Piece.svelte';
@@ -50,10 +51,13 @@
     if (visible && lastId && (game.unread_messages ?? 0) > 0) markRead();
   });
 
+  const asking = newestOnly();
   async function load() {
+    const arrived = asking();
     try {
       const fresh = await api<WallMessage[]>(`/games/${game.id}/messages?limit=200`);
-      messages = fresh;
+      if (!arrived()) return;
+      messages = withLoaded(messages, fresh);
       if (following) toNewest();
     } catch {
       /* the next activity change retries */
@@ -70,7 +74,7 @@
     try {
       const body = draft ? { text, image: draft.base64 } : { text };
       const m = await api<WallMessage>(`/games/${game.id}/messages`, { method: 'POST', body });
-      messages = [...messages, m];
+      messages = withSent(messages, m);
       text = '';
       draft = null;
       toNewest();
@@ -222,13 +226,13 @@
         {@const who = author(m.author)}
         <li class:mine={m.mine}>
           <span class="meta small">
-            {#if who}<Piece piece={who.piece} color={who.color} size={18} />{/if}
-            <strong>{who?.name ?? '—'}</strong>
+            {#if who}<span class="piece"><Piece piece={who.piece} color={who.color} size={26} /></span>{/if}
+            <strong title={who?.name}>{who?.name ?? '—'}</strong>
             <time class="muted" datetime={m.created_at}>{formatDateTime(m.created_at)}</time>
-            {#if m.mine && !m.deleted}<button class="quiet danger small" onclick={() => remove(m)}><Icon name="alert" />{t('wall.delete')}</button>{/if}
+            {#if m.mine && !m.deleted}<button class="quiet danger small" onclick={() => remove(m)}><Icon name="bin" /> <span class="act">{t('wall.delete')}</span></button>{/if}
             {#if canReport(m)}
               <button type="button" class="quiet small report" onclick={() => (reporting = m)}
-                aria-label={t('wall.report_named', { name: who?.name ?? '—' })}><Icon name="flag" /> {t('wall.report')}</button>
+                aria-label={t('wall.report_named', { name: who?.name ?? '—' })}><Icon name="flag" /> <span class="act">{t('wall.report')}</span></button>
             {/if}
           </span>
           {#if m.hidden}
@@ -260,19 +264,32 @@
   /* a column: the messages take the room left and scroll on their own, the box to write stays in view.
      The game screen gives the card a height (--wall-list-max: none) so it fits the screen (#chat scroll). */
   .wall { display: flex; flex-direction: column; gap: 12px; }
-  ol { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: 10px; flex: 1 1 auto; min-height: 0;
-    max-height: var(--wall-list-max, 52dvh); overflow: auto; overscroll-behavior: contain; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; flex: 1 1 auto; min-height: 0;
+    max-height: var(--wall-list-max, 52dvh); overflow: auto; overscroll-behavior: contain; container-type: inline-size; }
   .wall > p { flex: 1 1 auto; }
-  li { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); }
+  li { position: relative; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); }
   li.mine { border-left: 4px solid var(--accent); }
-  .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .meta button { margin-left: auto; }
+  /* the same in every message, however long the name: the piece, the name over the date, and the button in a
+     column of its own (in one line that wraps, the button went down and left a hole over the text) */
+  .meta { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; align-items: center; line-height: 1.3; }
+  .meta .piece { grid-area: 1 / 1 / 3; display: inline-flex; }
+  .meta strong { grid-area: 1 / 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta time { grid-area: 2 / 2; }
+  .meta button { grid-area: 1 / 3 / 3; }
+  /* very narrow, or with big letters: the button keeps its icon, and the date its line (its name is still read out) */
+  @container (max-width: 18rem) {
+    .meta button { padding-inline: 10px; }
+    .act { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
   /* reporting is there when you look for it: on hover or focus, and always where there is no hover */
   .report { opacity: 0; transition: opacity 0.15s; }
   li:hover .report, li:focus-within .report, .report:focus-visible { opacity: 1; }
   @media (hover: none) { .report { opacity: 1; } }
   .hidden-msg em { font-style: italic; }
-  .text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  li > p { margin: 6px 0 0; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* a square with a long name takes two lines rather than going out of the message */
+  .text :global(.chip) { max-width: 100%; white-space: normal; text-align: left; }
   .compose { position: relative; display: grid; gap: 6px; flex-shrink: 0; }
   .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .row { display: flex; gap: 8px; align-items: center; }

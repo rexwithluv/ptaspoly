@@ -458,6 +458,48 @@ const flows = {
     await card.waitFor();
   },
 
+  // what a search engine, or whoever types an address by hand, finds: only with the real web server
+  // (frontend/nginx.conf), not with the development one
+  async web(device) {
+    const page = await open(device);
+    await page.addInitScript(() => {
+      window.moved = 0;
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.moved += e.value; }).observe({ type: 'layout-shift', buffered: true });
+    });
+    const root = BASE.replace(/\/$/, '');
+    const get = async (url) => { const r = await page.request.get(`${root}${url}`); return { status: r.status(), type: r.headers()['content-type'] ?? '', text: await r.text() }; };
+    const robots = await get('/robots.txt');
+    assert(robots.type.startsWith('text/plain') && robots.text.startsWith('User-agent: *') && !robots.text.includes('<'), `robots.txt: ${robots.type}`);
+    const map = await get('/sitemap.xml');
+    const pages = [...map.text.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g)].map((m) => m[1]);
+    assert(map.type.includes('xml') && pages.length >= 8, `sitemap.xml: ${map.type}, ${pages.length} pages`);
+    assert((await get('/favicon.ico')).type.startsWith('image/'), 'favicon.ico is not a picture');
+    for (const missing of ['/.env', '/wp-login.php', '/nothing.js', '/_app/immutable/nothing.js']) assert((await get(missing)).status === 404, `${missing} is there?`);
+    for (const screen of ['/invite/ABC', '/games/abc', '/news']) assert((await get(screen)).status === 200, `${screen} does not open`);
+
+    const head = () => page.evaluate(() => ({
+      title: document.title, description: document.querySelector('meta[name=description]')?.content,
+      canonical: document.querySelector('link[rel=canonical]')?.href, robots: document.querySelector('meta[name=robots]')?.content, moved: window.moved
+    }));
+    const seen = new Set();
+    for (const p of pages) {
+      await page.goto(`${root}${p}`);
+      await page.locator('main h1').first().waitFor();
+      await page.waitForLoadState('networkidle');
+      const h = await head();
+      assert(!h.robots && h.canonical?.endsWith(p), `${p}: robots ${h.robots}, canonical ${h.canonical}`);
+      assert(h.moved < 0.1, `${p}: what is on the screen jumps while it loads (${h.moved.toFixed(3)})`);
+      assert(await page.locator('body > div > footer, footer').first().isVisible(), `${p}: no footer`);
+      for (const said of [h.title, h.description]) { assert(said && !seen.has(said), `${p}: «${said}» again`); seen.add(said); }
+    }
+    for (const p of ['/invite/ABC', '/reset?token=x', '/forgot', '/there-is-no-such-page', '/nothing.pdf']) {
+      await page.goto(`${root}${p}`);
+      await page.locator('main h1').first().waitFor();
+      const h = await head();
+      assert(h.robots === 'noindex' && !h.canonical, `${p} may appear in a search engine`);
+      assert(h.title.includes(' · '), `${p}: its title is only «${h.title}»`);
+    }
+  },
   /** somebody who plays: from the account just made to the next game, always through what is on screen */
   async player(device) {
     const ana = await open(device), bea = await open(device);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import BackLink from '$lib/components/BackLink.svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
@@ -36,6 +37,8 @@
   }
 </script>
 
+<svelte:head><title>{t('auth.register_title')} · {APP_NAME}</title></svelte:head>
+
 <div class="narrow stack">
   {#if invalid}
     <div class="card stack">
@@ -58,7 +61,7 @@
     <div class="have"><span>{t('auth.have_account')}</span><a class="btn secondary" href="{base}{back}">{t('auth.login')}</a></div>
     <RegisterForm {code} />
   {:else}
-    <p class="muted center">{t('common.loading')}</p>
+    <p class="muted center loading">{t('common.loading')}</p>
   {/if}
 </div>
 

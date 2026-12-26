@@ -22,7 +22,7 @@
 
 <div class="narrow stack">
   <h1>{t('join.confirm_title')}</h1>
-  {#if status === 'pending'}<p class="muted">{t('common.loading')}</p>
+  {#if status === 'pending'}<p class="muted loading">{t('common.loading')}</p>
   {:else if status === 'ok'}<div class="notice" role="status">{t('join.confirm_ok')}</div>
   {:else}<div class="error" role="alert">{t('join.confirm_bad')}</div>{/if}
   <a class="btn secondary" href="{base}/login">{t('join.to_start')}</a>

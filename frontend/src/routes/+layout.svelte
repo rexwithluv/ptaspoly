@@ -17,6 +17,8 @@
   import InstallBanner from '$lib/components/InstallBanner.svelte';
   import UpdateNotice from '$lib/components/UpdateNotice.svelte';
   import IconSprite from '$lib/icons/IconSprite.svelte';
+  import { PUBLIC_SITE_URL } from '$env/static/public';
+  import { PUBLIC_PAGES, publicPage } from '$lib/site';
   import { setMenuMusic } from '$lib/music';
   import { MENU_TRACK } from '$lib/soundtrack';
   import { toast } from '$lib/toast.svelte';
@@ -42,6 +44,12 @@
   let loadError = $state(false);
 
   applyTheme();
+
+  // the search engines: each public page with its own description, and everything else out of them (lib/site.ts)
+  const listed = $derived(page.error ? null : publicPage(page.url.pathname.slice(base.length)));
+  $effect(() => {
+    if (listed) document.querySelector('meta[name="description"]')?.setAttribute('content', t(PUBLIC_PAGES[listed]));
+  });
 
   onMount(async () => {
     document.documentElement.lang = i18n.locale;
@@ -162,6 +170,11 @@
   }
 </script>
 
+<svelte:head>
+  {#if listed}<link rel="canonical" href="{PUBLIC_SITE_URL}{base}{listed}" />
+  {:else}<meta name="robots" content="noindex" />{/if}
+</svelte:head>
+
 <IconSprite />
 {#if festive}<SeasonFall season={festive} /><SeasonString season={festive} top={headerH} />{/if}
 <header bind:offsetHeight={headerH} class:in-game={inGame}>
@@ -221,9 +234,10 @@
 <main class:hung={festive && !inGame}>
   {#if loadError}
     <div class="narrow"><div class="error">{t('err.network')} <button class="small" onclick={() => location.reload()}>{t('common.retry')}</button></div></div>
-  {:else if !session.loaded && !isPublic}
-    <p class="center muted" style="margin-top:20vh">{t('common.loading')}</p>
-  {:else if session.me || isPublic}
+  {:else if !isPublic && !session.me}
+    <!-- (without a session too: it stays while it takes you to the front page) -->
+    <p class="center muted loading" style="margin-top:20vh">{t('common.loading')}</p>
+  {:else}
     {#if showNews && session.me}
       <aside class="news card row" aria-label={t('news.title')}>
         <Icon name="spark" />

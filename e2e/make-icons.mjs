@@ -26,6 +26,17 @@ for (const [file, size, svg] of shots) {
   console.log('✓', file);
 }
 
+// favicon.ico, for whatever does not take the SVG (old browsers, search engines): an .ico holding a PNG
+await page.setViewportSize({ width: 32, height: 32 });
+await page.setContent(`<html><body style="margin:0;background:transparent">${svgDoc(coinMark(BG, INK), 32)}</body></html>`);
+const small = await page.locator('svg').screenshot({ omitBackground: true });
+const head = Buffer.alloc(22);
+[[2, 1], [4, 1], [10, 1], [12, 32]].forEach(([at, n]) => head.writeUInt16LE(n, at));
+head.writeUInt8(32, 6); head.writeUInt8(32, 7);
+head.writeUInt32LE(small.length, 14); head.writeUInt32LE(22, 18);
+writeFileSync(new URL('../favicon.ico', OUT), Buffer.concat([head, small]));
+console.log('✓ favicon.ico');
+
 // shortcuts in the app's icon menu (manifest): «Mis partidas» (the dice) and «Nueva partida» (a plus)
 const sprite = readFileSync(new URL('../frontend/src/lib/icons/IconSprite.svelte', import.meta.url), 'utf8');
 const symbol = (id) => sprite.match(new RegExp(`<symbol id="i-${id}" viewBox="0 0 24 24">([\\s\\S]*?)</symbol>`))[1];

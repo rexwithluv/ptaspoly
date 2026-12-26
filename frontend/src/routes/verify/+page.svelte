@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -33,9 +34,11 @@
   });
 </script>
 
+<svelte:head><title>{t('auth.verify_title')} · {APP_NAME}</title></svelte:head>
+
 <div class="narrow stack">
   <h1>{t('auth.verify_title')}</h1>
-  {#if status === 'pending'}<p class="muted">{t('common.loading')}</p>
+  {#if status === 'pending'}<p class="muted loading">{t('common.loading')}</p>
   {:else if status === 'ok'}<div class="notice" role="status">{t('auth.verify_ok')}</div>
   {:else if already}<div class="notice">{t('auth.verify_already')}</div>
   {:else}

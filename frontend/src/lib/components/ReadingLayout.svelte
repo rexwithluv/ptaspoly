@@ -102,7 +102,9 @@
   /* a comfortable line to read, also when the column is wide */
   .main :global(.md p), .main :global(.md li) { max-width: 70ch; }
   @media (min-width: 1000px) {
-    .reading.has-toc { max-width: calc(var(--main) + 280px); display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+    /* the index's place is kept while the text is loading: it used to push the whole page aside */
+    .reading.has-toc, .reading:has(:global(.loading)) { max-width: calc(var(--main) + 280px); display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .reading:not(.has-toc):has(:global(.loading)) .main { grid-column: 2; }
     .toc {
       display: block; position: sticky; top: calc(var(--top-chrome, 64px) + 16px); margin-top: 16px;
       max-height: calc(100vh - var(--top-chrome, 64px) - 32px); overflow: auto;

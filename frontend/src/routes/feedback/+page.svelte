@@ -113,7 +113,7 @@
         <ErrorBox message={failed} />
         <button class="secondary" onclick={load}>{t('common.retry')}</button>
       {:else if !sent}
-        <p class="muted">{t('common.loading')}</p>
+        <p class="muted loading">{t('common.loading')}</p>
       {:else if !sent.length}
         <p class="muted">{t('feedback.none')}</p>
       {:else}

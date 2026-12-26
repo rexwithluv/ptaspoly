@@ -213,3 +213,6 @@ input[type='range'] { padding: 0; accent-color: var(--control-accent); }
 @keyframes vt-fade-out { to { opacity: 0; } }
 ::view-transition-old(root) { animation: 120ms ease-out both vt-fade-out; }
 ::view-transition-new(root) { animation: 220ms ease-out both vt-fade-in; }
+
+/* while a page is still loading, the footer waits: it came out near the top and jumped down with the text */
+main:has(.loading) ~ footer { visibility: hidden; }

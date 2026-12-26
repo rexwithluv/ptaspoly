@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_NAME } from '$lib/brand';
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import BackLink from '$lib/components/BackLink.svelte';
@@ -31,6 +32,8 @@
     }
   }
 </script>
+
+<svelte:head><title>{t('auth.forgot_title')} · {APP_NAME}</title></svelte:head>
 
 <div class="narrow stack">
   <BackLink />

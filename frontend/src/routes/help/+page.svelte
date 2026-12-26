@@ -21,9 +21,11 @@
 <ReadingLayout figures width={960}>
 {#if session.me}<div class="learn"><PracticeCard going={practice} /></div>{/if}
 <article class="card" style="margin-top:16px">
-  {#if markdown}<Markdown source={markdown} />{:else}<p class="muted">{t('common.loading')}</p>{/if}
+  {#if markdown}
+  <Markdown source={markdown} />
   <p><a href="{base}/news">{t('news.title')}</a>: {t('news.help_link')}</p>
   {#if session.me}<p class="ask">{t('feedback.help_text')} <a class="btn secondary small" href="{base}/feedback">{t('feedback.help_go')}</a></p>{/if}
+  {:else}<p class="muted loading">{t('common.loading')}</p>{/if}
 </article>
 </ReadingLayout>
 

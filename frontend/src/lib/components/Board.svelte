@@ -149,6 +149,7 @@
           {#if part}
             <div class="token" class:active={p.id === activeId} class:hop={p.id === hopping} style={tokenStyle(p.id)}>
               <div class="stand"><Piece piece={part.piece} color={part.color} size={64} ring /></div>
+              {#if state.drinks?.includes(p.id)}<span class="drink"><Icon name="cubata" size="100%" /></span>{/if}
             </div>
           {/if}
         {/each}
@@ -230,6 +231,8 @@
   .token.active { z-index: 3; }
   .stand { width: 100%; height: 100%; transform-origin: 50% 100%; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .stand :global(svg) { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); }
+  /* a drink in hand (BoyBerry); the list of players says it with words */
+  .drink { position: absolute; right: -34%; bottom: -14%; width: 62%; aspect-ratio: 1; line-height: 0; padding: 4%; box-sizing: border-box; background: var(--sq-bg); color: var(--text); border: 1px solid var(--board-line); border-radius: 26%; }
   .token.active .stand :global(svg) { animation: pulse 1.8s ease-in-out infinite; }
   @keyframes pulse { 50% { filter: drop-shadow(0 0 6px var(--tc)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); } }
   .token.hop .stand :global(svg) { animation: hop 0.22s ease-out; }

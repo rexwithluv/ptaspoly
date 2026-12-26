@@ -482,6 +482,7 @@ def _land(
         else:
             rent = compute_rent(ctx.board, s, square, dice_total, rent_multiplier, dice_multiplier)
             if rent > 0:
+                rent = _with_a_drink(ctx, player, rent, square.id)
                 _charge(ctx, player, rent, prop.owner, "rent", square=square.id)
 
 
@@ -522,6 +523,35 @@ def _release(ctx: _Ctx, player: PlayerState, method: str, **extra) -> None:
     player.in_jail = False
     player.jail_attempts = 0
     ctx.emit("left_jail", player.id, method=method, **extra)
+    _maybe_encounter(ctx, player)
+
+
+def _one_in(ctx: _Ctx, n: int, what: str) -> bool:
+    return ctx.dice.shuffle(["no"] * (n - 1) + [what])[0] == what
+
+
+def _maybe_encounter(ctx: _Ctx, player: PlayerState) -> None:
+    """On some boards you may run into somebody on your way out: a tip, and maybe a drink in hand."""
+    e = ctx.board.encounter
+    if e is None or not _one_in(ctx, e.one_in, "met"):
+        return
+    tip = int(ctx.dice.shuffle([str(t.amount) for t in e.tips for _ in range(t.weight)])[0])
+    # one drink at a time: with one in hand there is no second
+    drink = player.id not in ctx.state.drinks and _one_in(ctx, e.drink_one_in, "drink")
+    player.cash += tip
+    if drink:
+        ctx.state.drinks.append(player.id)
+    ctx.emit("jail_encounter", player.id, tip=tip, drink=drink)
+
+
+def _with_a_drink(ctx: _Ctx, player: PlayerState, rent: int, square: str) -> int:
+    """The rent, or half of it (rounded down) for whoever has a drink in hand; the drink is gone."""
+    if player.id not in ctx.state.drinks:
+        return rent
+    ctx.state.drinks.remove(player.id)
+    half = rent // 2
+    ctx.emit("drink_used", player.id, square=square, rent=rent, saved=rent - half)
+    return half
 
 
 # --------------------------------------------------------------------------
@@ -690,6 +720,8 @@ def _declare_bankrupt(
         s.debt = None
     if s.prayer is not None and s.prayer.player == player.id:
         s.prayer = None
+    if player.id in s.drinks:
+        s.drinks.remove(player.id)
     remaining = player.cash
     player.cash = 0
     player.bankrupt = True

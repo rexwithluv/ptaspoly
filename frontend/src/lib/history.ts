@@ -27,6 +27,7 @@ export function cashDelta(ev: GameEvent, player: string): number {
   const d = ev.data as Record<string, any>;
   const own = ev.player === player;
   switch (ev.kind) {
+    case 'jail_encounter': return own ? d.tip ?? 0 : 0;
     case 'passed_go': return own ? d.amount ?? 0 : 0;
     case 'collected': return (own ? d.amount ?? 0 : 0) - (d.from === player ? d.amount ?? 0 : 0);
     case 'paid': return (own ? -(d.amount ?? 0) : 0) + (d.to === player ? d.amount ?? 0 : 0);

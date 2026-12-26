@@ -146,6 +146,11 @@ def board_emblem(game: Game) -> str | None:
     return (game.board_snapshot or {}).get("emblem") or _current_emblem(game.board_id)
 
 
+def public_board(board: dict[str, Any]) -> dict[str, Any]:
+    """A board as the app gets it: without the surprise it may keep (Board.encounter)."""
+    return {k: v for k, v in board.items() if k != "encounter"}
+
+
 def game_board(game: Game) -> Board:
     return Board.model_validate(game.board_snapshot)
 
@@ -898,7 +903,7 @@ def serialize_game(
         if game.status == "finished":
             data["standings"] = final_standings(db, game)
     if include_board:
-        data["board"] = game.board_snapshot
+        data["board"] = public_board(game.board_snapshot)
     return data
 
 

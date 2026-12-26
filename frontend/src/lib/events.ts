@@ -78,6 +78,8 @@ export function describeEvent(
     }
     case 'left_jail':
       return say(`ev.left_jail.${d.method}`, p);
+    case 'jail_encounter':
+      return say(`ev.jail_encounter.${d.tip >= 500 ? 'vip' : d.tip >= 200 ? 'big' : d.tip >= 100 ? 'medium' : 'small'}`, p);
     case 'bankrupt':
       // the «Noche de farolas» that ended in a beating
       if (d.streetlights) return say('ev.bankrupt.streetlights', { ...p, to: d.creditor ? name(d.creditor) : null });
@@ -126,6 +128,7 @@ export function describeEvent(
     case 'auction_won':
     case 'auction_no_sale':
     case 'square_in_auction':
+    case 'drink_used':
       return say(`ev.${ev.kind}`, { ...p, sq: sq(d.square) });
     case 'group_built': {
       const group = loc(board.groups.find((g) => g.id === d.group)?.name);
@@ -151,7 +154,7 @@ export function describeEvent(
 
 /** Events worth highlighting in the board centre and in "while you were away". */
 export const HIGHLIGHT_KINDS = new Set([
-  'streetlights_visited',
+  'streetlights_visited', 'jail_encounter', 'drink_used',
   'card_drawn', 'bought', 'paid', 'went_to_jail', 'bankrupt', 'built', 'group_built', 'game_finished', 'auction_won',
   'auction_opened', 'trade_executed', 'turn_timed_out', 'passed_go', 'collected', 'mortgaged', 'resigned',
   'streetlights_offered', 'streetlights_picked', 'prayer_started', 'prayer_answered', 'prayer_unanswered',

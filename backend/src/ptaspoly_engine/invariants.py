@@ -57,6 +57,12 @@ def check_invariants(board: Board, state: GameState) -> list[str]:
             if not any(card in [c.id for c in d.cards] for d in board.decks.values()):
                 problems.append(f"{p.id}: unknown jail card {card}")
 
+    if len(set(state.drinks)) != len(state.drinks):
+        problems.append("somebody has two drinks")
+    for pid in state.drinks:
+        if pid not in ids or state.player(pid).bankrupt:
+            problems.append(f"a drink in the hand of {pid}, who is not playing")
+
     for deck_id, deck in state.decks.items():
         if deck_id not in board.decks:
             problems.append(f"unknown deck {deck_id}")

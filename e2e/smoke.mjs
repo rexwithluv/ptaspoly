@@ -651,8 +651,17 @@ async function savedPrefs(page, want) {
   }
   throw new Error(`preferences not saved: ${JSON.stringify(want)}`);
 }
-if (part('looks')) {
+// an answer in the suggestion box, for the screens that show it
 sql(`INSERT INTO feedback (user_id, kind, text, status, reply, created_at, closed_at) SELECT id, 'idea', 'Más casiñas', 'answered', 'Lo apuntamos', NOW(), NOW() FROM users WHERE email = 'bea.${stamp}@example.com'`);
+if (part('looks')) {
+// a street for each of them, whatever the dice gave: the property cards are looked at in every theme
+await ana.page.evaluate(async (id) => {
+  const call = (path, body) => fetch(`/api${path}`, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'X-Requested-With': 'ptaspoly', 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); });
+  const { state } = await call(`/games/${id}`);
+  const busy = new Set(Object.values(state.auctions ?? {}).map((a) => a.square));
+  const free = Object.keys(state.properties).filter((s) => !state.properties[s].owner && !busy.has(s)).slice(-state.players.length);
+  await call(`/test/games/${id}/state`, { properties: Object.fromEntries(state.players.map((p, i) => [free[i], { owner: p.id }])) });
+}, gameUrl.split('/').pop());
 // each person keeps the theme on their own account, so Ana (phone) and Bea (desktop) go side by side
 await Promise.all([ana, bea].map(async (p) => {
   for (const [label, key] of themes) {

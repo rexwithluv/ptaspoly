@@ -1262,6 +1262,37 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   log('the practice game: advice read once, bots that answer at once, no clock, and it leaves nothing behind');
 }
 
+// ---------------------------------------------------------------- the space bar rolls the dice, but not while you write
+{
+  const K = await startGame([ana, bea]), who = K.first, page = who.page, was = page.viewportSize(), turn = async () => (await api(who, 'GET', `/games/${K.gid}`)).state.phase;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await api(who, 'POST', '/test/dice', { rolls: [[1, 2]] });
+  await open(who, K.gid);
+  await page.getByRole('button', { name: 'Tirar los dados' }).first().waitFor();
+  await page.getByRole('tab', { name: 'Chat' }).click();
+  await page.locator('#wall-text').fill('hola');
+  await page.keyboard.press('Space');
+  assert((await page.locator('#wall-text').inputValue()) === 'hola ', 'in the chat, space writes a space');
+  await page.locator('#wall-text').fill('');
+  await page.locator('h1').first().click();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(600);
+  assert((await turn()) === 'awaiting_roll', 'with the chat open it does not roll, even if you are not writing yet');
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.getByRole('tab', { name: 'Propiedades' }).evaluate((e) => e.blur());
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(600);
+  assert((await turn()) === 'awaiting_roll', 'a button reached with the keyboard keeps its space');
+  await page.keyboard.press('Escape');
+  await open(who, K.gid);
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: /^Comprar/ }).first().waitFor({ timeout: 10000 });
+  await page.setViewportSize(was);
+  log('the space bar rolls the dice, not in the chat nor while you write');
+}
+
 // ---------------------------------------------------------------- «Terminar el turno solo», after the dice or after anything else; and «Libres»
 {
   const prefs = async (on) => { for (const p of [ana, bea]) await api(p, 'PATCH', '/me', { ui_prefs: { ...(await api(p, 'GET', '/me')).ui_prefs, auto_end: on } }); };

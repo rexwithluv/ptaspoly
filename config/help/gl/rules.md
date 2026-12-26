@@ -142,6 +142,9 @@ Na lista de partidas abertas vese cales ten activadas cada sala.
 - No Nadal, no Entroido, no San Xoán, no Orgullo e no Samaín o xogo **decórase** só. Apágase en Axustes, «Aparencia».
 - En Axustes podes poñer **música de fondo** (vén apagada) e escoller o seu volume: no inicio e nos menús soa unha tranquila; na partida, a do seu taboleiro, que cambia mentres estás de Cruising, na Noite de farolas, mentres rezas, cunha poxa que aínda non contestaches e ao final. Só soa coa app diante e cala se quitas os sons.
 
+## No ordenador
+- A **barra espazadora** tira os dados cando che toca. No chat, ou se estás a escribir, só escribe un espazo.
+
 ## No móbil
 ![No móbil, o diñeiro de cada quen está baixo o taboleiro, a xogada principal nunha barra fixa e as seccións en lapelas abaixo](fig:movil)
 

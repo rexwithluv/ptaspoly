@@ -1254,11 +1254,11 @@
   @media (max-width: 480px) { :global(:root[data-skin]) .tabs button { font-size: 0.72rem; letter-spacing: 0; padding-inline: 3px; } }
   .tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
   /* desktop: the side column can be narrow (a window on half the screen), so the five sections are
-     icon over label, flat in every theme, and always fit (e2e/layout.mjs) */
+     icon over label, flat in every theme, and always fit, with the biggest letters too (e2e/layout.mjs) */
   @media (min-width: 900px) {
     .tabs { overflow: visible; }
     :global(:root[data-skin]) .tabs.tabs button.tab.tab { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 2px;
-      border: 0; box-shadow: none; background: transparent; font-size: 0.74rem; text-transform: none; letter-spacing: 0; }
+      border: 0; box-shadow: none; background: transparent; font-size: min(0.74rem, 1.32vw); text-transform: none; letter-spacing: 0; }
     :global(:root[data-skin]) .tabs.tabs button.tab.tab.active { background: var(--surface); box-shadow: var(--shadow); color: var(--text); font-weight: 800; }
   }
   /* the key, only where there is a keyboard to speak of */

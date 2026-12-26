@@ -225,6 +225,7 @@ jobs:
     # - flows: every way through the app, as each kind of person (e2e/flows.mjs)
     # - scenarios: Cruising, building, debts, bankruptcy, turns elsewhere... (e2e/scenarios.mjs)
     # - layout: the main screens at 11 widths, from 320 to 1920 px (e2e/layout.mjs)
+    name: e2e (${{ matrix.suite }})
     needs: [already-tested]
     if: needs.already-tested.outputs.tested != 'true'
     runs-on: ubuntu-latest

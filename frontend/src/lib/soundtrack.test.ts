@@ -77,6 +77,14 @@ describe('moments and their priority', () => {
     expect(momentOf(calm)).toBeNull();
   });
 
+  it('the BoyBerry sounds like itself in every moment, and the others as always', () => {
+    const own = { finished: 'bb_end', auction: 'bb_auction', praying: 'bb_pray', jailed: 'bb_jail' };
+    for (const [k, track] of Object.entries(own)) expect(trackFor('boyberry', { ...calm, [k]: true })).toBe(track);
+    for (const night of ['mine', 'other'] as const) expect(trackFor('boyberry', { ...calm, night })).toBe('bb_night');
+    expect(trackFor('boyberry', calm)).toBe('boyberry');
+    expect(['bb_jail', 'bb_night', 'bb_pray', 'bb_auction', 'bb_end'].every((id) => STYLES[id as keyof typeof STYLES].groove)).toBe(true);
+  });
+
   it('a board can bring its own piece for a moment', () => {
     BOARD_MUSIC.test_board = { track: 'usc', moments: { jail: 'pray' } };
     try {

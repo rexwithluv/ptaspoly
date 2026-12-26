@@ -84,6 +84,7 @@ export const es = {
   'news.intro': (p: P) => `Lo que ha cambiado en ${p.app}, versión a versión. Ahora usas la ${p.v}.`,
   'news.version': (p: P) => `Versión ${p.v}`,
   'news.all': 'Todo lo que cambia',
+  'news.changes': (p: P) => (p.n === 1 ? 'cambio' : 'cambios'),
   'v3.boyberry': 'Abre el BoyBerry',
   'v3.boyberry.text': 'Un tablero de noche, con neón, once fichas propias y música de perreo.',
   'v3.square': 'Tu gente, en la plaza',

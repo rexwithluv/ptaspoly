@@ -85,6 +85,7 @@ export const gl: Dict = {
   'news.intro': (p: P) => `O que cambiou en ${p.app}, versión a versión. Agora usas a ${p.v}.`,
   'news.version': (p: P) => `Versión ${p.v}`,
   'news.all': 'Todo o que cambia',
+  'news.changes': (p: P) => (p.n === 1 ? 'cambio' : 'cambios'),
   'v3.boyberry': 'Abre o BoyBerry',
   'v3.boyberry.text': 'Un taboleiro de noite, con neon, once fichas propias e música de perreo.',
   'v3.square': 'A túa xente, na praza',

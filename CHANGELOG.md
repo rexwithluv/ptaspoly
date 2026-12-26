@@ -80,7 +80,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - **Un buzón para contar lo que quieras.** Una idea, una queja, algo que falla o algo que te gusta: está en el menú de tu cuenta. Solo lo lee la administración, y si te contesta te llega un aviso y lo lees ahí mismo. El aviso se apaga en Ajustes, y puedes borrar lo que enviaste.
 - **Un aviso cuando hay versión nueva.** Solo si trae novedades de verdad, una vez por versión y nunca en tus horas de silencio. Se apaga en Ajustes, en «Avisos».
-- **Esta versión se estrena con dibujos.** En «Novedades», seis tarjetas con lo más grande, y la lista completa debajo.
+- **Esta versión se estrena con dibujos.** En «Novedades», seis tarjetas con lo más grande y, debajo, la lista completa plegada por apartados.
 - **Las versiones antiguas, recogidas.** «Novedades» abre con lo último y guarda el resto en «Versiones anteriores».
 
 ### Arreglado

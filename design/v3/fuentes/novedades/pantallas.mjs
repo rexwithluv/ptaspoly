@@ -12,7 +12,7 @@ for (const [n, w, h] of [['movil', 390, 844], ['pc', 1280, 900]]) {
   await p.goto(B + '/news'); await p.getByText('Todo lo que cambia').waitFor(); await p.waitForTimeout(700);
   const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0) console.log(n, 'se sale', wide);
   const end = await p.locator('details.all').first().boundingBox(); await p.screenshot({ path: `${OUT}/${n}-tarjetas.png`, fullPage: true, clip: { x: 0, y: 0, width: w, height: Math.ceil(end.y + end.height + 20) } });
-  const d = p.locator('details.all').first(); await d.locator('summary').click(); await p.waitForTimeout(300); await p.addStyleTag({ content: '.tabbar,nav.bottom,header.top{position:static!important}' });
+  const d = p.locator('details.all').first(); await d.locator('> summary').click(); await p.waitForTimeout(300); await p.addStyleTag({ content: '.tabbar,nav.bottom,header.top{position:static!important}' });
   const box = await d.boundingBox(), cuts = await d.locator('h3').evaluateAll((x) => x.map((e) => Math.round(e.getBoundingClientRect().top + scrollY)));
   const top = await p.evaluate(() => scrollY); await p.screenshot({ path: `${OUT}/${n}-lista.png`, fullPage: true }); writeFileSync(`${OUT}/${n}.json`, JSON.stringify({ cuts, end: Math.round(box.y + top + box.height), x: box.x, w: box.width }));
   await p.locator('details.older summary').first().scrollIntoViewIfNeeded(); await p.locator('details.older summary').first().click(); await p.waitForTimeout(300); await p.evaluate(() => scrollTo(0, document.querySelector('details.older').getBoundingClientRect().top + scrollY - 260)); await p.waitForTimeout(200); await p.screenshot({ path: `${OUT}/${n}-anteriores.png` });

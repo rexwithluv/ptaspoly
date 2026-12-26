@@ -339,11 +339,13 @@ const SCREENS = [
   ['novedades-v3', '/news', async (page) => {
     await page.route('**/help/changelog*', async (r) => {
       const j = await (await r.fetch()).json();
-      await r.fulfill({ json: { ...j, versions: [{ version: 'v3.0.0', date: '2027-01-02', markdown: '- **Una novedad.** Y su explicación.' }, ...j.versions.filter((v) => v.version !== 'v3.0.0')] } });
+      await r.fulfill({ json: { ...j, versions: [{ version: 'v3.0.0', date: '2027-01-02', markdown: '### Tu perfil y tus amistades\n- **Una novedad.** Y su explicación.\n\n### Arreglado\n- Otra.' }, ...j.versions.filter((v) => v.version !== 'v3.0.0')] } });
     });
     await page.reload();
     await page.getByRole('heading', { name: 'Abre el BoyBerry' }).waitFor({ timeout: 8000 });
     await page.getByText('Todo lo que cambia').click();
+    await page.getByText('Tu perfil y tus amistades').click(); // and one of its sections
+    await page.getByText('Una novedad.').waitFor({ timeout: 5000 });
   }],
   ['privacidad', '/privacy'],
   ['partida', `/games/${gid}`],

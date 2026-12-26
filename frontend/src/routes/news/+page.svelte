@@ -5,6 +5,7 @@
   import Markdown from '$lib/components/Markdown.svelte';
   import ReadingLayout from '$lib/components/ReadingLayout.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { sections } from '$lib/news';
   import { i18n, t } from '$lib/i18n/index.svelte';
   import { session, setMe, type Me } from '$lib/session.svelte';
 
@@ -53,7 +54,13 @@
         </header>
         {#if v.version === 'v3.0.0'}
           <Highlights />
-          <details class="all"><summary><Icon name="next" /> {t('news.all')}</summary><Markdown source={v.markdown} /></details>
+          {@const parts = sections(v.markdown)}
+          <details class="all"><summary><Icon name="next" /> {t('news.all')}</summary>
+            {#if parts.intro}<Markdown source={parts.intro} />{/if}
+            {#each parts.list as s (s.title)}
+              <details class="part"><summary><Icon name="next" /> <span class="grow">{s.title}</span> <span class="n">{s.n}{" "}<span class="for-reader">{t('news.changes', { n: s.n })}</span></span></summary><Markdown source={s.markdown} /></details>
+            {/each}
+          </details>
         {:else}<Markdown source={v.markdown} />{/if}
       </article>
     {/snippet}
@@ -76,9 +83,13 @@
   .since { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; }
   /* stronger than each theme's card border */
   :global(:root[data-skin]) article.card.fresh { border-left: 6px solid var(--accent); }
-  .older > summary, .all > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; list-style: none; font-weight: 800; padding: 8px 0; border-top: 2px dashed var(--line); }
-  .older > summary::-webkit-details-marker, .all > summary::-webkit-details-marker { display: none; }
-  .older > summary :global(svg), .all > summary :global(svg) { transition: transform 0.15s; }
-  .older[open] > summary :global(svg), .all[open] > summary :global(svg) { transform: rotate(90deg); }
+  .older > summary, .all > summary, .part > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; list-style: none; font-weight: 800; padding: 8px 0; border-top: 2px dashed var(--line); }
+  .older > summary::-webkit-details-marker, .all > summary::-webkit-details-marker, .part > summary::-webkit-details-marker { display: none; }
+  .older > summary :global(svg), .all > summary :global(svg), .part > summary :global(svg) { flex: none; transition: transform 0.15s; }
+  .older[open] > summary :global(svg), .all[open] > summary :global(svg), .part[open] > summary :global(svg) { transform: rotate(90deg); }
+  .part > summary { border-top: 1.5px solid var(--line); }
+  .grow { flex: 1; }
+  .n { color: var(--muted); font-weight: 400; }
+  .for-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .older > .stack { margin-top: 12px; }
 </style>

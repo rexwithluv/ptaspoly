@@ -7,11 +7,12 @@ from datetime import timedelta
 from sqlalchemy import delete, select, update
 
 from ptaspoly_api.db import utcnow
-from ptaspoly_api.models import Feedback, Notification, SecurityEvent, User
+from ptaspoly_api.models import Feedback, Notification, PushSubscription, SecurityEvent, User
 from ptaspoly_api.notifications.base import Delivery
 from ptaspoly_api.notifications.dispatcher import Dispatcher
 from ptaspoly_api.services import feedback as svc
 from ptaspoly_api.services import retention
+from ptaspoly_api.settings import Settings
 
 from .conftest import API, PASSWORD, FakeNotifier
 
@@ -151,10 +152,12 @@ def test_several_people_writing_at_once_and_the_first_notice_of_the_day(register
             assert [r.status_code for r in pool.map(_send, people)] == [201] * len(people)
             told = db.scalars(select(Notification.user_id).where(Notification.kind == "feedback")).all()
             db.commit()
-            assert len(told) == len(admins)
+            assert set(told) == {a.id for a in admins}
+            # one now and at most another for what arrived meanwhile, each by push and by e-mail
+            assert 2 * len(admins) <= len(told) <= 4 * len(admins)
 
 
-def test_notices_once_a_day_for_admins_and_one_for_the_answer(register, db):
+def test_the_notices_say_nothing_of_what_was_written(register, db):
     admin, ana = register("Admin", admin=True), register("Ana")
     mid = _send(ana).json()["id"]
     _send(ana, "Otra")
@@ -162,7 +165,6 @@ def test_notices_once_a_day_for_admins_and_one_for_the_answer(register, db):
     db.rollback()
     notes = {n.kind: n for n in db.scalars(select(Notification).where(Notification.kind.like("feedback%")))}
     assert set(notes) == {"feedback", "feedback_reply"}
-    assert len(db.scalars(select(Notification).where(Notification.kind == "feedback")).all()) == 1
     assert notes["feedback"].user_id == _me(admin)["id"] and notes["feedback_reply"].user_id == _me(ana)["id"]
     for loc, title in (("es", "Te han contestado"), ("gl", "Contestáronche")):
         user = db.get(User, notes["feedback_reply"].user_id)
@@ -172,6 +174,146 @@ def test_notices_once_a_day_for_admins_and_one_for_the_answer(register, db):
     m = Dispatcher(notifiers={}).build_message(notes["feedback"], db.get(User, notes["feedback"].user_id))
     assert m.url.endswith("/admin?tab=feedback") and "1" in m.body
     db.rollback()
+
+
+# ------------------------------------------------------------------ the notice to the administration
+
+
+def _reachable(db):
+    """An administrator with a phone and a confirmed address, and what each one gets."""
+    db.execute(delete(Notification))  # «confirm your address», from signing up
+    db.execute(update(User).values(email_verified_at=utcnow()))
+    for u in db.scalars(select(User).where(User.is_admin.is_(True))):
+        db.add(PushSubscription(user_id=u.id, endpoint=f"https://push.example/{u.id}", endpoint_hash=f"{u.id}", p256dh="k", auth="a"))
+    db.commit()
+    return FakeNotifier("push"), FakeNotifier("email")
+
+
+def _deliver(db, push, email):
+    """What the worker does now: how many of the mailbox it has sent to the phone and by e-mail."""
+    db.rollback()
+    before = len(push.sent), len(email.sent)
+    Dispatcher(notifiers={"push": push, "email": email}).process_pending(db)
+    return len(push.sent) - before[0], len(email.sent) - before[1]
+
+
+def _later(db, **delta):
+    """Time goes by for the notices."""
+    for n in db.scalars(select(Notification)):
+        n.next_attempt_at -= timedelta(**delta)
+    db.commit()
+
+
+def test_every_message_is_told_by_both_ways_also_on_the_same_day(register, db):
+    register("Admin", admin=True)
+    ana = register("Secreta")
+    push, email = _reachable(db)
+    _send(ana, "Texto privado")
+    assert _deliver(db, push, email) == (1, 1)
+    _later(db, hours=1)
+    assert _deliver(db, push, email) == (0, 0)  # nothing new
+    _send(ana, "Otro texto privado")
+    assert _deliver(db, push, email) == (1, 1)
+    for _, m in push.sent + email.sent:
+        letter = f"{m.title} {m.body} {m.subject} {m.mail}"
+        assert "privado" not in letter and "Secreta" not in letter
+        assert m.url.endswith("/admin?tab=feedback")
+    assert "1" in push.sent[0][1].body and "2" in push.sent[1][1].body
+
+
+def test_what_arrives_together_is_told_together(register, db):
+    register("Admin", admin=True)
+    ana = register("Ana")
+    push, email = _reachable(db)
+    _send(ana)
+    assert _deliver(db, push, email) == (1, 1)
+    for _ in range(3):
+        _send(ana)
+        assert _deliver(db, push, email) == (0, 0)
+    _later(db, minutes=15)
+    assert _deliver(db, push, email) == (1, 1)
+    assert "4" in push.sent[-1][1].body and "4" in email.sent[-1][1].body
+
+
+def test_nothing_is_told_of_what_is_already_answered(register, db):
+    admin, ana = register("Admin", admin=True), register("Ana")
+    push, email = _reachable(db)
+    mid = _send(ana).json()["id"]
+    db.execute(update(Notification).values(next_attempt_at=utcnow() + timedelta(minutes=5)))
+    db.commit()
+    admin.post(f"{API}/admin/feedback/{mid}/archive")
+    _later(db, minutes=15)
+    assert _deliver(db, push, email) == (0, 0)
+    assert set(db.scalars(select(Notification.status).where(Notification.kind == "feedback"))) == {"skipped"}
+    _later(db, minutes=15)
+    _send(ana)
+    assert _deliver(db, push, email) == (1, 1)
+
+
+def test_a_failed_email_is_sent_again_and_the_phone_is_left_alone(register, db):
+    register("Admin", admin=True)
+    ana = register("Ana")
+    push, email = _reachable(db)
+    email.result = Delivery.RETRY
+    _send(ana)
+    assert _deliver(db, push, email) == (1, 1)
+    email.result = Delivery.OK
+    _later(db, minutes=1)
+    assert _deliver(db, push, email) == (0, 1)
+    _later(db, hours=1)
+    assert _deliver(db, push, email) == (0, 0)
+
+
+def test_the_notice_waits_for_the_quiet_hours_to_end(register, db):
+    register("Admin", admin=True)
+    ana = register("Ana")
+    push, email = _reachable(db)
+    now = utcnow()
+    minute = now.hour * 60 + now.minute
+    quiet = {"timezone": "UTC", "quiet_start": (minute - 60) % 1440, "quiet_end": (minute + 60) % 1440}
+    db.execute(update(User).where(User.is_admin.is_(True)).values(**quiet))
+    db.commit()
+    for _ in range(2):
+        _send(ana)
+        assert _deliver(db, push, email) == (0, 0)
+    db.execute(update(User).values(quiet_start=None, quiet_end=None))
+    db.commit()
+    _later(db, hours=2)
+    assert _deliver(db, push, email) == (1, 1)
+    assert "2" in push.sent[-1][1].body
+
+
+def test_after_a_stop_of_the_worker_one_notice_is_enough(register, db):
+    register("Admin", admin=True)
+    ana = register("Ana")
+    push, email = _reachable(db)
+    for _ in range(4):
+        _send(ana)
+        _later(db, hours=1)
+    assert _deliver(db, push, email) == (1, 1)
+    assert "4" in push.sent[-1][1].body
+
+
+def test_the_number_in_the_menu_is_for_the_administration(register, db):
+    admin, ana = register("Admin", admin=True), register("Ana")
+    first, second = _send(ana).json()["id"], _send(ana).json()["id"]
+    assert _me(admin)["admin_waiting"] == 2 and "admin_waiting" not in _me(ana)
+    _box(admin)
+    assert _me(admin)["admin_waiting"] == 2  # looking is not enough
+    _answer(admin, first)
+    assert _me(admin)["admin_waiting"] == 1
+    admin.post(f"{API}/admin/feedback/{second}/archive")
+    assert _me(admin)["admin_waiting"] == 0
+
+
+def test_the_panel_says_where_the_notices_reach_you(register, db, monkeypatch):
+    admin = register("Admin", admin=True)
+    where = lambda: admin.get(f"{API}/admin/overview").json()["notices_to_you"]  # noqa: E731
+    assert where() == {"push": False, "email": False}
+    _reachable(db)
+    monkeypatch.setattr(Settings, "push_enabled", property(lambda s: True))
+    monkeypatch.setattr(Settings, "email_enabled", property(lambda s: True))
+    assert where() == {"push": True, "email": True}
 
 
 def test_the_notice_of_an_answer_can_be_turned_off(register, db):

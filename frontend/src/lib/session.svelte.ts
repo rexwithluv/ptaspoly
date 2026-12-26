@@ -23,6 +23,8 @@ export type Me = {
   to_claim: number;
   /** answers in the mailbox not read yet */
   feedback_replies: number;
+  /** only for the administration: requests, reports and mailbox messages nobody has dealt with yet */
+  admin_waiting?: number;
   push_available: boolean;
   email_available: boolean;
   ui_prefs: import('./theme.svelte').UiPrefs;

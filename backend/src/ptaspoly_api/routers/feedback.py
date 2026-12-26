@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,7 @@ from ..db import get_db
 from ..models import User
 from ..security import check_rate_limit, get_current_user
 from ..services import feedback as svc
+from .background import dispatch_now
 
 router = APIRouter(prefix="/feedback", tags=["feedback"])
 
@@ -28,12 +29,13 @@ def my_messages(user: User = Depends(get_current_user), db: Session = Depends(ge
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def send(body: FeedbackIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """The administration gets a notice (at most one a day)."""
+def send(body: FeedbackIn, background: BackgroundTasks, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The administration gets a notice."""
     check_rate_limit(db, f"feedback:{user.id}", svc.PER_DAY, 86400)
     db.commit()
     message = svc.create(db, user, body.kind, body.text)
     db.commit()
+    background.add_task(dispatch_now)
     return svc.serialize_mine(message)
 
 

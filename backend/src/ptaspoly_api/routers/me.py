@@ -33,7 +33,7 @@ from ..security import (
     revoke_sessions,
     verify_password,
 )
-from ..services import achievements, feedback
+from ..services import achievements, feedback, inbox
 from ..services import friends as friends_svc
 from ..services import home as home_svc
 from ..services import two_factor as tf
@@ -130,6 +130,7 @@ def serialize_me(db: Session, user: User) -> dict:
         "friend_requests": friends_svc.requests_waiting(db, user),
         "to_claim": achievements.to_claim(db, user),
         "feedback_replies": feedback.replies_waiting(db, user),
+        **({"admin_waiting": inbox.all_waiting(db)} if user.is_admin else {}),
         "push_available": s.push_enabled,
         "email_available": s.email_enabled,
         "ui_prefs": {**DEFAULT_UI, **(user.ui_prefs or {}), "theme": known_skin((user.ui_prefs or {}).get("theme", "tradicional"))},

@@ -17,11 +17,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **«Borrar» lleva una papelera** en lugar del triángulo de aviso.
 - **Con la letra más grande,** las pestañas de la partida caben enteras en una ventana mediana.
 - **Tu mensaje sale una sola vez y ninguno desaparece,** aunque alguien escriba o juegue justo mientras lo envías.
+- **Lo que dejas en el buzón avisa al momento.** La administración se entera de cada uno, y no solo del primero del día. Lo mismo con las denuncias y las solicitudes de acceso.
 
 ### Para quien administra
 
+- **Avisos de administración al móvil y también al correo,** por cada mensaje, denuncia o solicitud. Lo que llega en los 15 minutos siguientes va junto en el próximo aviso. Antes salía uno al día como mucho, y el correo solo si fallaba el móvil.
+- **Respetan tus horas de silencio.**
+- **El menú dice cuánto queda por atender,** junto a «Administración» y con un punto en tu ficha. Baja al contestar, archivar o resolver.
+- **El buzón del panel dice por dónde te llegan los avisos,** y te lo advierte si no te puede llegar ninguno. «Sin leer» pasa a llamarse «Sin contestar».
 - `e2e/layout.mjs` comprueba el chat con nombres largos, una imagen, una casilla y la letra más grande. Falla si las cabeceras no miden lo mismo.
-- Se despliega como siempre: no cambia la base de datos ni la configuración.
+- **Al desplegar:** nada especial. Sin migraciones ni ajustes nuevos.
 
 ## [v3.0.0] — 2026-12-26
 

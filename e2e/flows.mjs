@@ -700,17 +700,32 @@ const flows = {
     await page.getByRole('button', { name: 'Enviar', exact: true }).click();
     await page.getByText(`${idea}, y otra`).waitFor();
 
-    // the administration answers one and archives the other
-    await boss.page.goto(`${BASE}/admin`);
+    // the administration sees in the menu that something waits, and it stays there until it is dealt with
+    const waiting = async () => {
+      const text = await boss.page.locator('#account-menu').getByRole('link', { name: /^Administración/ }).innerText();
+      return Number(text.match(/\d+/)?.[0] ?? 0);
+    };
+    await boss.page.goto(`${BASE}/`);
+    await boss.page.getByRole('button', { name: /por atender en Administración/ }).click();
+    assert(await waiting() >= 2, 'both messages count');
+    await look(boss.page, device, 'admin-menu');
+    // it answers one and archives the other
+    await boss.page.locator('#account-menu').getByRole('link', { name: /^Administración/ }).click();
     await boss.page.getByRole('button', { name: /en el buzón/ }).or(boss.page.getByRole('link', { name: /en el buzón/ })).first().click();
     const row = (text) => boss.page.locator('li', { has: boss.page.getByText(text, { exact: true }) });
     await row(idea).getByRole('button', { name: 'Contestar' }).click();
     await row(idea).getByLabel('Tu respuesta a Bea').fill('¡Qué bien!');
+    await boss.page.getByText(/^(Los avisos de administración te llegan|Ahora mismo no te puede llegar)/).waitFor();
     await look(boss.page, device, 'admin-buzon');
     await row(idea).getByRole('button', { name: 'Enviar respuesta' }).click();
     await row(idea).waitFor({ state: 'detached' });
     await row(`${idea}, y otra`).getByRole('button', { name: 'Archivar' }).click();
     await row(`${idea}, y otra`).waitFor({ state: 'detached' });
+    await boss.page.locator('.account button.who').click();
+    // the other device writes meanwhile: the menu has to say what the tabs of this page add up to
+    const inTabs = (await boss.page.locator('.tabline .count').allInnerTexts()).reduce((sum, n) => sum + Number(n), 0);
+    assert(await waiting() === inTabs, 'dealt with: they go from the menu');
+    await boss.page.keyboard.press('Escape');
     await boss.page.getByRole('button', { name: /^Contestados/ }).click();
     await row(idea).getByText('¡Qué bien!').waitFor();
 

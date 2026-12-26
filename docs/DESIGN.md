@@ -112,6 +112,24 @@ Si algún día interesa, `?since=` permite pasar a SSE sin tocar el modelo.
   - En iOS (16.4 o posterior) el push solo existe si la web se añade a la pantalla de inicio. El permiso se pide al pulsar un botón. Si no se instala, los avisos llegan por email.
   - En escritorio y Android el push funciona sin instalar nada.
 
+### Avisos a la administración
+Solicitudes de acceso, denuncias y mensajes del buzón avisan a cada cuenta de administración **al momento, al móvil y también al correo**. Son dos filas de `notifications`, una por canal: si falla el correo, solo se repite el correo.
+
+- Lo que llega en los 15 minutos siguientes a un aviso va junto en el próximo (`ADMIN_EVERY`). El total se cuenta al enviarlo; si ya no queda nada pendiente, no se envía.
+- El aviso dice cuántos hay. Nunca lleva el texto ni el nombre de quien escribe.
+- Respetan las horas de silencio.
+- El menú enseña cuánto queda por atender (`admin_waiting`). Baja al contestar, archivar o resolver, no al mirarlo.
+
+### Por qué el buzón no crea issues en GitHub
+Se llegó a programar ([PR 415](https://github.com/rexwithluv/ptaspoly/pull/415), sin fusionar): cada mensaje creaba una issue en un repositorio privado aparte. Se descartó tras buscar si era una práctica habitual.
+
+- Existe en proyectos pequeños ([KmikeyM](https://news.kmikeym.com/public-feedback-private-repo/), [Paper-Giant/feedback](https://github.com/Paper-Giant/feedback)), pero no apareció nada que demuestre que sea habitual ni recomendable.
+- [GitLab](https://about.gitlab.com/blog/best-practices-customer-feature-request/) cuenta que las issues separadas para las opiniones se complican y acaban lejos de donde se trabaja.
+- [Sentry](https://docs.sentry.io/product/user-feedback/) y [Ybug](https://ybug.io/integrations/github) permiten revisar primero y pasar a GitHub solo lo que se elija.
+- Obligaba a guardar una clave más y a sacar de la app lo que escribe la gente, con su texto de privacidad. Un tablero de Trello tendría las mismas pegas.
+
+Así que los mensajes se quedan en la app y se atienden a mano. Lo que merezca trabajo se apunta como una issue normal, con otras palabras y sin datos de nadie.
+
 ## 5. Modelo de datos
 
 | Tabla | Para qué |

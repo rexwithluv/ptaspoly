@@ -58,7 +58,7 @@
   "reports.title": "Denuncias",
   "reports.body": "Denuncias sen revisar no panel: {n}.",
   "feedback.title": "Buzón",
-  "feedback.body": "Mensaxes sen ler no buzón: {n}.",
+  "feedback.body": "Mensaxes sen contestar no buzón: {n}.",
   "practice.name": "Partida de práctica",
   "email.fallback": "Se o botón non funciona, copia esta ligazón no teu navegador:",
   "verify_email.title": "Confirma o teu correo",

@@ -13,7 +13,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
-- **Tus mensajes del buzón se leen antes.** La administración se entera de cada uno al momento, y no solo del primero del día. Lo mismo con las denuncias y las solicitudes de acceso.
+- **Lo que dejas en el buzón avisa al momento.** La administración se entera de cada uno al momento, y no solo del primero del día. Lo mismo con las denuncias y las solicitudes de acceso.
 
 ### Para quien administra
 

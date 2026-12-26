@@ -5,6 +5,9 @@
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { api, ApiError } from '$lib/api';
+  import { AUTO_END_SECONDS, endByHand, endsByHand, nothingLeft, takesOver } from '$lib/autoend';
+  import { spaceRolls } from '$lib/space';
+  import { unsent } from '$lib/unsent';
   import AuctionList from '$lib/components/AuctionList.svelte';
   import Board from '$lib/components/Board.svelte';
   import BotBadge from '$lib/components/BotBadge.svelte';
@@ -39,7 +42,7 @@
   import { cardText } from '$lib/boards';
   import NeonCentre from '$lib/components/NeonCentre.svelte';
   import { deckIcon } from '$lib/icons/square-icon';
-  import { askConfirm } from '$lib/confirm.svelte';
+  import { askConfirm, confirmState } from '$lib/confirm.svelte';
   import RichText from '$lib/components/RichText.svelte';
   import { CHIP, groupColor as groupColorOf, provideSquareOpener, unmortgageCost } from '$lib/squares';
   import { liveUpdates } from '$lib/live';
@@ -279,7 +282,7 @@
     speechSynthesis.speak(say);
   });
   let propFilter = $state<'mine' | 'free' | 'others'>(spectating ? 'others' : 'mine');
-  const PROP_FILTERS = spectating ? (['others', 'free'] as const) : (['mine', 'free', 'others'] as const);
+  
   const auctioned = $derived(new Set(Object.values(gs?.auctions ?? {}).map((a) => a.square)));
   /** a trade asked for from «Propiedades»: the trade form opens with it */
   let proposing = $state<{ to: number; square: string } | null>(null);
@@ -291,6 +294,9 @@
       others: ownable.filter((s) => gs?.properties[s.id]?.owner && gs.properties[s.id].owner !== myId)
     };
   });
+  /** «Libres» goes away once everything has an owner (and comes back if a bankruptcy leaves some free) */
+  const PROP_FILTERS = $derived((spectating ? (['others', 'free'] as const) : (['mine', 'free', 'others'] as const)).filter((f) => f !== 'free' || propLists.free.length > 0));
+  const propShown = $derived(PROP_FILTERS.some((f) => f === propFilter) ? propFilter : 'others');
   const myProperties = $derived(board && gs && myId ? board.squares.filter((s) => gs.properties[s.id]?.owner === myId) : []);
   const nameOf = (engineId: string | null | undefined) => (engineId ? game?.participants.find((p) => p.engine_id === engineId)?.name ?? null : null);
   const debtTo = $derived(gs?.debt?.creditor ? game?.participants.find((p) => p.engine_id === gs.debt?.creditor)?.name : null);
@@ -566,14 +572,13 @@
 
   /** «Noche de farolas» by choice (streetlights_anytime): once per game, on your turn */
   async function goStreetlights() {
-    cancelAutoEnd();
     const ok = await askConfirm({ title: t('lamps.go_title'), body: t('lamps.go_body', { salary: gs?.rules.salary ?? 200 }), confirm: t('lamps.go_confirm') });
     if (ok) await act('go_streetlights');
   }
 
   async function act(type: string, square: string | null = null, choice: number | null = null, extra: Record<string, unknown> = {}) {
     if (!game || busy) return;
-    cancelAutoEnd();
+    if (gs && takesOver(type, gs)) handEnd();
     busy = true;
     try {
       const r = await api<{ game: Game; events: GameEvent[] }>(`/games/${id}/actions`, {
@@ -597,32 +602,46 @@
       clearGameNotifications(id); // you just played: the "your turn" notice is stale
       flushPoll();
     }
-    if (type === 'roll' || type === 'pay_jail_fine' || type === 'use_jail_card') maybeAutoEnd();
   }
 
-  // "end the turn by myself": after rolling, if nothing is left to decide, end it in 3 s
-  const AUTO_END_SECONDS = 3;
+  // «Terminar el turno solo»: once nothing is left to decide, whatever you did last, it ends in 3 s (lib/autoend.ts)
   let autoEndIn = $state<number | null>(null);
-  let autoEndTimer: ReturnType<typeof setInterval> | null = null;
-
-  function maybeAutoEnd() {
-    if (!ui.auto_end || !game?.my_turn || !gs) return;
-    const nothingToDecide = gs.phase === 'manage' && !gs.extra_roll && !gs.debt && !gs.pending_buy;
-    if (!nothingToDecide || !allowed.has('end_turn') || allowed.has('roll')) return;
-    autoEndIn = AUTO_END_SECONDS;
-    autoEndTimer = setInterval(() => {
-      if (autoEndIn === null) return;
-      autoEndIn -= 1;
-      if (autoEndIn <= 0) {
-        cancelAutoEnd();
-        act('end_turn');
-      }
+  let ownEnd = $state<number | null>(endsByHand(id));
+  const turnDone = $derived(ui.auto_end && game?.status === 'active' && game.my_turn && !me?.autopilot && gs && nothingLeft(gs, allowed) && game.turn_number !== ownEnd ? game.turn_number : null);
+  /** something is open on top: the countdown waits until you have read it */
+  const reading = $derived(!!(catchUp || card || bankruptcy || nightOut || prayed || rulesOpen || playersOpen || stepWaiting || confirmState.request) || selected !== null);
+  $effect(() => {
+    if (turnDone === null || busy || animating || reading) return;
+    const turn = turnDone;
+    let left = AUTO_END_SECONDS;
+    autoEndIn = left;
+    const timer = setInterval(async () => {
+      if (tab === 'trades' && unsent('trade', id)) return; // not while you are writing a trade
+      if (--left > 0) { autoEndIn = left; return; }
+      clearInterval(timer);
+      await act('end_turn');
+      // it did not go through (no network...): from here on it is your button, not a try every three seconds
+      if (game?.my_turn && game.turn_number === turn) ownEnd = turn;
     }, 1000);
+    return () => { clearInterval(timer); autoEndIn = null; };
+  });
+  /** this turn you end it yourself: you cancelled the countdown or went on with your properties */
+  function handEnd() {
+    if (!game) return;
+    ownEnd = game.turn_number;
+    endByHand(id, game.turn_number);
   }
-  function cancelAutoEnd() {
-    if (autoEndTimer) clearInterval(autoEndTimer);
-    autoEndTimer = null;
-    autoEndIn = null;
+
+  // the space bar rolls the dice (lib/space.ts); not in the chat, where it is easy to think you are already writing
+  const spaceBar = $derived(!!game?.my_turn && allowed.has('roll') && tab !== 'wall' && (!phone || tab === 'board'));
+  let mouse = false; // how the focus got where it is
+  function onSpace(e: KeyboardEvent) {
+    if (e.code !== 'Space') mouse = false;
+    const at = document.activeElement;
+    if (!spaceBar || busy || animating || reading || !spaceRolls(e, at, mouse)) return;
+    e.preventDefault(); // neither scroll nor press again the button clicked last
+    if (at instanceof HTMLElement) at.blur();
+    act('roll');
   }
 
   function flushPoll() {
@@ -761,6 +780,7 @@
   {/if}
 {/snippet}
 
+<svelte:window onkeydown={onSpace} onpointerdown={() => (mouse = true)} />
 <svelte:head><title>{game ? `${game.my_turn && !me?.autopilot ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
 
 {#if spectating && game}
@@ -970,16 +990,16 @@
             </div>
           {/if}
           {#if allowed.has('roll')}
-            <button class="big cta" disabled={busy || animating} onclick={() => act('roll')}>
-              <Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}
+            <button class="big cta" disabled={busy || animating} onclick={() => act('roll')} aria-keyshortcuts={spaceBar ? 'Space' : undefined}>
+              <Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}{#if spaceBar}<kbd aria-hidden="true">{t('game.space')}</kbd>{/if}
             </button>
           {/if}
           {#if allowed.has('pay_jail_fine')}<button class="secondary" disabled={busy || animating} onclick={() => act('pay_jail_fine')}>{t('game.pay_fine', { n: gs.rules.jail_fine })}</button>{/if}
           {#if allowed.has('use_jail_card')}<button class="secondary" disabled={busy || animating} onclick={() => act('use_jail_card')}>{t('game.use_card')}</button>{/if}
-          {#if autoEndIn !== null}
+          {#if autoEndIn !== null && !phone}
             <p class="row auto-end" role="status">
               {t('game.auto_end_in', { n: autoEndIn })}
-              <button class="small secondary" onclick={cancelAutoEnd}>{t('common.cancel')}</button>
+              <button class="small secondary" onclick={handEnd}>{t('common.cancel')}</button>
             </p>
           {/if}
           {#if allowed.has('end_turn')}<button class="ria cta" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} <Icon name="next" /></button>{/if}
@@ -994,16 +1014,14 @@
       {#if task?.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
       <AuctionList {game} {board} onchanged={(g) => applyUpdate(g)} />
 
+      <!-- one line, on or off, always here: what it does in a few words, the rest in the manual -->
       {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me && (!game.practice || me.autopilot)}
-        <div class="card autopilot" class:auto-on={me.autopilot}>
-          {#if me.autopilot_reason === 'timeout'}
-            <p class="why"><Icon name="clock" size="1.1em" /> {t('game.autopilot_timeout')}</p>
-          {/if}
+        <div class="autopilot" class:auto-on={me.autopilot}>
           <label class="check">
             <input type="checkbox" checked={me.autopilot} disabled={busy} onchange={(e) => setAutopilot(e.currentTarget.checked)} aria-describedby="autopilot-help" />
-            {t('game.autopilot')}
+            <span>{t('game.autopilot')}</span>
           </label>
-          <p id="autopilot-help" class="muted small">{t('game.autopilot_help')}</p>
+          <span id="autopilot-help" class="muted small">{t(me.autopilot_reason === 'timeout' ? 'game.autopilot_timeout' : 'game.autopilot_help')}</span>
         </div>
       {/if}
 
@@ -1021,14 +1039,14 @@
         {@render playersList()}
       {:else if tab === 'props'}
         <div class="card stack">
-          <div class="seg" role="radiogroup" aria-label={t('props.filter')}>
+          {#if PROP_FILTERS.length > 1}<div class="seg" role="radiogroup" aria-label={t('props.filter')}>
             {#each PROP_FILTERS as f (f)}
-              <button type="button" role="radio" aria-checked={propFilter === f} class="choice" class:on={propFilter === f} onclick={() => (propFilter = f)}>
+              <button type="button" role="radio" aria-checked={propShown === f} class="choice" class:on={propShown === f} onclick={() => (propFilter = f)}>
                 {t(`props.${f}`)} <span class="muted">({propLists[f].length})</span>
               </button>
             {/each}
-          </div>
-          {#if propFilter === 'mine'}
+          </div>{/if}
+          {#if propShown === 'mine'}
             {#if gs.rules.off_turn_management !== false && !game.my_turn}<p class="muted small">{t('game.off_turn_hint')}</p>{/if}
             {#if myProperties.length === 0}
               <p class="muted">{t('game.no_properties')}</p>
@@ -1058,18 +1076,18 @@
               {/if}
             {/if}
           {:else}
-            {#if propLists[propFilter].length === 0}
-              <p class="muted">{t(propFilter === 'free' ? 'props.none_free' : 'props.none_others')}</p>
+            {#if propLists[propShown].length === 0}
+              <p class="muted">{t('props.none_others')}</p>
             {/if}
             <ul class="plain-list">
-              {#each propLists[propFilter] as sq (sq.id)}
+              {#each propLists[propShown] as sq (sq.id)}
                 {@const prop = gs.properties[sq.id]}
                 {@const owner = game.participants.find((p) => p.engine_id === prop?.owner)}
                 <li class:mortgaged-row={prop?.mortgaged}>
                   <button class="plain sq-row" onclick={() => (selected = board!.squares.indexOf(sq))}>
                     <span class="sq-text"><i class="dot" class:hollow={prop?.mortgaged} style="--c:{groupColor(sq.group)}"></i>{loc(sq.name)}
                     <span class="muted small">
-                      {#if propFilter === 'free'}{t('game.price', { n: sq.price ?? 0 })}{:else}{owner?.name ?? '—'}{#if prop?.level && !prop.mortgaged}{' · '}{t('game.level', { n: prop.level })}{/if}{/if}
+                      {#if propShown === 'free'}{t('game.price', { n: sq.price ?? 0 })}{:else}{owner?.name ?? '—'}{#if prop?.level && !prop.mortgaged}{' · '}{t('game.level', { n: prop.level })}{/if}{/if}
                     </span>
                     {#if prop?.mortgaged}<span class="mort-tag"><Icon name="coins" size="1em" />{t('game.mortgaged')}</span>{/if}
                     {#if auctioned.has(sq.id)}<span class="badge warn">{t('auction.title')}</span>{/if}</span>
@@ -1120,7 +1138,8 @@
       {:else if allowed.has('roll')}
         <button disabled={busy || animating} onclick={() => act('roll')}><Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}</button>
       {:else if allowed.has('end_turn')}
-        <button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} <Icon name="next" /></button>
+        <button class="ria" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} {#if autoEndIn !== null}<span class="num" aria-hidden="true">({autoEndIn})</span>{:else}<Icon name="next" />{/if}</button>
+        {#if autoEndIn !== null}<button class="secondary stop" onclick={handEnd}>{t('common.cancel')}</button>{#if phone}<span class="for-reader" role="status">{t('game.auto_end_in', { n: AUTO_END_SECONDS })}</span>{/if}{/if}
       {/if}
     </div>
   {/if}
@@ -1235,10 +1254,15 @@
       border: 0; box-shadow: none; background: transparent; font-size: 0.74rem; text-transform: none; letter-spacing: 0; }
     :global(:root[data-skin]) .tabs.tabs button.tab.tab.active { background: var(--surface); box-shadow: var(--shadow); color: var(--text); font-weight: 800; }
   }
-  .autopilot { padding: 10px 14px; display: grid; gap: 2px; }
-  .autopilot p { margin: 0; }
-  .autopilot.auto-on { border-left: 6px solid var(--accent); }
-  .autopilot .why { display: flex; gap: 6px; align-items: flex-start; font-weight: 700; margin-bottom: 4px; }
+  /* the key, only where there is a keyboard to speak of */
+  kbd { display: none; font: inherit; font-size: 0.72em; line-height: 1; padding: 4px 8px; border: 1.5px solid currentColor; border-radius: var(--radius-tag); }
+  @media (hover: hover) and (pointer: fine) { kbd { display: inline-block; } }
+  .for-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .actionbar .stop { flex: 0 1 auto; padding-inline: 14px; }
+  .autopilot { padding: 0 12px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; background: var(--surface); border-left: 4px solid var(--line); border-radius: var(--radius-sm); }
+  .autopilot.auto-on { border-left-color: var(--accent); }
+  .autopilot .check { min-height: 40px; align-items: center; margin: 0; }
+  .autopilot .check input { margin: 0 8px 0 0; }
   .strip { display: none; }
   /* «Lo mío» (#151): under the board at every width; the others' money only on a phone (on a
      computer it is in the players' tab, next to the board). Themes style buttons with a strong selector */

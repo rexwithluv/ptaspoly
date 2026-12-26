@@ -1069,7 +1069,7 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await card.first().waitFor({ timeout: 8000 });
   // and the game says why, with the switch to take it back
   await open(late, T.gid);
-  await late.page.getByText('Se te pasó el turno, así que la banca juega por ti.').waitFor({ timeout: 8000 });
+  await late.page.getByText('Se te pasó el turno: la banca juega por ti.').waitFor({ timeout: 8000 });
   const box = late.page.getByRole('checkbox', { name: 'Jugar en automático' });
   assert(await box.isChecked(), 'the switch shows it is on');
   await box.uncheck();
@@ -1260,6 +1260,77 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   assert((await api(pau, 'GET', '/games')).length === 0, 'nothing is left of it');
   await p.getByRole('button', { name: 'Jugar una de práctica' }).waitFor();
   log('the practice game: advice read once, bots that answer at once, no clock, and it leaves nothing behind');
+}
+
+// from here on Bea opens the games: each account can create twenty a day
+// ---------------------------------------------------------------- the space bar rolls the dice, but not while you write
+{
+  const K = await startGame([bea, ana]), who = K.first, page = who.page, was = page.viewportSize(), turn = async () => (await api(who, 'GET', `/games/${K.gid}`)).state.phase;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await api(who, 'POST', '/test/dice', { rolls: [[1, 2]] });
+  await open(who, K.gid);
+  await page.getByRole('button', { name: 'Tirar los dados' }).first().waitFor();
+  await page.getByRole('tab', { name: 'Chat' }).click();
+  await page.locator('#wall-text').fill('hola');
+  await page.keyboard.press('Space');
+  assert((await page.locator('#wall-text').inputValue()) === 'hola ', 'in the chat, space writes a space');
+  await page.locator('#wall-text').fill('');
+  await page.locator('h1').first().click();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(600);
+  assert((await turn()) === 'awaiting_roll', 'with the chat open it does not roll, even if you are not writing yet');
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.getByRole('tab', { name: 'Propiedades' }).evaluate((e) => e.blur());
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(600);
+  assert((await turn()) === 'awaiting_roll', 'a button reached with the keyboard keeps its space');
+  await page.keyboard.press('Escape');
+  await open(who, K.gid);
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: /^Comprar/ }).first().waitFor({ timeout: 10000 });
+  await page.setViewportSize(was);
+  log('the space bar rolls the dice, not in the chat nor while you write');
+}
+
+// ---------------------------------------------------------------- «Terminar el turno solo», after the dice or after anything else; and «Libres»
+{
+  const prefs = async (on) => { for (const p of [ana, bea]) await api(p, 'PATCH', '/me', { ui_prefs: { ...(await api(p, 'GET', '/me')).ui_prefs, auto_end: on } }); };
+  await prefs(true);
+  const E = await startGame([bea, ana]), who = E.first, page = who.page, mine = async () => (await api(who, 'GET', `/games/${E.gid}`)).my_turn;
+  await api(who, 'POST', '/test/dice', { rolls: [[1, 2], [1, 3], [2, 3]] });
+  await open(who, E.gid);
+  await act(page, 'Tirar los dados');
+  await page.getByRole('button', { name: /^Comprar/ }).first().waitFor();
+  await page.waitForTimeout(4000);
+  assert(await mine(), 'with something on offer the turn waits for you');
+  await page.getByRole('button', { name: /^Comprar/ }).first().click();
+  assert(await until(async () => !(await mine()), 12000), 'bought: nothing left to decide, and the turn ends by itself');
+  log('the turn ends by itself after buying too');
+  // stopped by hand, it stays stopped, also after opening the game again
+  await api(E.second, 'POST', `/games/${E.gid}/actions`, { type: 'roll', version: (await api(E.second, 'GET', `/games/${E.gid}`)).version });
+  await api(E.second, 'POST', `/games/${E.gid}/actions`, { type: 'end_turn', version: (await api(E.second, 'GET', `/games/${E.gid}`)).version }).catch(() => {});
+  assert(await until(mine, 8000), 'their turn again');
+  await api(who, 'POST', `/test/games/${E.gid}/state`, { players: { [E.eid[who.name]]: { position: 5 } } }); // 5 + 5: Cruising, just visiting
+  await open(who, E.gid);
+  await act(page, 'Tirar los dados');
+  await page.locator('.auto-end').getByRole('button', { name: 'Cancelar' }).click({ timeout: 12000 });
+  await open(who, E.gid);
+  await page.waitForTimeout(4500);
+  assert(await mine(), 'stopped by hand, the turn is yours to end');
+  log('stopping the countdown lasts the whole turn');
+  await prefs(false);
+  // every property with an owner: «Libres» has nothing to say
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.getByRole('radio', { name: /^Libres/ }).waitFor();
+  const all = Object.keys((await api(who, 'GET', `/games/${E.gid}`)).state.properties);
+  await api(who, 'POST', `/test/games/${E.gid}/state`, { properties: Object.fromEntries(all.map((s, i) => [s, { owner: E.eid[i % 2 ? who.name : E.second.name] }])) });
+  await open(who, E.gid);
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.getByRole('radio', { name: /^Mías|^Tuyas|^Mis/ }).waitFor();
+  assert((await page.getByRole('radio', { name: /^Libres/ }).count()) === 0, 'no filter for free properties when none is left');
+  log('«Libres» goes away when everything has an owner');
 }
 
 await browser.close();

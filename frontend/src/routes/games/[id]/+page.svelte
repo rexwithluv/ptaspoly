@@ -1245,7 +1245,7 @@
   .autopilot { padding: 0 12px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; background: var(--surface); border-left: 4px solid var(--line); border-radius: var(--radius-sm); }
   .autopilot.auto-on { border-left-color: var(--accent); }
   .autopilot .check { min-height: 40px; align-items: center; margin: 0; }
-  .autopilot .check input { margin: 0; }
+  .autopilot .check input { margin: 0 8px 0 0; }
   .strip { display: none; }
   /* «Lo mío» (#151): under the board at every width; the others' money only on a phone (on a
      computer it is in the players' tab, next to the board). Themes style buttons with a strong selector */

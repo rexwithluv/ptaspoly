@@ -34,7 +34,7 @@ async function newPlayer(name) {
   for (const box of await page.getByRole('checkbox').all()) await box.check(); // terms and 18+
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/welcome/);
-  await page.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
+  await page.locator('.practice').getByRole('button', { name: 'Ahora no' }).click();
   await page.waitForURL(new RegExp(`${BASE}/?$`));
   return { name, page };
 }
@@ -129,6 +129,12 @@ process.on('uncaughtException', async (e) => {
   process.exit(1);
 });
 log('2 accounts registered');
+// SCENARIOS_PART=1 or 2: only half of them, for two computers at once (.github/workflows/ci.yml). They cannot share a
+// server: the scripted dice are one queue for all its games
+const HALF = process.env.SCENARIOS_PART;
+if (HALF && !['1', '2'].includes(HALF)) throw new Error(`unknown SCENARIOS_PART: ${HALF}`);
+
+if (HALF !== '2') {
 
 // ================================================================ game A: default board
 const A = await startGame([ana, bea]);
@@ -144,8 +150,18 @@ let state = await stateOf(P, A.gid);
 assert(playerIn(state, pid).in_jail, 'landing on "¡A Cruising!" sends you to Cruising');
 await P.page.getByRole('tab', { name: 'Historial' }).click();
 await P.page.locator('.history').getByText('¡Te fuiste de Cruising!').first().waitFor({ timeout: 10000 });
+// tapping that corner tells who is inside and who is only passing by
+await P.page.getByRole('button', { name: /^Cruising/ }).click();
+{
+  const sheet = P.page.getByRole('dialog', { name: /^Cruising/ });
+  const box = (title) => sheet.locator('section').filter({ has: P.page.getByRole('heading', { name: title }) });
+  await box('De Cruising').getByText('Tú', { exact: true }).waitFor();
+  await box('Solo de visita').getByText('Nadie ahora mismo').waitFor();
+  await sheet.getByText('pagar 50 ptas').waitFor();
+  await sheet.getByRole('button', { name: 'Cerrar' }).click();
+}
 await act(P.page, /^Terminar turno/);
-log(`${P.name} went to Cruising`);
+log(`${P.name} went to Cruising, and the corner says who is there`);
 
 // ---------------------------------------------------------------- step by step + end the turn by itself
 await Q.page.goto(`${BASE}/settings#p-play`);
@@ -284,37 +300,77 @@ await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s04: { owner:
 log(`${P.name} sees what is theirs under the board`);
 
 // ---------------------------------------------------------------- a trade with the new form (#183): table on a computer, steps on a phone
-await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s01: { owner: pid }, s02: { owner: qid } } });
+await api(P, 'POST', `/test/games/${A.gid}/state`, { properties: { s01: { owner: pid }, s02: { owner: qid }, s09: { owner: pid } } });
 await open(P, A.gid);
 await P.page.getByRole('tab', { name: /Tratos/ }).click();
 const pbox = P.page.locator('.trades');
+// the one begun from «Propiedades» is still there, also after loading the page again (#382)
+await pbox.getByText('Praza do Concello').first().waitFor();
+await pbox.getByRole('button', { name: 'Cancelar' }).click();
 await pbox.getByRole('button', { name: /Proponer intercambio/ }).click();
 await pbox.getByRole('button', { name: /Catedral de Tui/ }).click();
 await pbox.getByRole('button', { name: 'Añadir 10' }).first().click();
 await pbox.getByText('Completas Tui vello.').first().waitFor();
+// half made, a look at something else, and back (#382)
+await pbox.getByLabel('Nota').fill('Piénsalo');
+await P.page.getByRole('tab', { name: /Chat/ }).click();
+await P.page.getByLabel('Escribe en el chat').fill('Mira el trato que');
+await P.page.getByRole('tab', { name: /Tratos/ }).click();
+await pbox.getByText('Completas Tui vello.').first().waitFor();
+assert(await pbox.getByLabel('Nota').inputValue() === 'Piénsalo', 'the trade being made is still there after another tab');
+await P.page.getByRole('tab', { name: /Chat/ }).click();
+assert(await P.page.getByLabel('Escribe en el chat').inputValue() === 'Mira el trato que', 'and so is half a message');
+await P.page.getByLabel('Escribe en el chat').fill('');
+await P.page.getByRole('tab', { name: /Tratos/ }).click();
 await pbox.getByRole('button', { name: new RegExp(`Enviar oferta a ${Q.name}`) }).click();
 await P.page.getByText('Oferta enviada').waitFor();
-// the other player, on a phone: a counter-offer opens on the last step, already filled in and with the hint for them
+// the other player, on a phone: the counter-offer is the offer received, to change it, on a single screen
 await Q.page.setViewportSize({ width: 375, height: 800 });
 await open(Q, A.gid);
 await Q.page.getByRole('tab', { name: /Tratos/ }).click();
 const qbox = Q.page.locator('.trades');
 await qbox.getByText(`${P.name} completa Tui vello.`).first().waitFor();
 await qbox.getByRole('button', { name: 'Contraoferta' }).click();
-assert(await qbox.locator('.steps [aria-current=step]').innerText().then((x) => /Enviar/.test(x)), 'a counter-offer opens on the last step');
-await qbox.getByRole('button', { name: 'Atrás' }).click();
-await qbox.getByRole('button', { name: 'Añadir 10' }).first().click(); // ask 10 ptas more: 20 in all
-await qbox.getByRole('button', { name: 'Siguiente' }).click();
-assert((await qbox.locator('.sum').innerText()).includes('20 ptas'), 'the counter-offer asks for 20 ptas');
-await qbox.getByRole('button', { name: /Enviar oferta/ }).click();
-await Q.page.getByText('Oferta enviada').waitFor();
+await qbox.getByRole('heading', { name: `Contraoferta a ${P.name}` }).waitFor();
+const sendCounter = qbox.getByRole('button', { name: 'Enviar contraoferta' });
+assert(await sendCounter.isDisabled(), 'the same trade is not a counter-offer');
+const get = qbox.getByRole('region', { name: 'Recibes' }), give = qbox.getByRole('region', { name: 'Das' });
+await get.getByRole('button', { name: 'Añadir 10' }).click(); // 10 ptas more: 20 in all
+await get.getByText('antes 10').waitFor();
+await give.getByRole('button', { name: /Quitar Catedral de Tui/ }).click();
+await give.getByText('quitada').waitFor();
+assert(await sendCounter.isDisabled(), 'with nothing on one side it would be a gift');
+await give.getByRole('button', { name: /Deshacer/ }).click();
+await get.getByRole('button', { name: `Añadir algo de ${P.name}` }).click();
+await get.getByRole('button', { name: /Praia da Ladeira/ }).click();
+await get.getByRole('button', { name: 'Cerrar' }).click();
+await get.getByText('añadida').waitFor();
+// on a phone the board is another tab: what was changed waits here (#382)
+await Q.page.getByRole('tab', { name: /Tablero/ }).click();
+await Q.page.locator('.trades').waitFor({ state: 'detached' });
+await Q.page.getByRole('tab', { name: /Tratos/ }).click();
+await get.getByText('añadida').waitFor();
+await get.getByText('antes 10').waitFor();
+await qbox.getByText(/Pides también\s*Praia da Ladeira\s*y 10 ptas más\./).waitFor();
+await Q.page.screenshot({ path: `${SHOTS}/scenario-counter-phone.png`, fullPage: true });
+await sendCounter.click();
+await Q.page.getByText('Contraoferta enviada').waitFor();
+await qbox.getByText(`Tu contraoferta a ${P.name}`).waitFor();
 await Q.page.setViewportSize({ width: 1280, height: 900 });
 await open(P, A.gid);
 await P.page.getByRole('tab', { name: /Tratos/ }).click();
+// it says it is a counter-offer and what changes; what was offered before is still there to read
+const answer = pbox.locator('.offer.in');
+await answer.getByText(`${Q.name} te hace una contraoferta`).waitFor();
+await answer.getByText('nueva').waitFor();
+await answer.getByText('antes 10').waitFor();
+await pbox.locator('.past li').first().getByText('Con contraoferta').waitFor();
+await pbox.locator('.past li').first().getByText(/Dabas 10 ptas/).waitFor();
+await P.page.screenshot({ path: `${SHOTS}/scenario-counter-answer.png` });
 await pbox.getByRole('button', { name: 'Aceptar' }).click();
 await P.page.getByRole('alertdialog').getByRole('button', { name: 'Aceptar' }).click();
 assert(await until(async () => (await stateOf(P, A.gid)).properties.s02.owner === pid, 8000), 'the trade went through');
-log(`${P.name} and ${Q.name} traded with the new form, with a counter-offer from a phone`);
+log(`${P.name} and ${Q.name} traded: an offer from a computer, a counter-offer on a phone with what changes in words, and yes`);
 
 // tapping a street names who has each one of its colour, and says when someone has the whole group
 await open(P, A.gid);
@@ -723,6 +779,9 @@ log(`${night.name} had a Noche de farolas: ${out.bankrupt ? 'a beating, hospital
   log(`with only two left, God answered ${sinner.name} at once`);
 }
 
+} // first half
+
+if (HALF !== '1') {
 // ================================================================ game F: updates shown once and in order
 // The live stream and coming back to the tab can ask for the same change at the same time: it
 // must be animated once (one roll of the dice heard, the piece walking its steps once).
@@ -889,7 +948,7 @@ log('on a phone, notices appear above the action bar, not over it');
 // sees both in its queue, hides the message (which resolves its report) and resolves the other.
 const axeOk = async (page, include, what) => {
   // a sheet that is still sliding or fading in reads as low contrast: wait for it to settle
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(150);
   const r = await new AxeBuilder({ page }).include(include).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   assert(r.violations.length === 0, `${what} passes axe: ${JSON.stringify(r.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))}`);
@@ -1019,13 +1078,118 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await card.first().waitFor({ timeout: 8000 });
   // and the game says why, with the switch to take it back
   await open(late, T.gid);
-  await late.page.getByText('Se te pasó el turno, así que la banca juega por ti.').waitFor({ timeout: 8000 });
+  await late.page.getByText('Se te pasó el turno: la banca juega por ti.').waitFor({ timeout: 8000 });
   const box = late.page.getByRole('checkbox', { name: 'Jugar en automático' });
   assert(await box.isChecked(), 'the switch shows it is on');
   await box.uncheck();
   const off = await until(async () => { const g = await api(late, 'GET', `/games/${T.gid}`); return !mine(g).autopilot ? g : null; }, 8000);
   assert(off, 'taken back by hand');
   log(`${late.name}'s turn ran out: on «automático» by itself, shown in the list and in the game, and back by hand`);
+}
+
+// ---------------------------------------------------------------- another jail (#294): chosen in «Nueva partida», seen on the board, in the turn and in the history
+{
+  await ana.page.goto(`${BASE}/games/new`);
+  await ana.page.getByLabel('Nombre de la partida').fill('Domingo en familia');
+  const jails = ana.page.getByRole('group', { name: 'La cárcel de esta partida' });
+  assert(await jails.getByRole('radio', { name: /^Cruising/ }).isChecked(), 'Cruising, unless you say otherwise');
+  // who it is for (#23): it changes with the jail and the streetlights, and says why
+  const sum = ana.page.locator('.sum');
+  await sum.getByText('Subidito de tono').waitFor();
+  await sum.getByText('por Cruising').waitFor();
+  await jails.getByRole('radio', { name: /^Casa de la abuela/ }).check({ force: true });
+  await sum.getByText('Para todo el público').waitFor();
+  const lamps = ana.page.getByRole('checkbox', { name: /^Noche de farolas/ });
+  await lamps.check();
+  await sum.getByText('por Noche de farolas').waitFor();
+  await lamps.uncheck();
+  await jails.getByText('¡A comer!').waitFor();
+  await ana.page.getByRole('radio', { name: /^BoyBerry/ }).check({ force: true });
+  await jails.waitFor({ state: 'detached' }); // the BoyBerry keeps its own
+  await ana.page.getByRole('radio', { name: /^Diócesis/ }).check({ force: true });
+  assert(await jails.getByRole('radio', { name: /^Casa de la abuela/ }).isChecked(), 'your jail comes back with the board');
+  await ana.page.getByRole('button', { name: 'Crear partida' }).click();
+  await ana.page.waitForURL(/\/games\/(?!new)[^/]+$/);
+  const id = ana.page.url().split('/').pop();
+  await api(bea, 'POST', `/games/${id}/join`, {});
+  const g = await api(ana, 'POST', `/games/${id}/start`);
+  const who = g.my_turn ? ana : bea, eid = g.state.players[g.state.current].id;
+  await api(who, 'POST', `/test/games/${id}/state`, { players: { [eid]: { position: 26 } } });
+  await api(who, 'POST', '/test/dice', { rolls: [[2, 2]] });
+  await open(who, id);
+  await act(who.page, 'Tirar los dados');
+  assert(playerIn(await stateOf(who, id), eid).in_jail, 'the rules are the same');
+  await who.page.getByRole('tab', { name: 'Historial' }).click();
+  await who.page.locator('.history').getByText('¡Te fuiste a comer a casa de la abuela!').first().waitFor({ timeout: 10000 });
+  await who.page.screenshot({ path: `${SHOTS}/scenario-jail.png` });
+  assert(!/Cruising/.test(await who.page.locator('main').innerText()), 'Cruising is nowhere in this game');
+  // «Ocultar lo +18»: the BoyBerry leaves «Nueva partida» and «Buscar partida», and a game of yours stays
+  const night = (await api(ana, 'POST', '/games', { name: 'Noite de sábado', board_id: 'boyberry', public: true, settings: {} })).id;
+  await bea.page.goto(`${BASE}/games/public`);
+  await bea.page.locator('.room', { hasText: 'Noite de sábado' }).first().getByText('+18').waitFor();
+  await bea.page.goto(`${BASE}/settings#p-play`);
+  const hide = bea.page.getByRole('checkbox', { name: 'Ocultar lo +18' });
+  await hide.check();
+  await until(async () => (await api(bea, 'GET', '/me')).ui_prefs?.hide_adult, 5000);
+  assert(!(await api(bea, 'GET', '/games/public')).games.some((g) => g.tone === 'adult'), 'no +18 rooms');
+  await bea.page.goto(`${BASE}/games/new`);
+  await bea.page.getByRole('radio', { name: /^Diócesis/ }).waitFor({ state: 'attached' });
+  assert(!(await bea.page.getByRole('radio', { name: /^BoyBerry/ }).count()), 'no +18 board to choose');
+  await bea.page.goto(`${BASE}/games/${night}`); // someone sends you the link: it says what it is before you join
+  await bea.page.getByText('Humor de adultos: este tablero es solo para mayores de 18.').waitFor();
+  await bea.page.goto(`${BASE}/settings#p-play`);
+  await hide.uncheck();
+  await until(async () => (await api(bea, 'GET', '/me')).ui_prefs?.hide_adult === false, 5000);
+  log('who each board is for: label and reason while creating, in the rooms and before joining; and «Ocultar lo +18»');
+  log('another jail: chosen in «Nueva partida» (never in the BoyBerry), and grandma everywhere instead of Cruising');
+}
+
+// ---------------------------------------------------------------- the BoyBerry (#251): tokens of its own, cards with two phrases and three doors
+{
+  const { id } = await api(ana, 'POST', '/games', { name: 'Noche en el BoyBerry', board_id: 'boyberry', settings: { rules: { streetlights: true, streetlights_anytime: true } } });
+  let g = await api(bea, 'POST', `/games/${id}/join`, {});
+  const beas = g.participants.find((x) => x.is_me).piece;
+  await ana.page.goto(`${BASE}/games/${id}`);
+  const skin = () => ana.page.evaluate(() => document.documentElement.dataset.skin);
+  const swap = ana.page.getByRole('button', { name: /^Cambiar ficha/ });
+  await swap.click();
+  assert(await skin() === 'boyberry', 'the whole page is dressed as the board');
+  const sheet = ana.page.getByRole('dialog', { name: 'Elige tu ficha' });
+  await sheet.waitFor();
+  assert(await sheet.locator('.pieces button').count() === 11, 'the eleven tokens of the board');
+  assert(await sheet.locator('.pieces button:disabled').count() === 1, "someone else's token cannot be taken");
+  const want = beas === 'fan' ? ['Tacón', 'heel'] : ['Abanico', 'fan'];
+  await sheet.getByRole('button', { name: new RegExp(`^${want[0]}`) }).click();
+  await sheet.waitFor({ state: 'hidden' });
+  await ana.page.getByText(`Tu ficha: ${want[0]}`).waitFor();
+  g = await api(ana, 'POST', `/games/${id}/start`);
+  assert(g.participants.find((x) => x.is_me).piece === want[1], 'the token chosen is the one in the game');
+  const turn = g.my_turn ? ana : bea;
+  await open(turn, id);
+  await turn.page.getByRole('img', { name: 'BoyBerry' }).waitFor(); // the neon sign in the middle
+  // three doors instead of three streetlights
+  await turn.page.getByRole('button', { name: 'Bajar al cuarto oscuro' }).click();
+  await turn.page.getByRole('alertdialog').getByRole('button', { name: 'Bajar', exact: true }).click();
+  await turn.page.getByRole('button', { name: 'Puerta 2' }).click();
+  await turn.page.getByRole('dialog').waitFor();
+  assert(!/farola|paliza|cliente/i.test(await turn.page.getByRole('dialog').innerText()), 'what was behind the door, in the words of the board');
+  await dismiss(turn.page);
+  // a card: which of its two phrases it says goes by the number of the play, the same for everyone and in the history
+  await api(turn, 'POST', '/test/dice', { rolls: [[3, 4]] });
+  await api(turn, 'POST', `/games/${id}/actions`, { type: 'roll', version: (await api(turn, 'GET', `/games/${id}`)).version });
+  const drawn = (await api(turn, 'GET', `/games/${id}/events`)).find((e) => e.kind === 'card_drawn');
+  const { board } = await api(turn, 'GET', `/games/${id}`);
+  const card = board.decks[drawn.data.deck].cards.find((c) => c.id === drawn.data.card);
+  await dismiss(turn.page);
+  await turn.page.getByRole('tab', { name: 'Historial' }).click();
+  await turn.page.getByText((drawn.seq % 2 ? card.alt : card.text).es.slice(0, 30)).first().waitFor({ timeout: 10000 });
+  await turn.page.screenshot({ path: `${SHOTS}/scenario-boyberry.png` });
+  // out of the game, your own theme again, without going through the server
+  await open(ana, id); // closes «Mientras no estabas», which shows when Bea was the one playing
+  await ana.page.getByRole('img', { name: 'BoyBerry' }).waitFor();
+  await ana.page.getByRole('link', { name: 'Partidas' }).first().click();
+  await ana.page.waitForFunction(() => document.documentElement.dataset.skin === 'tradicional', null, { timeout: 5000 });
+  log('the BoyBerry: its own look while the game is open, a token of its own, the neon sign, three doors and a card with two phrases');
 }
 
 // ---------------------------------------------------------------- bots (#250): the worker plays them at once, and they trade
@@ -1069,6 +1233,168 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   assert(paid.status === 'accepted', 'a bot accepts a good deal at once');
   log(`a game with ${bot.name} (bot): the worker played its turn, it shows its mark, and it answers trades: no, a counter-offer, yes`);
 }
+
+// ---------------------------------------------------------------- the practice game (v3): from Inicio to the end card
+{
+  const pau = await newPlayer('Pau');
+  const p = pau.page;
+  await p.getByRole('button', { name: 'Jugar una de práctica' }).click();
+  await p.waitForURL(/\/games\/(?!new)[^/]+$/);
+  const id = p.url().split('/').pop();
+  const tip = p.locator('.tip');
+  // the bots may have gone first: their turns came with the game, so it is already Pau's
+  await tip.getByRole('heading', { name: 'Te toca tirar' }).waitFor({ timeout: 15000 });
+  await p.screenshot({ path: `${SHOTS}/scenario-practice.png` });
+  let g = await api(pau, 'GET', `/games/${id}`);
+  assert(g.practice && g.my_turn && g.turn_deadline === null && g.participants.filter((x) => x.is_bot).length === 2, 'two bots, my turn and no clock');
+  await tip.getByRole('button', { name: 'Entendido' }).click();
+  await tip.getByRole('heading', { name: 'Te toca tirar' }).waitFor({ state: 'detached' });
+  await p.reload();
+  await p.getByRole('button', { name: 'Tirar los dados' }).first().waitFor();
+  assert(!(await tip.getByRole('heading', { name: 'Te toca tirar' }).count()), 'advice already read does not come back');
+  // the moves below go through the API, so the screen may sum them up at any moment: close it, as anyone would
+  const away = p.getByRole('dialog').filter({ hasText: 'Mientras no estabas' });
+  await p.addLocatorHandler(away, () => away.getByRole('button', { name: 'Entendido' }).click());
+  // the bots play inside the move: no waiting for the worker
+  while ((g = await api(pau, 'GET', `/games/${id}`)).turn_number < 4) {
+    const type = ['roll', 'decline', 'auto_liquidate', 'end_turn'].find((x) => g.allowed_actions.includes(x));
+    g = (await api(pau, 'POST', `/games/${id}/actions`, { type, version: g.version })).game;
+    assert(g.my_turn, 'the bots answer at once');
+  }
+  // one is enough at a time, and it can be left without a trace
+  await open(pau, id);
+  await p.getByRole('button', { name: 'Dejar la práctica' }).click();
+  await p.getByRole('alertdialog').getByRole('button', { name: 'Dejar la práctica' }).click();
+  await p.waitForURL(new RegExp(`${BASE}/?$`));
+  assert((await api(pau, 'GET', '/games')).length === 0, 'nothing is left of it');
+  await p.getByRole('button', { name: 'Jugar una de práctica' }).waitFor();
+  log('the practice game: advice read once, bots that answer at once, no clock, and it leaves nothing behind');
+}
+
+// from here on Bea opens the games: each account can create twenty a day
+// ---------------------------------------------------------------- the BoyBerry's secrets: Trakatrá on the way out of Cruising, half a rent with a drink, and praying to Lady Gaga
+{
+  const G = await startGame([bea, ana], 'boyberry', { rules: { divine_pardon: true, prayer_at_once_for_two: false } });
+  const who = G.second, other = G.first, me = G.eid[who.name], them = G.eid[other.name], page = who.page;
+  const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+  const send = async (p, type) => api(p, 'POST', `/games/${G.gid}/actions`, { type, version: (await api(p, 'GET', `/games/${G.gid}`)).version });
+  const street = 's08';
+  await api(who, 'POST', `/test/games/${G.gid}/state`, { players: { [me]: { cash: 1000, position: 10, in_jail: true } }, properties: { [street]: { owner: them } } });
+  await api(who, 'POST', '/test/encounter', { tip: 200, drink: true });
+  await api(who, 'POST', '/test/dice', { rolls: [[4, 6], [2, 2], [1, 3]] }); // to Cruising, just looking; out with doubles, to a street of the first one; and the way in
+  await send(other, 'roll');
+  await send(other, 'end_turn');
+  await open(who, G.gid);
+  await page.getByRole('button', { name: 'Tirar los dados' }).click(); // not act(): it closes whatever shows
+  const meet = page.getByRole('dialog', { name: '¡Trakatrá!' });
+  await meet.waitFor({ timeout: 15000 });
+  assert(/200 ptas y un cubata/.test(await meet.innerText()), 'what you come back with');
+  const axeMeet = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(tags).analyze();
+  assert(!axeMeet.violations.length, `the encounter passes axe: ${axeMeet.violations.map((v) => v.id).join(', ')}`);
+  await page.screenshot({ path: `${SHOTS}/scenario-encounter.png` });
+  await meet.getByRole('button', { name: 'Volver a la barra' }).click();
+  await meet.waitFor({ state: 'hidden' });
+  const after = await stateOf(who, G.gid);
+  assert(playerIn(after, me).cash === 1194, `the tip, and half the rent of 12: ${playerIn(after, me).cash}`);
+  assert(!after.drinks.length, 'one drink, one rent');
+  await page.getByRole('tab', { name: 'Historial' }).click();
+  await page.getByText(/Vas con el puntito, regateas y pagas solo la mitad/).first().waitFor({ timeout: 10000 });
+  assert(!JSON.stringify((await api(who, 'GET', `/games/${G.gid}`)).board).includes('one_in'), 'how often it happens is a secret');
+  log('out of Cruising into Trakatrá: a tip, a drink, and half the next rent');
+  // the other one cannot pay the way in, and prays to Lady Gaga
+  await send(who, 'end_turn').catch(() => {});
+  await api(who, 'POST', `/test/games/${G.gid}/state`, { players: { [them]: { cash: 10, position: 0 } }, properties: { [street]: { owner: null } } });
+  await send(other, 'roll');
+  await open(other, G.gid);
+  const confession = other.page.getByRole('region', { name: 'Perdón divino' });
+  await confession.waitFor({ timeout: 15000 });
+  assert(/Lady Gaga/.test(await confession.innerText()), 'who you pray to here');
+  await other.page.screenshot({ path: `${SHOTS}/scenario-gaga-confession.png` });
+  for (let n = 0; n < 3; n++) await confession.locator('button.option').first().click();
+  await confession.getByRole('button', { name: 'Rezar a Lady Gaga', exact: true }).click();
+  assert(await until(async () => (await stateOf(other, G.gid)).prayer?.status === 'praying', 10000), 'praying');
+  await api(other, 'POST', `/test/games/${G.gid}/prayer`, { heard: true });
+  const heard = other.page.getByRole('dialog', { name: 'Lady Gaga te ha escuchado' });
+  await heard.waitFor({ timeout: 15000 });
+  const axeHeard = await new AxeBuilder({ page: other.page }).include('[role="dialog"]').withTags(tags).analyze();
+  assert(!axeHeard.violations.length, `her answer passes axe: ${axeHeard.violations.map((v) => v.id).join(', ')}`);
+  await other.page.screenshot({ path: `${SHOTS}/scenario-gaga-heard.png` });
+  await heard.getByRole('button', { name: 'Amén, reina' }).click();
+  await heard.waitFor({ state: 'hidden' });
+  log('praying to Lady Gaga, and she listens');
+}
+
+// ---------------------------------------------------------------- the space bar rolls the dice, but not while you write
+{
+  const K = await startGame([bea, ana]), who = K.first, page = who.page, was = page.viewportSize(), turn = async () => (await api(who, 'GET', `/games/${K.gid}`)).state.phase;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await api(who, 'POST', '/test/dice', { rolls: [[1, 2]] });
+  await open(who, K.gid);
+  await page.getByRole('button', { name: 'Tirar los dados' }).first().waitFor();
+  await page.getByRole('tab', { name: 'Chat' }).click();
+  await page.locator('#wall-text').fill('hola');
+  await page.keyboard.press('Space');
+  assert((await page.locator('#wall-text').inputValue()) === 'hola ', 'in the chat, space writes a space');
+  await page.locator('#wall-text').fill('');
+  await page.locator('h1').first().click();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(600);
+  assert((await turn()) === 'awaiting_roll', 'with the chat open it does not roll, even if you are not writing yet');
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.getByRole('tab', { name: 'Propiedades' }).evaluate((e) => e.blur());
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(600);
+  assert((await turn()) === 'awaiting_roll', 'a button reached with the keyboard keeps its space');
+  await page.keyboard.press('Escape');
+  await open(who, K.gid);
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: /^Comprar/ }).first().waitFor({ timeout: 10000 });
+  await page.setViewportSize(was);
+  log('the space bar rolls the dice, not in the chat nor while you write');
+}
+
+// ---------------------------------------------------------------- «Terminar el turno solo», after the dice or after anything else; and «Libres»
+{
+  const prefs = async (on) => { for (const p of [ana, bea]) await api(p, 'PATCH', '/me', { ui_prefs: { ...(await api(p, 'GET', '/me')).ui_prefs, auto_end: on } }); };
+  await prefs(true);
+  const E = await startGame([bea, ana]), who = E.first, page = who.page, mine = async () => (await api(who, 'GET', `/games/${E.gid}`)).my_turn;
+  await api(who, 'POST', '/test/dice', { rolls: [[1, 2], [1, 3], [2, 3]] });
+  await open(who, E.gid);
+  await act(page, 'Tirar los dados');
+  await page.getByRole('button', { name: /^Comprar/ }).first().waitFor();
+  await page.waitForTimeout(4000);
+  assert(await mine(), 'with something on offer the turn waits for you');
+  await page.getByRole('button', { name: /^Comprar/ }).first().click();
+  assert(await until(async () => !(await mine()), 12000), 'bought: nothing left to decide, and the turn ends by itself');
+  log('the turn ends by itself after buying too');
+  // stopped by hand, it stays stopped, also after opening the game again
+  await api(E.second, 'POST', `/games/${E.gid}/actions`, { type: 'roll', version: (await api(E.second, 'GET', `/games/${E.gid}`)).version });
+  await api(E.second, 'POST', `/games/${E.gid}/actions`, { type: 'end_turn', version: (await api(E.second, 'GET', `/games/${E.gid}`)).version }).catch(() => {});
+  assert(await until(mine, 8000), 'their turn again');
+  await api(who, 'POST', `/test/games/${E.gid}/state`, { players: { [E.eid[who.name]]: { position: 5 } } }); // 5 + 5: Cruising, just visiting
+  await open(who, E.gid);
+  await act(page, 'Tirar los dados');
+  await page.locator('.auto-end').getByRole('button', { name: 'Cancelar' }).click({ timeout: 12000 });
+  await open(who, E.gid);
+  await page.waitForTimeout(4500);
+  assert(await mine(), 'stopped by hand, the turn is yours to end');
+  log('stopping the countdown lasts the whole turn');
+  await prefs(false);
+  // every property with an owner: «Libres» has nothing to say
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.getByRole('radio', { name: /^Libres/ }).waitFor();
+  const all = Object.keys((await api(who, 'GET', `/games/${E.gid}`)).state.properties);
+  await api(who, 'POST', `/test/games/${E.gid}/state`, { properties: Object.fromEntries(all.map((s, i) => [s, { owner: E.eid[i % 2 ? who.name : E.second.name] }])) });
+  await open(who, E.gid);
+  await page.getByRole('tab', { name: 'Propiedades' }).click();
+  await page.getByRole('radio', { name: /^Mías|^Tuyas|^Mis/ }).waitFor();
+  assert((await page.getByRole('radio', { name: /^Libres/ }).count()) === 0, 'no filter for free properties when none is left');
+  log('«Libres» goes away when everything has an owner');
+}
+
+} // second half
 
 await browser.close();
 console.log('ALL SCENARIOS GOOD');

@@ -23,10 +23,11 @@ from sqlalchemy.orm import Session
 
 from ..db import utcnow
 from ..i18n import t
-from ..models import GameParticipant, Notification, NotificationPreference, PushSubscription, User
+from ..models import Game, GameParticipant, Notification, NotificationPreference, PushSubscription, User
 from ..settings import Settings, get_settings
 from .base import Delivery, Message, Notifier, Recipient
 from .email import EmailNotifier
+from .mail import compose
 from .webpush import WebPushNotifier
 
 log = logging.getLogger(__name__)
@@ -37,16 +38,18 @@ GAME_KINDS = (
     "trade_offer", "trade_result", "auction_opened", "auction_won", "game_invite",
     *("friend_request", "friend_accepted", "friend_invite"),  # friends (#26)
     "chat_mention",  # someone wrote your @nick in the game chat (#217)
+    "new_version",  # the app has new functions (#339): once per version
+    "feedback_reply",  # the administration answered what you left in the mailbox
 )
 STILL_ON_AUTOPILOT = ("game_finished",)  # the only news from a game you left to the bank
 FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
 ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
-# for the administration: «there are N requests waiting» (#27) and «N reports waiting» (#130),
+# for the administration: «there are N requests waiting» (#27), «N reports waiting» (#130) and the mailbox,
 # at most once a day each, push or e-mail; the value is the tab of the panel they open
-ADMIN_KINDS = {"access_requests": "requests", "reports": "reports"}
+ADMIN_KINDS = {"access_requests": "requests", "reports": "reports", "feedback": "feedback"}
 ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS, *ADMIN_KINDS)
 # e-mail is only a fallback when push is unavailable; frequent kinds default to off
-EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention"}
+EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention", "new_version"}
 DEFAULT_PREFS = {("push", k): True for k in GAME_KINDS} | {
     ("email", k): k not in EMAIL_OFF_BY_DEFAULT for k in GAME_KINDS
 }
@@ -92,11 +95,15 @@ def enqueue(
     """Add a notification to the outbox in the caller's transaction (deduplicated).
 
     Nothing about a game where the bank plays for you («Jugar en automático»): no «your turn»,
-    no auctions, no trades. Only its end, so you find out how it went."""
-    if game_id is not None and kind in GAME_KINDS and kind not in STILL_ON_AUTOPILOT and db.scalar(
-        select(GameParticipant.autopilot).where(GameParticipant.game_id == game_id, GameParticipant.user_id == user_id)
-    ):
-        return None
+    no auctions, no trades. Only its end, so you find out how it went. And nothing at all about a
+    practice game."""
+    if game_id is not None and kind in GAME_KINDS:
+        seat = db.execute(
+            select(GameParticipant.autopilot, Game.practice).join(Game, Game.id == GameParticipant.game_id)
+            .where(GameParticipant.game_id == game_id, GameParticipant.user_id == user_id)
+        ).first()
+        if seat and (seat.practice or (seat.autopilot and kind not in STILL_ON_AUTOPILOT)):
+            return None
     existing = db.scalar(select(Notification.id).where(Notification.dedup_key == dedup_key))
     if existing:
         return None
@@ -109,6 +116,18 @@ def enqueue(
     except IntegrityError:
         return None
     return note
+
+
+def tell_admins(db: Session, kind: str, waiting: int) -> None:
+    """One of ADMIN_KINDS, at most once a day per admin: «there are N waiting».
+
+    Commits what the caller has done first, and then each notice on its own: two people writing at
+    once tell the same administrators, and holding several of those rows would end in a deadlock."""
+    db.commit()
+    admins = db.scalars(select(User.id).where(User.is_admin.is_(True), User.disabled_at.is_(None))).all()
+    for admin_id in admins:
+        enqueue(db, admin_id, kind, {"n": waiting}, f"{kind}:{admin_id}:{utcnow().date().isoformat()}")
+        db.commit()
 
 
 def preferences(db: Session, user_id: int) -> dict[tuple[str, str], bool]:
@@ -156,30 +175,22 @@ class Dispatcher:
         s, loc, p = self.settings, user.locale, note.payload
         base = s.public_url
         app = s.app_name
+        name = user.display_name
         if note.kind in ACCOUNT_KINDS:
-            link = p["link"]
-            text = "\n\n".join(
-                [
-                    t(loc, "email.greeting", name=user.display_name),
-                    t(loc, f"{note.kind}.body", link=link, app=app),
-                    t(loc, "email.signature", app=app),
-                ]
-            )
-            subject = t(loc, f"{note.kind}.subject", app=app)
+            # these only go by e-mail: the subject is also what the letter is headed with
+            subject, body = t(loc, f"{note.kind}.subject", app=app), t(loc, f"{note.kind}.body", app=app)
             return Message(
-                title=subject, body=text, url=link, subject=subject, email_text=text,
-                extra={"button": t(loc, "email.open_link", app=app)},
+                title=subject, body=body, url=p["link"], subject=subject,
+                mail=compose(s, loc, name, t(loc, f"{note.kind}.title"), body, t(loc, f"{note.kind}.button"), p["link"],
+                             note=t(loc, f"{note.kind}.note")),
             )
         if note.kind in ADMIN_KINDS:
             title = t(loc, f"{note.kind}.title")
             body = t(loc, f"{note.kind}.body", n=p.get("n", 1))
             url = f"{base}/admin?tab={ADMIN_KINDS[note.kind]}"
-            email_text = "\n\n".join(
-                [t(loc, "email.greeting", name=user.display_name), body, url, t(loc, "email.signature", app=app)]
-            )
             return Message(
-                title=title, body=body, url=url, tag=note.kind, subject=f"{title} · {app}", email_text=email_text,
-                extra={"button": t(loc, "email.open_link", app=app)},
+                title=title, body=body, url=url, tag=note.kind, subject=f"{title} · {app}",
+                mail=compose(s, loc, name, title, body, t(loc, f"{note.kind}.button"), url),
             )
         sq = p.get("square_name") or {}
         params = {
@@ -192,28 +203,28 @@ class Dispatcher:
             "square": sq.get(loc) or sq.get("es") or "",
             "price": ptas(p.get("price")),
             "ends": self._format_deadline(p.get("ends_at"), loc),
+            "app": app,
+            "version": p.get("version", ""),
         }
         kind = note.kind
         if kind == "trade_result":
             kind = f"trade_result.{p.get('result', 'rejected')}"
+        elif kind == "trade_offer" and p.get("counter"):
+            kind = "trade_offer.counter"
         title = t(loc, f"{kind}.title")
         body = t(loc, f"{kind}.body", **params)
         url = f"{base}/games/{p['game_public_id']}" if p.get("game_public_id") else f"{base}/"
         if note.kind in FRIEND_KINDS:
             url = f"{base}/friends"
-        email_text = "\n\n".join(
-            [
-                t(loc, "email.greeting", name=user.display_name),
-                body,
-                url,
-                t(loc, "email.signature", app=app),
-                t(loc, "email.footer", app=app),
-            ]
-        )
+        elif note.kind == "new_version":
+            url = f"{base}/news"
+        elif note.kind == "feedback_reply":
+            url = f"{base}/feedback"
         return Message(
             title=title, body=body, url=url, tag=f"{note.kind}:{p.get('game_public_id', '')}",
-            subject=f"{title} · {app}", email_text=email_text,
-            extra={"button": t(loc, "email.open_link", app=app)},
+            subject=f"{title} · {app}",
+            mail=compose(s, loc, name, title, body, t(loc, f"{note.kind}.button"), url,
+                         footer=t(loc, "email.footer", app=app)),
         )
 
     # ------------------------------------------------------------ delivery
@@ -230,6 +241,9 @@ class Dispatcher:
                 return
             if note.game_id is not None and is_watching(db, note.game_id, user.id, now):
                 note.status, note.last_error = "skipped", "watching"  # the game is open on their screen
+                return
+            if note.kind == "new_version" and user.last_seen_version == self.settings.version:
+                note.status, note.last_error = "skipped", "seen"  # they read the news while it waited
                 return
             until = quiet_until(user, now)
             if until is not None:

@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-   * The account menu (#111): your token and name, top right, opening Profile, Settings,
+   * The account menu (#111): your token and name, top right, opening Profile, Achievements, Settings,
    * How to play, Friends (inside a game, with the requests waiting), Administration (admins only) and Sign out. A disclosure button with a list of links:
    * Escape closes it and gives the focus back, tapping outside or navigating closes it.
    */
@@ -48,11 +48,13 @@
     </button>
     <ul id="account-menu" class="menu card" hidden={!open}>
       <li><a href="{base}/profile" aria-current={here('/profile') ? 'page' : undefined}>{t('nav.profile')}</a></li>
+      <li><a href="{base}/achievements" aria-current={here('/achievements') ? 'page' : undefined}>{t('nav.achievements')}{#if me.to_claim}<span class="new">{me.to_claim}<span class="vh"> {t('ach.to_claim')}</span></span>{/if}</a></li>
       {#if friends}
         <li><a href="{base}/friends" aria-current={here('/friends') ? 'page' : undefined}>{t('nav.friends')}{#if me.friend_requests}<span class="new">{me.friend_requests}<span class="vh"> {t('friends.unanswered', { n: me.friend_requests })}</span></span>{/if}</a></li>
       {/if}
       <li><a href="{base}/settings" aria-current={here('/settings') ? 'page' : undefined}>{t('nav.settings')}</a></li>
       <li><a href="{base}/help" aria-current={here('/help') ? 'page' : undefined}>{t('nav.help')}</a></li>
+      <li><a href="{base}/feedback" aria-current={here('/feedback') ? 'page' : undefined}>{t('feedback.title')}{#if me.feedback_replies}<span class="new">{t('news.new')}</span>{/if}</a></li>
       <!-- «Novedades» (#62) shows up here only while a version is unread; the release notes are always in the footer -->
       {#if me.news.length}
         <li><a href="{base}/news" aria-current={here('/news') ? 'page' : undefined}>{t('news.title')}<span class="new">{t('news.new')}</span></a></li>

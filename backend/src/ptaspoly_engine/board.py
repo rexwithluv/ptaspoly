@@ -147,6 +147,8 @@ CardEffect = Annotated[
 class Card(BaseModel):
     id: str
     text: LocalizedText
+    # a second way of saying the same card; the app picks one by the number of the play. No rule depends on it
+    alt: LocalizedText | None = None
     effect: CardEffect
 
 
@@ -156,7 +158,49 @@ class Deck(BaseModel):
     cards: list[Card] = Field(min_length=1)
 
 
+# ----- jails (#294) ------------------------------------------------------
+
+
+class JailSquare(BaseModel):
+    icon: str
+    short: LocalizedText
+    name: LocalizedText
+
+
+class JailCards(BaseModel):
+    go_to_jail: LocalizedText
+    get_out_card: LocalizedText
+
+
+# who a board is for (#23): everyone, a little spicy, or adults only
+Tone = Literal["all", "spicy", "adult"]
+
+
+class Jail(BaseModel):
+    """Another jail to play with: how its two corners and its cards look. The rules are the same."""
+
+    name: LocalizedText
+    tone: Tone | None = None
+    help: LocalizedText
+    jail: JailSquare
+    go_to_jail: JailSquare
+    cards: dict[Literal["chance", "community"], JailCards]
+
+
 # ----- board -------------------------------------------------------------
+
+
+class EncounterTip(BaseModel):
+    amount: int = Field(gt=0)
+    weight: int = Field(gt=0)
+
+
+class Encounter(BaseModel):
+    """Somebody you may run into on your way out of jail, with a tip from the bank and maybe a drink."""
+
+    one_in: int = Field(gt=0)
+    tips: list[EncounterTip] = Field(min_length=1)
+    drink_one_in: int = Field(gt=0)  # of the encounters: half the next rent
 
 
 class Board(BaseModel):
@@ -169,6 +213,14 @@ class Board(BaseModel):
     # the picture in the middle of the little boards (games list, choosing a board): an icon of the
     # app's sprite. Optional; copies saved by games before this existed take the current board's
     emblem: str | None = None
+    # the jail chosen for this game (#294), one of config/jails.yaml; None is the board's own. Only its
+    # name, pictures and words change: no rule depends on it
+    jail: str | None = None
+    # who it is for, with its own jail (#23); services/tone.py puts it together with the game's jail
+    # and rules. Copies saved by games before this existed take the current board's
+    tone: Tone | None = None
+    # a surprise on the way out of jail, only on the boards that have one. The API does not send it
+    encounter: Encounter | None = None
     groups: list[ColorGroup]
     squares: list[Square]
     decks: dict[str, Deck] = Field(default_factory=dict)

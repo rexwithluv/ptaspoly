@@ -49,7 +49,7 @@
       <div class="head">
         <strong><Icon name="gavel" /> {t('auction.many', { n: list.length })}</strong>
         {#if bidding}<span class="small muted">{waiting.length ? t('auction.waiting', { n: waiting.length }) : t('auction.all_answered')}</span>{/if}
-        {#if bidding && first}<span class="small muted first">{t('auction.first_closes', { when: formatDateTime(first) })}</span>{/if}
+        {#if bidding && first && !game.practice}<span class="small muted first">{t('auction.first_closes', { when: formatDateTime(first) })}</span>{/if}
       </div>
     {/if}
     {#each list as auction (auction.key)}

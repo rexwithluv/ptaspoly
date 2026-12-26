@@ -8,6 +8,7 @@ Cruising, a full colour group, the end of a game) instead of rolling until they 
 from __future__ import annotations
 
 from collections import deque
+from typing import Literal
 
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
@@ -15,25 +16,39 @@ from sqlalchemy.orm import Session
 
 from ptaspoly_engine import Dice, GameState, SecureDice, check_invariants
 
-from ..db import get_db
+from ..db import get_db, utcnow
 from ..models import User
-from ..security import get_current_user
+from ..security import get_account_user, get_current_user
 from ..services import games as svc
 
 router = APIRouter(prefix="/test", tags=["testing"])
 
 
+class EncounterIn(BaseModel):
+    tip: Literal[50, 100, 200, 500] = 100
+    drink: bool = False
+
+
 class ScriptedDice(Dice):
-    """Rolls the queued values first, then real random dice. Shuffles stay random."""
+    """Rolls the queued values first, then real random dice. Shuffles stay random, except running into
+    somebody on the way out of jail (Board.encounter): only when a test asks for it."""
 
     def __init__(self) -> None:
         self.queue: deque[tuple[int, int]] = deque()
         self.real = SecureDice()
+        self.encounter: EncounterIn | None = None
 
     def roll(self) -> tuple[int, int]:
         return self.queue.popleft() if self.queue else self.real.roll()
 
     def shuffle(self, items):
+        if "met" in items:
+            return ["met" if self.encounter else "no"]
+        if self.encounter and "drink" in items:
+            wanted, self.encounter = self.encounter, None
+            return ["drink" if wanted.drink else "no"]
+        if self.encounter and str(self.encounter.tip) in items and set(items) <= {"50", "100", "200", "500"}:
+            return [str(self.encounter.tip)]
         return self.real.shuffle(items)
 
 
@@ -52,6 +67,19 @@ def queue_dice(body: DiceIn, user: User = Depends(get_current_user)):
             raise svc.error("bad_dice")
     dice.queue.clear()
     dice.queue.extend(body.rolls)
+
+
+@router.post("/encounter", status_code=status.HTTP_204_NO_CONTENT)
+def queue_encounter(body: EncounterIn, user: User = Depends(get_current_user)):
+    """The next one to leave Cruising on the BoyBerry board runs into Trakatrá."""
+    dice.encounter = body
+
+
+@router.post("/confirm-days-over", status_code=status.HTTP_204_NO_CONTENT)
+def confirm_days_over(user: User = Depends(get_account_user), db: Session = Depends(get_db)):
+    """The days to confirm your address ended a moment ago (v3)."""
+    user.verify_by = utcnow()
+    db.commit()
 
 
 class PlayerPatch(BaseModel):

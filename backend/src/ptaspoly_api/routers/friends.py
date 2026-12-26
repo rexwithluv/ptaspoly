@@ -6,11 +6,13 @@ from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
-from ..db import get_db
-from ..models import User
+from ..db import get_db, utcnow
+from ..models import Friendship, User
 from ..security import check_rate_limit, get_current_user
 from ..services import friends as svc
 from ..services import games as games_svc
+from ..services.profiles import profile
+from ..services.stats import all_numbers
 
 router = APIRouter(prefix="/friends", tags=["friends"])
 
@@ -54,6 +56,29 @@ def lookup(
         raise games_svc.error("nick_or_code_needed")
     target = svc.find_person(db, user, nick, code)
     return {**svc.person(target), "relation": svc.relation(db, user, target)}
+
+
+def _friend(db: Session, user: User, user_id: int) -> tuple[User, Friendship]:
+    friend, f = db.get(User, user_id), svc.friendship_between(db, user.id, user_id)
+    if friend is None or friend.disabled_at is not None or f is None or not f.accepted_at:
+        raise games_svc.error("person_not_found", status.HTTP_404_NOT_FOUND)
+    return friend, f
+
+
+@router.get("/{user_id}/profile")
+def friend_profile(user_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """A friend's page. For anyone else, the same answer as if there were nobody."""
+    friend, f = _friend(db, user, user_id)
+    return profile(db, friend, user, utcnow(), f)
+
+
+@router.get("/{user_id}/numbers")
+def friend_numbers(user_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """All the numbers of a friend, by subject (v3). Hidden ones are just not there."""
+    friend, _ = _friend(db, user, user_id)
+    if "numbers" in (friend.profile_hidden or []):
+        raise games_svc.error("person_not_found", status.HTTP_404_NOT_FOUND)
+    return {"name": friend.display_name, "mine": False, "numbers": all_numbers(db, friend, utcnow())}
 
 
 @router.post("/requests", status_code=status.HTTP_201_CREATED)

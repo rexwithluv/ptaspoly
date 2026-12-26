@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { prayerIcon } from '$lib/prayer';
   import { play } from '$lib/sound';
 
   let { heard, amount, find, to, quip = null, onclose }: {
@@ -20,7 +21,7 @@
 
 <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="pray-result-title">
   <div class="card dialog stack result">
-    <Icon name="pray" size="5em" />
+    <Icon name={prayerIcon()} size="5em" />
     <h2 id="pray-result-title">{t(quip ? `pray.two.${key}.title` : `pray.${key}.title`)}</h2>
     {#if quip}<p class="quip">{quip}</p>{/if}
     <p>{t(quip && !heard ? 'pray.two.silent.body' : `pray.${key}.body`, { amount, to, find })}</p>

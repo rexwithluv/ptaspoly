@@ -1,0 +1,117 @@
+# "Bote" deck for the BoyBerry board (the community deck: same effects as community.yaml). See chance.yaml for the format,
+# and boyberry-chance.yaml for `alt`.
+id: community
+name: { es: "Bote", gl: "Bote" }
+cards:
+  - id: cm_go
+    text:
+      es: "El portero te conoce de otras noches y te cuela. Ve a la Salida."
+      gl: "O porteiro coñécete doutras noites e cólate. Vai á Saída."
+    alt:
+      es: "Has olvidado el DNI y hay que volver a la puerta. Ve a la Salida."
+      gl: "Esqueciches o DNI e hai que volver á porta. Vai á Saída."
+    effect: { type: move_to, target: go }
+  - id: cm_refund
+    text:
+      es: "Te devuelven la fianza de la taquilla (la dignidad no). Cobra 100 ptas."
+      gl: "Devólvenche a fianza do armario (a dignidade non). Cobra 100 ptas."
+    alt:
+      es: "Devuelves al ropero un abrigo que no era tuyo y te dan propina. Cobra 100 ptas."
+      gl: "Devolves ao roupeiro un abrigo que non era teu e danche propina. Cobra 100 ptas."
+    effect: { type: collect, amount: 100 }
+  - id: cm_birthday
+    text:
+      es: "¡Es tu cumpleaños y te lo cantan en el cuarto oscuro sin verte la cara! El resto de la mesa te da 20 ptas cada cual."
+      gl: "¡É o teu aniversario e cántancho no cuarto escuro sen verche a cara! O resto da mesa dáche 20 ptas cada quen."
+    alt:
+      es: "Te presentas a las elecciones por el Partido Trakatraísta y pasas la gorra. El resto de la mesa te da 20 ptas cada cual."
+      gl: "Preséntaste ás eleccións polo Partido Trakatraísta e pasas a gorra. O resto da mesa dáche 20 ptas cada quen."
+    effect: { type: collect_each, amount: 20 }
+  - id: cm_harness
+    text:
+      es: "Vendes en la tienda el arnés que nunca estrenaste. Cobra 75 ptas."
+      gl: "Vendes na tenda o arnés que nunca estreaches. Cobra 75 ptas."
+    alt:
+      es: "Subarriendas tu taquilla por horas. Cobra 75 ptas."
+      gl: "Subarrendas o teu armario por horas. Cobra 75 ptas."
+    effect: { type: collect, amount: 75 }
+  - id: cm_inheritance
+    text:
+      es: "Una tía de Ourense, que siempre lo supo, te deja unas fincas. Cobra 120 ptas."
+      gl: "Unha tía de Ourense, que sempre o soubo, déixache unhas leiras. Cobra 120 ptas."
+    alt:
+      es: "Vas al bingo drag y cantas línea, bingo y una copla. Cobra 120 ptas."
+      gl: "Vas ao bingo drag e cantas liña, bingo e unha copla. Cobra 120 ptas."
+    effect: { type: collect, amount: 120 }
+  - id: cm_uv
+    text:
+      es: "La luz ultravioleta revela todo lo que lleva tu camiseta. Tintorería: paga 60 ptas."
+      gl: "A luz ultravioleta revela todo o que leva a túa camiseta. Tinturaría: paga 60 ptas."
+    alt:
+      es: "Te sientas en el sofá con pantalón blanco. Tintorería: paga 60 ptas."
+      gl: "Sentas no sofá con pantalón branco. Tinturaría: paga 60 ptas."
+    effect: { type: pay, amount: 60 }
+  - id: cm_forocoches
+    text:
+      es: "Abres un hilo en ForoCoches desde la barra y te presentas como «la Voldemort de ForoCoches». Te banean. Paga 30 ptas."
+      gl: "Abres un fío en ForoCoches dende a barra e preséntaste como «la Voldemort de ForoCoches». Banéante. Paga 30 ptas."
+    alt:
+      es: "Tu foto de perfil es de hace diez años y se nota. Paga 30 ptas por una nueva."
+      gl: "A túa foto de perfil é de hai dez anos e nótase. Paga 30 ptas por unha nova."
+    effect: { type: pay, amount: 30 }
+  - id: cm_gym
+    text:
+      es: "Te apuntaste al gimnasio para el Orgullo. Es noviembre. Paga 45 ptas."
+      gl: "Apuntácheste ao ximnasio para o Orgullo. É novembro. Paga 45 ptas."
+    alt:
+      es: "«La última y nos vamos.» Van cuatro. Paga 45 ptas."
+      gl: "«A última e marchamos.» Van catro. Paga 45 ptas."
+    effect: { type: pay, amount: 45 }
+  - id: cm_cruising
+    text:
+      es: "Bajas con la camiseta de #TeamTrakatrá y te reconocen en la escalera. ¡Te fuiste de Cruising!"
+      gl: "Baixas coa camiseta de #TeamTrakatrá e recoñécente na escaleira. ¡Marchaches de Cruising!"
+    alt:
+      es: "Sigues las flechas del suelo sin preguntar adónde llevan. ¡Te fuiste de Cruising!"
+      gl: "Segues as frechas do chan sen preguntar onde levan. ¡Marchaches de Cruising!"
+    effect: { type: go_to_jail }
+  - id: cm_out
+    text:
+      es: "Tu ex trabaja en la puerta y te debe una. Guarda esta carta para salir de Cruising."
+      gl: "O teu ex traballa na porta e débecha. Garda esta carta para saír de Cruising."
+    alt:
+      es: "Llevas una linterna en el llavero, por lo que pueda pasar. Guarda esta carta para salir de Cruising."
+      gl: "Levas unha lanterna no chaveiro, polo que poida pasar. Garda esta carta para saír de Cruising."
+    effect: { type: get_out_card }
+  - id: cm_repairs
+    text:
+      es: "Se atasca el desagüe del cuarto oscuro. Paga 40 ptas por casiña y 115 ptas por gloryhole."
+      gl: "Atáscase o desaugadoiro do cuarto escuro. Paga 40 ptas por casiña e 115 ptas por gloryhole."
+    alt:
+      es: "Se funde la máquina de humo y ahora se ve todo. Paga 40 ptas por casiña y 115 ptas por gloryhole."
+      gl: "Fúndese a máquina de fume e agora vese todo. Paga 40 ptas por casiña e 115 ptas por gloryhole."
+    effect: { type: repairs, per_house: 40, per_hotel: 115 }
+  - id: cm_pocket
+    text:
+      es: "Encuentras 20 ptas en unos pantalones que no son tuyos. Cobra 20 ptas y no preguntes."
+      gl: "Atopas 20 ptas nuns pantalóns que non son teus. Cobra 20 ptas e non preguntes."
+    alt:
+      es: "Shipeas a Trakatrá con Orslok y fundas su club de fans. Cobra 20 ptas en cuotas."
+      gl: "Shipeas a Trakatrá con Orslok e fundas o seu club de fans. Cobra 20 ptas en cotas."
+    effect: { type: collect, amount: 20 }
+  - id: cm_curtain
+    text:
+      es: "Por fin te atreves a cruzar. Avanza hasta La cortina de tiras."
+      gl: "Por fin atréveste a cruzar. Avanza ata A cortina de tiras."
+    alt:
+      es: "Cuentas hasta tres y pasas sin mirar. Avanza hasta La cortina de tiras."
+      gl: "Contas ata tres e pasas sen mirar. Avanza ata A cortina de tiras."
+    effect: { type: move_to, target: s11 }
+  - id: cm_nose
+    text:
+      es: "«¿Tú sabes dónde estoy yo? Sacándome mi segunda carrera», dices, como Mia Skylar en pleno debate. Estás en el cuarto oscuro. Retrocede 2 casillas."
+      gl: "«Ti sabes onde estou eu? Sacando a miña segunda carreira», dis, coma Mia Skylar en pleno debate. Estás no cuarto escuro. Retrocede 2 casas."
+    alt:
+      es: "Saludas con mucha efusión a quien no era. Retrocede 2 casillas."
+      gl: "Saúdas con moita efusión a quen non era. Retrocede 2 casas."
+    effect: { type: move_by, steps: -2 }

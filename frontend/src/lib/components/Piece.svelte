@@ -105,7 +105,7 @@
   export const LIGHT = '#fffaf0';
   export const DARK = '#1f1a14';
 
-  function luminance(hex: string): number {
+  export function luminance(hex: string): number {
     const m = /^#?([0-9a-f]{6})/i.exec(hex);
     if (!m) return 0;
     const n = parseInt(m[1], 16);
@@ -131,19 +131,27 @@
 </script>
 
 <script lang="ts">
+  import { BOARD_PIECES } from '$lib/board-pieces';
+
   /*
    * `ring`: a light halo and a dark outline around the disc, so the token stands out on any
    * square, colour band or theme, whatever the player's colour (issue #75).
    */
   let { piece, color = '#5b7a3a', size = 28, title = '', ring = false }: { piece: string; color?: string; size?: number; title?: string; ring?: boolean } = $props();
   const glyph = $derived(PIECE_GLYPHS[piece]);
+  const own = $derived(BOARD_PIECES[piece]);
   const ink = $derived(pieceInk(color));
+  const paint = (p: 'ink' | 'disc' | '') => (p === 'ink' ? ink : p === 'disc' ? color : 'none');
 </script>
 
 <svg width={size} height={size} viewBox={ring ? '-1.5 -1.5 35 35' : '0 0 32 32'} role="img" aria-label={title || piece}>
   {#if ring}<circle cx="16" cy="16" r="16.4" fill={DARK} /><circle cx="16" cy="16" r="15.6" fill={LIGHT} />{/if}
   <circle cx="16" cy="16" r={ring ? 14.2 : 15} fill={color} />
-  {#if glyph}
+  {#if own}
+    <g transform="translate(3.07 3.07) scale(0.54)" stroke-linecap="round" stroke-linejoin="round">
+      {#each own as [d, fill, stroke, width, transform], i (i)}<path {d} {transform} fill={paint(fill)} stroke={paint(stroke)} stroke-width={width} />{/each}
+    </g>
+  {:else if glyph}
     <g transform="translate(4 4)" stroke-linecap="round" stroke-linejoin="round">
       {#each glyph.L as [role, d], i (i)}
         {#if role === 'dot'}

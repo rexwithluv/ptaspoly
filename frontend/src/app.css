@@ -1,4 +1,5 @@
 @import './lib/themes/themes.css';
+@import './lib/themes/boards.css';
 
 * { box-sizing: border-box; }
 
@@ -13,6 +14,8 @@ html, body {
 }
 
 html { font-size: 16px; }
+/* the ground is html's, so that what falls on a holiday (SeasonFall) goes over it and behind the page */
+body { background: none; isolation: isolate; }
 /* no double-tap zoom on the phone (a quick second tap used to zoom the page): taps act at once.
    Pinch-zoom stays, for whoever needs it bigger. */
 html, body, button, a, input, select, textarea, label, summary, [role='button'], [role='tab'] { touch-action: manipulation; }
@@ -25,7 +28,9 @@ body { font-size: 1rem; }
 /* page layout: header, main (takes the spare height) and the footer always at the very bottom */
 body { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); display: flex; flex-direction: column; }
 /* the app header is sticky: whatever gets focus or is scrolled to stays below it (WCAG 2.4.11) */
-html { scroll-padding-top: var(--top-chrome, 72px); }
+html { scroll-padding: var(--top-chrome, 72px) 0 72px; }
+/* and above whatever sits at the bottom: the summary of a new game, the way into a room, the tabs of a game */
+html:has([data-dock]) { scroll-padding-bottom: 190px; }
 
 a { color: var(--link); }
 h1, h2, h3 {
@@ -108,12 +113,12 @@ button, .btn {
   font-family: var(--btn-font); font-weight: var(--btn-weight); text-transform: var(--btn-case); letter-spacing: var(--btn-track);
 }
 /* the outline apart: in the themes without one, a component keeps whatever border it has */
-:root:is([data-skin='tradicional'], [data-skin='burbuja']) :is(button, .btn):not(.plain) { border: var(--btn-bw) solid var(--btn-edge); }
+:root:is([data-skin='tradicional'], [data-skin='burbuja'], [data-skin='boyberry']) :is(button, .btn):not(.plain) { border: var(--btn-bw) solid var(--btn-edge); }
 button:hover:not(:disabled), .btn:hover { filter: brightness(1.06); }
 button:active, .btn:active { transform: scale(0.97); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.secondary, .btn.secondary { background: var(--surface-2); color: var(--text); border: max(var(--btn-bw), 1.5px) solid var(--btn-edge-2); }
-:root:is([data-skin='tradicional'], [data-skin='burbuja']) :is(button, .btn).secondary:not(.plain) { border-color: var(--btn-edge-2); }
+:root:is([data-skin='tradicional'], [data-skin='burbuja'], [data-skin='boyberry']) :is(button, .btn).secondary:not(.plain) { border-color: var(--btn-edge-2); }
 button.ria { background: var(--accent-2); color: var(--accent-2-ink); }
 button.small, .btn.small { padding: 6px 12px; min-height: 34px; font-size: 0.85rem; }
 button.big { width: 100%; min-height: 54px; font-size: 1.1rem; }

@@ -1,0 +1,12 @@
+import { chromium, B, D, saved } from './base.mjs'; import { mora } from './dib.mjs';
+const strips = [...Array(11)].map((_, i) => `<i style="flex:1;background:linear-gradient(90deg,#5c1230,#8c1c3c 55%,#4a0e27);border-right:2px solid #2a0716"></i>`).join('');
+const ball = `<svg width="92" height="130" viewBox="0 0 92 130"><path d="M46 0v36" stroke="#d9c9c9" stroke-width="3"/><circle cx="46" cy="82" r="44" fill="#e9dcef"/><g fill="none" stroke="#6b4a78" stroke-width="2"><ellipse cx="46" cy="82" rx="14" ry="44"/><ellipse cx="46" cy="82" rx="31" ry="44"/><path d="M2 82h88M9 60h74M9 104h74M24 44h44M24 120h44"/></g><circle cx="32" cy="66" r="6" fill="#fff"/></svg>`;
+const art = `<div style="position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 30%,#4b1f45,#1d0f22 75%);display:grid;justify-items:center;align-content:start">
+${[[12, 20], [22, 50], [80, 18], [88, 46], [34, 24], [8, 72], [92, 74], [30, 66], [70, 66]].map(([x, y], i) => `<i style="position:absolute;left:${x}%;top:${y}%;width:${9 + i % 3 * 4}px;height:${9 + i % 3 * 4}px;border-radius:50%;background:${['#ff9ac1', '#ffd98a', '#b7a4ff'][i % 3]};opacity:.55"></i>`).join('')}
+<div style="line-height:0">${ball}</div><div style="display:flex;align-items:center;gap:6px;margin-top:14px;color:#ffe3ee"><span style="filter:drop-shadow(0 0 7px #ff4f8b);line-height:0">${mora(74, '#ff5c93', '#5fc07a')}</span><span style="font:400 64px/1 var(--f-display);color:#fff0f5;text-shadow:0 0 6px #ff4f8b,0 0 18px #ff4f8b,0 0 36px #c2185b">BoyBerry</span></div>
+<div style="font:600 17px/1 var(--f-label);letter-spacing:.2em;text-transform:uppercase;color:#ffd98a;margin-top:8px">Chueca · Madrid</div>
+<div style="position:absolute;bottom:0;width:230px;height:158px;border:6px solid #ffd98a;border-bottom:0;border-radius:115px 115px 0 0;overflow:hidden;display:flex;box-shadow:0 0 22px rgb(255 217 138/.45)">${strips}</div></div>`;
+const b = await chromium.launch(); const c = await b.newContext({ storageState: saved().st.ana, viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 2, locale: 'es-ES', reducedMotion: 'reduce' }), p = await c.newPage();
+await p.goto(B + '/boards/boyberry'); await p.locator('.board .center').first().waitFor(); await p.waitForTimeout(700);
+await p.evaluate((h) => { const e = document.querySelector('.board .center'); e.style.position = 'relative'; e.style.padding = 0; e.innerHTML = h; }, art);
+await p.locator('.board').first().screenshot({ path: D + 'm/bb2.png' }); await b.close();

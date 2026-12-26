@@ -1,6 +1,7 @@
 import { api, ApiError } from './api';
 import { coinMark, svgDoc } from './brand-mark';
 import type { PropsView } from './propsview';
+import { seasonOf, type Season } from './season';
 
 export type Skin = 'tradicional' | 'casina' | 'burbuja' | 'rua';
 export type UiPrefs = {
@@ -24,6 +25,10 @@ export type UiPrefs = {
   text: 'normal' | 'large' | 'xlarge';
   /** high contrast (#79); also on when the device asks for more contrast */
   contrast: boolean;
+  /** the +18 boards out of «Nueva partida» and «Buscar partida» (#23) */
+  hide_adult: boolean;
+  /** snow in Nadal, confetti in Entroido… by the date (season.ts) */
+  festive: boolean;
   /** the chat: the newest message at the bottom (as always) or on top, with the box to write above */
   chat_order: 'old_first' | 'new_first';
   /** the box to write in the chat: a tray stuck to its foot, or a card like a Suerte card */
@@ -39,7 +44,7 @@ export function knownSkin(name: unknown): Skin {
   if ((SKINS as string[]).includes(name)) return name as Skin;
   return 'tradicional';
 }
-const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, chat_order: 'old_first', chat_box: 'bar', props_view: 'list' };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, hide_adult: false, festive: true, chat_order: 'old_first', chat_box: 'bar', props_view: 'list' };
 const KEY = 'ptaspoly.ui';
 
 function load(): UiPrefs {
@@ -65,6 +70,14 @@ export function highContrast(): boolean {
   return ui.contrast || !!moreContrast?.matches;
 }
 
+/** The look a board gives to the whole page while one of its games is open (#251); null: yours. */
+let boardSkin: string | null = null;
+export function wearBoardSkin(skin: string | null) {
+  if (skin === boardSkin) return;
+  boardSkin = skin;
+  applyTheme();
+}
+
 /** Light or dark actually used. "auto" follows the device. */
 export function resolvedMode(): 'light' | 'dark' {
   if (ui.dark === 'light' || ui.dark === 'dark') return ui.dark;
@@ -75,10 +88,16 @@ export function reducedMotion(): boolean {
   return ui.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+let today = $state(new Date());
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) today = new Date(); });
+/** the holiday to dress up for now, if any and if it is wanted */
+export const season = (): Season | null => (ui.festive ? seasonOf(today) : null);
+
 export function applyTheme() {
   const root = document.documentElement;
-  root.dataset.skin = ui.theme;
-  root.dataset.mode = resolvedMode();
+  // a board's look is one and the same for everyone, and it is always night there
+  root.dataset.skin = boardSkin ?? ui.theme;
+  root.dataset.mode = boardSkin ? 'dark' : resolvedMode();
   root.dataset.motion = ui.motion;
   root.dataset.text = ui.text;
   root.dataset.contrast = highContrast() ? 'more' : 'normal';
@@ -96,8 +115,18 @@ export function applyTheme() {
 media?.addEventListener('change', () => applyTheme());
 moreContrast?.addEventListener('change', () => applyTheme());
 
-/** what was changed here and the account does not have yet */
-let unsaved: Partial<UiPrefs> = {};
+/** what was changed here and the account does not have yet; kept on this device too, because the page
+ *  can be closed or loaded again before the account gets it */
+const UNSAVED = 'ptaspoly.ui.unsaved';
+let unsaved: Partial<UiPrefs> = (() => {
+  try { return JSON.parse(localStorage.getItem(UNSAVED) ?? '{}') as Partial<UiPrefs>; } catch { return {}; }
+})();
+function keepUnsaved() {
+  try {
+    if (Object.keys(unsaved).length) localStorage.setItem(UNSAVED, JSON.stringify(unsaved));
+    else localStorage.removeItem(UNSAVED);
+  } catch { /* storage unavailable: they last while the page is open */ }
+}
 let saving: Promise<boolean> | null = null;
 
 /**
@@ -113,13 +142,14 @@ function saveUi(): Promise<boolean> {
         await api('/me', { method: 'PATCH', body: { ui_prefs: patch } });
       } catch (e) {
         ok = false;
-        // no connection: they stay here and go with the next save, or when the account is read again.
-        // If the server said no, there is no point in insisting
-        if (!(e instanceof ApiError)) break;
+        // no connection (0), or the server is being restarted: they stay here and go with the next save,
+        // or when the account is read again. If the server said no, there is no point in insisting
+        if (!(e instanceof ApiError) || e.status === 0 || e.status >= 502) break;
       }
       for (const [k, v] of Object.entries(patch)) {
         if (unsaved[k as keyof UiPrefs] === v) delete unsaved[k as keyof UiPrefs];
       }
+      keepUnsaved();
     }
     saving = null;
     return ok;
@@ -142,6 +172,7 @@ function show(prefs: Partial<UiPrefs>) {
 export async function setUi(patch: Partial<UiPrefs>): Promise<boolean> {
   show(patch);
   Object.assign(unsaved, patch);
+  keepUnsaved();
   return saveUi();
 }
 
@@ -151,6 +182,7 @@ export async function setUi(patch: Partial<UiPrefs>): Promise<boolean> {
 export function adoptServerPrefs(prefs: Partial<UiPrefs> | null | undefined) {
   if (!prefs) {
     unsaved = {}; // signed out: nothing to carry over to the next account
+    keepUnsaved();
     return;
   }
   const next: UiPrefs = { ...DEFAULTS, ...prefs, theme: knownSkin(prefs.theme), ...unsaved };

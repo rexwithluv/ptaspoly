@@ -7,7 +7,7 @@ import type { Board, Card, GameState, Group, Localized, Square } from './types';
 /** A game state with nobody playing and every property free: what the board looks like before a game. */
 export function emptyState(board: Board): GameState {
   return {
-    rules: { starting_cash: 1500, salary: 200, jail_fine: 50, max_rounds: null, unmortgage_interest_pct: 10 },
+    rules: { starting_cash: 1500, salary: 200, jail_fine: 50, max_jail_attempts: 3, max_rounds: null, unmortgage_interest_pct: 10 },
     players: [],
     current: 0,
     phase: 'awaiting_roll',
@@ -58,6 +58,14 @@ export function otherSquares(board: Board): Square[] {
 /** A deck's cards in alphabetical order in the reader's language: never in the order of a deck. */
 export function sortedCards(cards: Card[], text: (t: Localized) => string, locale: string): Card[] {
   return [...cards].sort((a, b) => text(a.text).localeCompare(text(b.text), locale) || a.id.localeCompare(b.id));
+}
+
+/**
+ * What a drawn card says. Some have a second phrase: the number of the play picks one, so the whole
+ * table reads the same, today and in the history. Without a number, the first.
+ */
+export function cardText(card: Card | undefined, seq = 0): Localized | undefined {
+  return card?.alt && seq % 2 ? card.alt : card?.text;
 }
 
 /** Half the price, as the engine gives when you mortgage a property. */

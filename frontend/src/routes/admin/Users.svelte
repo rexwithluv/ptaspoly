@@ -7,27 +7,53 @@
   import { askConfirm } from '$lib/confirm.svelte';
   import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
-  import type { UserRow } from './types';
+  import { toast } from '$lib/toast.svelte';
+  import { untrack } from 'svelte';
+  import Filters from './Filters.svelte';
+  import { USER_FILTERS, type UserFilter, type UserRow, type UsersPage } from './types';
 
-  let { wide, onchange }: { wide: boolean; onchange: () => void } = $props();
+  /** `look`: who to look for on arriving (from a report) */
+  let { wide, onchange, look = '' }: { wide: boolean; onchange: () => void; look?: string } = $props();
+  const PAGE = 50;
   let users = $state<UserRow[] | null>(null);
-  let q = $state('');
+  let counts = $state<UsersPage['counts'] | null>(null);
+  let more = $state(false);
+  let filter = $state<UserFilter>('all');
+  let q = $state(untrack(() => look));
+  let busy = $state(false);
   let error = $state<string | null>(null);
   let openId = $state<number | null>(null);
   const open = $derived(users?.find((u) => u.id === openId) ?? null);
   const close = () => (openId = null);
 
-  async function load() {
+  /** a page more, or the list again with as many as there were. Only the last question asked is answered:
+   *  a slower one from before would put back people nobody is looking for */
+  let asked = 0;
+  async function load({ append = false, keep = false } = {}) {
+    const turn = ++asked;
+    const size = keep ? Math.min(500, Math.max(PAGE, users?.length ?? 0)) : PAGE;
+    busy = true;
     try {
-      users = await api<UserRow[]>(`/admin/users?q=${encodeURIComponent(q)}`);
+      const r = await api<UsersPage>(`/admin/accounts?${new URLSearchParams({ q, filter, limit: String(size), offset: String(append ? users?.length ?? 0 : 0) })}`);
+      if (turn !== asked) return;
+      const known = new Set(append ? users?.map((u) => u.id) : []);
+      users = append ? [...(users ?? []), ...r.users.filter((u) => !known.has(u.id))] : r.users;
+      ({ counts, more } = r);
       error = null;
-    } catch {
-      error = t('err.generic');
+    } catch (e) {
+      if (turn === asked) error = errorMessage(e instanceof ApiError ? e.code : undefined);
+    } finally {
+      if (turn === asked) busy = false;
     }
   }
   load();
+  function pick(f: UserFilter) {
+    filter = f;
+    users = null;
+    load();
+  }
 
-  async function act(path: string) {
+  async function act(path: string, done?: string) {
     try {
       await api(path, { method: 'POST' });
       onchange();
@@ -35,7 +61,12 @@
       error = errorMessage(e instanceof ApiError ? e.code : undefined);
       return;
     }
-    await load();
+    if (done) toast(done, 'good');
+    await load({ keep: true });
+  }
+  async function confirmEmail(u: UserRow) {
+    if (!(await askConfirm({ title: t('admin.u.confirm_title', { name: u.display_name }), body: t('admin.u.confirm_body', { email: u.email }), confirm: t('admin.u.confirm') }))) return;
+    await act(`/admin/users/${u.id}/confirm-email`, t('admin.u.confirmed'));
   }
   async function toggle(u: UserRow) {
     if (!u.disabled && !(await askConfirm({ title: t('admin.disable_title', { name: u.display_name }), body: t('admin.disable_body'), confirm: t('admin.disable') }))) return;
@@ -50,8 +81,10 @@
 </script>
 
 {#snippet actions(u: UserRow, small: boolean)}
-  {#if u.id !== session.me?.id && (!u.is_admin || u.two_factor)}
+  {#if u.id !== session.me?.id && (!u.is_admin || u.two_factor || !u.verified)}
     <div class="actions" class:line={small}>
+      <!-- (the table has it next to the address) -->
+      {#if !u.verified && !small}<button class="secondary" onclick={() => confirmEmail(u)}>{t('admin.u.confirm')}</button>{/if}
       {#if u.two_factor}<button class="secondary" class:small onclick={() => resetTwoFactor(u)}>{t('admin.tfa_reset')}</button>{/if}
       {#if !u.is_admin}<button class={u.disabled || small ? 'secondary' : 'quiet danger'} class:small onclick={() => toggle(u)}>{#if !u.disabled && !small}<Icon name="alert" />{/if}{u.disabled ? t('admin.enable') : t('admin.disable')}</button>{/if}
     </div>
@@ -62,8 +95,10 @@
   {#if error && !open}<p class="error" role="alert">{error}</p>{/if}
   <form class="find" onsubmit={(e) => { e.preventDefault(); load(); }}>
     <label>{t('admin.search')}<input type="search" bind:value={q} /></label>
-    <button type="submit" class="secondary">{t('admin.search_btn')}</button>
+    <button type="submit" class="secondary" disabled={busy}>{t('admin.search_btn')}</button>
   </form>
+  <div class="pick"><Filters label={t('admin.u.filters')} value={filter} onpick={pick}
+    items={USER_FILTERS.map((f) => ({ key: f, text: t(`admin.u.filter.${f}`), count: counts?.[f] }))} /></div>
   {#if !users}
     {#if !error}<p class="muted">{t('common.loading')}</p>{/if}
   {:else if users.length === 0}
@@ -81,8 +116,8 @@
         <tbody>
           {#each users as u (u.id)}
             <tr data-user-row>
-              <th scope="row"><strong>{u.display_name}</strong>{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}</th>
-              <td class="mail">{u.email.split('@')[0]}<wbr />@{u.email.split('@').slice(1).join('@')}{#if !u.verified}<br /><span class="muted small">{t('admin.unverified')}</span>{/if}</td>
+              <th scope="row"><strong>{u.display_name}</strong>{#if u.username}{' '}<span class="muted small nick">@{u.username}</span>{/if}{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}</th>
+              <td class="mail">{u.email.split('@')[0]}<wbr />@{u.email.split('@').slice(1).join('@')}{#if !u.verified}<span class="unsure"><span class="muted small">{t('admin.unverified')}</span><button class="secondary small" onclick={() => confirmEmail(u)}>{t('admin.u.confirm')}</button></span>{/if}</td>
               <td class="num">{u.games}</td>
               <td>{seen(u)}</td>
               <td>{#if u.disabled}<span class="badge">{t('admin.disabled')}</span>{:else}{t('admin.active')}{/if}</td>
@@ -98,7 +133,7 @@
         <li data-user-row>
           <button class="plain r" onclick={() => { error = null; openId = u.id; }}>
             <span class="t">
-              <span><strong>{u.display_name}</strong>{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled}{' '}<span class="badge bad">{t('admin.disabled')}</span>{/if}{#if !u.verified}{' '}<span class="badge">{t('admin.unverified')}</span>{/if}</span>
+              <span><strong>{u.display_name}</strong>{#if u.username}{' '}<span class="muted nick">@{u.username}</span>{/if}{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled}{' '}<span class="badge bad">{t('admin.disabled')}</span>{/if}{#if !u.verified}{' '}<span class="badge">{t('admin.unverified')}</span>{/if}</span>
               <span class="muted">{t('admin.user_line', { games: u.games, when: u.last_seen_at ? formatDateTime(u.last_seen_at) : null })}</span>
             </span>
             <Icon name="next" />
@@ -107,12 +142,16 @@
       {/each}
     </ul>
   {/if}
+  {#if users?.length && counts}
+    <p class="muted small" role="status">{t('admin.u.showing', { n: users.length, total: counts[filter] })}</p>
+    {#if more}<div><button class="secondary" disabled={busy} onclick={() => load({ append: true })}>{t('admin.g.more')}</button></div>{/if}
+  {/if}
 </section>
 
 {#if open && !wide}
   <Sheet label={open.display_name} onclose={close}>
     <div class="head">
-      <h2>{open.display_name}{#if open.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if open.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}</h2>
+      <h2>{open.display_name}{#if open.username}{' '}<span class="muted small nick">@{open.username}</span>{/if}{#if open.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if open.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}</h2>
       <button type="button" class="plain x" aria-label={t('common.close')} onclick={close}><Icon name="close" size="1.3em" /></button>
     </div>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -129,6 +168,9 @@
 <style>
   .find { display: flex; align-items: flex-end; gap: 8px; }
   .find label { flex: 1; min-width: 0; }
+  .pick { min-width: 0; padding-top: 8px; }
+  .unsure { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
+  .nick { font-weight: 400; font-family: var(--font-body, inherit); }
   .list { list-style: none; margin: 0; padding: 0; }
   .list li + li { border-top: 1px solid var(--line); }
   .r { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; text-align: left; color: var(--text); font-weight: 400; }
@@ -143,7 +185,7 @@
   dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
   dd .small { display: block; font-weight: 400; }
   .actions { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
-  .actions.line { display: flex; justify-content: flex-end; border: 0; padding: 0; gap: 6px; }
+  .actions.line { display: flex; flex-wrap: wrap; justify-content: flex-end; border: 0; padding: 0; gap: 6px; }
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; vertical-align: middle; padding: 8px 10px; border-bottom: 1px solid var(--line); }

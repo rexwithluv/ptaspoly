@@ -1,5 +1,6 @@
 // Screenshot tour: one picture of every screen, on a phone and on a desktop, to review the
-// interface by eye (not a test: nothing is asserted). Needs the stack with PTASPOLY_TEST_MODE=true:
+// interface by eye. The only thing it asserts is that it could get to every screen: a button that is no
+// longer there is said, and fails (it used to wait half a minute for it and picture the wrong screen). Needs the stack with PTASPOLY_TEST_MODE=true:
 //   PTASPOLY_TEST_MODE=true docker compose up -d && node e2e/screens.mjs
 // Pictures go to $SHOTS_DIR (default e2e/screens), named NN-screen-{phone,desktop}.png.
 import { execSync } from 'node:child_process';
@@ -19,12 +20,16 @@ sql('DELETE FROM rate_limit_hits');
 const browser = await chromium.launch();
 const DEVICES = { phone: { ...devices['iPhone 13'] }, desktop: { viewport: { width: 1280, height: 900 } } };
 
-let n = 0;
-const done = [];
+const done = [], missed = [];
+/** presses something that has to be there; if it is not, it is said at the end */
+async function press(locator, what) {
+  await locator.click({ timeout: 6000 }).catch((e) => { missed.push(`${what}: ${e.message.split('\n')[0]}`); console.error(`· ${what} is not there`); });
+}
+const SIGNED_OUT = 13; // screens without an account: they go at the same time as the rest, with the first numbers
+let n = SIGNED_OUT;
 /** picture of what each page shows now (both devices of one person, or any list of pages) */
-async function shot(name, pages) {
-  n += 1;
-  const id = String(n).padStart(2, '0');
+async function shot(name, pages, number = ++n) {
+  const id = String(number).padStart(2, '0');
   // the phone and the desktop are separate browsers: both settle and are pictured at the same time
   await Promise.all(Object.entries(pages).map(async ([device, page]) => {
     await settle(page);
@@ -71,7 +76,7 @@ async function person(name, onWelcome) {
     await phone.goto(`${BASE}/welcome`);
     await onWelcome(p);
   }
-  await desktop.getByRole('button', { name: /Ir a mis partidas|Seguir sin instalar/ }).click();
+  await desktop.locator('.practice').getByRole('button', { name: 'Ahora no' }).click();
   await desktop.waitForURL(new RegExp(`${BASE}/?$`));
   return p;
 }
@@ -120,12 +125,14 @@ async function openGame(p, gid, { keepOverlays = false } = {}) {
 }
 
 async function tab(p, label) {
-  for (const page of Object.values(p.pages)) {
+  for (const [device, page] of Object.entries(p.pages)) {
     await page.keyboard.press('Escape').catch(() => {}); // a sheet left open from the last one
     const t = page.getByRole('tab', { name: new RegExp(label) });
     // on a phone «Jugadoras» is the money under the board, which opens the detail (#151)
-    if (label === 'Jugadoras' && !(await t.count())) await page.locator('button.strip').click().catch(() => {});
-    else await t.click().catch(() => {});
+    if (label === 'Jugadoras' && device === 'phone') {
+      await press(page.getByRole('tab', { name: /^Tablero/ }), 'phone: Tablero');
+      await press(page.locator('button.strip'), 'phone: the money under the board');
+    } else await press(t, `${device}: ${label}`);
   }
 }
 
@@ -141,9 +148,10 @@ async function act(p, gid, button) {
 }
 
 // ------------------------------------------------------------------ signed out
-{
+const signedOut = (async () => {
   const pages = { phone: await context('phone'), desktop: await context('desktop') };
   const code = invite();
+  let i = 0;
   for (const [name, path] of [
     ['inicio-sin-sesion', '/'], ['entrar', '/login'], ['recuperar-contrasena', '/forgot'],
     ['nueva-contrasena', '/reset?token=invalido'], ['confirmar-correo-malo', '/verify?token=invalido'],
@@ -152,10 +160,12 @@ async function act(p, gid, button) {
     ['pagina-que-no-existe', '/esto-no-existe']
   ]) {
     await goto({ pages }, path);
-    await shot(name, pages);
+    await shot(name, pages, ++i);
   }
+  if (i !== SIGNED_OUT) throw new Error(`SIGNED_OUT should be ${i}`);
   for (const page of Object.values(pages)) await page.context().close();
-}
+})();
+signedOut.catch(() => {}); // it is awaited at the end
 
 // ------------------------------------------------------------------ accounts
 const ana = await person('Ana', async (p) => {
@@ -170,6 +180,8 @@ await goto(ana, '/games');
 await shot('mis-partidas-vacia', ana.pages);
 await goto(ana, '/profile');
 await shot('perfil', ana.pages);
+await goto(ana, '/achievements');
+await shot('logros', ana.pages);
 await goto(ana, '/settings');
 await shot('ajustes', ana.pages);
 await goto(ana, '/games/new');
@@ -202,7 +214,8 @@ for (const [label, name] of [['Jugadoras', 'pestana-jugadoras'], ['Propiedades',
   await tab(first, label);
   await shot(name, first.pages);
 }
-await tab(first, 'Jugadoras');
+for (const page of Object.values(first.pages)) await page.keyboard.press('Escape');
+await press(first.phone.getByRole('tab', { name: /^Tablero/ }), 'phone: Tablero');
 
 // land on a free street: buy or not
 await dice([[2, 4]]); // 0 -> 6: Paseo da Corredoira
@@ -214,8 +227,8 @@ await openGame(second, gid);
 await shot('subasta-otra-jugadora', second.pages);
 
 // a square's title deed
-await first.desktop.getByRole('button', { name: /Rúa das Monxas|Monxas/ }).first().click().catch(() => {});
-await first.phone.getByRole('button', { name: /Rúa das Monxas|Monxas/ }).first().click().catch(() => {});
+await press(first.desktop.getByRole('button', { name: /Rúa das Monxas|Monxas/ }).first(), 'desktop: Monxas');
+await press(first.phone.getByRole('button', { name: /Rúa das Monxas|Monxas/ }).first(), 'phone: Monxas');
 await shot('escritura-de-una-calle', first.pages);
 await openGame(first, gid);
 
@@ -271,16 +284,15 @@ await openGame(r, gid);
 await api(r.desktop, 'POST', '/test/dice', { rolls: [[1, 1]] }); // 2 -> 4: IBI
 await act(r, gid, /Tirar los dados|Tira otra vez/);
 await shot('deuda-que-pagar', r.pages);
-await r.desktop.getByRole('button', { name: /Hipotecar/ }).first().click().catch(() => {});
-await shot('confirmar-hipoteca', { desktop: r.desktop });
-await r.desktop.getByRole('button', { name: 'Cancelar' }).click().catch(() => {});
+for (const [device, page] of Object.entries(r.pages)) await press(page.getByRole('tab', { name: 'Lo hago yo' }), `${device}: Lo hago yo`);
+await shot('deuda-lo-hago-yo', r.pages);
 const turnOfDebt = r;
 
 // properties of mine, trade form, wall
 await tab(turnOfDebt, 'Propiedades');
 await shot('mis-propiedades', turnOfDebt.pages);
 await tab(turnOfDebt, 'Tratos');
-for (const page of Object.values(turnOfDebt.pages)) await page.getByRole('button', { name: /Proponer intercambio/ }).click().catch(() => {});
+for (const page of Object.values(turnOfDebt.pages)) await press(page.getByRole('button', { name: /Proponer intercambio/ }), 'Proponer intercambio');
 await shot('proponer-intercambio', turnOfDebt.pages);
 await api(other.desktop, 'POST', `/games/${gid}/messages`, { text: '¿Alguien me vende #Monxas? Pago bien 😇' });
 await api(turnOfDebt.desktop, 'POST', `/games/${gid}/messages`, { text: 'Ni de broma. Es mi calle favorita.' });
@@ -292,11 +304,9 @@ await shot('chat-con-mensajes', turnOfDebt.pages);
 await api(ana.desktop, 'POST', '/games', { name: 'Sala nueva', board_id: 'usc' });
 await goto(ana, '/games');
 await shot('mis-partidas', ana.pages);
-// home: the first visit of the day opens on the paper, then the summary (#78)
+// home (v3)
 await goto(ana, '/');
-await shot('inicio-xornal', ana.pages);
-for (const page of Object.values(ana.pages)) await page.getByRole('button', { name: 'Ir a mi resumen' }).click();
-await shot('inicio-resumen', ana.pages);
+await shot('inicio', ana.pages);
 
 // the end of a game
 {
@@ -323,5 +333,7 @@ await shot('perfil-en-gallego', bea.pages);
 await goto(bea, '/settings');
 await shot('axustes-en-gallego', bea.pages);
 
+await signedOut;
 await browser.close();
 console.log(`${done.length} screens in ${SHOTS}`);
+if (missed.length) { console.error(`\n${missed.length} things not found:\n  ` + missed.join('\n  ')); process.exit(1); }

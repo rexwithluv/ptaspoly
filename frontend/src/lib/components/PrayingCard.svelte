@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import { deeds, timeLeft, type Answer } from '$lib/prayer';
+  import { deeds, prayerIcon, timeLeft, type Answer } from '$lib/prayer';
 
   let { mine, who, until, amount, to, questions, answers }: {
     mine: boolean; who: string; until: string | null; amount: number; to: string | null; questions: string[]; answers: Answer[];
@@ -17,7 +17,7 @@
 </script>
 
 <div class="card praying" class:mine role="status">
-  <Icon name="pray" size={mine ? '3.2em' : '2.2em'} />
+  <Icon name={prayerIcon()} size={mine ? '3.2em' : '2.2em'} />
   <div class="stack text">
     <h2>{mine ? t('pray.praying.title') : t('pray.other.title', { who })}</h2>
     <p class="clock">

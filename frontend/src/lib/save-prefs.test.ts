@@ -5,13 +5,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const w = vi.hoisted(() => {
   const g = globalThis as Record<string, unknown>;
   const node = { dataset: {}, setAttribute: () => {} };
-  g.document = { documentElement: node, querySelector: () => null };
+  g.document = { documentElement: node, querySelector: () => null, addEventListener: () => {} };
   g.getComputedStyle = () => ({ getPropertyValue: () => '' });
-  g.localStorage = { getItem: () => null, setItem: () => {} };
+  const kept = new Map<string, string>();
+  g.localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
   return { sent: [] as Record<string, unknown>[], answer: [] as { ok: () => void; fail: (e: Error) => void }[] };
 });
 vi.mock('./api', () => {
-  class ApiError extends Error {}
+  class ApiError extends Error {
+    constructor(public status: number, public code: string) { super(code); }
+  }
   return {
     ApiError,
     api: (_path: string, opts: { body: { ui_prefs: Record<string, unknown> } }) => {
@@ -66,7 +69,7 @@ describe('saving the preferences', () => {
   it('without connection it waits for the next time the account is read', async () => {
     const save = setUi({ text: 'large' });
     await flush();
-    w.answer[0].fail(new TypeError('Failed to fetch'));
+    w.answer[0].fail(new ApiError(0, 'network'));
     await save;
     adoptServerPrefs({ text: 'normal' });
     expect(ui.text).toBe('large');
@@ -79,10 +82,27 @@ describe('saving the preferences', () => {
   it('if the server says no, it does not insist', async () => {
     const save = setUi({ text: 'xlarge' });
     await flush();
-    w.answer[0].fail(new (ApiError as unknown as new () => Error)());
+    w.answer[0].fail(new ApiError(422, 'invalid'));
     await save;
     adoptServerPrefs({ text: 'normal' });
     expect(ui.text).toBe('normal');
     expect(w.sent).toHaveLength(1);
+  });
+
+  it('the page is closed before the account has it: it goes the next time', async () => {
+    setUi({ theme: 'burbuja' });
+    await flush();
+    vi.resetModules(); // the page loads again, and the request was lost with the old one
+    const again = await import('./theme.svelte');
+    again.adoptServerPrefs({ theme: 'rua' });
+    expect(again.ui.theme).toBe('burbuja');
+    await flush();
+    expect(w.sent[1]).toEqual({ theme: 'burbuja' });
+    w.answer[1].ok();
+    await flush();
+    vi.resetModules();
+    const later = await import('./theme.svelte');
+    later.adoptServerPrefs({ theme: 'rua' });
+    expect(later.ui.theme).toBe('rua');
   });
 });

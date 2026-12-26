@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import { loc, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import { iconOf } from '$lib/icons/square-icon';
+  import { iconOf, topBuildingIcon } from '$lib/icons/square-icon';
   import type { Board, GameState, Participant, Square } from '$lib/types';
   import Piece from './Piece.svelte';
 
@@ -104,7 +104,7 @@
 </script>
 
 {#if board.squares.length === 4 * SIDE}
-  <div class="board-wrap">
+  <div class="board-wrap" data-board={board.id}>
     <div class="board paper" role="group" aria-label={loc(board.name)}>
       {#each board.squares as square, i (square.id)}
         {@const c = cell(i)}
@@ -123,7 +123,7 @@
         >
           {#if square.group}<span class="band"></span>{/if}
           <span class="body">
-            {#if !square.group}<Icon name={iconOf(square)} size={corner ? '2.9em' : c.side === 'left' || c.side === 'right' ? '1.5em' : '2.1em'} />{/if}
+            {#if !square.group}<Icon name={iconOf(square)} size={i === 0 ? '2.1em' : corner ? '2.9em' : c.side === 'left' || c.side === 'right' ? '1.5em' : '2.1em'} />{/if}
             <span class="name" class:long={shortName(square).length > 8} class:xlong={shortName(square).length > 11}>{shortName(square)}</span>
             {#if square.price && !corner}
               <!-- the buildings share the price's line: one casiña and the number, so a street never needs a row more -->
@@ -131,7 +131,7 @@
                 <span class="price">{square.price}</span>
                 {#if prop?.level}
                   <span class="levels" class:top={prop.level === 5} aria-hidden="true">
-                    {#if prop.level === 5}<Icon name={board.voice === 'usc' ? 'hotel' : 'church'} size="1.3em" />{:else}<Icon name="house" size="1.05em" />{#if prop.level > 1}<span class="count">{prop.level}</span>{/if}{/if}
+                    {#if prop.level === 5}<Icon name={topBuildingIcon(board.voice)} size="1.3em" />{:else}<Icon name="house" size="1.05em" />{#if prop.level > 1}<span class="count">{prop.level}</span>{/if}{/if}
                   </span>
                 {/if}
               </span>
@@ -149,6 +149,7 @@
           {#if part}
             <div class="token" class:active={p.id === activeId} class:hop={p.id === hopping} style={tokenStyle(p.id)}>
               <div class="stand"><Piece piece={part.piece} color={part.color} size={64} ring /></div>
+              {#if state.drinks?.includes(p.id)}<span class="drink"><Icon name="cubata" size="100%" /></span>{/if}
             </div>
           {/if}
         {/each}
@@ -180,16 +181,16 @@
     .sq.corner { background-color: var(--corner-bg); justify-content: center; gap: 2px; }
   .band { width: 100%; height: 20%; flex-shrink: 0; background: var(--gc); }
   :global(:root[data-skin='rua']) .band { height: 9%; }
-  :global(:root[data-skin='tradicional']) .band { height: 24%; border-bottom: 1.5px solid var(--board-line); }
+  :global(:root:is([data-skin='tradicional'], [data-skin='boyberry'])) .band { height: 24%; border-bottom: 1.5px solid var(--board-line); }
   .sq.top { flex-direction: column-reverse; padding: 2px 1px 0; }
-  :global(:root[data-skin='tradicional']) .sq.top .band { border-bottom: 0; border-top: 1.5px solid var(--board-line); }
+  :global(:root:is([data-skin='tradicional'], [data-skin='boyberry'])) .sq.top .band { border-bottom: 0; border-top: 1.5px solid var(--board-line); }
   .sq.left, .sq.right { flex-direction: row; padding: 1px 0; }
   .sq.left .body, .sq.right .body { gap: 0; }
   .sq.left { flex-direction: row-reverse; }
   .sq.left .band, .sq.right .band { width: 20%; height: 100%; }
   :global(:root[data-skin='rua']) .sq.left .band, :global(:root[data-skin='rua']) .sq.right .band { width: 9%; }
-  :global(:root[data-skin='tradicional']) .sq.left .band { border-bottom: 0; border-left: 1.5px solid var(--board-line); }
-  :global(:root[data-skin='tradicional']) .sq.right .band { border-bottom: 0; border-right: 1.5px solid var(--board-line); }
+  :global(:root:is([data-skin='tradicional'], [data-skin='boyberry'])) .sq.left .band { border-bottom: 0; border-left: 1.5px solid var(--board-line); }
+  :global(:root:is([data-skin='tradicional'], [data-skin='boyberry'])) .sq.right .band { border-bottom: 0; border-right: 1.5px solid var(--board-line); }
   .body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 0; padding: 1px; color: var(--icon); }
   .name {
     color: var(--text); font-family: var(--f-board); font-weight: var(--board-weight); text-transform: var(--board-case);
@@ -201,8 +202,8 @@
   .corner .name { font-size: 1.05em; }
   .name.long { font-size: 0.88em; }
   .name.xlong { font-size: 0.78em; }
-  :global(:root[data-skin='tradicional']) .name.long { font-size: 0.8em; }
-  :global(:root[data-skin='tradicional']) .name.xlong { font-size: 0.72em; }
+  :global(:root:is([data-skin='tradicional'], [data-skin='boyberry'])) .name.long { font-size: 0.8em; }
+  :global(:root:is([data-skin='tradicional'], [data-skin='boyberry'])) .name.xlong { font-size: 0.72em; }
   .price { font-family: var(--f-num); font-size: 0.9em; color: var(--muted); font-variant-numeric: tabular-nums; }
   .price.plus { color: var(--good); font-weight: 800; }
   .price-row { display: flex; align-items: center; justify-content: center; gap: 0.25em; max-width: 100%; }
@@ -213,7 +214,7 @@
   .owner { position: absolute; pointer-events: none; }
   :global(:root[data-skin='casina']) .owner, :global(:root[data-skin='burbuja']) .owner { inset: 0; border: 2.5px solid var(--oc); border-radius: 2px; }
   :global(:root[data-skin='rua']) .owner { width: 0.9em; height: 0.9em; border-radius: 50%; background: var(--oc); right: 2px; bottom: 2px; }
-  :global(:root[data-skin='tradicional']) .owner { width: 0; height: 0; border-style: solid; border-width: 0 1.4em 1.4em 0; border-color: transparent var(--oc) transparent transparent; right: 0; top: 0; }
+  :global(:root:is([data-skin='tradicional'], [data-skin='boyberry'])) .owner { width: 0; height: 0; border-style: solid; border-width: 0 1.4em 1.4em 0; border-color: transparent var(--oc) transparent transparent; right: 0; top: 0; }
   .auction-tag { position: absolute; left: 1px; top: 1px; color: var(--warn); background: var(--surface); border-radius: 50%; padding: 1px; display: flex; }
   .flash { animation: flash 1s ease; }
   @keyframes flash { 30% { filter: brightness(1.25) saturate(1.4); box-shadow: inset 0 0 0 3px var(--accent); } }
@@ -230,6 +231,8 @@
   .token.active { z-index: 3; }
   .stand { width: 100%; height: 100%; transform-origin: 50% 100%; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .stand :global(svg) { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); }
+  /* a drink in hand (BoyBerry); the list of players says it with words */
+  .drink { position: absolute; right: -34%; bottom: -14%; width: 62%; aspect-ratio: 1; line-height: 0; padding: 4%; box-sizing: border-box; background: var(--sq-bg); color: var(--text); border: 1px solid var(--board-line); border-radius: 26%; }
   .token.active .stand :global(svg) { animation: pulse 1.8s ease-in-out infinite; }
   @keyframes pulse { 50% { filter: drop-shadow(0 0 6px var(--tc)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); } }
   .token.hop .stand :global(svg) { animation: hop 0.22s ease-out; }

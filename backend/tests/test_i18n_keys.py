@@ -28,13 +28,15 @@ def test_every_notification_kind_has_its_texts():
     keys = set(DICTS["es"])
     for kind in GAME_KINDS:
         variants = [f"trade_result.{r}" for r in ("accepted", "rejected", "expired")] if kind == "trade_result" else [kind]
+        variants += ["trade_offer.counter"] if kind == "trade_offer" else []
         for v in variants:
             assert {f"{v}.title", f"{v}.body"} <= keys, v
+        assert f"{kind}.button" in keys, kind
     assert {"test.title", "test.body"} <= keys
     for kind in ACCOUNT_KINDS:
-        assert {f"{kind}.subject", f"{kind}.body"} <= keys, kind
+        assert {f"{kind}.subject", f"{kind}.title", f"{kind}.body", f"{kind}.button", f"{kind}.note"} <= keys, kind
     for kind in ADMIN_KINDS:
-        assert {f"{kind}.title", f"{kind}.body"} <= keys, kind
+        assert {f"{kind}.title", f"{kind}.body", f"{kind}.button"} <= keys, kind
 
 
 def test_placeholders_match_between_languages():

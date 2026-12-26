@@ -6,11 +6,14 @@
    */
   import qrcode from 'qrcode-generator';
   import { onMount, tick } from 'svelte';
-  import { api, ApiError } from '$lib/api';
+  import { api } from '$lib/api';
   import { askConfirm } from '$lib/confirm.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import Field from '$lib/components/Field.svelte';
+  import PasswordField from '$lib/components/PasswordField.svelte';
+  import { FormErrors } from '$lib/form-errors.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import { errorMessage, t } from '$lib/i18n/index.svelte';
+  import { t } from '$lib/i18n/index.svelte';
   import { session, setMe } from '$lib/session.svelte';
 
   type Status = { available: boolean; enabled: boolean; recovery_left: number };
@@ -21,7 +24,8 @@
   let secret = $state('');
   let uri = $state('');
   let codes = $state<string[]>([]);
-  let error = $state<string | null>(null);
+  const errors = new FormErrors(['password', 'code'], { current_password: 'password' });
+  let root = $state<HTMLElement | null>(null);
   let busy = $state(false);
   let copied = $state(false);
   let heading = $state<HTMLElement | null>(null);
@@ -43,9 +47,9 @@
   const groups = $derived(secret.match(/.{1,4}/g) ?? []);
 
   async function run(fn: () => Promise<void>) {
-    busy = true; error = null;
+    busy = true; errors.clear();
     try { await fn(); }
-    catch (err) { error = errorMessage(err instanceof ApiError ? err.code : undefined); }
+    catch (err) { await errors.show(err, root); }
     finally { busy = false; }
   }
   async function focusHeading() { await tick(); heading?.focus(); }
@@ -80,16 +84,16 @@
     try { await navigator.clipboard.writeText(codes.join('\n')); copied = true; } catch { copied = false; }
   }
   function done() { codes = []; copied = false; step = 'idle'; }
-  function cancel() { secret = ''; uri = ''; code = ''; step = 'idle'; error = null; }
+  function cancel() { secret = ''; uri = ''; code = ''; step = 'idle'; errors.clear(); }
 </script>
 
 {#if status?.available}
-  <div class="tfa stack">
+  <div class="tfa stack" bind:this={root}>
     <h3 id="tfa-heading" class="title" tabindex="-1" bind:this={heading}>
       <svg width="22" height="22" aria-hidden="true"><use href="#i-shield" /></svg>{t('tfa.title')}
       {#if status.enabled}<span class="badge">{t('tfa.on')}</span>{:else}<span class="badge">{t('tfa.off')}</span>{/if}
     </h3>
-    <ErrorBox message={error} />
+    <ErrorBox message={errors.top} />
 
     {#if step === 'codes'}
       <p>{t('tfa.codes_text')}</p>
@@ -115,7 +119,9 @@
       <p class="small">{t('tfa.key_text')}</p>
       <code class="key">{#each groups as g, i (i)}<span>{g}</span>{' '}{/each}</code>
       <form class="stack" onsubmit={(e) => { e.preventDefault(); confirm(); }}>
-        <label>{t('tfa.code')}<input autocomplete="one-time-code" inputmode="numeric" maxlength="7" required bind:value={code} /></label>
+        <Field label={t('tfa.code')} error={errors.of('code')}>
+          {#snippet children(a)}<input {...a} autocomplete="one-time-code" inputmode="numeric" maxlength="7" required bind:value={code} />{/snippet}
+        </Field>
         <div class="row">
           <button type="submit" disabled={busy || code.replace(/\s/g, '').length !== 6}>{t('tfa.turn_on')}</button>
           <button type="button" class="secondary" onclick={cancel}>{t('common.cancel')}</button>
@@ -126,8 +132,10 @@
       <form class="stack" onsubmit={(e) => e.preventDefault()}>
         <p class="muted small">{t('tfa.manage_text')}</p>
         <div class="two">
-          <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" bind:value={password} /></label>
-          <label>{t('tfa.code_or_recovery')}<input autocomplete="one-time-code" maxlength="20" bind:value={code} /></label>
+          <PasswordField label={t('profile.current_password')} error={errors.of('password')} autocomplete="current-password" bind:value={password} />
+          <Field label={t('tfa.code_or_recovery')} error={errors.of('code')}>
+            {#snippet children(a)}<input {...a} autocomplete="one-time-code" maxlength="20" bind:value={code} />{/snippet}
+          </Field>
         </div>
         <div class="row">
           <button class="secondary" disabled={busy || !password || code.trim().length < 6} onclick={newCodes}>{t('tfa.new_codes')}</button>
@@ -138,7 +146,7 @@
       {#if session.me?.two_factor_required}<div class="notice">{t('tfa.required')}</div>{/if}
       <p class="small">{t('tfa.intro')}</p>
       <form class="stack" onsubmit={(e) => { e.preventDefault(); start(); }}>
-        <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" required bind:value={password} /></label>
+        <PasswordField label={t('profile.current_password')} error={errors.of('password')} autocomplete="current-password" required bind:value={password} />
         <button class="secondary" type="submit" disabled={busy || !password}>{t('tfa.start')}</button>
       </form>
     {/if}

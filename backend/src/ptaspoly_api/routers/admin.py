@@ -8,6 +8,8 @@ ones can be passed, ended or archived. The chat is never shown: it belongs to th
 
 Reports (#130): the queue of reports. Only a reported message is shown (as it was when reported);
 it can be hidden for everyone, and a reported account disabled.
+
+The mailbox (v3): what people write to the administration, to answer it once or archive it.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session, selectinload
 
@@ -25,6 +27,7 @@ from ptaspoly_engine import Dice
 from ..db import get_db, utcnow
 from ..deps import get_dice
 from ..models import (
+    COUNTS,
     AccessRequest,
     Game,
     GameEvent,
@@ -35,10 +38,13 @@ from ..models import (
     User,
 )
 from ..security import get_current_user, log_security_event, revoke_sessions
-from ..services import access
+from ..services import access, signup
+from ..services import feedback as feedback_svc
 from ..services import games as svc
 from ..services import reports as reports_svc
 from ..services import two_factor as tf
+from ..services.accounts import confirm_address
+from ..services.game_stats import game_stats
 from ..services.games import error
 from ..settings import get_settings
 from .background import dispatch_now
@@ -71,7 +77,7 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
         migration = None
     last = _last_event_at()
     stuck = _filtered(select(Game.name), "stuck", last, now)
-    games = dict(db.execute(select(Game.status, func.count()).group_by(Game.status)).all())
+    games = dict(db.execute(select(Game.status, func.count()).where(COUNTS).group_by(Game.status)).all())
     return {
         "version": get_settings().version,
         "migration": migration,
@@ -85,6 +91,7 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
         "games": {k: int(games.get(k, 0)) for k in ("lobby", "active", "finished", "abandoned")},
         "access_requests": {"pending": access.pending_count(db)},
         "reports": {"open": reports_svc.open_count(db)},
+        "feedback": {"open": feedback_svc.open_count(db)},
         # what the «stuck» filter shows: turns nobody played on time and games idle for days
         "stuck_games": {
             "count": _count(db, _filtered(select(func.count()).select_from(Game), "stuck", last, now)),
@@ -108,20 +115,56 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
     }
 
 
+USERS_PAGE = 50
+USER_FILTERS = {
+    "all": (),
+    "unconfirmed": (User.email_verified_at.is_(None),),
+    "disabled": (User.disabled_at.is_not(None),),
+}
+
+
+def _looked_for(q: str) -> tuple:
+    """Who a search finds: «@nick» only by nick; anything else by name, nick or address."""
+    q = q.strip()
+    if q.startswith("@") and len(q) > 1:
+        return (User.username.istartswith(q[1:], autoescape=True),)
+    if not q:
+        return ()
+    return (or_(*(c.icontains(q, autoescape=True) for c in (User.display_name, User.username, User.email))),)
+
+
 @router.get("/users")
 def users(q: str = Query(default="", max_length=100), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    stmt = select(User).order_by(User.created_at.desc()).limit(100)
-    if q.strip():
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(User.display_name.ilike(like), User.email.ilike(like)))
-    rows = db.scalars(stmt).all()
+    """The list the app read before v3.0; it goes in the version after it."""
+    return _user_rows(db, db.scalars(
+        select(User).where(*_looked_for(q)).order_by(User.created_at.desc(), User.id.desc()).limit(100)).all())
+
+
+@router.get("/accounts")
+def accounts(
+    q: str = Query(default="", max_length=100),
+    which: str = Query(default="all", alias="filter", pattern="^(all|unconfirmed|disabled)$"),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=USERS_PAGE, ge=1, le=500),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """The accounts, newest first, a page at a time, and how many there are in each filter."""
+    found = _looked_for(q)
+    counts = {k: _count(db, select(func.count()).select_from(User).where(*found, *f)) for k, f in USER_FILTERS.items()}
+    rows = db.scalars(select(User).where(*found, *USER_FILTERS[which])
+                      .order_by(User.created_at.desc(), User.id.desc()).offset(offset).limit(limit)).all()
+    return {"counts": counts, "users": _user_rows(db, rows), "more": offset + len(rows) < counts[which]}
+
+
+def _user_rows(db: Session, rows) -> list[dict]:
     seats = dict(db.execute(
         select(GameParticipant.user_id, func.count()).where(GameParticipant.user_id.in_([u.id for u in rows]))
         .group_by(GameParticipant.user_id)
     ).all()) if rows else {}
     return [
         {
-            "id": u.id, "display_name": u.display_name, "email": u.email, "is_admin": u.is_admin,
+            "id": u.id, "display_name": u.display_name, "username": u.username, "email": u.email, "is_admin": u.is_admin,
             "verified": u.email_verified_at is not None, "disabled": u.disabled_at is not None,
             "two_factor": u.totp_enabled_at is not None,
             "created_at": u.created_at.isoformat(), "last_seen_at": u.last_seen_at.isoformat() if u.last_seen_at else None,
@@ -160,6 +203,18 @@ def enable(user_id: int, request: Request, admin: User = Depends(require_admin),
     db.commit()
 
 
+@router.post("/users/{user_id}/confirm-email", status_code=status.HTTP_204_NO_CONTENT)
+def confirm_email(user_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """The message does not reach them, and they have said by other means that the address is theirs."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise error("not_found", status.HTTP_404_NOT_FOUND)
+    if target.email_verified_at is None:
+        confirm_address(db, target)
+        log_security_event(db, request, "admin_confirmed_email", target.id, detail=f"by:{admin.id}")
+        db.commit()
+
+
 @router.post("/users/{user_id}/two-factor-reset", status_code=status.HTTP_204_NO_CONTENT)
 def reset_two_factor(user_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     """Someone lost their phone and their recovery codes (#129): two-step verification off."""
@@ -178,6 +233,55 @@ def invitations(admin: User = Depends(require_admin), db: Session = Depends(get_
         User.id.in_([i.created_by for i in rows if i.created_by]))).all()) if rows else {}
     return [{**serialize_invitation(i, db), "created_by": names.get(i.created_by), "created_at": i.created_at.isoformat()}
             for i in rows]
+
+
+@router.delete("/invitations/{code}", status_code=status.HTTP_204_NO_CONTENT)
+def cancel_invitation(code: str, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """The link stops working. The row stays: who came in with it is part of the record."""
+    inv = db.scalar(select(Invitation).where(Invitation.code == code.strip().upper()).with_for_update())
+    if inv is None:
+        raise error("invalid_invitation", status.HTTP_404_NOT_FOUND)
+    if inv.expires_at > utcnow():
+        inv.expires_at = utcnow()
+        log_security_event(db, request, "admin_cancelled_invitation", admin.id, detail=f"invitation:{inv.id}")
+        db.commit()
+
+
+# ------------------------------------------------------------------ the mailbox (v3)
+
+
+@router.get("/feedback")
+def feedback(
+    which: str = Query(default="open", alias="status", pattern="^(open|answered|archived|all)$"),
+    offset: int = Query(default=0, ge=0),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """The messages with that status (open ones oldest first) and how many there are of each."""
+    return feedback_svc.listing(db, which, offset)
+
+
+class AnswerIn(BaseModel):
+    text: str = Field(min_length=1, max_length=feedback_svc.MAX_TEXT)
+
+
+@router.post("/feedback/{message_id}/reply")
+def answer_feedback(message_id: int, body: AnswerIn, request: Request,
+                    admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Once. Whoever wrote it gets a notice, and is not told who answered."""
+    message = feedback_svc.answer(db, admin, message_id, body.text)
+    log_security_event(db, request, "admin_answered_feedback", admin.id, detail=f"feedback:{message.id}")
+    db.commit()
+    return feedback_svc.serialize(db, message)
+
+
+@router.post("/feedback/{message_id}/archive")
+def archive_feedback(message_id: int, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Read, nothing to answer. Nobody is told."""
+    message = feedback_svc.archive(db, admin, message_id)
+    log_security_event(db, request, "admin_archived_feedback", admin.id, detail=f"feedback:{message.id}")
+    db.commit()
+    return feedback_svc.serialize(db, message)
 
 
 # ------------------------------------------------------------------ reports (#130)
@@ -273,6 +377,27 @@ def access_requests(admin: User = Depends(require_admin), db: Session = Depends(
     }
 
 
+class RegistrationIn(BaseModel):
+    open: bool
+
+
+@router.get("/registration")
+def registration(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """The door (v3): whether anybody can sign up, and the accounts created in the last 24 hours."""
+    return signup.serialize(db)
+
+
+@router.put("/registration")
+def set_registration(
+    body: RegistrationIn, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)
+):
+    if body.open != signup.is_open(db):
+        signup.set_open(db, body.open)
+        log_security_event(db, request, "admin_registration", admin.id, detail="open" if body.open else "closed")
+        db.commit()
+    return signup.serialize(db)
+
+
 def _access_request(db: Session, request_id: int) -> AccessRequest:
     req = db.scalar(select(AccessRequest).where(AccessRequest.id == request_id).with_for_update())
     if req is None or req.status == "unconfirmed":
@@ -333,6 +458,7 @@ def _stuck(last, now: datetime):
 
 
 def _filtered(stmt, which: str, last, now: datetime):
+    stmt = stmt.where(COUNTS)  # practice games are nobody else's business, and nobody waits in them
     if which == "archived":
         return stmt.where(Game.archived_at.is_not(None))
     if which == "stuck":
@@ -418,6 +544,11 @@ def game(public_id: str, admin: User = Depends(require_admin), db: Session = Dep
     """Any game as a spectator: board, money, properties, open auctions (without amounts) and
     history. Never the chat, never trades, never anyone's own bids."""
     return svc.serialize_game(_admin_game(db, public_id), admin, include_board=True, db=db, spectator=True)
+
+
+@router.get("/games/{public_id}/stats")
+def game_numbers(public_id: str, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    return game_stats(db, _admin_game(db, public_id))
 
 
 @router.get("/games/{public_id}/state")

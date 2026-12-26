@@ -1,6 +1,6 @@
 """Runtime configuration, read from environment variables (prefix ``PTASPOLY_``).
 
-Until v2.0 the prefix was ``CASINA_``: during the whole 2.x those names still work (they are
+Until v2.0 the prefix was ``CASINA_``: those names still work (they are
 copied to the new ones when these are not set) and the app logs which ones to rename.
 """
 
@@ -23,7 +23,7 @@ OLD_PREFIX = "CASINA" + "_"  # the name before v2.0 (split so the leftover check
 
 def adopt_old_names(environ: MutableMapping[str, str] | None = None) -> list[str]:
     """Copy each old-prefix variable to its PTASPOLY_ name when that one is not set. Returns the
-    old names found, so they can be reported (they stop working in v3.0)."""
+    old names found, so they can be reported (they may go in a later major version)."""
     env = os.environ if environ is None else environ
     found = []
     for key, value in list(env.items()):
@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     retention_access_unconfirmed_days: int = 7  # waiting list requests whose e-mail was never confirmed
     retention_access_decided_days: int = 90  # waiting list requests already let in or declined
     retention_report_days: int = 365  # reports (#130) already resolved or dismissed
+    retention_feedback_days: int = 365  # the mailbox: messages already answered or archived
     retention_chat_image_days: int = 30  # chat pictures (#253), counted from the end of their game
     # pictures in the chat (#253), all of them together, in MB: they live in the database and in every
     # backup copy (19 of them with the default CronJob and init container). 0 turns pictures off.
@@ -64,6 +65,8 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     # extra origins allowed for state-changing requests (comma separated), besides public_url
     extra_allowed_origins: str = ""
+    # new accounts in 24 hours before signing up without an invitation stops until the next day
+    open_registrations_per_day: int = 200
     login_rate_limit: int = 10  # attempts per 15 minutes per IP and per e-mail
     # two-step verification (#129): a Fernet key that encrypts TOTP secrets; empty = not available
     totp_key: str = ""
@@ -144,6 +147,6 @@ def get_settings() -> Settings:
     old = adopt_old_names()
     if old:
         logging.getLogger("ptaspoly.settings").warning(
-            "old variable names still in use (rename them to %s…; they stop working in v3.0): %s",
+            "old variable names still in use (rename them to %s…; they may stop working in a later major version): %s",
             PREFIX, ", ".join(old))
     return Settings()

@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from ..db import get_db, utcnow
-from ..models import PIECES, EmailToken, Game, Invitation, InvitationUse, User, UserSession
+from ..models import PIECES, EmailToken, Game, Invitation, InvitationUse, RateLimitHit, User, UserSession
 from ..security import (
     check_rate_limit,
     clear_session_cookie,
@@ -22,12 +22,20 @@ from ..security import (
     log_security_event,
     new_token,
     password_problem,
+    renew_session,
     revoke_sessions,
     token_hash,
     verify_password,
 )
+from ..services import signup
 from ..services import two_factor as tf
-from ..services.accounts import TOKEN_LIFETIMES, accept_legal, consume_token, send_email_token
+from ..services.accounts import (
+    TOKEN_LIFETIMES,
+    accept_legal,
+    confirm_address,
+    consume_token,
+    send_email_token,
+)
 from ..services.changelog import parse_version
 from ..services.games import error
 from ..settings import get_settings
@@ -37,7 +45,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 class RegisterIn(BaseModel):
-    code: str = Field(min_length=4, max_length=32)
+    # without a code only while the registration is open (v3, services.signup)
+    code: str | None = Field(default=None, min_length=4, max_length=32)
     email: EmailStr
     password: str = Field(max_length=128)
     display_name: str = Field(min_length=1, max_length=40)
@@ -49,6 +58,8 @@ class RegisterIn(BaseModel):
     address: Literal["f", "m", "n"] = "n"
     pronouns: str | None = Field(default=None, max_length=20)
     username: str | None = Field(default=None, max_length=20)
+    # a field people never see: bots fill it in
+    website: str = Field(default="", max_length=200)
 
 
 class LoginIn(BaseModel):
@@ -62,6 +73,8 @@ class TokenIn(BaseModel):
 
 class ForgotIn(BaseModel):
     email: EmailStr
+    # where they were going (a room, somebody's friend link): the link of the e-mail takes them there
+    next: str | None = Field(default=None, max_length=300, pattern=r"^/[\w\-.][\w\-./?=&%]*$")
 
 
 class ResetIn(BaseModel):
@@ -84,6 +97,7 @@ def valid_invitation(db: Session, code: str, lock: bool = False) -> Invitation |
 
 
 REGISTER_TRIES = 8
+OPEN_PER_IP = 10  # accounts created without an invitation from one connection in a day
 
 
 def _email_taken(db: Session, email: str) -> bool:
@@ -97,6 +111,18 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
         raise error("legal_not_accepted")
     if not body.adult:
         raise error("adult_required")
+    if body.website.strip():
+        db.commit()
+        raise error("signup_failed")
+    if body.code is None:
+        # the ones that worked from this connection today: a house or a residence can still be many
+        check_rate_limit(db, f"register-open:ip:{client_ip(request)}", OPEN_PER_IP, 86400, count=False)
+        if not signup.is_open(db):
+            db.commit()
+            raise error("registration_closed", status.HTTP_403_FORBIDDEN)
+        if signup.full_today(db):
+            db.commit()
+            raise error("registration_full", status.HTTP_403_FORBIDDEN)
     db.commit()  # the attempt counts, whatever happens next
     password_hash = hash_password(body.password)
     # Two people may register at the same moment with the same name or email, and both see it free
@@ -115,8 +141,8 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
 
 def _register(body: RegisterIn, password_hash: str, request: Request, response: Response, db: Session,
               crowded: bool) -> dict:
-    inv = valid_invitation(db, body.code, lock=True)
-    if inv is None:
+    inv = valid_invitation(db, body.code, lock=True) if body.code is not None else None
+    if inv is None and body.code is not None:
         db.commit()
         raise error("invalid_invitation")
     email = _normalize_email(body.email)
@@ -140,10 +166,12 @@ def _register(body: RegisterIn, password_hash: str, request: Request, response: 
         display_name=body.display_name.strip(),
         locale=body.locale,
         piece=body.piece if body.piece in PIECES else "octopus",
-        is_admin=inv.grants_admin,
+        is_admin=inv is not None and inv.grants_admin,
+        verify_by=utcnow() + signup.VERIFY_MARGIN if get_settings().email_enabled else None,
         address=body.address,
         pronouns=(body.pronouns or "").strip() or None,
         username=username,
+        last_seen_at=utcnow(),
         # a new account has nothing "new" to be told about
         last_seen_version=get_settings().version if parse_version(get_settings().version) else None,
     )
@@ -152,14 +180,17 @@ def _register(body: RegisterIn, password_hash: str, request: Request, response: 
     if user.username is None:
         user.username = random_username(user) if crowded else suggest_username(db, user)
         db.flush()  # before the session cookie: from here on nothing clashes
-    inv.uses += 1
-    db.add(InvitationUse(invitation_id=inv.id, user_id=user.id))
+    if inv is not None:
+        inv.uses += 1
+        db.add(InvitationUse(invitation_id=inv.id, user_id=user.id))
+    else:
+        db.add(RateLimitHit(bucket=f"register-open:ip:{client_ip(request)}", created_at=utcnow()))
     accept_legal(db, user)
     send_email_token(db, user, "verify")
     create_session(db, user, request, response)
     log_security_event(db, request, "registered", user.id)
     game_id = None
-    if inv.game_id:
+    if inv is not None and inv.game_id:
         game = db.get(Game, inv.game_id)
         game_id = game.public_id if game else None
     db.commit()
@@ -255,7 +286,7 @@ def verify_email(body: TokenIn, request: Request, db: Session = Depends(get_db))
             raise error("email_taken", status.HTTP_409_CONFLICT)
         user.email = row.new_email
         log_security_event(db, request, "email_changed", user.id)
-    user.email_verified_at = utcnow()
+    confirm_address(db, user)
     db.commit()
     return {"ok": True}
 
@@ -267,7 +298,7 @@ def forgot_password(body: ForgotIn, request: Request, db: Session = Depends(get_
     check_rate_limit(db, f"forgot:email:{email}", 3, 3600)
     user = db.scalar(select(User).where(User.email == email))
     if user is not None:
-        send_email_token(db, user, "reset")
+        send_email_token(db, user, "reset", next_page=body.next)
         log_security_event(db, request, "password_reset_requested", user.id)
     db.commit()
     # same answer whether or not the address exists
@@ -287,9 +318,14 @@ def reset_password(body: ResetIn, request: Request, response: Response, db: Sess
         db.rollback()
         raise error(problem)
     user.password_hash = hash_password(body.password)
-    user.email_verified_at = user.email_verified_at or utcnow()  # they proved access to the inbox
-    revoke_sessions(db, user.id)
-    create_session(db, user, request, response)
+    if user.email_verified_at is None:
+        confirm_address(db, user)  # they proved access to the inbox
     log_security_event(db, request, "password_reset", user.id)
+    if user.totp_enabled_at is not None and tf.available():
+        # the inbox alone does not get past two-step verification: they sign in, with the code
+        revoke_sessions(db, user.id)
+        db.commit()
+        return {"two_factor": True}
+    renew_session(db, user, request, response)
     db.commit()
     return {"user": serialize_me(db, user)}

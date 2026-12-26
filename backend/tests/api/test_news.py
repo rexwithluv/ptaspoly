@@ -1,9 +1,10 @@
 """What's new (issue #62): the changelog in the app and a notice of versions not seen yet."""
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 
-from ptaspoly_api.models import User
+from ptaspoly_api.models import Notification, User
+from ptaspoly_api.notifications.dispatcher import Dispatcher
 from ptaspoly_api.services import changelog
 from ptaspoly_api.settings import get_settings
 
@@ -122,3 +123,65 @@ def test_every_version_tells_players_something():
     changelog._read.cache_clear()
     empty = [v["version"] for v in changelog.released_versions() if not v["markdown"].strip()]
     assert not empty, f"versions with nothing for players in CHANGELOG.md: {empty}"
+
+
+def _notices(db):
+    db.rollback()
+    return [(n.payload["version"], n.status) for n in db.scalars(select(Notification).where(Notification.kind == "new_version").order_by(Notification.id))]
+
+
+def _announce(db):
+    db.rollback()
+    while changelog.announce(db, limit=1):  # in steps, as the worker does
+        pass
+
+
+def test_a_notice_once_per_version_with_new_functions(register, release, db):
+    release("v1.1.0")
+    register("Ana")
+    _announce(db)
+    assert _notices(db) == []  # a new account knows the version it came with
+    release("v1.2.0")
+    _announce(db)
+    _announce(db)
+    assert _notices(db) == [("v1.2.0", "pending")]
+    release("v1.3.0")  # another one before the first left: only the newest goes
+    _announce(db)
+    assert _notices(db) == [("v1.2.0", "skipped"), ("v1.3.0", "pending")]
+    db.query(Notification).delete()  # the outbox is purged after some days: still told
+    db.commit()
+    _announce(db)
+    assert _notices(db) == []
+    note = Notification(user_id=1, kind="new_version", payload={"version": "v1.3.0"}, dedup_key="x")
+    message = Dispatcher(notifiers={}).build_message(note, db.scalar(select(User)))
+    assert message.url.endswith("/news") and "v1.3.0" in message.body
+
+
+def test_no_notice_for_whoever_read_the_news_or_for_small_fixes(register, release, db, tmp_path):
+    release("v1.1.0")
+    register("Ana")
+    c = register("Bea")
+    release("v1.2.0")
+    c.post(f"{API}/me/news-seen")
+    _announce(db)
+    assert _notices(db) == [("v1.2.0", "pending")]  # only Ana's
+    fix = CHANGELOG.replace("## [v1.2.0]", "## [v1.2.1] — 2026-11-30\n\n- Un arreglo.\n\n## [v1.2.0]")
+    (tmp_path / "CHANGELOG.md").write_text(fix, encoding="utf-8")
+    release("v1.2.1")
+    assert changelog.to_announce() == "v1.2.0"
+    _announce(db)
+    assert _notices(db) == [("v1.2.0", "pending")]
+    # Ana reads them while the notice waits: it does not go
+    db.execute(update(User).values(last_seen_version="v1.2.1", quiet_start=None, quiet_end=None))
+    db.commit()
+    Dispatcher(notifiers={}).process_pending(db)
+    assert _notices(db) == [("v1.2.0", "skipped")]
+
+
+@pytest.mark.parametrize("version", ["dev", "sha-1234abc"])
+def test_no_notice_from_a_test_build(register, release, db, version):
+    release("v1.1.0")
+    register("Ana")
+    release(version)
+    _announce(db)
+    assert _notices(db) == []

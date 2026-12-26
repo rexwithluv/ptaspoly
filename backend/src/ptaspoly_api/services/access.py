@@ -17,7 +17,8 @@ from ..db import utcnow
 from ..i18n import t
 from ..models import AccessRequest, Invitation, User
 from ..notifications.base import Delivery, Message, Notifier, Recipient
-from ..notifications.dispatcher import enqueue
+from ..notifications.dispatcher import tell_admins
+from ..notifications.mail import compose
 from ..security import new_code, new_token, token_hash
 from ..settings import Settings, get_settings
 
@@ -59,16 +60,8 @@ def confirm(db: Session, token: str) -> AccessRequest | None:
     req.status, req.confirmed_at, req.token_hash = "pending", now, None
     req.mail = req.mail_link = None  # the confirmation e-mail did its job
     db.flush()
-    _tell_admins(db, now)
+    tell_admins(db, "access_requests", pending_count(db))
     return req
-
-
-def _tell_admins(db: Session, now) -> None:
-    """At most one notice a day per admin: «there are N requests waiting»."""
-    n = pending_count(db)
-    admins = db.scalars(select(User.id).where(User.is_admin.is_(True), User.disabled_at.is_(None))).all()
-    for admin_id in admins:
-        enqueue(db, admin_id, "access_requests", {"n": n}, f"access_requests:{admin_id}:{now.date().isoformat()}")
 
 
 def approve(db: Session, req: AccessRequest, admin: User) -> Invitation:
@@ -94,14 +87,11 @@ def _queue_mail(req: AccessRequest, which: str, link: str) -> None:
 def build_message(req: AccessRequest, settings: Settings) -> Message:
     loc, app, link = req.locale, settings.app_name, req.mail_link or settings.public_url
     key = f"access_{req.mail}"
-    text = "\n\n".join([
-        t(loc, "email.greeting", name=req.display_name),
-        t(loc, f"{key}.body", link=link, app=app, days=INVITATION_LIFETIME.days),
-        t(loc, "email.signature", app=app),
-    ])
     subject = t(loc, f"{key}.subject", app=app)
-    return Message(title=subject, body=text, url=link, subject=subject, email_text=text,
-                   extra={"button": t(loc, f"{key}.button", app=app)})
+    body = t(loc, f"{key}.body", app=app)
+    return Message(title=subject, body=body, url=link, subject=subject,
+                   mail=compose(settings, loc, req.display_name, t(loc, f"{key}.title", app=app), body,
+                                t(loc, f"{key}.button"), link, note=t(loc, f"{key}.note", days=INVITATION_LIFETIME.days)))
 
 
 def send_mails(db: Session, notifier: Notifier | None, settings: Settings | None = None, limit: int = 20) -> int:

@@ -4,10 +4,10 @@ import json
 import re
 import secrets
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, available_timezones
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, Path, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -17,24 +17,29 @@ from ptaspoly_engine import Dice
 
 from ..db import get_db, utcnow
 from ..deps import get_dice
-from ..models import PIECES, Game, GameParticipant, NotificationPreference, User, UserSession
+from ..models import COUNTS, PIECES, Game, GameParticipant, NotificationPreference, User, UserSession
 from ..notifications.dispatcher import GAME_KINDS, preferences
 from ..security import (
     check_rate_limit,
     clear_session_cookie,
-    create_session,
+    get_account_user,
     get_current_session,
     get_current_user,
     hash_password,
     log_security_event,
+    must_verify,
     password_problem,
+    renew_session,
     revoke_sessions,
     verify_password,
 )
+from ..services import achievements, feedback
 from ..services import friends as friends_svc
+from ..services import home as home_svc
 from ..services import two_factor as tf
 from ..services.accounts import (
     accept_legal,
+    correct_address,
     delete_account,
     export_user_data,
     pending_legal,
@@ -42,6 +47,8 @@ from ..services.accounts import (
 )
 from ..services.changelog import parse_version, unseen
 from ..services.games import AWAY_TURN_MINUTES, error
+from ..services.profiles import COVERS
+from ..services.stats import all_numbers, player_stats
 from ..settings import get_settings
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -110,6 +117,9 @@ def serialize_me(db: Session, user: User) -> dict:
         "id": user.id,
         "email": user.email,
         "email_verified": user.email_verified_at is not None,
+        # the day the days to confirm it are over (only while it is pending), and whether they are
+        "verify_by": user.verify_by.isoformat() if user.verify_by and not user.email_verified_at else None,
+        "must_verify": must_verify(user),
         "display_name": user.display_name,
         "piece": user.piece,
         "avatar_color": user.avatar_color,
@@ -118,6 +128,8 @@ def serialize_me(db: Session, user: User) -> dict:
         "legal_pending": pending_legal(db, user),
         "news": [v["version"] for v in unseen(user.last_seen_version)],
         "friend_requests": friends_svc.requests_waiting(db, user),
+        "to_claim": achievements.to_claim(db, user),
+        "feedback_replies": feedback.replies_waiting(db, user),
         "push_available": s.push_enabled,
         "email_available": s.email_enabled,
         "ui_prefs": {**DEFAULT_UI, **(user.ui_prefs or {}), "theme": known_skin((user.ui_prefs or {}).get("theme", "tradicional"))},
@@ -127,6 +139,11 @@ def serialize_me(db: Session, user: User) -> dict:
         "away_until": user.away_until.isoformat() if user.away_until else None,
         "address": user.address,
         "pronouns": user.pronouns,
+        "motto": user.motto,
+        "cover": user.cover,
+        "profile_hidden": user.profile_hidden or [],
+        "frame": user.frame,
+        "title": user.title,
         "username": user.username,
         "username_suggestion": None if user.username else suggest_username(db, user),
         "two_factor": user.totp_enabled_at is not None,
@@ -161,6 +178,8 @@ class UiPrefs(BaseModel):
     narrator_voice: bool = False  # read the narration aloud
     text: Literal["normal", "large", "xlarge"] = "normal"  # text size (#79)
     contrast: bool = False  # high contrast (#79)
+    hide_adult: bool = False  # +18 boards out of «Nueva partida» and «Buscar partida» (#23)
+    festive: bool = True  # dressed up on the holidays: snow in Nadal, confetti in Entroido…
     chat_order: Literal["old_first", "new_first"] = "old_first"  # newest at the bottom (as always) or on top
     chat_box: Literal["bar", "card"] = "bar"  # the box to write: a tray at the foot of the chat, or a card
     # your properties in a game (#184): the list, title deeds by group, cards with buttons, or a pile per group
@@ -191,6 +210,12 @@ class ProfileIn(BaseModel):
     address: Literal["f", "m", "n"] | None = None
     pronouns: str | None = Field(default=None, max_length=20)  # "" clears them
     username: str | None = Field(default=None, max_length=20)
+    motto: str | None = Field(default=None, max_length=80)  # "" clears it
+    cover: str | None = Field(default=None, max_length=20)  # the four of everyone, or one that you have won
+    frame: str | None = Field(default=None, max_length=20)  # prizes of the achievements; "" takes them off
+    title: str | None = Field(default=None, max_length=20)
+    showcase: list[str] | None = Field(default=None, max_length=achievements.SHOWCASE)  # [] leaves it to the app
+    profile_hidden: list[Literal["numbers", "games", "medals"]] | None = Field(default=None, max_length=8)
 
 
 class PasswordIn(BaseModel):
@@ -222,35 +247,71 @@ class LegalIn(BaseModel):
 
 
 @router.get("")
-def get_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_me(user: User = Depends(get_account_user), db: Session = Depends(get_db)):
     return serialize_me(db, user)
 
 
 @router.get("/stats")
 def my_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Your own numbers (#78, #79): games, wins, rent collected, best street and on-time streak."""
-    from ..services.stats import player_stats
-
     return player_stats(db, user, utcnow())
 
 
-@router.get("/home")
+@router.get("/numbers")
+def my_numbers(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """All your numbers, by subject (v3)."""
+    return {"name": user.display_name, "mine": True, "numbers": all_numbers(db, user, utcnow())}
+
+
+@router.get("/profile")
+def my_profile(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Your own profile, whole, with what your friends do not see marked in `hidden`."""
+    from ..services.profiles import profile
+
+    return profile(db, user, user, utcnow())
+
+
+@router.get("/plaza")
+def my_plaza(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Home screen (v3): who is in the square, and the news of your games and your friends."""
+    return home_svc.home(db, user, utcnow())
+
+
+@router.get("/home", deprecated=True)
 def my_home(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Home screen (#78): your numbers, the last day's news of your games, and whether today's
-    "O Xornal" is still unread."""
-    from ..services.stats import home_feed
-
-    return home_feed(db, user, utcnow())
+    """The home screen of v2: an app that is still open, or kept by the phone, asks here until it
+    reloads. Its numbers as always, and a quiet day. To be removed in the version after v3.0."""
+    return {"stats": player_stats(db, user, utcnow()), "highlights": [], "games": {}, "paper": False}
 
 
-@router.post("/paper-seen", status_code=status.HTTP_204_NO_CONTENT)
-def paper_seen(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Today's paper was read (or skipped): until tomorrow the home screen opens on the summary."""
-    from ..services.stats import local_today
+@router.get("/achievements")
+def my_achievements(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """All of them, with how far you are, what waits to be claimed and the prizes you have."""
+    return achievements.page(db, user)
 
-    user.last_paper_date = local_today(user, utcnow())
+
+class ClaimIn(BaseModel):
+    keys: list[Annotated[str, Field(max_length=30)]] | None = Field(default=None, min_length=1, max_length=100)  # None: all
+
+
+@router.post("/achievements/claim")
+def claim(body: ClaimIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    prizes = achievements.claim(db, user, body.keys)
     db.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return {"prizes": prizes, "page": achievements.page(db, user)}
+
+
+class ReactionIn(BaseModel):
+    kind: Literal["viva", "jaja", "pesame"] | None = None  # None takes yours off
+
+
+@router.put("/news/{news_id}/reaction")
+def react(news_id: Annotated[str, Path(pattern=r"^a?\d{1,18}$")], body: ReactionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_rate_limit(db, f"news:react:{user.id}", 60, 60)
+    db.commit()
+    out = home_svc.react(db, user, news_id, body.kind)
+    db.commit()
+    return out
 
 
 @router.post("/news-seen")
@@ -296,6 +357,21 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
         user.address = body.address
     if body.pronouns is not None:
         user.pronouns = body.pronouns.strip() or None
+    if body.motto is not None:
+        user.motto = " ".join(body.motto.split()) or None  # one line, however it was pasted
+    if body.cover is not None:
+        if body.cover in COVERS:
+            user.cover = body.cover
+        else:
+            achievements.put_on(db, user, "cover", body.cover or COVERS[0])
+    if body.frame is not None:
+        achievements.put_on(db, user, "frame", body.frame)
+    if body.title is not None:
+        achievements.put_on(db, user, "title", body.title)
+    if body.showcase is not None:
+        achievements.set_showcase(db, user, body.showcase)
+    if body.profile_hidden is not None:
+        user.profile_hidden = sorted(set(body.profile_hidden))
     if body.username is not None:
         name = body.username.strip().lstrip("@").lower()
         if name != user.username:
@@ -327,7 +403,7 @@ def set_away(db: Session, user: User, until: datetime | None) -> None:
         return
     rows = db.scalars(
         select(Game).join(GameParticipant, GameParticipant.id == Game.current_participant_id)
-        .where(Game.status == "active", GameParticipant.user_id == user.id)
+        .where(Game.status == "active", COUNTS, GameParticipant.user_id == user.id)
     )
     for game in rows:
         deadline = now + timedelta(minutes=AWAY_TURN_MINUTES)
@@ -448,8 +524,7 @@ def change_password(
     if problem := password_problem(body.new_password, user.email):
         raise error(problem)
     user.password_hash = hash_password(body.new_password)
-    revoke_sessions(db, user.id)  # including this one: rotate
-    create_session(db, user, request, response)
+    renew_session(db, user, request, response)
     log_security_event(db, request, "password_changed", user.id)
     db.commit()
     return {"ok": True}
@@ -457,22 +532,24 @@ def change_password(
 
 @router.put("/email", status_code=status.HTTP_202_ACCEPTED)
 def change_email(
-    body: EmailChangeIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    body: EmailChangeIn, request: Request, user: User = Depends(get_account_user), db: Session = Depends(get_db)
 ):
     _require_password(db, request, user, body.current_password)
     new_email = body.new_email.strip().lower()
     if db.scalar(select(User.id).where(User.email == new_email)):
         raise error("email_taken", status.HTTP_409_CONFLICT)
-    send_email_token(db, user, "change_email", new_email)
+    check_rate_limit(db, f"change-email:{user.id}", 5, 3600)
+    if user.email_verified_at is None:
+        correct_address(db, user, new_email)
+    else:
+        send_email_token(db, user, "change_email", new_email)
     log_security_event(db, request, "email_change_requested", user.id)
     db.commit()
     return {"ok": True}
 
 
 @router.post("/resend-verification", status_code=status.HTTP_202_ACCEPTED)
-def resend_verification(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    from ..security import check_rate_limit
-
+def resend_verification(user: User = Depends(get_account_user), db: Session = Depends(get_db)):
     if user.email_verified_at is None:
         check_rate_limit(db, f"resend:{user.id}", 3, 3600)
         send_email_token(db, user, "verify")
@@ -546,14 +623,14 @@ def set_notification_prefs(body: PrefsIn, user: User = Depends(get_current_user)
 
 
 @router.post("/legal-acceptances")
-def accept_documents(body: LegalIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def accept_documents(body: LegalIn, user: User = Depends(get_account_user), db: Session = Depends(get_db)):
     accept_legal(db, user, list(body.documents))
     db.commit()
     return serialize_me(db, user)
 
 
 @router.get("/export")
-def export_data(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def export_data(user: User = Depends(get_account_user), db: Session = Depends(get_db)):
     data = export_user_data(db, user)
     return Response(
         content=json.dumps(data, ensure_ascii=False, indent=2),
@@ -566,7 +643,7 @@ def export_data(user: User = Depends(get_current_user), db: Session = Depends(ge
 def delete_me(
     body: PasswordConfirmIn,
     request: Request,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_account_user),
     db: Session = Depends(get_db),
     dice: Dice = Depends(get_dice),
 ):

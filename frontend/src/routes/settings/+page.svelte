@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toast } from '$lib/toast.svelte';
   /*
    * Settings (#111): how the app works for you. Who you are lives in the profile.
    * A phone opens on an index that already says how each thing is set; each row leads to its own
@@ -7,7 +8,6 @@
    * Every choice is saved by itself; the password, the email and deleting the account, with a button.
    */
   import { onMount, tick } from 'svelte';
-  import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { api, API, ApiError } from '$lib/api';
@@ -17,7 +17,10 @@
   import CheckRow from '$lib/components/CheckRow.svelte';
   import CopyLink from '$lib/components/CopyLink.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
+  import Field from '$lib/components/Field.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import InviteApp from '$lib/components/InviteApp.svelte';
+  import PasswordField from '$lib/components/PasswordField.svelte';
   import PasswordMeter from '$lib/components/PasswordMeter.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import PropsViewPreview from '$lib/components/PropsViewPreview.svelte';
@@ -25,11 +28,12 @@
   import Segmented from '$lib/components/Segmented.svelte';
   import TwoFactor from '$lib/components/TwoFactor.svelte';
   import { describeAgent } from '$lib/device';
+  import { FormErrors } from '$lib/form-errors.svelte';
   import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
   import { PROPS_VIEWS } from '$lib/propsview';
   import { currentSubscription, pushSupported } from '$lib/push';
   import { serialQueue } from '$lib/serial';
-  import { session, setMe } from '$lib/session.svelte';
+  import { leave, loadMe, session, setMe } from '$lib/session.svelte';
   import { sectionOf, SECTIONS, type SectionId } from '$lib/settings';
   import { setUi, SKINS, ui, type UiPrefs } from '$lib/theme.svelte';
 
@@ -92,6 +96,14 @@
     try { await fn(); if (ok) msg = t(ok); }
     catch (err) { error = errorMessage(err instanceof ApiError ? err.code : undefined); }
   }
+  /** a form of its own: what is wrong with a field goes under it, and the rest on top, as always */
+  async function send(e: SubmitEvent, errors: FormErrors, fn: () => Promise<unknown>, ok?: string) {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    error = null; msg = null; errors.clear();
+    try { await fn(); if (ok) msg = t(ok); }
+    catch (err) { await errors.show(err, form); error = errors.top; }
+  }
 
   // ---- appearance
   const SWATCH: Record<string, string[]> = {
@@ -102,8 +114,8 @@
   };
   /** each skin's name is written in its own display font, as a preview */
   const SKIN_FONT: Record<string, string> = {
-    tradicional: "'Abril Fatface', serif", casina: "'Fraunces', serif",
-    burbuja: "'Baloo 2', sans-serif", rua: "'Space Grotesk', sans-serif"
+    tradicional: "400 1.15em 'Abril Fatface', serif", casina: "900 1.15em 'Fraunces', serif",
+    burbuja: "800 1.15em 'Baloo 2', sans-serif", rua: "700 1.15em 'Space Grotesk', sans-serif"
   };
   const opts = <const T extends string>(prefix: string, values: readonly T[]) => values.map((value) => ({ value, label: t(`${prefix}.${value}`) }));
 
@@ -112,7 +124,8 @@
   const NOTICES: { title: string; kinds: string[] }[] = [
     { title: 'notices.turns', kinds: ['your_turn', 'turn_reminder'] },
     { title: 'notices.game', kinds: ['game_started', 'game_finished', 'trade_offer', 'trade_result', 'auction_opened', 'auction_won', 'chat_mention'] },
-    { title: 'notices.friends', kinds: ['game_invite', 'friend_request', 'friend_accepted', 'friend_invite'] }
+    { title: 'notices.friends', kinds: ['game_invite', 'friend_request', 'friend_accepted', 'friend_invite'] },
+    { title: 'notices.app', kinds: ['new_version', 'feedback_reply'] }
   ];
   let prefs = $state<Pref[]>([]);
   const channels = $derived(me.email_available ? ['push', 'email'] : ['push']);
@@ -152,18 +165,18 @@
   let pw = $state({ current_password: '', new_password: '' });
   let em = $state({ current_password: '', new_email: '' });
   let del = $state('');
-  let invite = $state<string | null>(null);
-  const changePassword = () => run(async () => { await api('/me/password', { method: 'PUT', body: pw }); pw = { current_password: '', new_password: '' }; sessions = await api('/me/sessions'); }, 'profile.saved');
-  const changeEmail = () => run(async () => { await api('/me/email', { method: 'PUT', body: em }); }, 'profile.email_change_sent');
+  const pwErrors = new FormErrors(['current_password', 'new_password'], { password: 'new_password' });
+  const emErrors = new FormErrors(['current_password', 'email'], { new_email: 'email' });
+  const delErrors = new FormErrors(['password'], { current_password: 'password' });
+  const changePassword = (e: SubmitEvent) => send(e, pwErrors, async () => { await api('/me/password', { method: 'PUT', body: pw }); pw = { current_password: '', new_password: '' }; sessions = await api('/me/sessions'); }, 'profile.saved');
+  const changeEmail = (e: SubmitEvent) => send(e, emErrors, async () => { await api('/me/email', { method: 'PUT', body: em }); if (!me.email_verified) await loadMe(); }, 'profile.email_change_sent');
   const resend = () => run(() => api('/me/resend-verification', { method: 'POST' }), 'welcome.verify_email');
   const closeOthers = () => run(async () => { await api('/me/sessions/close-others', { method: 'POST' }); sessions = sessions.filter((s) => s.current); }, 'profile.saved');
   const closeSession = (id: number) => run(async () => { await api(`/me/sessions/${id}`, { method: 'DELETE' }); sessions = sessions.filter((s) => s.id !== id); });
-  const createInvite = () => run(async () => { invite = (await api('/invitations', { method: 'POST', body: { max_uses: 1, expires_days: 7 } })).link; });
-  const deleteAccount = () => run(async () => {
+  const deleteAccount = (e: SubmitEvent) => send(e, delErrors, async () => {
     await api('/me', { method: 'DELETE', body: { password: del } });
-    setMe(null);
-    alert(t('profile.deleted'));
-    goto(`${base}/login`);
+    toast(t('profile.deleted'), 'good');
+    leave('/hello');
   });
 
   onMount(() => {
@@ -210,7 +223,7 @@
       {#each SKINS as skin (skin)}
         <button type="button" role="radio" aria-checked={ui.theme === skin} class="skin plain" class:on={ui.theme === skin} onclick={() => set({ theme: skin })}>
           <span class="sw">{#each SWATCH[skin] as c (c)}<i style="background:{c}"></i>{/each}</span>
-          <strong style="font-family: {SKIN_FONT[skin]}; font-size: 1.15em">{t(`theme.${skin}`)}</strong>
+          <strong style="font: {SKIN_FONT[skin]}">{t(`theme.${skin}`)}</strong>
           <span class="muted small">{t(`theme.${skin}.desc`)}</span>
         </button>
       {/each}
@@ -224,6 +237,7 @@
     </Segmented>
     <CheckRow label={t('appearance.contrast')} help={t('appearance.contrast_help')} checked={ui.contrast} onchange={(contrast) => set({ contrast })} />
     <CheckRow label={t('appearance.motion')} help={t('appearance.motion_help')} checked={ui.motion === 'reduced'} onchange={(on) => set({ motion: on ? 'reduced' : 'full' })} />
+    <CheckRow label={t('appearance.festive')} help={t('appearance.festive_help')} checked={ui.festive} onchange={(festive) => set({ festive })} />
   </div>
   <div class={card} id="p-language">
     <h3>{t('settings.language')}</h3>
@@ -232,6 +246,10 @@
 {/snippet}
 
 {#snippet play()}
+  <div class={card}>
+    <h3>{t('settings.group.boards')}</h3>
+    <CheckRow label={t('appearance.hide_adult')} help={t('appearance.hide_adult_help')} checked={ui.hide_adult} onchange={(hide_adult) => set({ hide_adult })} />
+  </div>
   <div class={card}>
     <h3>{t('settings.group.pace')}</h3>
     <Segmented label={t('appearance.speed')} name="speed" value={ui.speed} onchange={(speed) => set({ speed })} options={opts('speed', ['normal', 'slow', 'step'])} />
@@ -340,18 +358,22 @@
 {/snippet}
 
 {#snippet security()}
-  <form class={card} onsubmit={(e) => { e.preventDefault(); changePassword(); }}>
+  <form class={card} onsubmit={changePassword}>
     <h3>{t('profile.password')}</h3>
-    <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" required bind:value={pw.current_password} /></label>
-    <label>{t('profile.new_password')}<input type="password" autocomplete="new-password" minlength="10" required bind:value={pw.new_password} /><PasswordMeter password={pw.new_password} /></label>
+    <PasswordField label={t('profile.current_password')} error={pwErrors.of('current_password')} autocomplete="current-password" required bind:value={pw.current_password} />
+    <PasswordField label={t('profile.new_password')} error={pwErrors.of('new_password')} autocomplete="new-password" minlength={10} required bind:value={pw.new_password}>
+      {#snippet after()}<PasswordMeter password={pw.new_password} />{/snippet}
+    </PasswordField>
     <button class="secondary">{t('profile.change_password')}</button>
   </form>
   {#if me.email_available}
-    <form class={card} onsubmit={(e) => { e.preventDefault(); changeEmail(); }}>
+    <form class={card} onsubmit={changeEmail}>
       <h3>{t('profile.email')}</h3>
       <p class="muted small mail">{t('profile.email_now', { email: me.email })}</p>
-      <label>{t('profile.new_email')}<input type="email" autocomplete="email" required bind:value={em.new_email} /></label>
-      <label>{t('profile.current_password')}<input type="password" autocomplete="current-password" required bind:value={em.current_password} /></label>
+      <Field label={t('profile.new_email')} error={emErrors.of('email')}>
+        {#snippet children(a)}<input {...a} type="email" autocomplete="email" required bind:value={em.new_email} />{/snippet}
+      </Field>
+      <PasswordField label={t('profile.current_password')} error={emErrors.of('current_password')} autocomplete="current-password" required bind:value={em.current_password} />
       <button class="secondary">{t('profile.change_email')}</button>
     </form>
   {/if}
@@ -373,8 +395,7 @@
 {#snippet inviting()}
   <div class="{card} wide">
     <p>{t('profile.invite_help')}</p>
-    <div><button class="secondary" onclick={createInvite}>{t('lobby.create_invite')}</button></div>
-    {#if invite}<CopyLink value={invite} label={t('admin.link')} autocopy />{/if}
+    <InviteApp label={t('games.invite_friend')} />
   </div>
 {/snippet}
 
@@ -384,10 +405,10 @@
     <p class="muted small">{t('profile.export_help')}</p>
     <div><a class="btn secondary" href="{API}/me/export" download><Icon name="download" /> {t('profile.export')}</a></div>
   </div>
-  <form class={card} onsubmit={(e) => { e.preventDefault(); deleteAccount(); }}>
+  <form class={card} onsubmit={deleteAccount}>
     <h3>{t('profile.delete')}</h3>
     <p class="muted small">{t('profile.delete_help')}</p>
-    <label>{t('profile.delete_confirm')}<input type="password" autocomplete="current-password" bind:value={del} /></label>
+    <PasswordField label={t('profile.delete_confirm')} error={delErrors.of('password')} autocomplete="current-password" bind:value={del} />
     <div><button class="quiet danger" disabled={!del}><Icon name="alert" />{t('profile.delete')}</button></div>
   </form>
 {/snippet}

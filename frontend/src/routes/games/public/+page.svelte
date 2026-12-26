@@ -7,13 +7,15 @@
   import { APP_NAME } from '$lib/brand';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Piece from '$lib/components/Piece.svelte';
+  import ToneBadge from '$lib/components/ToneBadge.svelte';
+  import type { Tone } from '$lib/types';
   import { errorMessage, loc, t } from '$lib/i18n/index.svelte';
 
   /* «Find a game» (#34): open rooms waiting for people. No matchmaking: you pick one and join. */
   type Room = {
     id: string; name: string; board_id: string; board_name: Record<string, string> | null; board_colors: string[];
     turn_timeout_minutes: number; max_players: number; max_rounds: number | null; creator: string | null;
-    locale: 'es' | 'gl' | null; rules: string[]; created_at: string;
+    locale: 'es' | 'gl' | null; rules: string[]; created_at: string; tone?: Tone | null;
     players: { name: string; piece: string; color: string; bot?: boolean }[];
   };
   let rooms = $state<Room[] | null>(null);
@@ -119,6 +121,7 @@
                 <span>{turn(r.turn_timeout_minutes)}</span>
                 {#if r.locale}<span>{t(`lang.${r.locale}`)}</span>{/if}
               </p>
+              {#if r.tone}<ToneBadge tone={r.tone} />{/if}
               <p class="seats" aria-hidden="true">
                 {#each r.players as p, i (i)}<Piece piece={p.piece} color={p.color} size={22} />{/each}
                 {#each Array(free) as _, i (i)}<span class="seat-free" aria-hidden="true"></span>{/each}

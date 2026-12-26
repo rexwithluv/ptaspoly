@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick, untrack } from 'svelte';
   import { api, ApiError } from '$lib/api';
   import { askConfirm } from '$lib/confirm.svelte';
   import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
@@ -14,6 +15,7 @@
   import MentionPicker from './MentionPicker.svelte';
   import Piece from './Piece.svelte';
   import ReportSheet from './ReportSheet.svelte';
+  import { keepUnsent, unsent } from '$lib/unsent';
 
   /**
    * The game wall. Plain text only (Svelte escapes it); "#Teis" style mentions of a square
@@ -26,7 +28,10 @@
   let { game, board, visible, onread }: { game: Game; board: Board; visible: boolean; onread: () => void } = $props();
   const MAX = 500;
   let messages = $state<WallMessage[]>([]);
-  let text = $state('');
+  // half a message is still there after a look at another tab
+  const gid = untrack(() => game.id);
+  let text = $state(unsent('message', gid) ?? '');
+  $effect(() => keepUnsent('message', gid, text || null));
   let busy = $state(false);
   let list: HTMLOListElement | undefined = $state();
   const lastId = $derived(messages.length ? messages[messages.length - 1].id : 0);
@@ -48,10 +53,8 @@
   async function load() {
     try {
       const fresh = await api<WallMessage[]>(`/games/${game.id}/messages?limit=200`);
-      // follow the new messages only when you were already looking at the newest ones
-      const atNewest = !list || (newFirst ? list.scrollTop < 40 : list.scrollHeight - list.scrollTop - list.clientHeight < 40);
       messages = fresh;
-      if (atNewest) toNewest();
+      if (following) toNewest();
     } catch {
       /* the next activity change retries */
     }
@@ -142,10 +145,25 @@
   /** newest on top (Ajustes): the list is shown upside down and the box to write goes above it */
   const newFirst = $derived(ui.chat_order === 'new_first');
   const shown = $derived(newFirst ? [...messages].reverse() : messages);
-  /** where the newest message is: the bottom of the list, or its top */
-  function toNewest() {
-    queueMicrotask(() => list?.scrollTo({ top: newFirst ? 0 : list.scrollHeight }));
+  /** looking at the newest messages: the list follows them. Reading older ones it stays where it is,
+   * until you write something yourself (#343) */
+  let following = true;
+  function scrolled() {
+    if (list) following = newFirst ? list.scrollTop < 40 : list.scrollHeight - list.scrollTop - list.clientHeight < 40;
   }
+  /** to the newest message, once it is on the page: the bottom of the list, or its top */
+  async function toNewest() {
+    following = true;
+    await tick();
+    list?.scrollTo({ top: newFirst ? 0 : list.scrollHeight });
+  }
+  // the list changes size by itself (the keyboard of a phone, the box to write growing) and says nothing
+  $effect(() => {
+    if (!list) return;
+    const watch = new ResizeObserver(() => following && toNewest());
+    watch.observe(list);
+    return () => watch.disconnect();
+  });
 
   /** "#Teis" → chip when it matches a square's short or full name (accents and case ignored) */
   const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -198,7 +216,8 @@
   {#if messages.length === 0}
     <p class="muted">{t('wall.empty')}</p>
   {:else}
-    <ol bind:this={list} aria-label={t('wall.title')}>
+    <!-- a picture makes its message grow when it loads -->
+    <ol bind:this={list} aria-label={t('wall.title')} onscroll={scrolled} onloadcapture={() => following && toNewest()}>
       {#each shown as m (m.id)}
         {@const who = author(m.author)}
         <li class:mine={m.mine}>

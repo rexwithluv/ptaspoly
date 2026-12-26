@@ -119,7 +119,8 @@ Si algún día interesa, `?since=` permite pasar a SSE sin tocar el modelo.
 | `users` | Cuenta: email, hash argon2id, nombre visible, ficha, color e idioma |
 | `sessions` | Sesiones en servidor. Se guarda el sha256 del token, nunca el token |
 | `invitations`, `invitation_uses` | Registro con invitación (usos máximos y caducidad; opcionalmente ligada a una partida) |
-| `access_requests` | Lista de espera (#27): quien no tiene invitación pide acceso, confirma el correo y la administración le da paso con una invitación de un uso |
+| `server_settings` | Lo que la administración cambia desde la app para todo el servidor, como `registration_open` |
+| `access_requests` | Lista de espera (#27), con el registro cerrado: quien no tiene invitación pide acceso, confirma el correo y la administración le da paso con una invitación de un uso |
 | `email_tokens` | Enlaces de un solo uso: verificar correo, recuperar contraseña, cambiar correo |
 | `legal_acceptances` | Qué versión de los términos y la privacidad aceptó cada usuaria y cuándo |
 | `notification_preferences` | Canal (push o email) por tipo de aviso |
@@ -132,6 +133,7 @@ Si algún día interesa, `?since=` permite pasar a SSE sin tocar el modelo.
 | `auctions`, `auction_bids` | Plazo y pujas selladas de cada subasta (el motor solo guarda la casilla y la puja mínima) |
 | `security_events`, `rate_limit_hits` | Auditoría de seguridad y límite de intentos |
 | `reports` | Denuncias (#130) de un mensaje del mural o de una persona: motivo, estado y qué hizo la administración. Guarda el texto del mensaje tal como era al denunciarlo. Los mensajes ocultados por la administración llevan `game_messages.hidden_at` |
+| `feedback` | El buzón (v3): lo que alguien le cuenta a la administración, con la versión del servidor, y su única respuesta. Se borra con la cuenta de quien lo escribió. |
 
 Columnas nuevas de la fase 2: `games.activity`, `game_participants.last_seen_seq`, y en `users`: `ui_prefs`, `away_until`, `quiet_start`, `quiet_end` y `timezone`.
 

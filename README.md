@@ -5,6 +5,8 @@ Juego de mesa web de compra-venta de propiedades, **por turnos y asíncrono**, p
 > El juego se llama **PtasPoly** y vive en <https://ptaspoly.rexwithluv.dev> (hasta la v1.x se llamaba internamente «casina»; la v2.0 lo cambió en todas partes, ver [docs/MIGRATION-2.0.md](docs/MIGRATION-2.0.md)). Para cambiar el nombre visible hay que tocar dos sitios con el mismo valor:
 > - `PTASPOLY_APP_NAME` en el backend (`deploy/instance.env` o `docker-compose.yml`): emails y avisos push.
 > - `APP_NAME` al construir la imagen del frontend (`build-args` en `.github/workflows/ci.yml`; en local, `PUBLIC_APP_NAME=… npm run build`): la interfaz, la pestaña del navegador y el icono instalado.
+>
+> Si lo sirves en otra dirección, ponla en `SITE_URL` al construir esa misma imagen: es la que usa la tarjeta que sale al compartir un enlace.
 
 ## Qué hay
 
@@ -79,6 +81,7 @@ Pruebas de extremo a extremo (necesitan el stack de Compose levantado con `PTASP
 
 ```bash
 node e2e/smoke.mjs      # todas las pantallas, con axe (accesibilidad AA), en los cuatro temas
+node e2e/flows.mjs      # las formas de entrar: enlaces, invitaciones, contraseña olvidada…
 node e2e/scenarios.mjs  # situaciones de juego: Cruising, deudas, bancarrota, revancha…
 node e2e/layout.mjs     # maquetación de 320 a 1920 px (también escritorio a media pantalla)
 node e2e/screens.mjs    # capturas de cada pantalla en móvil y escritorio, para revisar a ojo

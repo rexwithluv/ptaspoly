@@ -1,0 +1,18 @@
+{
+  "gallega": [
+    ["1", "chance", "Le explicas al camarero que eres de Galicia, como Mia Skylar, y te invita a un licor café. Cobra 50 ptas."],
+    ["2", "chance", "Te preguntan si subes o bajas y contestas «depende». Mia Skylar, también de Galicia, te entendería. Cobra 50 ptas."],
+    ["3", "chance", "Pides una muiñeira después de «CON COLA», por Mia Skylar y por Galicia. Y la ponen. Cobra 50 ptas."],
+    ["4", "chance", "Haces el Camino de Santiago al revés: de la catedral a la barra. Mia Skylar te sella la credencial. Cobra 50 ptas."],
+    ["5", "chance", "Pides un licor café y no tienen. Mia Skylar tampoco se lo perdonaría. Te compensan con 50 ptas."]
+  ],
+  "debate": [
+    ["A", "community", "«¿Tú sabes dónde estoy yo? Sacándome mi segunda carrera», dices, a lo Mia Skylar. Estás en el cuarto oscuro. Retrocede 2 casillas."],
+    ["B", "community", "Te critican en la barra y contestas, a lo Mia Skylar: «Estoy en época de exámenes y esto es un hobby». Retrocede 2 casillas."],
+    ["C", "community", "«A diferencia de ti, que vives de esto», le sueltas al DJ, a lo Mia Skylar. Te quita la canción. Retrocede 2 casillas."],
+    ["D", "community", "«Así que nos callamos», sueltas a lo Mia Skylar. Se hace el silencio en todo el cuarto oscuro. Retrocede 2 casillas."]
+  ],
+  "partido": [
+    ["Ya está en el juego", "community", "Te presentas a las elecciones por el Partido Trakatraísta y pasas la gorra. El resto de la mesa te da 20 ptas cada cual."]
+  ]
+}

@@ -13,6 +13,11 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from sqlalchemy import or_, select, update
+from sqlalchemy.orm import Session
+
+from ..models import Notification, User
+from ..notifications.dispatcher import enqueue
 from ..settings import get_settings
 
 HEADING = re.compile(r"^## \[v(\d+)\.(\d+)\.(\d+)\](?:\s*[—-]\s*(.+))?\s*$")
@@ -95,3 +100,44 @@ def unseen(last_seen: str | None) -> list[dict]:
         if number > seen:
             out.append(v)
     return out
+
+
+def to_announce() -> str | None:
+    """The newest version with new functions (vX.Y.0) up to the running one; small fixes are not announced."""
+    running = parse_version(get_settings().version)
+    if running is None:
+        return None
+    for v in released_versions():
+        number = parse_version(v["version"])
+        if number and number <= running and number[2] == 0 and v["markdown"]:
+            return v["version"]
+    return None
+
+
+def announce(db: Session, limit: int = 200) -> int:
+    """Tell each player once, with a notice, that there is a new version (#339).
+
+    Whoever already read its news hears nothing. If several versions come out before a notice leaves
+    (quiet hours), only the newest goes. In steps of ``limit`` players; returns how many it looked at."""
+    version = to_announce()
+    if version is None:
+        return 0
+    number = parse_version(version)
+    users = list(db.scalars(
+        select(User)
+        .where(or_(User.notified_version.is_(None), User.notified_version != version))
+        .where(User.disabled_at.is_(None))
+        .order_by(User.id).limit(limit).with_for_update(skip_locked=True)
+    ))
+    for user in users:
+        told = parse_version(user.notified_version)
+        user.notified_version = version
+        seen = parse_version(user.last_seen_version)
+        if (seen and seen >= number) or (told and told > number):  # already read, or the server went back
+            continue
+        db.execute(update(Notification).where(
+            Notification.user_id == user.id, Notification.kind == "new_version", Notification.status == "pending"
+        ).values(status="skipped", last_error="newer version"))
+        enqueue(db, user.id, "new_version", {"version": version}, f"new_version:{version}:{user.id}")
+    db.commit()
+    return len(users)

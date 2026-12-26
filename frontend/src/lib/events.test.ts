@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import fixture from './fixtures/events.json';
 import { describeEvent } from './events';
 import { narrate } from './narrator';
-import { i18n, setBoardVoice, t } from './i18n/index.svelte';
-import { loadBoards } from './testing/boards';
+import { es } from './i18n/es';
+import { gl } from './i18n/gl';
+import { boardVoice, i18n, loc, setBoardVoice, t } from './i18n/index.svelte';
+import { boardWithJail, loadBoards, loadJails } from './testing/boards';
 import type { GameEvent, Participant } from './types';
 
 /*
@@ -67,6 +69,23 @@ describe("the board's voice (#109)", () => {
       expect(bad).toEqual([]);
     });
   }
+  // another jail (#294): nothing left of the board's own, in the history, the narrator, the cards and the buttons
+  const JAIL_KEYS = Object.keys(es).filter((k) => k.endsWith('@grandma')).map((k) => k.split('@')[0]);
+  for (const locale of ['es', 'gl'] as const) for (const on of ['default', 'usc']) for (const id of Object.keys(loadJails().jails)) {
+    it(`${locale}: ${on} with the jail ${id} never names the board's own`, () => {
+      i18n.locale = locale;
+      const board = boardWithJail(boards[on], id), voice = boardVoice(board);
+      const texts = [
+        ...events.flatMap((ev) => [ev.player, null].flatMap((me) => [describeEvent(ev, board, participants, me), narrate(ev, board, participants, me)])),
+        ...JAIL_KEYS.flatMap((k) => [1, 2].map((n) => t(k, { voice, who: 'Ana', n, amount: 50, attempt: 1, pick: n }))),
+        ...board.squares.flatMap((s) => [loc(s.name), loc(s.short)]),
+        ...Object.values(board.decks).flatMap((d) => d.cards.flatMap((c) => [loc(c.text), loc(c.alt)]))
+      ];
+      expect(JAIL_KEYS.length).toBeGreaterThan(25);
+      expect(texts.filter((x) => x && /Cruising|\btaxi|[Rr]evisi[óo]n|\btasas|\btaxas/.test(x))).toEqual([]);
+      for (const k of JAIL_KEYS) expect(Object.keys(locale === 'es' ? es : gl)).toContain(`${k}@${id}`);
+    });
+  }
   it('each board keeps its own words, whatever the page around says', () => {
     i18n.locale = 'es';
     const jail = events.find((e) => e.kind === 'went_to_jail')!;
@@ -102,5 +121,15 @@ describe('bankruptcy, explained', () => {
   it('older games, without the figures, read as before', () => {
     i18n.locale = 'es';
     expect(describeEvent(bankrupt({ creditor: 'b', cash_transferred: 0 }), boards.default, people, null)).toBe('Ana entró en bancarrota. Sus bienes pasaron a Bea.');
+  });
+});
+
+describe('a card that quotes someone', () => {
+  it('keeps one pair of «» around it, with its own quotes inside', () => {
+    const [deck, card] = Object.entries(boards.boyberry.decks).flatMap(([k, d]) => d.cards.map((c) => [k, c] as const)).find(([, c]) => c.alt?.es.startsWith('«'))!; // the second phrase: odd plays
+    i18n.locale = 'es';
+    const told = describeEvent({ seq: 3, kind: 'card_drawn', player: 'a', data: { deck, card: card.id }, turn: 1, auto: false, at: '' } as unknown as GameEvent, boards.boyberry, [{ engine_id: 'a', name: 'Ana' }] as unknown as Participant[], null)!;
+    expect(told).toContain('«“');
+    expect(told.match(/«/g)).toHaveLength(1);
   });
 });

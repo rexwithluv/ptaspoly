@@ -2,8 +2,8 @@
   import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME } from '$lib/brand';
   import { onMount } from 'svelte';
-  import { api } from '$lib/api';
-  import { t } from '$lib/i18n/index.svelte';
+  import { api, ApiError } from '$lib/api';
+  import { errorMessage, t } from '$lib/i18n/index.svelte';
   import { currentSubscription, disablePush, enablePush, needsInstallForPush, platform, pushSupported } from '$lib/push';
   import { session } from '$lib/session.svelte';
 
@@ -11,6 +11,7 @@
   let status = $state<'unknown' | 'on' | 'off' | 'denied' | 'unsupported' | 'unavailable' | 'needs_install'>('unknown');
   let testSent = $state(false);
   let busy = $state(false);
+  let error = $state<string | null>(null);
   const plat = platform();
 
   async function check() {
@@ -32,23 +33,25 @@
     return () => { if (perm) perm.onchange = null; document.removeEventListener('visibilitychange', back); };
   });
 
-  async function enable() {
+  /** one thing at a time, and if it fails, it says so under the button */
+  async function run(action: () => Promise<unknown>, failed?: string) {
     busy = true;
+    error = null;
+    testSent = false;
     try {
-      const r = await enablePush();
-      status = r === 'enabled' ? 'on' : r;
+      await action();
+    } catch (e) {
+      error = failed ?? errorMessage(e instanceof ApiError ? e.code : undefined);
     } finally {
       busy = false;
     }
   }
-  async function disable() {
-    await disablePush();
-    status = 'off';
-  }
-  async function test() {
-    await api('/push/test', { method: 'POST' });
-    testSent = true;
-  }
+  const enable = () => run(async () => {
+    const r = await enablePush();
+    status = r === 'enabled' ? 'on' : r;
+  }, t('push.failed'));
+  const disable = () => run(async () => { await disablePush(); status = 'off'; });
+  const test = () => run(async () => { await api('/push/test', { method: 'POST' }); testSent = true; });
 </script>
 
 <div class="stack">
@@ -76,10 +79,10 @@
   {:else if status === 'on'}
     <div class="notice"><Icon name="check" /> {t('welcome.push_on')}</div>
     <div class="row">
-      <button class="secondary small" onclick={test}>{t('welcome.test_push')}</button>
-      <button class="quiet danger small" onclick={disable}><Icon name="alert" />{t('welcome.disable_push')}</button>
+      <button class="secondary small" onclick={test} disabled={busy}>{t('welcome.test_push')}</button>
+      <button class="quiet danger small" onclick={disable} disabled={busy}><Icon name="alert" />{t('welcome.disable_push')}</button>
     </div>
-    {#if testSent}<p class="muted small">{t('welcome.test_sent')}</p>{/if}
+    {#if testSent}<p class="muted small" role="status">{t('welcome.test_sent')}</p>{/if}
   {:else if status === 'denied'}
     <div class="error">{t('welcome.push_denied')}</div>
     <p class="small">{t(`welcome.unblock_${plat === 'ios' ? 'ios' : plat === 'android' ? 'android' : 'desktop'}`, { app: APP_NAME })}</p>
@@ -88,4 +91,5 @@
   {:else if status === 'unavailable'}
     <p class="muted">{t(session.me?.email_available ? 'welcome.push_unavailable' : 'welcome.push_unavailable_no_email')}</p>
   {/if}
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
 </div>

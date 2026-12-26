@@ -1,0 +1,21 @@
+import { chromium, register, api, B, writeFileSync } from './base.mjs';
+const O = '../bb-shots/';
+const b = await chromium.launch(), P = [];
+for (const [n, h] of [['Ana', /En femenino/], ['Bea', /En femenino/], ['Cris', /masculino/]]) P.push(await register(b, n, h));
+const [A, Be, C] = P.map((p) => p.page);
+const mk = async (name) => { const { id } = await api(A, 'POST', '/games', { name, board_id: 'boyberry' }); for (const x of [Be, C]) await api(x, 'POST', `/games/${id}/join`, {}); return id; };
+const lobby = await mk('Sábado en Valverde'), gid = await mk('Sábado en Valverde');
+let g = await api(A, 'POST', `/games/${gid}/start`);
+const ids = Object.fromEntries(g.participants.map((p) => [p.name, p.engine_id])), [a, be, c] = [ids.Ana, ids.Bea, ids.Cris];
+const W = [A, Be, C][['Ana', 'Bea', 'Cris'].indexOf(g.participants.find((p) => p.engine_id === g.state.players[g.state.current].id).name)];
+const own = (o, l) => Object.fromEntries(l.map(([s, level, m]) => [s, { owner: o, level: level ?? 0, mortgaged: !!m }]));
+await api(A, 'POST', `/test/games/${gid}/state`, { players: { [a]: { position: 5, cash: 1240 }, [be]: { position: 14, cash: 860 }, [c]: { position: 24, cash: 530 } },
+  properties: { ...own(a, [['s01', 2], ['s02', 3], ['s09', 5], ['s10', 4], ['s11', 5]]), ...own(be, [['s06'], ['s07', 0, 1], ['s15', 1], ['s16', 2], ['s14', 1]]), ...own(c, [['s18'], ['s19'], ['s21', 5], ['s22', 4]]) } });
+const run = async (x, type, dice) => { if (dice) await api(x, 'POST', '/test/dice', { rolls: [dice] }); await api(x, 'POST', `/games/${gid}/actions`, { type, version: (await api(x, 'GET', `/games/${gid}`)).version }); return api(x, 'GET', `/games/${gid}`); };
+const page = Object.fromEntries([[a, A], [be, Be], [c, C]]), next = (g) => page[g.state.players[g.state.current].id];
+const show = (g) => console.log(g.state.phase, g.state.players[g.state.current].position, g.allowed_actions);
+g = await run(W, 'roll', [2, 1]); show(g); g = await run(W, g.allowed_actions.includes('buy') ? 'buy' : 'end_turn'); show(g);
+if (g.my_turn && g.allowed_actions.includes('end_turn')) g = await run(W, 'end_turn');
+g = await api(A, 'GET', `/games/${gid}`); const N = next(g); g = await run(N, 'roll', g.state.players[g.state.current].id === be ? [3, 1] : [1, 2]); show(g);
+writeFileSync(O + 'set.json', JSON.stringify({ gid, lobby, st: await Promise.all(P.map((p) => p.ctx.storageState())) }));
+console.log(gid, lobby, g?.participants?.map((p) => p.name + ' ' + p.piece + ' ' + p.color).join(' | ')); await b.close();

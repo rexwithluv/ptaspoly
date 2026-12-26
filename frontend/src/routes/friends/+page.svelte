@@ -282,7 +282,7 @@
       <h2 id="h-friends">{t('friends.yours')} <span class="muted small">({data?.friends.length ?? 0})</span></h2>
       <ul class="people">
         {#each data?.friends ?? [] as f (f.friendship_id)}
-          <PersonRow person={f}>
+          <PersonRow person={f} href="{base}/friends/{f.id}">
             <button type="button" class="small secondary" onclick={() => openInvite(f)} aria-label={t('friends.invite_named', { name: f.name })}>{t('friends.invite')}</button>
             {@render more(`f${f.friendship_id}`, f, 'friend', f.friendship_id)}
           </PersonRow>

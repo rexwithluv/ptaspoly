@@ -5,7 +5,7 @@
 | Nombre | Tipo | Para qué | Duración |
 |---|---|---|---|
 | `ptaspoly_session` | Cookie propia (`HttpOnly`, `Secure`, `SameSite=Strict`) | Mantener tu sesión iniciada | {session_days} días desde el último uso, o hasta que cierres la sesión |
-| `ptaspoly.locale`, `ptaspoly.ui`, `ptaspoly.onboarding` | Almacenamiento local del navegador | Recordar el idioma, tus ajustes de interfaz (tema, vista del tablero, sonido, animaciones) y si ya viste la bienvenida | Hasta que lo borres |
+| `ptaspoly.locale`, `ptaspoly.ui`, `ptaspoly.onboarding`, `ptaspoly.practice` | Almacenamiento local del navegador | Recordar el idioma, tus ajustes de interfaz (tema, vista del tablero, sonido, animaciones) si ya viste la bienvenida y qué consejos de la partida de práctica has leído | Hasta que lo borres |
 | Service worker y caché | Almacenamiento del navegador | Que la app cargue rápido y reciba avisos | Hasta que desinstales la app o borres los datos del sitio |
 
 No hay cookies de terceros, ni de analítica, ni de publicidad.

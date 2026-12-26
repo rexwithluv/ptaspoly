@@ -8,5 +8,5 @@
 <div class="narrow stack center" style="margin-top:24px">
   <h1>{page.status === 404 ? t('notfound.title') : t('err.generic')}</h1>
   {#if page.status === 404}<p>{t('notfound.text')}</p>{/if}
-  <p><a class="btn secondary" href="{base}/"><Icon name="back" />{t('notfound.home')}</a></p>
+  <p><a class="btn secondary" href="{base}/"><Icon name="back" />{t('notfound.start')}</a></p>
 </div>

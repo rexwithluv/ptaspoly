@@ -31,12 +31,18 @@ PIECES = (
 LOCALES = ("es", "gl")
 
 
+# the revision of the achievements (services/feats.py): a new account starts up to date
+FEATS_REV = 1
+
+
 class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # until when they can go on without confirming the address (v3); None: no hurry (services.signup)
+    verify_by: Mapped[datetime | None] = mapped_column(DateTime)
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(String(40))
     piece: Mapped[str] = mapped_column(String(20), default="octopus")
@@ -59,16 +65,28 @@ class User(Base):
     address: Mapped[str] = mapped_column(String(1), default="n", server_default="n")
     pronouns: Mapped[str | None] = mapped_column(String(20))  # free text shown next to your name
     username: Mapped[str | None] = mapped_column(String(20), unique=True)  # @nick, lowercase
-    # the last day (in the player's own time zone) they saw "O Xornal" on the home screen (#78)
+    # until v3, the day they last saw "O Xornal"; not used any more (kept so that a rollback still works)
     last_paper_date: Mapped[date | None] = mapped_column(Date)
     # two-step verification (#129): the TOTP secret, encrypted with PTASPOLY_TOTP_KEY; on once confirmed
     totp_secret: Mapped[str | None] = mapped_column(String(255))
     totp_enabled_at: Mapped[datetime | None] = mapped_column(DateTime)
     # the newest app version whose "what's new" this player has seen ("v1.3.0"); None = never
     last_seen_version: Mapped[str | None] = mapped_column(String(20))
+    # the newest version announced to them with a notice (#339); here and not in the outbox, which is purged
+    notified_version: Mapped[str | None] = mapped_column(String(20))
     # friends (#26): a code to share so someone can send you a request without knowing your @nick;
     # made the first time it is needed and changed whenever you want (the old one stops working)
     friend_code: Mapped[str | None] = mapped_column(String(12), unique=True)
+    # the profile your friends see: a phrase, the drawing on top and the parts you hide (services/profiles.py)
+    motto: Mapped[str | None] = mapped_column(String(80))
+    cover: Mapped[str] = mapped_column(String(20), default="vila", server_default="vila")
+    profile_hidden: Mapped[list[str] | None] = mapped_column(JSON)
+    # achievements (services/achievements.py): the prizes being worn, the medals chosen for the profile
+    # and the revision of the list with which this person's were last worked out (0 = never)
+    frame: Mapped[str | None] = mapped_column(String(20))
+    title: Mapped[str | None] = mapped_column(String(20))
+    showcase: Mapped[list[str] | None] = mapped_column(JSON)
+    feats_rev: Mapped[int] = mapped_column(Integer, default=FEATS_REV, server_default="0")
 
 
 class UserSession(Base):
@@ -227,12 +245,18 @@ class Game(Base):
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
     # public room (#34): listed in «Find a game» while it waits for people
     public: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    # a practice game (services.practice): one person and two bots, no clock, no notices, counted nowhere
+    practice: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     participants: Mapped[list[GameParticipant]] = relationship(
         back_populates="game", order_by="GameParticipant.id", cascade="all, delete-orphan"
     )
     auctions: Mapped[list[AuctionRow]] = relationship(order_by="AuctionRow.id", viewonly=True)
     trade_offers: Mapped[list[TradeOfferRow]] = relationship(order_by="TradeOfferRow.id", viewonly=True)
+
+
+# The games that count: every number, achievement, piece of news and list of the past asks for this.
+COUNTS = Game.practice.is_(False)
 
 
 class LobbyRemoval(Base):
@@ -338,6 +362,52 @@ class GameEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class GameFeats(Base):
+    """What each player of a game has done so far, worked out from its events for the achievements (v3).
+
+    Only the worker writes it. It can be thrown away: it is worked out again from the first event."""
+
+    __tablename__ = "game_feats"
+
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), primary_key=True, autoincrement=False)
+    rev: Mapped[int] = mapped_column(Integer)  # of the code that worked it out (services/feats.py)
+    version: Mapped[int] = mapped_column(Integer)  # of the game: another one means that there is more to read
+    seq: Mapped[int] = mapped_column(Integer)  # the last event read
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class Achievement(Base):
+    """A level of an achievement that somebody has reached (v3). Never taken away."""
+
+    __tablename__ = "achievements"
+    __table_args__ = (UniqueConstraint("user_id", "key", "level"),)  # also serves to look up by person
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(30))
+    level: Mapped[int] = mapped_column(Integer, default=1)
+    reached_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)  # when it was written down
+    happened_at: Mapped[datetime | None] = mapped_column(DateTime)  # when they did it, if it was one moment
+    detail: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    quiet: Mapped[bool] = mapped_column(Boolean, default=False)  # from before: it does not make the news
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class NewsReaction(Base):
+    """A reaction to a piece of news of "O Xornal" (v3): one for each person and event or achievement."""
+
+    __tablename__ = "news_reactions"
+    # they also serve to look up by event and by achievement
+    __table_args__ = (UniqueConstraint("event_id", "user_id"), UniqueConstraint("achievement_id", "user_id"))
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("game_events.id", ondelete="CASCADE"))
+    achievement_id: Mapped[int | None] = mapped_column(ForeignKey("achievements.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # viva|jaja|pesame
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class Notification(Base):
     """Transactional outbox: written together with the change that caused it."""
 
@@ -370,6 +440,16 @@ class SecurityEvent(Base):
     # what an administration action was about, e.g. "game:Ab12Cd34"
     detail: Mapped[str | None] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class ServerSetting(Base):
+    """What the administration switches from the app, for the whole server (v3): a name and its value."""
+
+    __tablename__ = "server_settings"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[Any] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class RateLimitHit(Base):
@@ -499,3 +579,28 @@ class Report(Base):
     resolved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime)
     action: Mapped[str | None] = mapped_column(String(20))  # what was done: see services/reports.ACTIONS
+
+
+FEEDBACK_STATUSES = ("open", "answered", "archived")
+
+
+class Feedback(Base):
+    """The mailbox (v3): what someone tells the administration, which can answer it once.
+
+    It goes with the account of whoever wrote it. ``closed_*`` is the answer or the archiving, and
+    ``read_at`` when they read the answer.
+    """
+
+    __tablename__ = "feedback"
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # idea | complaint | bug | praise
+    text: Mapped[str] = mapped_column(String(1000))
+    app_version: Mapped[str | None] = mapped_column(String(40))  # the server's when it was sent
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    status: Mapped[str] = mapped_column(String(10), default="open", index=True)  # see FEEDBACK_STATUSES
+    reply: Mapped[str | None] = mapped_column(String(1000))
+    closed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime)

@@ -220,6 +220,42 @@ def test_reject_cancel_counter_and_expire(register, db):
     assert expire_offers(db) == 1
 
 
+def test_a_counter_offer_answers_whoever_made_the_offer_and_changes_something(register, db):
+    gid, (a, b, c), game = setup_game(register)
+    p = ids(game)
+    for square, owner in (("s01", "Ana"), ("s02", "Bea"), ("s03", "Bea")):
+        give_square(db, gid, square, owner)
+    trades = f"{API}/games/{gid}/trades"
+    offer = a.post(trades, json={"to": p["Bea"]["id"], "give": {"squares": ["s01"], "cash": 200}, "receive": {"squares": ["s02", "s03"]}}).json()
+    assert offer["answers"] is None
+    mirror = {"to": p["Ana"]["id"], "give": {"squares": ["s03", "s02"]}, "receive": {"squares": ["s01"], "cash": 200}, "counter_of": offer["id"]}
+
+    def refused(who, body):
+        r = who.post(trades, json=body)
+        return r.status_code, r.json()["detail"]["code"]
+
+    assert refused(b, mirror) == (422, "counter_same")  # the same trade, in another order
+    assert refused(b, {**mirror, "note": "por favor"}) == (422, "counter_same")
+    assert refused(b, {**mirror, "to": p["Cris"]["id"], "receive": {"cash": 5}}) == (422, "counter_other")
+    assert refused(c, {**mirror, "give": {"cash": 1}, "receive": {"cash": 5}}) == (404, "offer_not_found")  # not theirs to answer
+    db.expire_all()
+    assert [o.status for o in db.scalars(select(TradeOfferRow))] == ["pending"]  # and the offer is still there
+
+    counter = b.post(trades, json={**mirror, "give": {"squares": ["s03"]}, "receive": {"squares": ["s01"], "cash": 150}})
+    assert counter.status_code == 201
+    answers = {"give": {"cash": 0, "squares": ["s02", "s03"], "jail_cards": 0}, "receive": {"cash": 200, "squares": ["s01"], "jail_cards": 0}}
+    assert counter.json()["answers"] == answers
+    seen = {o["id"]: o for o in a.get(trades).json()}
+    assert seen[counter.json()["id"]]["answers"] == answers and seen[offer["id"]]["status"] == "countered"
+    assert c.get(trades).json() == []
+    assert refused(b, {**mirror, "give": {"squares": ["s02"]}}) == (409, "offer_closed")  # answered already
+
+    db.commit()
+    note = db.scalars(select(Notification).where(Notification.kind == "trade_offer").order_by(Notification.id.desc())).first()
+    message = Dispatcher(notifiers={}).build_message(note, db.get(User, note.user_id))
+    assert message.title == "Contraoferta" and "Bea te hace una contraoferta" in message.body
+
+
 # ------------------------------------------------------------------ debts, off-turn, seen
 
 
@@ -369,6 +405,19 @@ def test_rematch_rules_the_old_game_did_not_have(register, db):
     assert again["settings"]["autopilot_after_timeout"] is False
 
 
+def test_a_friend_carries_their_id_while_the_game_goes_on(register):
+    """Their name opens their profile from the game; nobody else's id is shown."""
+    a, b, c = register("Ana"), register("Bea"), register("Cris")
+    fid = a.post(f"{API}/friends/requests", json={"nick": b.get(f"{API}/me").json()["username"]}).json()["friendship_id"]
+    assert b.post(f"{API}/friends/requests/{fid}/accept").status_code == 200
+    gid = a.post(f"{API}/games", json={"name": "Os xoves"}).json()["id"]
+    for p in (b, c):
+        p.post(f"{API}/games/{gid}/join", json={})
+    a.post(f"{API}/games/{gid}/start")
+    seen = {p["name"]: p.get("friend_id") for p in a.get(f"{API}/games/{gid}").json()["participants"]}
+    assert seen == {"Ana": None, "Bea": b.get(f"{API}/me").json()["id"], "Cris": None}
+
+
 def test_rematch_with_friends_who_did_not_play(register, db):
     """«Invitar» in a rematch: the players of before and, below, friends who were not in that game."""
     gid, (a, b, c), _old = _finished(register)
@@ -415,6 +464,13 @@ def test_ui_prefs_props_view(register):
     for view in ("deeds", "cards", "table", "list"):
         assert c.patch(f"{API}/me", json={"ui_prefs": {"props_view": view}}).json()["ui_prefs"]["props_view"] == view
     assert c.patch(f"{API}/me", json={"ui_prefs": {"props_view": "carousel"}}).status_code == 422
+
+
+def test_ui_prefs_festive(register):
+    """The app dresses up on the holidays unless the person turns it off."""
+    c = register("Ana")
+    assert c.get(f"{API}/me").json()["ui_prefs"]["festive"] is True
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"festive": False}}).json()["ui_prefs"]["festive"] is False
 
 
 def test_ui_prefs_keep_what_another_device_changed(register):

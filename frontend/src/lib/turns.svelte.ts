@@ -12,6 +12,8 @@ export type GameRow = {
   unread: number; unread_messages: number; open_auctions: number; incoming_trades: number;
   /** the bank plays your turns in this game («Jugar en automático»), by hand or after a turn ran out */
   autopilot?: boolean;
+  /** a practice game (v3): nobody waits for you in it */
+  practice?: boolean;
   /** running games only: your cash and place by net worth among the players still in */
   my_cash: number | null; my_rank: number | null; players_in: number | null;
   /** the board's group colours, for the little board drawn on each card */
@@ -20,8 +22,9 @@ export type GameRow = {
   board_emblem?: string | null;
 };
 
-/** It is your turn and you play it yourself: on autopilot the bank plays it, nothing to tell you. */
-export const waitsForYou = (g: Pick<GameRow, 'my_turn' | 'autopilot'>) => g.my_turn && !g.autopilot;
+/** It is your turn and you play it yourself: on autopilot the bank plays it, nothing to tell you, and
+ *  in a practice game it is always your turn. */
+export const waitsForYou = (g: Pick<GameRow, 'my_turn' | 'autopilot' | 'practice'>) => g.my_turn && !g.autopilot && !g.practice;
 
 /** Your games, kept fresh while the app is open (issue #53). */
 export const turns = $state<{ games: GameRow[]; loaded: boolean }>({ games: [], loaded: false });

@@ -4,7 +4,7 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/): `vMAYO
 
 - **PARCHE** (`v1.0.1`): arreglos que no cambian nada al desplegar.
 - **MENOR** (`v1.1.0`): funciones nuevas compatibles; se despliega como siempre.
-- **MAYOR** (`v2.0.0`): algo exige un paso al desplegar (un fichero de configuración nuevo, un cambio en el Secret…). Ese paso se explica aquí.
+- **MAYOR** (`v2.0.0`): un estreno grande, o algo que exige un paso al desplegar (un fichero de configuración nuevo, un cambio en el Secret…). Aquí se dice siempre qué hay que hacer al desplegar, aunque sea «nada».
 
 Las partidas en curso nunca cambian de reglas al actualizar, sea cual sea la versión (ver `docs/DESIGN.md`).
 Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
@@ -12,6 +12,142 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
 ## [Sin publicar]
+
+## [v3.0.0] — 2026-12-26
+
+### El BoyBerry
+
+- **Tablero nuevo: BoyBerry.** Una noche en el local, de la calle Valverde a los sofás, con el letrero en neón y la bola de espejos en el centro. Después de cuatro casiñas llega el gloryhole. Los precios y los alquileres son los de siempre.
+- **Y con su propio aspecto.** Mientras tienes abierta una partida del BoyBerry, toda la pantalla se viste de noche y de neón, sea cual sea tu tema. Al salir vuelve el tuyo.
+- **Once fichas que solo salen en ese tablero,** cada una con su color: mora, abanico, bola de espejos, cóctel, antifaz, labios, candado, berenjena, melocotón, salpicadura y tacón. En la sala, «Cambiar ficha» te deja elegir entre las libres.
+- **Aquí se le reza a Lady Gaga.** El Perdón divino tiene su propia confesión, con doce situaciones de noche de fiesta, y sus propias respuestas. Las reglas son las mismas.
+- **Cada carta del BoyBerry tiene dos frases,** y sale una u otra. En «Tableros» puedes leer las dos.
+- **Siete logros que solo se consiguen en el BoyBerry,** con dos portadas, un marco de neón y un título de premio. Y la noche guarda algún secreto más.
+- **El podio, en el escenario:** con su cortina, su bola de espejos y su neón.
+- **Música propia: perreo.** Con su bajo gordo y una voz robótica que suelta algún «uah». Cambia en Cruising, en el cuarto oscuro, al rezar, en las subastas y al final. Como toda la música, está apagada hasta que la actives en Ajustes.
+
+### Inicio y «O Xornal»
+
+- **El Inicio, nuevo: tu gente en una plaza.** Quien te espera, delante y con su frase; después, quien está jugando. La plaza cambia con la hora, algún día orballa y de noche se encienden las farolas. Toca a una amistad para abrir su perfil.
+- **El juego se viste en las fiestas.** En Navidad nieva, hay luces bajo la barra y tu gente lleva gorro; en la noche de Reis, corona. También en Entroido, San Xoán, el Orgullo y Samaín. Empieza y acaba solo, según la fecha. Se apaga en Ajustes, «Apariencia», «Decorar en las fiestas».
+- **«O Xornal» es ahora el tablón de noticias de tu gente.** Victorias, bancarrotas, iglesias y alquileres grandes de tus partidas y de tus amistades, con la más sonada en portada. Ya no sale solo una vez al día.
+- **Reacciona a las noticias** con «¡Viva!», «Jajá» o «Pésame». Una por noticia, y puedes cambiarla o quitarla.
+- **De una partida que no juegas** solo se cuenta lo que hizo tu amistad: ni qué partida es ni con quién. Si no quieres salir, oculta tus últimas partidas en tu perfil.
+- **Tus números ya no están en el Inicio:** ahora viven en tu perfil.
+- **En el móvil, «Buscar partida» y «Nueva partida» van juntos** debajo del título de tus partidas.
+
+### Tu perfil y tus amistades
+
+- **Tu perfil es ahora una página que pueden visitar tus amistades.** Con una portada de tu color, tu ficha, una frase tuya, tus números y tus últimas partidas. Solo la ven ellas, y puedes ocultar los números y las partidas.
+- **El perfil de cada amistad.** Toca su nombre en «Amistades»: verás cómo os va cuando jugáis en la misma partida (victorias, alquileres, subastas y bancarrotas) y podrás retarla a una partida con un botón.
+- **El perfil de tus amistades, desde la partida.** Toca su nombre en la lista de la partida.
+- **Todas tus estadísticas.** Un botón bajo «Tus números» las abre por temas: partidas, dinero, propiedades, tratos y suerte, con lo que más te sale en los dados. También cuentan las partidas de antes, pero no las de práctica. Si ocultas tus números, tampoco se ven estas.
+- **Tu escritura, para compartir.** Una imagen con tu ficha, tu frase y tus números, para mandarla por donde quieras o guardarla. Si ocultas tus números, no salen.
+- **Cuatro portadas para elegir:** la villa, la ría, la noche y el campus. Y una frase de hasta 80 letras.
+
+### Logros
+
+- **Logros: 93, y once son secretos.** Por madrugar, por levantar iglesias, por quedarte sin blanca, por ganar en pocos turnos... Algunos tienen varios niveles. Están en «Logros», en el menú de tu cuenta y en tu perfil, con lo que llevas de cada uno.
+- **Los de tus partidas de antes también cuentan.** La primera vez puedes encontrarte unos cuantos por reclamar.
+- **Reclámalos y llévate el premio:** portadas nuevas para el perfil, marcos para tu ficha y títulos bajo tu nombre. Te los pones al momento o cuando quieras, en «Editar perfil».
+- **Tu vitrina.** Elige tres logros para enseñarlos en tu perfil y en tu escritura. En «Te falta poco» ves los que tienes más cerca.
+- **«O Xornal» cuenta los logros de tu gente.** Los secretos, sin decir cuál es. Si no quieres que se vean los tuyos, ocúltalos en tu perfil.
+
+### En la partida
+
+- **Aprende jugando.** Una partida de práctica con dos bots que contestan al momento, sin reloj y con un consejo la primera vez que pasa cada cosa. Diez rondas, y la dejas cuando quieras. Se ofrece al crear la cuenta, en el Inicio si aún no has jugado, y en «Cómo se juega». No cuenta para tus números ni para los logros, ni manda avisos.
+- **Al acabar, un podio en plena fiesta.** Las tres primeras fichas en su escalón, con corona, luces y confeti, y debajo el resto, con cuánto terminó cada quien, quién se arruinó y quién se fue. También en las partidas que ya habías acabado.
+- **Las estadísticas de cada partida.** Alquileres, propiedades, subastas, tratos y suerte de cada quien, y la casilla que más dio. Están siempre en «Historial». Al acabar se suman los **premios de la partida** («El sablazo», «Clientela fija»...) y **cómo fue el patrimonio** ronda a ronda.
+- **Toca cualquier casilla del tablero y te cuenta qué pasa ahí.** En la cárcel ves quién está dentro, cuántos intentos lleva, quién está solo de visita y cómo se sale. También la Salida, los impuestos, las cartas y el Furancho. Y en todas, quién está ahí ahora.
+- **La cárcel, a tu gusto.** Cruising sigue siendo la de siempre, pero al crear la partida puedes cambiarla por la casa de la abuela o por la cárcel de toda la vida. Cambian el nombre, los dibujos y las cartas; las reglas son las mismas.
+- **Se ve para quién es cada tablero.** «Para todo el público», «Subidito de tono» o «+18», al crear la partida, al buscarla y en la sala antes de unirte. Con la casa de la abuela o la cárcel de siempre, el tablero de Tui-Vigo pasa a ser para todo el público.
+- **Y puedes quitar lo +18.** En Ajustes, «Al jugar», marca «Ocultar lo +18» y no lo verás al crear ni al buscar partida. Las que ya juegas siguen ahí.
+- **Contraofertas mucho más claras.** Se abre lo que te ofrecen y lo cambias en una sola pantalla: quitas, añades o tocas el dinero. Lo que cambias queda marcado («antes 200», «añadida», «quitada») y la otra persona lo ve al recibirla. En «Anteriores» ahora se lee qué se ofrecía en cada trato.
+- **Un trato a medias ya no se pierde.** Mira el tablero o el chat y, al volver, sigue como lo dejaste. También las contraofertas y el mensaje que estabas escribiendo.
+- **En el chat, siempre ves lo que acabas de escribir.** Al enviar un mensaje, la lista va hasta él. Si estás leyendo mensajes antiguos y escribe otra persona, no se mueve.
+
+### Tu cuenta
+
+- **Ya no hace falta invitación.** Cualquiera crea su cuenta y empieza a jugar al momento. Las invitaciones siguen funcionando y llevan directas a su partida.
+- **Una portada para quien aún no tiene cuenta.** Cuenta de qué va el juego, con el tablero y los pasos para empezar, y desde ella se crea la cuenta o se entra. Al compartir la dirección sale una tarjeta con su imagen.
+- **El enlace de tu sala vale para todo el mundo.** Quien no tenga cuenta la crea y llega a tu sala, sin buscarla después. Lo mismo al entrar, al recuperar la contraseña y con los enlaces de amistad.
+- **«Ver contraseña»** en todos los campos donde se escribe.
+- **Crear la cuenta es más corto,** y si algo está mal te lo dice junto a su campo. También al entrar, en tu contraseña y tu correo, y en la verificación en dos pasos.
+- **Confirma tu correo.** Hay tres días para hacerlo mientras juegas. Si se pasan, la app te lo pide antes de seguir, y ahí mismo puedes pedir otro enlace o corregir el correo. Si tu cuenta es de antes y no lo confirmaste, tienes siete días.
+- **Las imágenes del chat** se pueden enviar en cuanto confirmas tu correo.
+- **Los correos, con el aspecto del juego.** El botón dice lo que hace («Confirmar mi correo», «Jugar mi turno»), y se leen bien en claro y en oscuro.
+- **Cambian las condiciones y la privacidad:** al entrar te pedirá que las leas y las aceptes. Ahora explican cómo se crea la cuenta, quién ve tu perfil y tus logros y qué sale en «O Xornal».
+
+### Avisos y novedades
+
+- **Un buzón para contar lo que quieras.** Una idea, una queja, algo que falla o algo que te gusta: está en el menú de tu cuenta. Solo lo lee la administración, y si te contesta te llega un aviso y lo lees ahí mismo. El aviso se apaga en Ajustes, y puedes borrar lo que enviaste.
+- **Un aviso cuando hay versión nueva.** Solo si trae novedades de verdad, una vez por versión y nunca en tus horas de silencio. Se apaga en Ajustes, en «Avisos».
+- **Esta versión se estrena con dibujos.** En «Novedades», seis tarjetas con lo más grande y, debajo, la lista completa plegada por apartados.
+- **Las versiones antiguas, recogidas.** «Novedades» abre con lo último y guarda el resto en «Versiones anteriores».
+
+### Arreglado
+
+- Si dos personas cambiaban la contraseña, denunciaban o pedían acceso en el mismo instante, una podía encontrarse un error.
+- Un ajuste recién cambiado, como el tema, podía perderse al salir de la página al momento o sin conexión.
+- Una contraoferta podía acabar en otra persona y cerraba la oferta original.
+- En el móvil, al tocar un nombre de la lista de «@» se cerraba el teclado y la mención no se ponía.
+- La casilla «Salida» se cortaba en el móvil.
+- Una invitación abierta con la sesión iniciada te dejaba en el Inicio. Ahora te lleva a la partida.
+- En un dispositivo nuevo salía otra vez la bienvenida. Ahora solo se ofrecen los avisos, una vez.
+- Si un enlace del correo ha caducado, ahí mismo puedes pedir otro.
+- Si algo falla al activar los avisos, al aceptar las condiciones o al pedir más partidas terminadas, la app lo dice.
+- En el Inicio, si te toca jugar, eso va lo primero.
+- Las subastas que esperan tu puja van antes que lo demás y, en el móvil, la barra de abajo te lleva a ellas.
+- **«Terminar el turno solo» ya funciona siempre.** Antes solo contaba justo después de tirar, así que si comprabas algo o volvías a abrir la partida, no terminaba. Ahora la cuenta atrás sale en cuanto no te queda nada que decidir. Si la paras, o te pones a edificar o a hipotecar, ese turno lo terminas tú.
+- **«Jugar en automático» ya no ocupa media pantalla.** Es una sola línea, siempre en el mismo sitio, para ponerlo y quitarlo cuando quieras.
+- **Con teclado, la barra espaciadora tira los dados.** Menos en el chat o mientras escribes.
+- En «Propiedades», el filtro «Libres» desaparece cuando ya no queda ninguna libre.
+- Al salir de una sala que has creado, la app pregunta antes y dice quién se queda con ella, o que se borra.
+- En la sala, pulsar dos veces seguidas ya no repite la acción.
+- En el móvil, si la partida acaba mientras miras otra pestaña, la barra de abajo te lo dice y te lleva al final.
+- En el móvil, un aviso podía tapar lo que se te estaba preguntando, por ejemplo al aceptar un trato. Ahora sale arriba.
+- Si acabas de crear la cuenta, el Inicio te propone tu primera partida, y no insiste con la de práctica si has dicho «Ahora no».
+- El Inicio enseña las salas en las que esperas cuando no te toca en ninguna partida.
+- Los tratos se leen mejor: «Paseo da Corredoira y 10 ptas», sin una coma en medio.
+- Una sala completa lo dice, en lugar de enseñar un «Unirme» que no funcionaba.
+- Con el tema Burbuja, las casillas del tablero y los botones altos ya no salen ovalados.
+- En la sala, los nombres cortos de los bots caben en una línea en el móvil. Y al invitar amistades, el botón pide que elijas a alguien en lugar de decir «Invitar a 0».
+- Con la letra «Muy grande» en un móvil pequeño, el botón «Jugar» de tus partidas ya no se sale de la pantalla.
+- Con el teclado, lo que tienes seleccionado ya no queda escondido debajo de las barras fijas.
+- Con la verificación en dos pasos, cambiar la contraseña desde el correo ya no te deja entrar sin el código.
+
+### Para quien administra
+
+- **Las solicitudes de acceso se leen bien en el móvil:** los botones van debajo del correo.
+- **La decoración de las fiestas** va por la fecha del dispositivo, sin nada que configurar (`frontend/src/lib/season.ts`). La preferencia es `ui_prefs.festive`, sin migración.
+- **Copias cifradas fuera del servidor,** preparadas y apagadas. Se encienden poniendo cuatro claves en el Secret (`docs/DEPLOY.md`, sección 6). Con el registro abierto conviene, igual que los avisos por si algo se para (sección 7).
+- **Cuentas, por páginas.** «Usuarias» dice cuántas hay y tiene «Ver más», filtros («Sin confirmar» y «Desactivadas») y búsqueda por @nick. Antes se cortaba en 100 sin avisar.
+- **Confirmar un correo a mano,** para quien no reciba el mensaje. Queda en el registro de seguridad.
+- **«Ver su cuenta»** desde una denuncia, y «Anular» en cada invitación.
+- **Con el registro abierto, la sala comparte un solo enlace.** Si lo cierras, vuelven las invitaciones con código.
+- **Las estadísticas de una partida,** en `GET /api/games/{id}/stats` para quien juega y en `GET /api/admin/games/{id}/stats` para administrar. Salen del historial, sin tablas nuevas, y no dicen el patrimonio hasta que la partida acaba.
+- **Rutas nuevas de administración:** `GET /api/admin/accounts`, `POST /api/admin/users/{id}/confirm-email` y `DELETE /api/admin/invitations/{code}`. `GET /api/admin/users` sigue respondiendo y se quitará en la siguiente versión.
+- **En la API,** `POST /api/auth/reset-password` responde `{"two_factor": true}` y no abre sesión si la cuenta tiene verificación en dos pasos, y `POST /api/auth/forgot-password` acepta `next`, una dirección de la propia app.
+- **Los correos** llevan el logo desde `PTASPOLY_PUBLIC_URL`. Para verlos todos sin enviarlos: `backend/scripts/preview_mails.py`.
+- **Al desplegar no hay que hacer nada especial:** `git pull` y `kubectl apply -k .`, como siempre. Se ha ensayado desde la v2.54.1 con partidas reales, también la vuelta atrás.
+- **Los nombres `CASINA_*` siguen valiendo,** aunque se anunció que dejarían de hacerlo en la v3.0. El log avisa de los que queden.
+- **`scripts/rehearse-release.sh`,** nuevo: ensaya en tu ordenador la actualización desde la versión publicada, y la vuelta atrás.
+- **El registro queda abierto al actualizar.** Se cierra en Administración, «Solicitudes», quitando «Registro abierto»; entonces vuelve «Pide acceso». A partir de 200 cuentas nuevas en 24 horas se para solo hasta el día siguiente (`PTASPOLY_OPEN_REGISTRATIONS_PER_DAY`).
+- **Confirmar el correo** solo se exige si hay SMTP configurado, y nunca a las cuentas de administración. Migración `d5b9e3a7c182`: `users.verify_by` (siete días para las cuentas sin confirmar que ya existen) y la tabla `server_settings`.
+- **El buzón, en su pestaña de Administración.** Contesta una vez cada mensaje o archívalo; quien escribió ve la respuesta como del juego, sin tu nombre. Avisa una vez al día como mucho. Lo ya contestado o archivado se borra a los 365 días (`PTASPOLY_RETENTION_FEEDBACK_DAYS`). Migración `e6f1a4c8d293`, con la tabla `feedback`.
+- **Cinco migraciones más:** `b6c8d0e2f4a7`, con tres columnas en `users` (`motto`, `cover` y `profile_hidden`); `681706e91f56`, con la tabla `news_reactions`; `5e9c1a7b3d04`, con las tablas `achievements` y `game_feats` y las columnas de los premios en `users`; `c4e7a1d2b9f6`, con la columna `notified_version`; y `a8d3f0c61e57`, con la columna `games.practice`. No tocan los datos que ya hay.
+- **Tipo de aviso nuevo `new_version`:** push activado y correo desactivado por defecto. Lo manda el worker al arrancar con una versión `vX.Y.0`; los parches no avisan.
+- **Las contraofertas,** en la API: `answers` trae la oferta a la que responden. `POST /api/games/{id}/trades` rechaza las que no cambian nada (`counter_same`) y las que van a otra persona (`counter_other`).
+- **Las cárceles se definen en `config/jails.yaml`,** y sus frases en `lib/i18n/*.ts` con la clave `…@<id>`. No hay migración: cada partida guarda la suya en su copia del tablero.
+- **Los logros los calcula el worker.** Al arrancar lee poco a poco las partidas que ya existen, así que los logros de antes pueden tardar un rato en salir. No hay que hacer nada.
+- **Rutas nuevas de la API:** `GET /api/me/profile` y `GET /api/friends/{id}/profile`, que responde 404 a quien no tiene amistad con esa persona; `GET /api/me/achievements`, `POST /api/me/achievements/claim` y `PUT /api/me/news/{id}/reaction`.
+- **El Inicio se lee ahora de `GET /api/me/plaza`.** `GET /api/me/home` sigue respondiendo a las apps que aún no se han recargado, y se quitará en la siguiente versión. Desaparece `POST /api/me/paper-seen`.
+- **Sube la versión del texto de privacidad (7),** así que cada cuenta la acepta al volver a entrar.
+- **La portada está en `/hello`,** y a ella va quien abre la dirección sin sesión; la app instalada sigue yendo a «Entrar». Lee `GET /api/public/boards`, sin cuenta y con límite por IP, que nunca devuelve los tableros +18. Si sirves el juego en otra dirección, constrúyelo con `SITE_URL` para que la tarjeta al compartir encuentre su imagen.
+- **Partidas de práctica,** en la API: `POST /api/games/practice` y `DELETE /api/games/{id}/practice`. Los bots juegan en la misma petición. No salen en las cifras de administración y el worker las borra tras 7 días sin tocarlas. Si vuelves a la versión anterior, las que haya quedan como abandonadas.
+- **Las fichas del BoyBerry se guardan por partida,** como hasta ahora: no necesitan migración.
+- **Librerías al día:** Svelte 5.63, DOMPurify 3.5.2, marked 18.4.2 y `actions/cache` 6.
+- **Pruebas en paralelo.** El CI reparte las pruebas largas entre varias máquinas, y un solo trabajo, «all tests», dice si todo ha pasado. Con variables como `SMOKE_PARTS` o `LAYOUT_PART` se puede pasar solo una parte en local (ver `CLAUDE.md`).
 
 ## [v2.54.1] — 2026-12-24
 
@@ -500,7 +636,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - Si alguien pide revancha de una partida antigua del tablero de Tui, la revancha se juega en la Diócesis Tui-Vigo.
 
 ### Para quien administra
-- **Migración automática** (`c7d9e1f3a5b8`). Al arrancar, `alembic upgrade head` renombra en las partidas guardadas los iconos de antes de la v1.10.0 (`disco` pasa a `lamp`, `clover` a `star`). No cambia el esquema y no hay que hacer nada.
+- **Migración automática** (`681706e91f56`). Al arrancar, `alembic upgrade head` renombra en las partidas guardadas los iconos de antes de la v1.10.0 (`disco` pasa a `lamp`, `clover` a `star`). No cambia el esquema y no hay que hacer nada.
 - **Fuera el tablero de Tui** (`config/boards/tui.yaml` y sus dos mazos). Llevaba retirado desde la v1.10.0, y sus partidas siguen jugándose con la copia del tablero que guarda cada una. Ya no se pueden crear partidas nuevas en Tui, tampoco por la API.
 - **Fuera el código viejo:**
   - la traducción de nombres de iconos y de temas antiguos en el navegador (los temas guardados ya se convirtieron en la v1.10.0);

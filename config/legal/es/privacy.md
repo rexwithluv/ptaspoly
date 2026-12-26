@@ -1,6 +1,6 @@
 # Política de privacidad
 
-_Última actualización: 22 de diciembre de 2026._
+_Última actualización: 24 de diciembre de 2026._
 
 **{app}** es un juego de mesa por turnos para jugar con tu gente: sin ánimo de lucro, sin publicidad y sin dinero real. Es solo para mayores de 18 años.
 
@@ -11,13 +11,17 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Dato | Para qué | Base legal |
 |---|---|---|
 | Correo electrónico | Iniciar sesión, recuperar la contraseña y, si lo activas, avisarte de tu turno | Ejecución del servicio que pides (art. 6.1.b RGPD) |
-| Si pides acceso sin invitación: correo, nombre, idioma y fechas de la solicitud | Que confirmes que el correo es tuyo y, si te damos paso, enviarte el enlace para crear la cuenta | Medidas precontractuales a petición tuya (art. 6.1.b RGPD) |
+| Si el registro está cerrado y pides acceso: correo, nombre, idioma y fechas de la solicitud | Que confirmes que el correo es tuyo y, si te damos paso, enviarte el enlace para crear la cuenta | Medidas precontractuales a petición tuya (art. 6.1.b RGPD) |
 | Contraseña (solo un *hash* argon2id, nunca la contraseña en claro) | Proteger tu cuenta | Ejecución del servicio |
 | Si activas la verificación en dos pasos: la clave de tu app de autenticación (cifrada) y tus códigos de recuperación (solo un *hash*) | Comprobar que eres tú al entrar | Ejecución del servicio |
 | Nombre visible, ficha, color e idioma | Mostrarte en las partidas | Ejecución del servicio |
 | Nombre de usuario (@nick), cómo quieres que te tratemos y tus pronombres, si los pones (todo opcional) | Identificarte sin enseñar tu correo y hablarte como prefieres | Ejecución del servicio |
 | Partidas, jugadas e historial | Que el juego funcione | Ejecución del servicio |
+| Lo que pasa en tus partidas (ganar, arruinarte, un alquiler grande, una iglesia…) y tus reacciones en «O Xornal» | Contarlo en el Inicio de quien juega contigo y de tus amistades | Ejecución del servicio |
+| Tu perfil: portada, frase (opcional), desde cuándo juegas, tus números y tus últimas partidas | Que lo vean tus amistades | Ejecución del servicio |
+| Tus logros: cuáles has conseguido, cuándo y con qué jugada (por ejemplo, la hora de un turno), y los premios que llevas puestos | Que veas tu progreso y que tus amistades vean los que has conseguido | Ejecución del servicio |
 | Mensajes del chat de cada partida, con las imágenes que envíes | Hablar con el resto de participantes de esa partida | Ejecución del servicio |
+| Lo que dejas en el buzón: el tipo de mensaje, lo que escribas y la respuesta | Que la administración lo lea, te conteste y mejore el juego | Interés legítimo en atender a quien juega y mejorar el juego (art. 6.1.f RGPD) |
 | Denuncias que envías: qué denuncias (un mensaje del chat o a una persona), el motivo, lo que escribas y un extracto del mensaje tal como estaba | Que la administración revise el problema y cuide la convivencia | Interés legítimo en mantener un espacio seguro (art. 6.1.f RGPD) |
 | Personas que bloqueas | No ver sus mensajes en el chat ni coincidir en salas públicas | Ejecución del servicio |
 | Ajustes: tema, vista del tablero, sonido, animaciones, zona horaria, horas de silencio y modo vacaciones | Que la app funcione como la configuraste | Ejecución del servicio |
@@ -27,9 +31,17 @@ Responsable: {controller}. Para cualquier cuestión de privacidad, escribe a **{
 | Registro de seguridad (inicios de sesión, cambios de contraseña…) con la IP truncada | Detectar accesos indebidos | Interés legítimo |
 | Dirección IP completa, durante un día como máximo | Limitar los intentos de acceso y de registro para frenar abusos | Interés legítimo |
 
-No usamos analítica, rastreadores, publicidad ni perfiles. No vendemos ni cedemos datos.
+No usamos analítica, rastreadores, publicidad ni hacemos perfiles comerciales. No vendemos ni cedemos datos.
 
 **Imágenes del chat.** Antes de enviarla, tu dispositivo reduce la imagen y le quita los datos ocultos de la cámara, como el lugar donde se hizo, la fecha o el modelo del móvil; el servidor lo vuelve a comprobar. Se guarda en nuestra base de datos y solo la ven quienes juegan esa partida. Si alguien la denuncia, quien administra la ve para revisar la denuncia y puede borrarla.
+
+**Tu perfil.** Solo lo ven las personas con las que tienes amistad; nadie más puede abrirlo. Tus números y tus últimas partidas salen de las partidas que has jugado, y puedes ocultarlos cuando quieras desde el propio perfil. También ven cómo os va en las partidas que compartís. La imagen de tu escritura se hace en tu dispositivo y no se guarda en el servidor: solo la ve quien tú decidas.
+
+**Tus logros.** Se calculan con las jugadas de tus partidas, también las de antes de que existieran los logros. Tus amistades ven en tu perfil los que has conseguido, y «O Xornal» les cuenta los nuevos; en los que van de la hora, dice a qué hora jugaste. De los secretos solo ven que tienes uno, salvo que también lo hayan conseguido. Puedes ocultarlos desde el perfil: entonces no salen ni en tu perfil ni en «O Xornal».
+
+**El Inicio.** Quien juega contigo y tus amistades te ven en su plaza, por orden de quién espera su jugada, quién está jugando y quién entró hace menos; no se dice cuándo entraste. En «O Xornal» sale lo más sonado de tus partidas. A tus amistades que no juegan esa partida solo les cuenta lo que hiciste tú, sin decir qué partida es ni con quién jugabas, y puedes evitarlo ocultando tus últimas partidas en el perfil. De las reacciones se ve cuántas hay, no de quién son.
+
+**El buzón.** Lo que escribes en el buzón lo lee solo quien administra, con tu nombre, y puede contestarte ahí mismo. Puedes borrar cada mensaje cuando quieras, y su respuesta se borra con él.
 
 **Denuncias y bloqueos.** Puedes denunciar un mensaje del chat o a una persona, y bloquear a alguien. Quien administra lee el mensaje denunciado, y su imagen si la tiene, para revisar la denuncia; la denuncia guarda un extracto del mensaje tal como estaba. A la persona denunciada no se le avisa, y bloquear tampoco avisa a la otra persona.
 
@@ -41,15 +53,20 @@ Solo con quien hace falta para que el servicio funcione (encargados del tratamie
 
 El resto de participantes de una partida ven tu nombre visible, tu @nick y tus pronombres si los pusiste, tu ficha, tus jugadas y tus mensajes del chat en esa partida, con sus imágenes. Nunca ven tu correo.
 
-Quien administra ve el nombre y el correo de las solicitudes de acceso para decidir si da paso, y las denuncias (quién denuncia, a quién y el mensaje denunciado) para revisarlas.
+Tus amistades ven además tu perfil, menos lo que hayas ocultado.
+
+Quien administra ve el nombre y el correo de las solicitudes de acceso para decidir si da paso, y las denuncias (quién denuncia, a quién y el mensaje denunciado) para revisarlas. También los mensajes del buzón, con el nombre de quien los escribe.
 
 ## Cuánto tiempo los guardamos
 - Cuenta y partidas empezadas o terminadas: mientras tengas la cuenta, porque son tu historial y el del resto de participantes.
 - Salas que nunca empezaron: se borran tras {lobby_days} días sin actividad (si nadie entra ni escribe).
+- Tu partida de práctica: hasta que la dejas o empiezas otra, o tras 7 días sin tocarla.
 - Imágenes del chat: se borran {chat_image_days} días después de que termine la partida (o de que se archive), y antes si borras el mensaje o tu cuenta. El texto del mensaje se queda; en lugar de la imagen pone «Imagen caducada».
 - Cuentas que nunca verificaron el correo ni jugaron ninguna partida: se borran a los {unverified_days} días.
 - Solicitudes de acceso: si no confirmas el correo, se borran a los {access_unconfirmed_days} días; si esperan respuesta, se guardan hasta tenerla; ya respondidas, se borran a los {access_decided_days} días.
+- Mensajes del buzón: hasta que los borras; los ya contestados o archivados, {feedback_days} días como mucho.
 - Denuncias: hasta que se revisan; ya revisadas, se borran a los {report_days} días.
+- Reacciones a las noticias: hasta que las quitas, borras tu cuenta o se borra la partida.
 - Bloqueos: hasta que los quitas o borras tu cuenta.
 - Sesiones: hasta que caducan ({session_days} días sin uso) o las cierras.
 - Registro de seguridad: {security_days} días.
@@ -59,7 +76,7 @@ Quien administra ve el nombre y el correo de las solicitudes de acceso para deci
 
 La limpieza es automática y se hace varias veces al día.
 
-Si borras tu cuenta, eliminamos tus datos personales y el texto y las imágenes de tus mensajes del chat. Las denuncias que enviaste se quedan sin tu nombre, y las que hablaban de ti pierden el extracto de tu mensaje. En las partidas compartidas tu plaza queda como «Cuenta borrada», sin nada que te identifique, para que el historial del resto siga teniendo sentido.
+Si borras tu cuenta, eliminamos tus datos personales y el texto y las imágenes de tus mensajes del chat, y lo que dejaste en el buzón. Las denuncias que enviaste se quedan sin tu nombre, y las que hablaban de ti pierden el extracto de tu mensaje. En las partidas compartidas tu plaza queda como «Cuenta borrada», sin nada que te identifique, para que el historial del resto siga teniendo sentido.
 
 ## Tus derechos
 Puedes acceder a tus datos, rectificarlos, suprimirlos, oponerte a su tratamiento, limitarlo y llevártelos (portabilidad):

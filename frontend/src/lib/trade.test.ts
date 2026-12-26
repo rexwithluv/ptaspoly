@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { groupedSquares, tradeable, tradeHints } from './trade';
+import { i18n, loc } from './i18n/index.svelte';
+import { CHIP_RE } from './squares';
+import { changeText, groupedSquares, isSame, listed, sideChange, sideText, tradeable, tradeHints } from './trade';
 import { loadBoards } from './testing/boards';
 import type { GameState, TradeSide } from './types';
 
@@ -47,5 +49,41 @@ describe('tradeHints (#183)', () => {
     const st = state({ [g2a]: { owner: 'me' }, [g2c]: { owner: 'bea' } });
     expect(tradeHints(board, st, 'me', 'bea', side([], 50), side())).toEqual([]);
     expect(tradeHints(board, st, 'me', 'bea', side(), side([g2c]))).toEqual([]);
+  });
+});
+
+describe('a counter-offer says what it changes', () => {
+  const cards = (s: TradeSide, n: number): TradeSide => ({ ...s, jail_cards: n });
+  const say = (ask: [TradeSide, TradeSide], give: [TradeSide, TradeSide]) =>
+    changeText(board, sideChange(...ask), sideChange(...give)).replace(CHIP_RE, (_, id: string) => loc(board.squares.find((s) => s.id === id)!.name));
+  const nothing: [TradeSide, TradeSide] = [side(), side()];
+
+  it('nothing, whatever the order of the squares', () => {
+    expect(isSame(sideChange(side(['s01', 's02'], 50), side(['s02', 's01'], 50)))).toBe(true);
+    expect(isSame(sideChange(side(['s01'], 50), side(['s01'], 40)))).toBe(false);
+    expect(isSame(sideChange(side(), cards(side(), 1)))).toBe(false);
+  });
+  it('the sentence, in both languages', () => {
+    i18n.locale = 'es';
+    expect(say([side(['s05'], 200), side(['s05', 's04'], 100)], [side(['s16']), side(['s09'])]))
+      .toBe('Pides también Rúa Tide y 100 ptas menos. Das Praia da Ladeira en vez de Porta do Sol.');
+    expect(say([side(['s05', 's04']), cards(side(['s05'], 1500), 1)], nothing))
+      .toBe('Ya no pides Rúa Tide. Pides 1.500 ptas más y 1 carta de Cruising más.');
+    expect(say(nothing, [side(['s16']), side(['s09'], 30)])).toBe('Das Praia da Ladeira en vez de Porta do Sol, y 30 ptas más.');
+    expect(say(nothing, [side([], 30), side(['s04', 's05', 's09'], 30)])).toBe('Das también Rúa Tide, Praza do Concello y Praia da Ladeira.');
+    i18n.locale = 'gl';
+    expect(say([side([], 200), side(['s04'], 100)], [side(['s16']), side()])).toBe('Pides tamén Rúa Tide e 100 ptas menos. Xa non dás Porta do Sol.');
+    i18n.locale = 'es';
+  });
+  it('«y» turns into «e» before a name that sounds like i', () => {
+    i18n.locale = 'es';
+    expect(listed(['Bouzas', 'Illas Cíes'])).toBe('Bouzas e Illas Cíes');
+    expect(listed(['Bouzas', 'Hierro'])).toBe('Bouzas y Hierro');
+    expect(listed(['Teis'])).toBe('Teis');
+  });
+  it('one side of a trade in words', () => {
+    i18n.locale = 'es';
+    expect(sideText(board, side())).toBe('');
+    expect(sideText(board, cards(side(['s04'], 200), 2)).replace(CHIP_RE, '$1')).toBe('s04, 200 ptas y 2 cartas de Cruising');
   });
 });

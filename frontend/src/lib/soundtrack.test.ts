@@ -9,7 +9,7 @@ const player = (id: string, extra: Partial<PlayerState> = {}): PlayerState => ({
 });
 function game(extra: Partial<GameState> = {}, rest: Partial<Pick<Game, 'status' | 'auctions'>> = {}) {
   const state = {
-    rules: { starting_cash: 1500, salary: 200, jail_fine: 50, max_rounds: null, unmortgage_interest_pct: 10 },
+    rules: { starting_cash: 1500, salary: 200, jail_fine: 50, max_jail_attempts: 3, max_rounds: null, unmortgage_interest_pct: 10 },
     players: [player('p1'), player('p2')], current: 0, phase: 'awaiting_roll', properties: {}, turn_number: 1, round: 1,
     extra_roll: false, last_roll: null, pending_buy: null, winner: null, ...extra
   } as GameState;
@@ -24,7 +24,7 @@ describe('the board piece', () => {
   });
 
   it('any other board, or none known, sounds like Tui-Vigo', () => {
-    expect(trackFor('boyberry', calm)).toBe('tui');
+    expect(trackFor('sen-lista', calm)).toBe('tui');
     expect(trackFor(undefined, calm)).toBe('tui');
     expect(trackFor('', calm)).toBe('tui');
   });
@@ -75,6 +75,14 @@ describe('moments and their priority', () => {
     expect(momentOf({ ...calm, jailed: true, night: 'other' })).toBe('jail');
     expect(momentOf({ ...calm, night: 'other' })).toBe('night');
     expect(momentOf(calm)).toBeNull();
+  });
+
+  it('the BoyBerry sounds like itself in every moment, and the others as always', () => {
+    const own = { finished: 'bb_end', auction: 'bb_auction', praying: 'bb_pray', jailed: 'bb_jail' };
+    for (const [k, track] of Object.entries(own)) expect(trackFor('boyberry', { ...calm, [k]: true })).toBe(track);
+    for (const night of ['mine', 'other'] as const) expect(trackFor('boyberry', { ...calm, night })).toBe('bb_night');
+    expect(trackFor('boyberry', calm)).toBe('boyberry');
+    expect(['bb_jail', 'bb_night', 'bb_pray', 'bb_auction', 'bb_end'].every((id) => STYLES[id as keyof typeof STYLES].groove)).toBe(true);
   });
 
   it('a board can bring its own piece for a moment', () => {

@@ -6,8 +6,9 @@
    * With «cuando quiera» (streetlights_anytime) you may also go by choice, with no debt: then
    * the fair client pays the salary and a beating leaves you at 0 (rarely, robbed as well).
    */
-  import { t } from '$lib/i18n/index.svelte';
+  import { i18n, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import { lampIcon } from '$lib/icons/square-icon';
 
   let { amount, missing, to, busy, onpick, free = false, salary = 200 }: {
     amount: number; missing: number; to: string | null; busy: boolean; onpick: (choice: number) => void;
@@ -27,7 +28,7 @@
   <div class="three">
     {#each [0, 1, 2] as n (n)}
       <button class="lamp secondary" disabled={busy} onclick={() => onpick(n)}>
-        <Icon name="lamp" size="3.4em" />
+        <Icon name={lampIcon(i18n.voice)} size="3.4em" />
         <span>{t('lamps.pick', { n: n + 1 })}</span>
       </button>
     {/each}

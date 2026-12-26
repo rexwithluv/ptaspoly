@@ -1,13 +1,13 @@
 <script lang="ts">
   import { APP_NAME } from '$lib/brand';
-  import CopyLink from '$lib/components/CopyLink.svelte';
+  import InviteApp from '$lib/components/InviteApp.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
   import { base } from '$app/paths';
-  import { api } from '$lib/api';
-  import { formatDateTime, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
+  import { api, ApiError } from '$lib/api';
+  import { errorMessage, formatDateTime, t, timeLeft as leftText } from '$lib/i18n/index.svelte';
   import { session } from '$lib/session.svelte';
+  import { toast } from '$lib/toast.svelte';
   import { turns, waitsForYou, type GameRow } from '$lib/turns.svelte';
 
   /*
@@ -30,7 +30,6 @@
   let filter = $state<Filter>('all');
   let query = $state('');
   let showFinished = $state(false);
-  let inviteLink = $state<string | null>(null);
   let now = $state(Date.now());
 
   const kind = (g: GameRow): Exclude<Filter, 'all'> =>
@@ -61,6 +60,8 @@
       const page = await api<{ games: GameRow[]; more: boolean }>(`/games/finished?offset=${finishedLoaded}`);
       older = [...older, ...page.games];
       moreFinished = page.more;
+    } catch (e) {
+      toast(errorMessage(e instanceof ApiError ? e.code : undefined), 'error');
     } finally {
       loadingMore = false;
     }
@@ -81,21 +82,13 @@
   const timeLeft = (g: GameRow) => (g.turn_deadline ? leftText(new Date(g.turn_deadline.endsWith('Z') ? g.turn_deadline : g.turn_deadline + 'Z').getTime() - now) : '');
 
   onMount(() => {
-    let onboarded = false;
     try {
-      onboarded = localStorage.getItem('ptaspoly.onboarding') === 'done';
       const saved = localStorage.getItem(KEY) as Filter | null;
       if (saved && FILTERS.includes(saved)) filter = saved;
     } catch { /* ignore */ }
-    if (!onboarded) goto(`${base}/welcome`, { replaceState: true });
     const tick = setInterval(() => (now = Date.now()), 60_000);
     return () => clearInterval(tick);
   });
-
-  async function invite() {
-    const inv = await api<{ link: string }>('/invitations', { method: 'POST', body: { max_uses: 1, expires_days: 7 } });
-    inviteLink = inv.link;
-  }
 </script>
 
 <svelte:head><title>{waiting ? `(${waiting}) ` : ''}{APP_NAME}</title></svelte:head>
@@ -151,7 +144,7 @@
                       <strong class="name">{g.name}</strong>
                       <span class="muted small">
                         {#if s.key === 'turn' && g.turn_deadline}{timeLeft(g)}{' · '}{/if}
-                        {#if s.key === 'active' && g.current_player}{t('games.waiting_for', { name: g.current_player })}{' · '}{/if}
+                        {#if s.key === 'active' && g.current_player && !g.practice}{t('games.waiting_for', { name: g.current_player })}{' · '}{/if}
                         {#if s.key === 'active' && g.turn_deadline}{t('games.deadline', { when: formatDateTime(g.turn_deadline) })}{' · '}{/if}
                         {#if g.winner}{t('games.winner', { name: g.winner })}{' · '}{/if}
                         {g.players.join(', ')}
@@ -159,8 +152,9 @@
                       {#if g.my_cash != null && g.my_rank}
                         <span class="small standing">{t('games.standing', { cash: g.my_cash, rank: g.my_rank, of: g.players_in, g: session.me?.address })}</span>
                       {/if}
-                      {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades || g.autopilot}
+                      {#if g.unread || g.unread_messages || g.open_auctions || g.incoming_trades || g.autopilot || g.practice}
                         <span class="row flags">
+                          {#if g.practice}<span class="badge">{t('practice.badge')}</span>{/if}
                           {#if g.autopilot}<span class="badge auto"><Icon name="dice" size="1em" />{t('game.autopilot_badge')}</span>{/if}
                           {#if g.unread}<span class="badge info">{t('games.unread', { n: g.unread })}</span>{/if}
                           {#if g.unread_messages}<span class="badge">{t('games.messages', { n: g.unread_messages })}</span>{/if}
@@ -191,10 +185,7 @@
   </div>
 
   <div class="invite stack">
-      <button class="secondary small" onclick={invite}>{t('games.invite_friend')}</button>
-      {#if inviteLink}
-        <CopyLink value={inviteLink} label={t('admin.link')} autocopy />
-      {/if}
+      <InviteApp label={t('games.invite_friend')} small />
     </div>
 </div>
 
@@ -245,6 +236,9 @@
   .flags .badge { flex: none; }
   .section > button { justify-self: start; }
   .play { flex: none; pointer-events: none; }
+  /* a small phone with very large letters: the button goes below, instead of off the screen */
+  .list li { container-type: inline-size; }
+  @container (max-width: 17.9rem) { .game { flex-wrap: wrap; } .info { flex-basis: 60%; } .play { margin-left: 64px; } }
   @media (min-width: 900px) {
     .page { grid-template-columns: 240px minmax(0, 1fr); column-gap: 24px; grid-template-areas: 'head head' 'tools main' 'invite main'; grid-template-rows: auto auto 1fr; }
     .tools { position: sticky; top: var(--top-chrome, 72px); }
@@ -253,5 +247,10 @@
     .list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .list:not(.wide) { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   }
-  @media (max-width: 480px) { .new .label { display: none; } .new { min-width: 48px; padding: 10px; } }
+  /* on a phone, the two buttons share a row under the title */
+  @media (max-width: 480px) {
+    .head { flex-direction: column; align-items: stretch; }
+    .head-actions { display: grid; grid-template-columns: 1fr 1fr; }
+    .head-actions .btn { padding-inline: 8px; }
+  }
 </style>

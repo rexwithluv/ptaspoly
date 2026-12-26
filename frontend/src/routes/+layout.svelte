@@ -6,30 +6,38 @@
   import { goto, onNavigate } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import { api } from '$lib/api';
-  import { i18n, setLocale, t } from '$lib/i18n/index.svelte';
-  import { loadMe, session, setMe } from '$lib/session.svelte';
+  import { api, ApiError, UNCONFIRMED } from '$lib/api';
+  import { errorMessage, i18n, setLocale, t } from '$lib/i18n/index.svelte';
+  import { leave, leaving, loadMe, session, setMe } from '$lib/session.svelte';
   import AccountMenu from '$lib/components/AccountMenu.svelte';
+  import ConfirmEmail from '$lib/components/ConfirmEmail.svelte';
   import ConfirmHost from '$lib/components/ConfirmHost.svelte';
   import Toasts from '$lib/components/Toasts.svelte';
+  import PushNotice from '$lib/components/PushNotice.svelte';
   import InstallBanner from '$lib/components/InstallBanner.svelte';
   import UpdateNotice from '$lib/components/UpdateNotice.svelte';
   import IconSprite from '$lib/icons/IconSprite.svelte';
   import { setMenuMusic } from '$lib/music';
   import { MENU_TRACK } from '$lib/soundtrack';
-  import { applyTheme, ui } from '$lib/theme.svelte';
+  import { toast } from '$lib/toast.svelte';
+  import { applyTheme, season, ui } from '$lib/theme.svelte';
   import { turns, waitsForYou, watchTurns } from '$lib/turns.svelte';
   import { watchFriends } from '$lib/friends.svelte';
+  import { isStandalone, platform } from '$lib/push';
   import { gameBar } from '$lib/gamebar.svelte';
   import BarCash from '$lib/components/BarCash.svelte';
+  import SeasonFall from '$lib/components/SeasonFall.svelte';
+  import SeasonString from '$lib/components/SeasonString.svelte';
   import TurnStrip from '$lib/components/TurnStrip.svelte';
 
   let { children } = $props();
-  const PUBLIC = ['/login', '/join', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
-  const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)));
+  const PUBLIC = ['/hello', '/login', '/register', '/join', '/invite', '/forgot', '/reset', '/verify', '/privacy', '/terms', '/cookies', '/help', '/news'];
+  const isPublic = $derived(PUBLIC.some((p) => page.url.pathname.startsWith(base + p)) || !!page.error);
+  /** the days to confirm the address are over (v3): one screen, and nothing else is asked to the server */
+  const locked = $derived(!!session.me?.must_verify);
   // the menus' music, with the same setting as the game's: only once you are in, and never on the
   // entrance or the legal pages. A game that is being played puts its own on top (lib/music.ts)
-  const menuTrack = $derived(ui.music && ui.sound && session.me && !isPublic ? MENU_TRACK : null);
+  const menuTrack = $derived(ui.music && ui.sound && session.me && !isPublic && !locked ? MENU_TRACK : null);
   $effect(() => setMenuMusic(menuTrack, ui.music_volume / 100));
   let loadError = $state(false);
 
@@ -45,6 +53,12 @@
     }
   });
 
+  onMount(() => {
+    const again = () => { if (!session.me?.must_verify) loadMe().catch(() => {}); };
+    window.addEventListener(UNCONFIRMED, again);
+    return () => window.removeEventListener(UNCONFIRMED, again);
+  });
+
   // smooth page changes where the browser supports View Transitions
   onNavigate((navigation) => {
     if (!document.startViewTransition || navigation.from?.url.pathname === navigation.to?.url.pathname) return;
@@ -58,7 +72,7 @@
 
   // your games, live, for the "your turn elsewhere" indicator and sound (issue #53)
   const onScreen = () => page.params.id ?? null;
-  const userId = $derived(session.me?.id);
+  const userId = $derived(locked ? undefined : session.me?.id);
   $effect(() => {
     if (userId) return watchTurns(onScreen);
   });
@@ -92,12 +106,24 @@
 
   // what the sticky header takes, for whatever sticks or scrolls under it (--top-chrome)
   let headerH = $state(0);
+  const festive = $derived(season());
   $effect(() => {
     if (headerH) document.documentElement.style.setProperty('--top-chrome', `${headerH}px`);
   });
 
   $effect(() => {
     if (session.loaded && !session.me && !isPublic) {
+      if (leaving.to) {
+        goto(`${base}${leaving.to}`, { replaceState: true });
+        leaving.to = null;
+        return;
+      }
+      // the address alone is the front page (v3), or the sign-in page if the app is installed; a link to
+      // anywhere else keeps its place through the sign-in
+      if (onHome) {
+        goto(`${base}${isStandalone() ? '/login' : '/hello'}`, { replaceState: true });
+        return;
+      }
       const next = page.url.pathname + page.url.search;
       goto(`${base}/login?next=${encodeURIComponent(next)}`, { replaceState: true });
     }
@@ -105,24 +131,39 @@
 
   async function logout() {
     await api('/auth/logout', { method: 'POST' }).catch(() => {});
-    setMe(null);
-    goto(`${base}/login`);
+    if (isPublic) { setMe(null); goto(`${base}/login`); } else leave('/login');
   }
 
   // "what's new" notice: a card above the page, never in the way of playing (issue #62)
   // not inside a game, where it pushed the board down: there the account menu says «nueva»
-  const showNews = $derived(!!session.me?.news.length && !isPublic && !session.me.legal_pending.length && !inGame);
+  const showNews = $derived(!!session.me?.news.length && !isPublic && !session.me.legal_pending.length && !inGame && !locked);
   async function dismissNews() {
-    setMe(await api('/me/news-seen', { method: 'POST' }));
+    try {
+      setMe(await api('/me/news-seen', { method: 'POST' }));
+    } catch (e) {
+      toast(errorMessage(e instanceof ApiError ? e.code : undefined), 'error');
+    }
   }
 
+  let accepting = $state(false);
+  let legalError = $state<string | null>(null);
+  let legalTitle = $state<HTMLElement>();
+  $effect(() => legalTitle?.focus());
   async function acceptLegal() {
-    const me = await api('/me/legal-acceptances', { method: 'POST', body: { documents: session.me?.legal_pending } });
-    setMe(me);
+    accepting = true;
+    legalError = null;
+    try {
+      setMe(await api('/me/legal-acceptances', { method: 'POST', body: { documents: session.me?.legal_pending } }));
+    } catch (e) {
+      legalError = errorMessage(e instanceof ApiError ? e.code : undefined);
+    } finally {
+      accepting = false;
+    }
   }
 </script>
 
 <IconSprite />
+{#if festive}<SeasonFall season={festive} /><SeasonString season={festive} top={headerH} />{/if}
 <header bind:offsetHeight={headerH} class:in-game={inGame}>
   <div class="top">
     {#if inGame}
@@ -135,7 +176,7 @@
           {:else if gameBar.sub}<p class="sub">{gameBar.sub}</p>{/if}
         </div>
       </div>
-    {:else if session.me}
+    {:else if session.me && !locked}
       <nav aria-label={t('nav.sections')}>
         <a class="coin" href="{base}/" title={t('nav.home')} aria-current={onHome ? 'page' : undefined}>
           <svg width="32" height="32" aria-hidden="true"><use href="#i-logo" /></svg><span class="vh">{t('nav.home')}</span>
@@ -155,7 +196,7 @@
       </a>
     {/if}
     <div class="tools">
-      {#if session.me}
+      {#if session.me && !locked}
         {#if waiting.length && !onList && !onHome}
           <a class="turns" href={waiting.length === 1 ? `${base}/games/${waiting[0].id}` : `${base}/games`}
             title={waiting.length === 1 ? waiting[0].name : undefined}>
@@ -177,7 +218,7 @@
   {#if inGame && gameBar.active}<TurnStrip bar={gameBar} cash={!phone} />{/if}
 </header>
 
-<main>
+<main class:hung={festive && !inGame}>
   {#if loadError}
     <div class="narrow"><div class="error">{t('err.network')} <button class="small" onclick={() => location.reload()}>{t('common.retry')}</button></div></div>
   {:else if !session.loaded && !isPublic}
@@ -192,22 +233,28 @@
       </aside>
     {/if}
     <!-- only on the games list: inside a game it would push the board down -->
-    {#if session.me && onHome}<InstallBanner />{/if}
-    {@render children()}
+    {#if session.me && onHome && !locked}<InstallBanner />{/if}
+    <!-- one thing at a time: on a phone's browser, Home already suggests installing the app -->
+    {#if session.me && !locked && (onList || (onHome && (platform() === 'desktop' || isStandalone())))}<PushNotice />{/if}
+    {#if locked && !isPublic}<ConfirmEmail onlogout={logout} />{:else}{@render children()}{/if}
   {/if}
 </main>
 
-{#if session.me && session.me.legal_pending.length && !isPublic}
+{#if session.me && session.me.legal_pending.length && !isPublic && !locked}
   <div class="modal-backdrop">
-    <div class="card dialog modal stack" role="dialog" aria-modal="true">
-      <h2>{t('legal.update_title')}</h2>
+    <div class="card dialog modal stack" role="dialog" aria-modal="true" aria-labelledby="legal-title">
+      <h2 id="legal-title" tabindex="-1" bind:this={legalTitle}>{t('legal.update_title')}</h2>
       <p>{t('legal.update_text')}</p>
       <ul>
         {#each session.me.legal_pending as doc}
           <li><a href="{base}/{doc}" target="_blank" rel="noopener">{t(`legal.${doc}`)}</a></li>
         {/each}
       </ul>
-      <button onclick={acceptLegal}>{t('legal.accept')}</button>
+      {#if legalError}<p class="error" role="alert">{legalError}</p>{/if}
+      <div class="row">
+        <button onclick={acceptLegal} disabled={accepting}>{t('legal.accept')}</button>
+        <button class="quiet" onclick={logout}>{t('nav.logout')}</button>
+      </div>
     </div>
   </div>
 {/if}
@@ -220,6 +267,7 @@
 {#if !inGame}
 <footer class="muted small">
   <a href="{base}/help">{t('nav.help')}</a> ·
+  {#if session.me && !locked}<a href="{base}/feedback">{t('feedback.title')}</a> ·{/if}
   <a href="{base}/privacy">{t('legal.privacy')}</a> ·
   <a href="{base}/terms">{t('legal.terms')}</a> ·
   <a href="{base}/cookies">{t('legal.cookies')}</a> ·
@@ -298,6 +346,7 @@
   }
   .tools select { width: auto; min-height: 36px; margin: 0; padding: 4px 8px; }
   main { flex: 1 0 auto; }
+  main.hung { padding-top: 14px; } /* room for what hangs from the bar on a holiday (SeasonString) */
   footer { text-align: center; padding: 24px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
   footer a { color: var(--muted); display: inline-block; min-height: 24px; line-height: 24px; padding: 0 2px; }
   footer { flex: none; }

@@ -125,20 +125,22 @@ def log_security_event(
 # ---------------------------------------------------------------- rate limiting
 
 
-def check_rate_limit(db: Session, bucket: str, limit: int, window_seconds: int) -> None:
-    """Sliding-window limiter stored in the database (works across replicas)."""
+def check_rate_limit(db: Session, bucket: str, limit: int, window_seconds: int, count: bool = True) -> None:
+    """Sliding-window limiter stored in the database (works across replicas). With ``count`` off it only
+    looks: whoever calls it adds the hit when what it limits really happens."""
     now = utcnow()
     since = now - timedelta(seconds=window_seconds)
-    count = db.scalar(
+    hits = db.scalar(
         select(func.count()).select_from(RateLimitHit).where(
             RateLimitHit.bucket == bucket, RateLimitHit.created_at >= since
         )
     )
-    if (count or 0) >= limit:
+    if (hits or 0) >= limit:
         db.commit()
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail={"code": "rate_limited"})
-    db.add(RateLimitHit(bucket=bucket[:191], created_at=now))
-    db.flush()
+    if count:
+        db.add(RateLimitHit(bucket=bucket[:191], created_at=now))
+        db.flush()
 
 
 # ---------------------------------------------------------------- sessions
@@ -193,6 +195,15 @@ def revoke_sessions(db: Session, user_id: int, keep_session_id: int | None = Non
     db.execute(stmt)
 
 
+def renew_session(db: Session, user: User, request: Request, response: Response) -> UserSession:
+    """A new session here and none anywhere else. In this order: deleting first would lock the gap where
+    the new one goes, and two people doing it at once would wait for each other (a deadlock)."""
+    session = create_session(db, user, request, response)
+    db.flush()
+    revoke_sessions(db, user.id, keep_session_id=session.id)
+    return session
+
+
 def _load_session(request: Request, db: Session) -> UserSession | None:
     token = request.cookies.get(get_settings().session_cookie)
     if not token or len(token) > 200:
@@ -222,8 +233,22 @@ def get_current_session(request: Request, db: Session = Depends(get_db)) -> User
     return session
 
 
-def get_current_user(session: UserSession = Depends(get_current_session)) -> User:
+def must_verify(user: User) -> bool:
+    """The days to confirm the address are over (v3). Without e-mail on the server nobody could, and an
+    administrator is never left out: they have to be able to open the panel if the e-mails fail."""
+    return (user.email_verified_at is None and user.verify_by is not None and user.verify_by <= utcnow()
+            and not user.is_admin and get_settings().email_enabled)
+
+
+def get_account_user(session: UserSession = Depends(get_current_session)) -> User:
+    """Whoever signed in, even with the address overdue: only for what they need to put it right."""
     return session.user
+
+
+def get_current_user(user: User = Depends(get_account_user)) -> User:
+    if must_verify(user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail={"code": "email_unconfirmed"})
+    return user
 
 
 def get_optional_user(request: Request, db: Session = Depends(get_db)) -> User | None:

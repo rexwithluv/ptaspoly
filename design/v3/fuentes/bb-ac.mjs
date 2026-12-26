@@ -1,0 +1,14 @@
+import { chromium, api } from './base.mjs'; import { readFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module';
+const { default: AxeBuilder } = createRequire('../wt-boy/e2e/x.mjs')('@axe-core/playwright');
+const sql = (q) => execFileSync('docker', ['exec', '-i', 'ptaspoly-mariadb-1', 'mariadb', '-uptaspoly', '-pptaspoly-dev-password', 'ptaspoly', '-N', '-e', q]).toString().trim();
+const { ids, st } = JSON.parse(readFileSync('../pf-shots/set.json')), B = 'http://localhost:8080', O = '../ac-shots/';
+const K = ['trakatra', 'with_views', 'after_hours', 'closet', 'overbooking', 'maze', 'full_route']; sql(`DELETE FROM achievements WHERE user_id=${ids[0]} AND \`key\` IN (${K.map((k) => `'${k}'`)})`);
+for (const [k, c] of [['trakatra', 'NULL'], ['closet', 'NULL'], ['overbooking', 'NULL'], ['with_views', 'NOW()'], ['after_hours', 'NOW()']]) sql(`INSERT INTO achievements VALUES (NULL,${ids[0]},'${k}',1,NOW() - INTERVAL 1 HOUR,NULL,NULL,0,${c})`);
+const b = await chromium.launch(), p = await (await b.newContext({ storageState: st[0], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
+const axe = async (w) => { const r = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); for (const v of r.violations) console.log(w, v.id, v.nodes.map((x) => x.target.join(' ')).slice(0, 3)); };
+await p.goto(B + '/achievements'); await p.locator('.line + .grid').first().waitFor(); await p.waitForTimeout(500);
+const fam = p.getByRole('heading', { name: 'Solo en el BoyBerry' }); await fam.evaluate((h) => scrollTo(0, h.getBoundingClientRect().top + scrollY - 80)); await p.waitForTimeout(300); await p.screenshot({ path: O + 'bb-familia.png' });
+for (const [n, f] of [['Overbooking', 'overbooking'], ['Salir del armario', 'closet'], ['Trakatra', 'trakatra']]) { await p.locator('.line + .grid').getByRole('button', { name: new RegExp('^' + n) }).click(); await p.locator('.sheet').waitFor(); await p.waitForTimeout(500); await axe(n); await p.screenshot({ path: `${O}bb-${f}.png` });
+  await p.locator('.sheet').getByRole('button', { name: 'Reclamar' }).click(); await p.getByRole('button', { name: /^Ponérm/ }).waitFor(); await p.waitForTimeout(500); await axe(n + ' premio'); await p.screenshot({ path: `${O}bb-${f}-puesto.png` }); await p.getByRole('button', { name: /^Ponérm/ }).click(); await p.locator('.sheet').waitFor({ state: 'detached' }); await p.waitForTimeout(6000); }
+await api(p, 'PATCH', '/me', { cover: 'boyberry', title: 'after' }); await p.goto(B + '/profile'); await p.locator('.head h1').waitFor(); await p.waitForTimeout(3500); await axe('perfil'); await p.screenshot({ path: O + 'bb-perfil.png' });
+await b.close();

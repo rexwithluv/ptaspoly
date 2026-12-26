@@ -10,11 +10,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer, selectinload
 
-from ptaspoly_engine import Dice, list_boards, load_board, net_worth
+from ptaspoly_engine import Dice, list_boards, list_jails, load_board, net_worth
 
 from ..db import get_db, utcnow
 from ..deps import get_dice
-from ..models import AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, TradeOfferRow, User
+from ..models import COUNTS, AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, TradeOfferRow, User
 from ..notifications.dispatcher import enqueue
 from ..security import check_rate_limit, get_current_user
 from ..services import auctions as auction_svc
@@ -23,7 +23,11 @@ from ..services import friends as friends_svc
 from ..services import games as svc
 from ..services import images
 from ..services import messages as messages_svc
+from ..services import practice as practice_svc
+from ..services import tone as tone_svc
 from ..services import trades as trade_svc
+from ..services.game_stats import game_stats
+from ..services.pieces import is_free, seat_piece
 from ..settings import get_settings
 from .background import dispatch_now
 
@@ -77,6 +81,20 @@ def _seat_bots(db: Session, game: Game, user: User, n: int) -> None:
         bots_svc.add_bot(db, game, user)
 
 
+def _jails(config_dir, board) -> list[dict]:
+    """The jails to choose from on this board (#294): its own first (id null), with its two corners."""
+    def corner(sq) -> dict:
+        return {"icon": sq.icon, "short": sq.short or sq.name}
+
+    own = {s.type: s for s in board.squares if s.type in ("jail", "go_to_jail")}
+    out = [{"id": None, "name": own["jail"].short or own["jail"].name, "help": None,
+            "tone": board.tone, "corners": [corner(own[k]) for k in ("jail", "go_to_jail") if k in own]}]
+    for jail_id, j in list_jails(config_dir, board.id).items():
+        out.append({"id": jail_id, "name": j.name, "help": j.help, "tone": j.tone,
+                    "corners": [corner(j.jail), corner(j.go_to_jail)]})
+    return out
+
+
 @router.get("/boards")
 def boards(user: User = Depends(get_current_user)):
     """Boards to choose from when creating a game, with enough data for a small preview."""
@@ -93,8 +111,10 @@ def boards(user: User = Depends(get_current_user)):
             "price_min": min(prices, default=0),
             "price_max": max(prices, default=0),
             "emblem": board.emblem,
+            "tone": board.tone,
             "groups": [{"id": g.id, "color": g.color, "name": g.name} for g in board.groups],
             "squares": [{"type": s.type, "group": s.group, "name": s.name} for s in board.squares],
+            "jails": _jails(cfg.config_dir, board),
         })
     # the default board first, then by name
     return sorted(result, key=lambda b: (not b["default"], b["name"].get("es", b["id"])))
@@ -111,7 +131,7 @@ def board_detail(board_id: str, user: User = Depends(get_current_user)):
     for deck in board["decks"].values():
         deck["cards"].sort(key=lambda c: (c["text"].get("es", ""), c["id"]))
     board["default"] = board_id == cfg.default_board
-    return board
+    return svc.public_board(board)
 
 
 def _standing(game: Game, me) -> dict:
@@ -169,6 +189,7 @@ def _game_row(g: Game, user: User, news: dict[str, int]) -> dict:
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
         "board_emblem": svc.board_emblem(g),
         "public": bool(g.public),
+        "practice": bool(g.practice),
         "winner": svc.display_name(
             next((p for p in g.participants if p.id == g.winner_participant_id), None), user.locale
         ) if g.winner_participant_id else None,
@@ -191,7 +212,7 @@ def _mine(user: User):
 
 def _finished_page(db: Session, user: User, offset: int, limit: int) -> list[Game]:
     return list(db.scalars(
-        _mine(user).where(Game.status.in_(("finished", "abandoned")))
+        _mine(user).where(Game.status.in_(("finished", "abandoned")), COUNTS)
         .order_by(Game.created_at.desc(), Game.id.desc()).offset(offset).limit(limit)
         .options(defer(Game.state))  # a finished game's row does not need it
     ))
@@ -231,6 +252,25 @@ def create_game(body: CreateGameIn, user: User = Depends(get_current_user), db: 
     return svc.serialize_game(game, user, include_board=True)
 
 
+# ------------------------------------------------------------------ practice game
+
+
+@router.post("/games/practice", status_code=status.HTTP_201_CREATED)
+def start_practice(user: User = Depends(get_current_user), db: Session = Depends(get_db), dice: Dice = Depends(get_dice)):
+    """A game to learn: you and two bots, already started. It takes the place of the one you had."""
+    check_rate_limit(db, f"game:practice:{user.id}", 10, 3600)
+    game = practice_svc.start(db, user, dice)
+    db.commit()
+    return svc.serialize_game(game, user, include_board=True, db=db)
+
+
+@router.delete("/games/{public_id}/practice", status_code=status.HTTP_204_NO_CONTENT)
+def leave_practice(public_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    practice_svc.leave(db, _visible_game(db, public_id, user))
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 # ------------------------------------------------------------------ public rooms (#34)
 
 PUBLIC_MAX_AGE = timedelta(days=14)  # a room nobody started in two weeks is not shown any more
@@ -266,6 +306,7 @@ def _public_row(g: Game, user: User) -> dict:
         "board_name": (g.board_snapshot or {}).get("name"),
         "board_colors": [grp.get("color") for grp in (g.board_snapshot or {}).get("groups", [])][:8],
         "board_emblem": svc.board_emblem(g),
+        "tone": tone_svc.game_tone(g),
         "turn_timeout_minutes": s.turn_timeout_minutes,
         "max_players": s.max_players,
         "max_rounds": s.rules.max_rounds,
@@ -290,6 +331,8 @@ def public_games(
         Game.status == "lobby", Game.public.is_(True), Game.archived_at.is_(None),
         Game.created_at >= utcnow() - PUBLIC_MAX_AGE, Game.id.not_in(mine), Game.id.not_in(removed),
     )
+    if (user.ui_prefs or {}).get("hide_adult"):
+        stmt = stmt.where(Game.board_id.not_in(tone_svc.adult_boards()))
     blocks = friends_svc.blocked_either_way_ids(db, user.id)
     if blocks:
         stmt = stmt.where(Game.id.not_in(select(GameParticipant.game_id).where(GameParticipant.user_id.in_(blocks))))
@@ -317,6 +360,12 @@ def get_state(
     if since is not None and since == game.activity:
         return Response(status_code=status.HTTP_304_NOT_MODIFIED)
     return svc.serialize_game(game, user, db=db)
+
+
+@router.get("/games/{public_id}/stats")
+def get_stats(public_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The numbers of this game; how the money went, only when it is over."""
+    return game_stats(db, _visible_game(db, public_id, user))
 
 
 @router.get("/games/{public_id}/events")
@@ -354,6 +403,19 @@ def join_game(public_id: str, body: JoinIn, user: User = Depends(get_current_use
     svc.join_game(db, game, user, body.piece)
     db.commit()
     return svc.serialize_game(game, user, include_board=True)
+
+
+class PieceIn(BaseModel):
+    piece: str = Field(max_length=20)
+
+
+@router.post("/games/{public_id}/piece")
+def choose_piece(public_id: str, body: PieceIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Another token in the room, on the boards that have their own, until the game starts."""
+    game = svc.get_game(db, public_id, lock=True)
+    svc.choose_piece(game, user, body.piece)
+    db.commit()
+    return svc.serialize_game(game, user, include_board=True, db=db)
 
 
 @router.post("/games/{public_id}/participants/{participant_id}/remove", status_code=status.HTTP_204_NO_CONTENT)
@@ -412,6 +474,8 @@ def submit_action(
     game, events = svc.submit_action(
         db, public_id, user, body.type, body.square, body.version, dice, body.choice, list(body.answers or []) or None
     )
+    if game.practice:  # nobody waits for the worker there: the bots play now
+        events = events + practice_svc.advance(db, game, dice)
     db.commit()
     background.add_task(dispatch_now)
     return {"game": svc.serialize_game(game, user, db=db), "events": [svc.serialize_event(e) for e in events]}
@@ -459,6 +523,8 @@ def post_message(public_id: str, body: MessageIn, user: User = Depends(get_curre
     game = _visible_game(db, public_id, user)
     picture = None
     if body.image is not None:
+        if user.email_verified_at is None and get_settings().email_enabled:
+            raise svc.error("confirm_for_images", status.HTTP_403_FORBIDDEN)
         try:
             picture = base64.b64decode(body.image, validate=True)
         except (binascii.Error, ValueError):
@@ -531,7 +597,7 @@ def rematch(public_id: str, body: RematchIn | None = None, user: User = Depends(
     """New lobby with the same players. Without a body, with the same settings too (they can leave if
     they don't want to); with one, as chosen in «Nueva partida»: the players picked, and any friends."""
     old = _visible_game(db, public_id, user)
-    if old.status != "finished" or svc.participant_of(old, user) is None:
+    if old.status != "finished" or old.practice or svc.participant_of(old, user) is None:
         raise svc.error("game_not_finished", status.HTTP_409_CONFLICT)
     check_rate_limit(db, f"game:create:{user.id}", 20, 86400)
     me = svc.participant_of(old, user)
@@ -540,15 +606,21 @@ def rematch(public_id: str, body: RematchIn | None = None, user: User = Depends(
         # a board that is gone (Tui, retired in v1.10.0) gives way to the default one
         board_id = old.board_id if old.board_id in list_boards(get_settings().config_dir) else None
         settings, public = svc.GameSettings.model_validate(old.settings), bool(old.public)
+        if settings.jail not in list_jails(get_settings().config_dir, board_id or get_settings().default_board):
+            settings = settings.model_copy(update={"jail": None})  # nor is its jail there any more
         invite = None
     else:
         # rules the old game did not have yet are not in the settings sent back: create_game gives
         # them their value for new games, as for any other new game
         name, board_id, settings, public, invite = body.name, body.board_id, body.settings, body.public, set(body.invite)
-    game = svc.create_game(db, user, name, board_id, settings, me.piece if me else None, public=public)
+    game = svc.create_game(db, user, name, board_id, settings, None, public=public)
+    # everyone keeps their token of the old game if this board has it too, else their usual one or a free one
+    if me and is_free(game, me.piece):
+        game.participants[0].piece = me.piece
     for p in old.participants:
         if p.user and p.user_id != user.id and (invite is None or p.id in invite):
-            game.participants.append(GameParticipant(game_id=game.id, user_id=p.user_id, piece=p.piece))
+            game.participants.append(GameParticipant(game_id=game.id, user_id=p.user_id,
+                                                     piece=seat_piece(game, p.piece, p.user.piece)))
             enqueue(db, p.user_id, "game_invite",
                     {"game_public_id": game.public_id, "game_name": game.name, "from_name": user.display_name},
                     f"game_invite:{game.id}:{p.user_id}", game.id)
@@ -589,7 +661,7 @@ def create_trade(
     db.commit()
     background.add_task(dispatch_now)
     game = svc.get_game(db, public_id)
-    return trade_svc.serialize_offer(offer, svc.participant_of(game, user))
+    return trade_svc.serialize_offer(offer, svc.participant_of(game, user), game)
 
 
 @router.post("/trades/{offer_id}/accept")
@@ -600,7 +672,8 @@ def accept_trade(
     game, offer = trade_svc.accept_offer(db, offer_id, user, dice)
     db.commit()
     background.add_task(dispatch_now)
-    return {"game": svc.serialize_game(game, user, db=db), "offer": trade_svc.serialize_offer(offer, svc.participant_of(game, user))}
+    return {"game": svc.serialize_game(game, user, db=db),
+            "offer": trade_svc.serialize_offer(offer, svc.participant_of(game, user), game)}
 
 
 @router.post("/trades/{offer_id}/reject")
@@ -629,6 +702,8 @@ def bid(
 ):
     check_rate_limit(db, f"bid:{user.id}", 60, 600)
     game = auction_svc.place_bid(db, public_id, key, user, body.amount, dice)
+    if game.practice:
+        practice_svc.advance(db, game, dice)
     db.commit()
     background.add_task(dispatch_now)
     return svc.serialize_game(game, user, db=db)

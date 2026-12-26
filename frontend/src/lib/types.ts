@@ -13,15 +13,22 @@ export type Square = {
   short?: Localized | null;
 };
 
+/** who a game or a board is for (#23): everyone, a little spicy, or adults only */
+export type Tone = 'all' | 'spicy' | 'adult';
+
 export type Group = { id: string; name: Localized; color: string; build_cost: number };
-export type Card = { id: string; text: Localized; effect: { type: string } };
+export type Card = { id: string; text: Localized; /** a second way of saying it (see cardText) */ alt?: Localized | null; effect: { type: string } };
 export type Board = {
   id: string;
   /** how the game talks on this board (#109): «usc» says «revisión» instead of «Cruising» */
   voice?: string;
+  /** the jail chosen for the game (#294, config/jails.yaml); none: the board's own */
+  jail?: string | null;
   name: Localized;
   /** the picture in the middle of the little board; boards saved before v2.18.1 have none */
   emblem?: string | null;
+  /** who it is for, with its own jail (#23) */
+  tone?: Tone | null;
   groups: Group[];
   squares: Square[];
   decks: Record<string, { id: string; name: Localized; cards: Card[] }>;
@@ -42,7 +49,7 @@ export type PropertyState = { owner: string | null; level: number; mortgaged: bo
 export type GameState = {
   rules: {
     streetlights_anytime?: boolean;
-    starting_cash: number; salary: number; jail_fine: number; max_rounds: number | null; unmortgage_interest_pct: number;
+    starting_cash: number; salary: number; jail_fine: number; max_jail_attempts: number; max_rounds: number | null; unmortgage_interest_pct: number;
     auction_mode?: 'off' | 'sealed'; auction_min_bid?: number; off_turn_management?: boolean; manual_debts?: boolean;
     mortgaged_transfer_interest?: boolean; streetlights?: boolean; divine_pardon?: boolean; prayer_at_once_for_two?: boolean; two_sided_trades?: boolean;
     limited_buildings?: boolean; house_supply?: number; hotel_supply?: number;
@@ -63,6 +70,8 @@ export type GameState = {
   streetlights_used?: string[];
   /** «Perdón divino»: who already prayed, and the prayer going on (confessing, praying, or waiting to pay) */
   prayers_used?: string[];
+  /** who has a drink in hand: their next rent is half (BoyBerry) */
+  drinks?: string[];
   prayer?: {
     player: string; debt: { amount: number; creditor: string | null; reason: string; square: string | null };
     questions: string[]; answers: ('good' | 'bad')[]; status: 'offered' | 'praying' | 'unanswered'; until: string | null;
@@ -89,6 +98,8 @@ export type TradeOffer = {
   incoming: boolean;
   give: TradeSide;
   receive: TradeSide;
+  /** a counter-offer: the offer it answers, seen from this one's side */
+  answers?: { give: TradeSide; receive: TradeSide } | null;
   note: string | null;
   status: string;
   reason: string | null;
@@ -148,6 +159,32 @@ export type GroupBuild = {
   blocked: 'no_houses_left' | 'no_hotels_left' | null;
 };
 
+/** How a finished game ended (v3): everybody's place, first to last. */
+export type Standings = {
+  reason: 'last_standing' | 'max_rounds' | 'ended_by_admin' | null;
+  round: number;
+  rows: { participant_id: number; place: number; worth: number; out: 'bankrupt' | 'resigned' | null }[];
+};
+
+/** The numbers of one game (v3), from `GET /games/{id}/stats`. */
+export type GameNumbers = {
+  participant_id: number;
+  turns: number; rent: number; rent_paid: number; top_rent: number; top_cash: number; salary: number; taxes: number;
+  bought: number; built: number; at_once: number; mortgages: number; auctions: number; trades: number;
+  rolls: number; doubles: number; jailed: number; cards: number; ruined: number;
+};
+export type GameStats = {
+  round: number;
+  finished: boolean;
+  players: GameNumbers[];
+  /** how many times each roll came up, from 2 to 12 */
+  sums: number[];
+  visited: { square: string; n: number } | null;
+  earned: { square: string; n: number } | null;
+  /** what everybody had when each round ended, only once the game is over; nobody who was already out */
+  worth: { round: number; worth: Record<string, number> }[];
+};
+
 export type Game = {
   id: string;
   name: string;
@@ -159,6 +196,8 @@ export type Game = {
   turn_deadline: string | null;
   current_participant_id: number | null;
   winner_participant_id: number | null;
+  /** only in a finished game */
+  standings?: Standings;
   participants: Participant[];
   me: number | null;
   my_turn: boolean;
@@ -179,6 +218,12 @@ export type Game = {
   archived_at?: string | null;
   /** listed in «Find a game» (#34) */
   public?: boolean;
+  /** a practice game (v3): you and two bots, no clock, counts for nothing */
+  practice?: boolean;
+  /** who it is for (#23) */
+  tone?: Tone | null;
+  /** in the room, on a board with tokens of its own: the ones to choose from (empty elsewhere) */
+  pieces?: { piece: string; color: string }[];
   latest_seq?: number;
   unread?: number;
   unread_messages?: number;

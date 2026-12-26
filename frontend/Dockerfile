@@ -10,7 +10,9 @@ ARG BASE_PATH=
 ARG APP_NAME=PtasPoly
 # version shown in the footer (v1.2.3 for releases, sha-xxxxxxx otherwise)
 ARG VERSION=dev
-ENV BASE_PATH=${BASE_PATH} PUBLIC_APP_NAME=${APP_NAME} PUBLIC_APP_VERSION=${VERSION}
+# where it is served, for the card of a shared link (empty: the address in vite.config.ts)
+ARG SITE_URL=
+ENV BASE_PATH=${BASE_PATH} PUBLIC_APP_NAME=${APP_NAME} PUBLIC_APP_VERSION=${VERSION} PUBLIC_SITE_URL=${SITE_URL}
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine

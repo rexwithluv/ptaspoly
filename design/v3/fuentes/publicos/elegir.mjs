@@ -1,0 +1,6 @@
+// node elegir.mjs <carpeta de capturas>: una sola imagen con la parte de arriba de las dos portadas
+import { createRequire } from 'node:module'; import { writeFileSync } from 'node:fs'; import { resolve } from 'node:path';
+const R = new URL('../../../../', import.meta.url).pathname, { chromium } = createRequire(R + 'e2e/')('playwright'), S = resolve(process.argv[2]) + '/', F = `file://${R}frontend/node_modules/@fontsource`;
+const col = (k, t) => `<figure><figcaption>${t}</figcaption><div><img src="${k}-390.png" width="390"></div></figure>`;
+writeFileSync(S + 'elegir.html', `<meta charset=utf8><style>@import '${F}/abril-fatface/400.css';body{margin:0;padding:24px;background:#f6eedb;color:#1c1712;width:816px}main{display:flex;gap:28px}figure{margin:0}figcaption{font:34px 'Abril Fatface';margin-bottom:12px}div{height:800px;overflow:hidden;border:2px solid #1c1712;border-radius:10px}img{display:block}</style><main>${col('a', 'A. El tablero')}${col('b', 'B. La plaza')}</main>`);
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 864, height: 400 }, deviceScaleFactor: 2 }); await p.goto('file://' + S + 'elegir.html'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300); await p.screenshot({ path: S + 'elegir.png', fullPage: true }); await b.close();

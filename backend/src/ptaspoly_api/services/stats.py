@@ -3,15 +3,13 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session, defer, selectinload, undefer
+from sqlalchemy.orm import Session, defer
 
-from ..models import Game, GameEvent, GameParticipant, User
-from .games import address_of, display_name, serialize_event
+from ..models import COUNTS, Game, GameEvent, GameParticipant, User
 
 
 def _seats(db: Session, user: User) -> list[tuple[GameParticipant, Game]]:
@@ -19,7 +17,7 @@ def _seats(db: Session, user: User) -> list[tuple[GameParticipant, Game]]:
     game is only counted here, and the one or two that need their board ask for it."""
     return [(p, g) for p, g in db.execute(
         select(GameParticipant, Game).join(Game, Game.id == GameParticipant.game_id)
-        .where(GameParticipant.user_id == user.id, Game.status.in_(("active", "finished")))
+        .where(GameParticipant.user_id == user.id, Game.status.in_(("active", "finished")), COUNTS)
         .options(defer(Game.state), defer(Game.board_snapshot), defer(Game.settings))
     )]
 
@@ -38,6 +36,8 @@ def player_stats(
         },
         "rent": {"total": 0, "week": 0},
         "best_square": None,
+        "top_rent": 0,  # the most collected at once
+        "bankruptcies": sum(1 for p, _ in seats if p.status == "bankrupt"),
         "on_time_streak": 0,
     }
     if not seats:
@@ -56,6 +56,7 @@ def player_stats(
             continue
         amount = int(payload.get("amount") or 0)
         data["rent"]["total"] += amount
+        data["top_rent"] = max(data["top_rent"], amount)
         if created_at >= week_ago:
             data["rent"]["week"] += amount
         if payload.get("square"):
@@ -86,65 +87,32 @@ def player_stats(
     return data
 
 
-# what makes the news on the home screen and in "O Xornal" (#78)
-HOME_KINDS = ("auction_won", "trade_executed", "bankrupt", "resigned", "game_finished", "built", "group_built", "paid")
-BIG_RENT = 200
+def all_numbers(db: Session, user: User, now: datetime) -> dict[str, Any]:
+    """Every number of somebody (v3), by subject. From what is already worked out for the achievements,
+    so games from before count too; practice games do not. The worker reads each move a moment later."""
+    from .achievements import totals
 
-
-def local_today(user: User, now: datetime) -> date:
-    """Today's date where the player lives (`now` is naive UTC)."""
-    try:
-        zone = ZoneInfo(user.timezone or "Europe/Madrid")
-    except Exception:  # noqa: BLE001 - a bad stored zone must not break the home screen
-        zone = ZoneInfo("Europe/Madrid")
-    return now.replace(tzinfo=ZoneInfo("UTC")).astimezone(zone).date()
-
-
-def _newsworthy(e: GameEvent) -> bool:
-    p = e.payload
-    if e.kind == "paid":
-        return p.get("reason") == "rent" and int(p.get("amount") or 0) >= BIG_RENT
-    if e.kind in ("built", "group_built"):
-        return int(p.get("level") or 0) >= 5  # a "piso universitario"
-    return True
-
-
-def home_feed(db: Session, user: User, now: datetime, limit: int = 8) -> dict[str, Any]:
-    """Stats, the last day's highlights of your games and whether today's paper is still unread."""
-    seats = _seats(db, user)
-    games = {g.id: g for _, g in seats}
-    highlights: list[dict[str, Any]] = []
-    if games:
-        rows = db.scalars(
-            select(GameEvent).where(
-                GameEvent.game_id.in_(games), GameEvent.kind.in_(HOME_KINDS),
-                GameEvent.created_at >= now - timedelta(hours=24),
-            ).order_by(GameEvent.created_at.desc(), GameEvent.id.desc()).limit(limit * 6)
-        )
-        for e in rows:
-            if _newsworthy(e):
-                highlights.append({"game": games[e.game_id].public_id, **serialize_event(e)})
-            if len(highlights) == limit:
-                break
-    used = {h["game"] for h in highlights}
-    told = db.scalars(
-        select(Game).where(Game.id.in_([g.id for g in games.values() if g.public_id in used]))
-        .options(undefer(Game.board_snapshot), selectinload(Game.participants).selectinload(GameParticipant.user))
-    ).all() if used else []
+    few, t = player_stats(db, user, now), totals(db, user)
+    n, top = t.n, t.top
     return {
-        "stats": player_stats(db, user, now, seats),
-        "highlights": highlights,
-        # just what the frontend needs to tell each highlight in words
         "games": {
-            g.public_id: {
-                "name": g.name,
-                "board": {"squares": [{"id": s.get("id"), "name": s.get("name")}
-                                      for s in (g.board_snapshot or {}).get("squares", [])]},
-                "participants": [{"engine_id": p.engine_id, "name": display_name(p, user.locale),
-                                  "address": address_of(p)} for p in g.participants],
-                "me": next((p.engine_id for p in g.participants if p.user_id == user.id), None),
-            }
-            for g in told
+            **few["games"], "second": sum(1 for g in t.over if g.second),
+            "turns": n["turns"], "on_time_streak": few["on_time_streak"],
+            "ruined": n["ruined"], "bankruptcies": few["bankruptcies"],
         },
-        "paper": user.last_paper_date != local_today(user, now),
+        "money": {
+            "rent": few["rent"]["total"], "top_rent": few["top_rent"], "rent_paid": n["rent_paid"],
+            "top_cash": top.get("cash", 0), "salary": n["salary"], "taxes": n["taxes"],
+        },
+        "properties": {
+            "bought": n["buys"], "at_once": top.get("squares", 0), "houses": n["houses"], "finished": n["top_level"],
+            "mortgages": n["mortgages"], "best_square": few["best_square"],
+        },
+        "deals": {
+            "auctions": n["auctions"], "bargains": n["bargain"], "close_losses": n["close_loss"], "trades": n["trades"],
+        },
+        "luck": {
+            "rolls": n["rolls"], "doubles": n["rolled_doubles"], "jailed": n["jailed"], "jail_doubles": n["jail_doubles"],
+            "cards": n["cards"], "sums": [n[f"sum:{k}"] for k in range(2, 13)],
+        },
     }

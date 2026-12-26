@@ -20,11 +20,17 @@ cd backend && .venv/bin/python -m pytest -q -n 4        # motor, API, compatibil
 cd backend && .venv/bin/ruff check src tests            # lo mismo que el CI
 cd frontend && npx vitest run && npx svelte-check       # unidades y tipos
 docker compose up -d --build                            # stack local en http://localhost:8080
-node e2e/smoke.mjs && node e2e/scenarios.mjs && node e2e/layout.mjs
+node e2e/smoke.mjs && node e2e/flows.mjs && node e2e/scenarios.mjs && node e2e/layout.mjs
 ```
 - **`smoke.mjs`** recorre todas las pantallas con axe (WCAG 2.2 AA) en los cuatro temas, en claro y oscuro.
+- **`flows.mjs`** hace el camino completo de cada persona, en móvil y ordenador: enlace de sala, invitación, contraseña olvidada, enlaces caducados... Todo camino nuevo va aquí.
 - **`scenarios.mjs`** juega situaciones concretas: deudas, subastas, bancarrota, farolas...
 - **`layout.mjs`** comprueba 11 anchos, de 320 a 1920 px. Toda pantalla nueva va a su lista `SCREENS`, y a `AXE_SCREENS` si es nueva.
+- **`screens.mjs`** saca una captura de cada pantalla para revisarlas a ojo, y falla si ya no encuentra un botón.
+- **Por partes:** el CI (`.github/workflows/ci.yml`) reparte cada batería entre varias máquinas; en local sirve para repetir solo lo que tocas:
+  - `SMOKE_PARTS=game,looks,app`, `SCENARIOS_PART=1` o `2`, `FLOWS_PART=1/2`, `LAYOUT_PART=1/4`;
+  - no pases a la vez dos baterías contra el mismo servidor: los dados programados son una sola cola.
+  - El único trabajo que cuenta para dar por buena una PR es «all tests».
 - Los endpoints `/test/*` (dados programados y estado forzado) solo existen en modo test.
 
 ## Reglas que no se rompen
@@ -55,6 +61,10 @@ node e2e/smoke.mjs && node e2e/scenarios.mjs && node e2e/layout.mjs
   - los diálogos llevan `role="dialog"` y foco inicial;
   - nada puede depender solo del color.
 - **Diseño:** las pantallas nuevas o los cambios visuales grandes se enseñan primero como propuesta (lámina o boceto) antes de programarlos.
+- **Todo se guarda en el repositorio, siempre:**
+  - cada cambio se sube a una rama de GitHub en cuanto existe, aunque esté a medias; ningún rato de trabajo termina con algo sin subir;
+  - vale para el código, las láminas y los programas que las dibujan, la música y las decisiones (`docs/`, `design/`);
+  - lo único que no se sube: credenciales, datos de producción y fotos o vídeos de otras personas.
 - **Commits y PRs:**
   - en castellano;
   - una PR por tema, con su CHANGELOG;
@@ -68,4 +78,5 @@ node e2e/smoke.mjs && node e2e/scenarios.mjs && node e2e/layout.mjs
 2. Al fusionar en `main`, el CI construye las imágenes y `auto-release` publica `vX.Y.Z` (etiqueta, release e imágenes `X.Y.Z`).
    - Si la PR ya pasó sus pruebas con el mismo código, `main` no las repite (trabajo `already-tested`).
 3. Fija la versión con `scripts/release.sh vX.Y.Z` en una rama y fusiona esa PR. Así `kubectl apply -k .` despliega exactamente esas imágenes.
-4. **Versionado:** parche si se despliega igual; menor si hay funciones nuevas compatibles; mayor si al desplegar hay que hacer algo, explicado en el CHANGELOG.
+4. **Versionado:** parche si se despliega igual; menor si hay funciones nuevas compatibles; mayor si es un estreno grande o si al desplegar hay que hacer algo. En una mayor, el CHANGELOG dice siempre qué hay que hacer al desplegar, aunque sea «nada».
+5. **Antes de una mayor,** ensáyala con `scripts/rehearse-release.sh <versión publicada>`: actualiza partidas reales y vuelve atrás. Y no rompas la app que ya está abierta: lo que la API devolvía sigue respondiendo durante una versión.

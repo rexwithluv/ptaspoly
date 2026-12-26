@@ -8,6 +8,8 @@
   import ActionButtons from './SquareActions.svelte';
   import Sheet from './Sheet.svelte';
   import SquareHints from './SquareHints.svelte';
+  import SquareInfo from './SquareInfo.svelte';
+  import SquarePeople from './SquarePeople.svelte';
   import TitleDeed from './TitleDeed.svelte';
 
   let { board, state, participants, index, me = null, actions = [], groupBuild, busy = false, preview = false, onact, onclose }: {
@@ -22,7 +24,6 @@
   const square = $derived(board.squares[index]);
   const prop = $derived(state.properties[square.id]);
   const owner = $derived(prop?.owner ? participants.find((p) => p.engine_id === prop.owner) : null);
-  const deck = $derived(square.type === 'chance' || square.type === 'community' ? board.decks[square.type] : null);
   /** who has each street of this colour group, and whether one person has them all (tapping a street, #183) */
   const group = $derived(square.group ? board.groups.find((g) => g.id === square.group) ?? null : null);
   const groupStreets = $derived(group ? board.squares.filter((s) => s.type === 'street' && s.group === group.id) : []);
@@ -35,6 +36,9 @@
     const [only] = owners;
     return owners.size === 1 && only ? participants.find((p) => p.engine_id === only) ?? null : null;
   });
+  /** who has their token here now */
+  const here = $derived(preview ? [] : state.players.filter((p) => !p.bankrupt && p.position === index)
+    .flatMap((p) => participants.filter((x) => x.engine_id === p.id).map((who) => ({ who }))));
   const inAuction = $derived(Object.values(state.auctions ?? {}).some((a) => a.square === square.id));
 </script>
 
@@ -65,6 +69,7 @@
         {#if whole}<p class="whole"><Icon name="check" size="1em" />{whole.engine_id === me ? t('sheet.group_whole.you') : t('sheet.group_whole', { name: whole.name })}</p>{/if}
       </section>
     {/if}
+    <SquarePeople title={t('sq.here')} people={here} {me} />
     {#if !prop?.owner && !preview}<SquareHints {board} {state} {me} squareId={square.id} {participants} rent={false} />{/if}
     {#if actions.length && onact}
       <ActionButtons {board} {state} squareId={square.id} {actions} {busy} {onact} />
@@ -73,9 +78,7 @@
       <GroupBuildButton {board} group={square.group} step={groupBuild} {busy} {onact} />
     {/if}
   {:else}
-    <h2 class="row"><Icon name={square.icon ?? 'go'} size="1.4em" />{loc(square.name)}</h2>
-    {#if square.type === 'tax'}<p>{t('game.tax', { n: square.amount })}</p>{/if}
-    {#if deck}<p class="muted">{loc(deck.name)} · {deck.cards.length}</p>{/if}
+    <SquareInfo {board} {state} {square} {participants} {me} {preview} />
   {/if}
   <button class="secondary" onclick={onclose}>{t('common.close')}</button>
 </Sheet>

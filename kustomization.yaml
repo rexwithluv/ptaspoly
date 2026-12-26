@@ -40,4 +40,5 @@ configMapGenerator:
   - name: ptaspoly-backup-script
     files:
       - deploy/scripts/backup.sh
+      - deploy/scripts/offsite.sh
       - deploy/scripts/rehearsal.sh

@@ -1,11 +1,13 @@
 # Cómo se juega a {app}
 
 ## La idea
-Compra calles, junta **grupos de color** y construye **casiñas** e **iglesias** (en el Campus, **pisos universitarios**) para cobrar alquileres cada vez más altos. Gana quien no se arruina: cuando solo queda una persona en pie, la partida termina. Si la partida tiene límite de rondas, gana quien tenga más patrimonio al acabar.
+Compra calles, junta **grupos de color** y construye **casiñas** e **iglesias** (en el Campus, **pisos universitarios**; en el BoyBerry, **gloryholes**) para cobrar alquileres cada vez más altos. Gana quien no se arruina: cuando solo queda una persona en pie, la partida termina. Si la partida tiene límite de rondas, gana quien tenga más patrimonio al acabar.
 
 - El dinero son **pesetas** («ptas»). Se empieza con **1.500 ptas**.
 - Cada vez que pasas por la **Salida** (o caes en ella) cobras **200 ptas**.
 - No hace falta estar a la vez: cada turno tiene su plazo y la app te avisa cuando te toca.
+
+**Si es tu primera vez,** juega antes una **partida de práctica**: tú y dos bots que contestan al momento, sin reloj y con un consejo la primera vez que pasa cada cosa. Son diez rondas y no cuenta para nada. La tienes arriba en esta página y en el Inicio, si aún no has jugado. Solo puedes tener una a la vez, y se borra si pasas 7 días sin tocarla.
 
 ## Tu turno, paso a paso
 ![Los cuatro pasos de un turno: tirar los dados, avanzar, comprar o subastar la calle y terminar el turno](fig:turno)
@@ -28,7 +30,7 @@ Si sacas **dobles**, vuelves a tirar. Pero con **tres dobles seguidos** te vas d
 
 - Con **todas las calles de un grupo**, el alquiler sin construir se **duplica** y ya puedes construir.
 - Se construye **de forma pareja**: no puedes poner una segunda casiña en una calle si otra del grupo aún no tiene la primera. Con el botón **«+1 casiña en cada calle»** construyes en todo el grupo de una vez.
-- Después de **cuatro casiñas** llega la **iglesia**, el alquiler más alto. En el Campus USC es el **piso universitario**.
+- Después de **cuatro casiñas** llega la **iglesia**, el alquiler más alto. En el Campus USC es el **piso universitario**, y en el BoyBerry, el **gloryhole**.
 - No se puede construir si alguna calle del grupo está hipotecada.
 - Al **vender** una casiña te devuelven la mitad de lo que costó. También se vende de forma pareja.
 - Puedes construir, vender e hipotecar **aunque no sea tu turno**.
@@ -78,12 +80,17 @@ Para volver tienes tres opciones:
 
 Al **tercer intento** sin dobles pagas el taxi y sales igualmente. Mientras estás en Cruising **sigues cobrando** tus alquileres. Si solo caes en la casilla de Cruising, estás de visita: no pasa nada.
 
+Quien crea la partida puede cambiar Cruising por **la casa de la abuela** o por **la cárcel de siempre**, en «Reglas de la casa». Cambian el nombre, los dibujos y las cartas; se entra y se sale igual. En el BoyBerry siempre es Cruising.
+
+Cada tablero dice **para quién es**: «Para todo el público», «Subidito de tono» o «+18». El de Tui-Vigo es subidito de tono por Cruising; con otra cárcel es para todo el público. La Noche de farolas sube el tono de cualquiera, y el BoyBerry es siempre +18. En Ajustes puedes **ocultar lo +18**.
+
 ## Tratos
 ![Ana ofrece una calle y Bea da dinero; Bea tiene dos días para aceptar, hacer una contraoferta o rechazar](fig:tratos)
 
 Puedes proponer un trato **cuando quieras**, aunque no sea tu turno, en la pestaña **Tratos**:
 - se puede cambiar dinero, calles y cartas de Cruising, y **cada parte tiene que dar algo**: dar sin recibir nada es un regalo, no un trato (salvo si al crear la partida se marcó «Regalos en los tratos», o en partidas antiguas, creadas antes de esta regla);
 - la otra persona puede **aceptar**, **rechazar** o hacer una **contraoferta**;
+- la **contraoferta** parte de lo que te ofrecen: quitas o añades cosas, cambias el dinero y la envías. Sustituye a la oferta recibida, y a la otra persona le sale marcado lo que cambia;
 - desde el hueco de una propiedad que te falta (en **Propiedades**, si las ves como escrituras o tarjetas), **Proponer trato** te prepara uno justo para las dos partes: lo revisas, lo cambias si quieres y lo envías tú;
 - las ofertas caducan a los **dos días**;
 - no se pueden cambiar calles de un grupo que tenga casiñas: véndelas primero.
@@ -93,7 +100,7 @@ Puedes proponer un trato **cuando quieras**, aunque no sea tu turno, en la pesta
 
 Si quien crea la partida la activa, **una vez por partida** una deuda que no podrías pagar ni vendiéndolo todo no te arruina al momento: sales a la calle y eliges una de **tres farolas**.
 - En dos te espera un cliente:
-  - el **generoso** paga tu deuda y te deja propina (lo normal, 500 ptas; con suerte, mucho más, y hay clientes VIP);
+  - el **generoso** paga tu deuda y te deja propina (lo normal, 500 ptas; con suerte, mucho más);
   - el **justo** paga lo que debías y ni un duro más.
 - En la otra te espera una **paliza**: acabas en el hospital y en bancarrota.
 - Qué hay detrás de cada farola se decide al elegir. Si no eliges a tiempo, se elige una al azar.
@@ -101,7 +108,7 @@ Si quien crea la partida la activa, **una vez por partida** una deuda que no pod
 **Cuando quiera.** Al crear la partida se puede elegir que a las farolas se vaya también **por gusto**: una vez por partida, en tu turno, aunque no debas nada (el botón «Ir a las farolas»). Es la misma noche, así que si la gastas así ya no te queda para la ruina.
 - El **cliente generoso** te deja su propina; el **cliente justo**, lo mismo que cobras por dar la vuelta (200 ptas en el tablero clásico).
 - La **paliza** no te arruina: te quitan lo que llevas y te quedas a **0 ptas**, pero sigues jugando con tus calles.
-- Muy de vez en cuando, tan raro como el cliente VIP, la paliza viene con **robo**: además, las casas vuelven al banco y **todas tus calles quedan hipotecadas**.
+- Muy de vez en cuando, la paliza viene con **robo**: además, las casas vuelven al banco y **todas tus calles quedan hipotecadas**.
 
 ## Perdón divino (regla opcional)
 ![Te confiesas en tres situaciones y rezas: si Dios te escucha, aparece el dinero que debes; si no, la deuda se cobra como siempre](fig:perdon)
@@ -129,9 +136,14 @@ En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 - **Vacaciones** (en Ajustes): mientras duren, tus turnos se juegan solos a los diez minutos, las subastas no te esperan y no te llegan avisos.
 - **Horas de silencio** (en Ajustes): los avisos esperan a que acaben.
 - Al volver a una partida, **Mientras no estabas** resume lo que pasó.
+- En **Historial**, el botón **Estadísticas** enseña los números de la partida: alquileres, propiedades, subastas, tratos y suerte. Al acabar salen también los premios y cómo fue el patrimonio de cada cual.
 - En Ajustes eliges la **velocidad de las animaciones** (también **paso a paso**) y si quieres **terminar el turno solo** cuando no queda nada que decidir.
 - En Ajustes eliges **cómo ver tus propiedades** en la partida: la lista de siempre, las escrituras por grupo (con lo que te falta y de quién es), tarjetas con sus botones (y el hueco de lo que te falta) o la mesa, con un montón por grupo.
+- En Navidad, Entroido, San Xoán, el Orgullo y Samaín el juego se **decora** solo. Se apaga en Ajustes, «Apariencia».
 - En Ajustes puedes poner **música de fondo** (viene apagada) y elegir su volumen: en el inicio y los menús suena una tranquila; en la partida, la de su tablero, que cambia mientras estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta que aún no has contestado y al final. Solo suena con la app delante y calla si quitas los sonidos.
+
+## En el ordenador
+- La **barra espaciadora** tira los dados cuando te toca. En el chat, o si estás escribiendo, solo escribe un espacio.
 
 ## En el móvil
 ![En el móvil, el dinero de cada cual está bajo el tablero, la jugada principal en una barra fija y las secciones en pestañas abajo](fig:movil)
@@ -147,10 +159,21 @@ Cada partida tiene un chat para hablar entre quienes jugáis.
 - Los mensajes solo se ven dentro de la app: no mandan avisos.
 - Para mandar una imagen, pégala con Ctrl+V (Cmd+V en Mac) o elígela con el botón de la imagen. Se reduce en tu dispositivo, pierde los datos de la cámara (como el lugar) y solo la ve quien juega la partida. Tócala para verla en grande. Las imágenes se borran {chat_image_days} días después de que termine la partida: el mensaje se queda y pone «Imagen caducada».
 
+## El buzón
+
+¿Tienes una idea, una queja o algo que falla? Cuéntalo en **Buzón**, en el menú de tu cuenta. Lo lee solo la administración, y si te contesta lo verás ahí. Para denunciar un mensaje o a una persona, usa «Denunciar» en el chat o en Amistades.
+
 ## Tableros
-Al crear una sala eliges el tablero: **Diócesis Tui-Vigo** o **Campus USC (Santiago)**. Los dos tienen los mismos precios y alquileres. Cambian los lugares, las cartas y el nombre de algunas casillas. En el Campus, por ejemplo:
+Al crear una sala eliges el tablero: **Diócesis Tui-Vigo**, **Campus USC (Santiago)** o **BoyBerry**. Todos tienen los mismos precios y alquileres. Cambian los lugares, las cartas y el nombre de algunas casillas. En el Campus, por ejemplo:
 - la iglesia es el **piso universitario**;
 - la Salida es la **Matrícula**;
 - Cruising es la **Revisión de exámenes**;
 - el Tesoro Público son las **Becas**;
 - la Suerte es el **Botellón**, que puede salir bien o mal.
+
+En el **BoyBerry** pasas la noche en el local, de la barra al cuarto oscuro:
+- mientras la partida está abierta, toda la pantalla lleva los colores del local, sea cual sea tu tema; al salir vuelve el tuyo;
+- la iglesia es el **gloryhole**;
+- la Noche de farolas es aquí la **Noche de cuarto oscuro**: eliges entre **tres puertas**, y la mala es el cuarto de las escobas;
+- en el Perdón divino contesta **Lady Gaga**, y la confesión va de noches de fiesta;
+- tiene **once fichas propias**, cada una con su color. Te toca una al entrar y la cambias en la sala con **«Cambiar ficha»**, hasta que empiece la partida. Tu ficha de siempre no cambia.

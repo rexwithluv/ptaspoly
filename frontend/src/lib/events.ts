@@ -1,11 +1,16 @@
 import { ptas } from './money';
-import { loc, t } from './i18n/index.svelte';
+import { boardVoice, loc, t } from './i18n/index.svelte';
 import { wholeGroup } from './groupbuild';
+import { cardText } from './boards';
 import { CHIP } from './squares';
+import { listed } from './trade';
 import { deeds, found } from './prayer';
 import type { Board, GameEvent, Participant } from './types';
 
 type Side = { cash?: number; squares?: string[]; jail_cards?: number };
+
+/** a card that quotes someone goes inside «»: its own quotes are the inner ones */
+const innerQuotes = (s: string) => s.replace(/«/g, '“').replace(/»/g, '”');
 
 /**
  * Turn a stored event (data only) into a sentence in the reader's language, in the past tense and
@@ -39,12 +44,14 @@ export function describeEvent(
     }
     return t(key, params);
   };
-  const p: Record<string, unknown> = { who: name(ev.player), ...d, voice: board.voice ?? 'default' };
+  const p: Record<string, unknown> = { who: name(ev.player), ...d, voice: boardVoice(board) };
   const items = (side: Side) => {
     const parts = [...(side.squares ?? []).map((s) => sq(s))];
     if (side.cash) parts.push(ptas(side.cash));
-    if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards, voice: board.voice ?? 'default' }));
-    return parts.length ? parts.join(', ') : t('common.nothing');
+    if (side.jail_cards) parts.push(t('ev.jail_cards', { n: side.jail_cards, voice: boardVoice(board) }));
+    // «A, B y 10 ptas»: the last one is a square only when nothing else comes with them
+    const last = side.cash || side.jail_cards ? undefined : loc(board.squares.find((s) => s.id === side.squares?.at(-1))?.name);
+    return parts.length ? listed(parts, last) : t('common.nothing');
   };
 
   switch (ev.kind) {
@@ -57,7 +64,7 @@ export function describeEvent(
     case 'card_drawn': {
       const deck = board.decks[d.deck];
       const card = deck?.cards.find((c) => c.id === d.card);
-      return say('ev.card_drawn', { ...p, deckName: loc(deck?.name), text: loc(card?.text) });
+      return say('ev.card_drawn', { ...p, deckName: loc(deck?.name), text: innerQuotes(loc(cardText(card, ev.seq))) });
     }
     case 'went_to_jail':
       return say(`ev.went_to_jail.${d.reason}`, p);
@@ -71,6 +78,8 @@ export function describeEvent(
     }
     case 'left_jail':
       return say(`ev.left_jail.${d.method}`, p);
+    case 'jail_encounter':
+      return say(`ev.jail_encounter.${d.tip >= 500 ? 'vip' : d.tip >= 200 ? 'big' : d.tip >= 100 ? 'medium' : 'small'}`, p);
     case 'bankrupt':
       // the «Noche de farolas» that ended in a beating
       if (d.streetlights) return say('ev.bankrupt.streetlights', { ...p, to: d.creditor ? name(d.creditor) : null });
@@ -93,14 +102,14 @@ export function describeEvent(
     case 'streetlights_offered':
       return say('ev.streetlights_offered', { ...p, to: d.to ? name(d.to) : null });
     case 'prayer_answered':
-      return say(d.at_once ? 'ev.prayer_answered_two' : 'ev.prayer_answered', { ...p, to: d.to ? name(d.to) : null, find: found(ev.player ?? '', d.amount ?? 0, you) });
+      return say(d.at_once ? 'ev.prayer_answered_two' : 'ev.prayer_answered', { ...p, to: d.to ? name(d.to) : null, find: found(ev.player ?? '', d.amount ?? 0, you, boardVoice(board)) });
     case 'prayer_offered':
     case 'prayer_declined':
       return say(`ev.${ev.kind}`, { ...p, to: d.to ? name(d.to) : null });
     case 'prayer_unanswered':
       return say(d.at_once ? 'ev.prayer_unanswered_two' : 'ev.prayer_unanswered', { ...p, to: d.to ? name(d.to) : null });
     case 'prayer_started':
-      return say('ev.prayer_started', { ...p, to: d.to ? name(d.to) : null, deeds: deeds(d.questions ?? [], d.answers ?? [], you) });
+      return say('ev.prayer_started', { ...p, to: d.to ? name(d.to) : null, deeds: deeds(d.questions ?? [], d.answers ?? [], you, boardVoice(board)) });
     case 'streetlights_picked':
       return say(`ev.streetlights_picked.${d.free ? 'free.' : ''}${d.tip >= 2500 ? 'vip' : d.outcome}`,
         { ...p, n: (d.choice ?? 0) + 1, count: (d.mortgaged ?? []).length });
@@ -119,6 +128,7 @@ export function describeEvent(
     case 'auction_won':
     case 'auction_no_sale':
     case 'square_in_auction':
+    case 'drink_used':
       return say(`ev.${ev.kind}`, { ...p, sq: sq(d.square) });
     case 'group_built': {
       const group = loc(board.groups.find((g) => g.id === d.group)?.name);
@@ -144,7 +154,7 @@ export function describeEvent(
 
 /** Events worth highlighting in the board centre and in "while you were away". */
 export const HIGHLIGHT_KINDS = new Set([
-  'streetlights_visited',
+  'streetlights_visited', 'jail_encounter', 'drink_used',
   'card_drawn', 'bought', 'paid', 'went_to_jail', 'bankrupt', 'built', 'group_built', 'game_finished', 'auction_won',
   'auction_opened', 'trade_executed', 'turn_timed_out', 'passed_go', 'collected', 'mortgaged', 'resigned',
   'streetlights_offered', 'streetlights_picked', 'prayer_started', 'prayer_answered', 'prayer_unanswered',

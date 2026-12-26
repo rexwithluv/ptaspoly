@@ -6,6 +6,7 @@
    *  - table: a pile per group, as on a real table; a tap on a pile opens its deeds.
    * Not by colour alone: names, counts, «Hipotecada» and «Grupo completo» are always written.
    */
+  import { iconOf, topBuildingIcon } from '$lib/icons/square-icon';
   import Icon from '$lib/icons/Icon.svelte';
   import GroupBuild from './GroupBuild.svelte';
   import Piece from './Piece.svelte';
@@ -73,7 +74,7 @@
       <strong class="rent num">{rent(i)}</strong>
       {#if g.group}
         <span class="small level">
-          {#if i.level === 5}<Icon name={board.voice === 'usc' ? 'hotel' : 'church'} />{:else}{#each { length: i.level } as _, n (n)}<Icon name="house" size="1em" />{/each}{/if}
+          {#if i.level === 5}<Icon name={topBuildingIcon(board.voice)} />{:else}{#each { length: i.level } as _, n (n)}<Icon name="house" size="1em" />{/each}{/if}
           {i.level ? t('game.level', { n: i.level }) : t('props.no_houses')}
         </span>
       {/if}
@@ -148,7 +149,7 @@
     <section class="group">
       <h3><Icon name="ticket" />{t('props.your_cards')}</h3>
       {#each held as c (c.key)}
-        <div class="saved paper"><span class="pic"><Icon name="taxi" size="1.8em" /></span><span><b>{t('game.cards_held', { n: 1 })}</b>{#if c.text}<span class="small muted">«{c.text}»</span>{/if}</span></div>
+        <div class="saved paper"><span class="pic"><Icon name={iconOf(board.squares.find((s) => s.type === 'go_to_jail') ?? { type: 'go_to_jail' })} size="1.8em" /></span><span><b>{t('game.cards_held', { n: 1 })}</b>{#if c.text}<span class="small muted">«{c.text}»</span>{/if}</span></div>
       {/each}
     </section>
   {/if}

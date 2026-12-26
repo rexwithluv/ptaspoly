@@ -37,19 +37,24 @@ from ptaspoly_engine import (
     apply_action,
     group_builds,
     list_boards,
+    list_jails,
     load_board,
+    net_worth,
     new_game,
     square_actions,
+    with_jail,
 )
 from ptaspoly_engine.building import unmortgage_cost
 
 from ..db import utcnow
 from ..i18n import t
-from ..models import PIECES, AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, User
+from ..models import AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, User
 from ..notifications.dispatcher import enqueue
 from ..settings import get_settings
 from .bot_names import bot_address
 from .colors import pick_distinct, too_close
+from .pieces import BOARD_PIECES, fixed_color, is_free, seat_piece
+from .tone import game_tone
 
 
 class GameSettings(BaseModel):
@@ -69,6 +74,8 @@ class GameSettings(BaseModel):
     autopilot_after_timeout: bool = False
     # «Perdón divino»: how long a prayer takes before God answers
     prayer_minutes: int = Field(default=10, ge=1, le=24 * 60)
+    # the jail of this game (#294), one of config/jails.yaml; None is the board's own
+    jail: str | None = Field(default=None, max_length=20)
 
 
 AWAY_TURN_MINUTES = 10  # vacation mode: turns are auto-played this soon
@@ -84,7 +91,8 @@ def awaited_in_auctions(game: Game, now: datetime | None = None) -> set[int]:
     now (on autopilot or on holiday). They can bid while it is open, but nobody answers for them,
     so waiting would leave the auction stuck until its deadline."""
     return {p.id for p in game.participants
-            if p.status in ("active", "dormant") and not p.autopilot and not is_away(p.user, now)}
+            if p.status in ("active", "dormant") and not p.autopilot
+            and (game.practice or not is_away(p.user, now))}
 
 
 def bump_activity(db: Session, game: Game) -> None:
@@ -136,6 +144,11 @@ def board_emblem(game: Game) -> str | None:
     """The picture in the middle of the game's little board. Games saved before boards had an
     emblem take the current board's (it is only a picture: no rule depends on it)."""
     return (game.board_snapshot or {}).get("emblem") or _current_emblem(game.board_id)
+
+
+def public_board(board: dict[str, Any]) -> dict[str, Any]:
+    """A board as the app gets it: without the surprise it may keep (Board.encounter)."""
+    return {k: v for k, v in board.items() if k != "encounter"}
 
 
 def game_board(game: Game) -> Board:
@@ -194,6 +207,11 @@ def create_game(
     if board_id not in list_boards(cfg.config_dir):
         raise error("unknown_board")
     board = load_board(cfg.config_dir, board_id)
+    if settings.jail:
+        jails = list_jails(cfg.config_dir, board_id)
+        if settings.jail not in jails:
+            raise error("unknown_jail")
+        board = with_jail(board, settings.jail, jails[settings.jail])
     if "autopilot_after_timeout" not in settings.model_fields_set:
         settings = settings.model_copy(update={"autopilot_after_timeout": True})
     # new games: no gifts, and God does not keep the last two waiting
@@ -217,12 +235,11 @@ def create_game(
 
 
 def _add_participant(db: Session, game: Game, user: User, piece: str | None) -> GameParticipant:
-    taken = {p.piece for p in game.participants}
-    if piece is not None and (piece not in PIECES or piece in taken):
+    if piece is not None and not is_free(game, piece):
         raise error("piece_unavailable")
-    if piece is None:
-        preferred = user.piece if user.piece in PIECES and user.piece not in taken else None
-        piece = preferred or next(p for p in PIECES if p not in taken)
+    piece = piece or seat_piece(game, user.piece)
+    if piece is None:  # pragma: no cover - more tokens than seats
+        raise error("game_full", status.HTTP_409_CONFLICT)
     participant = GameParticipant(game_id=game.id, user_id=user.id, piece=piece)
     game.participants.append(participant)
     db.flush()
@@ -245,6 +262,22 @@ def join_game(db: Session, game: Game, user: User, piece: str | None) -> GamePar
     game.version += 1
     game.activity = (game.activity or 0) + 1  # the lobby updates live for everyone waiting
     return participant
+
+
+def choose_piece(game: Game, user: User, piece: str) -> None:
+    """Swap your token in the room, on a board with tokens of its own, until the game starts."""
+    me = participant_of(game, user)
+    if me is None:
+        raise error("not_in_game", status.HTTP_403_FORBIDDEN)
+    if game.status != "lobby":
+        raise error("game_already_started", status.HTTP_409_CONFLICT)
+    if piece == me.piece:
+        return
+    if game.board_id not in BOARD_PIECES or not is_free(game, piece):
+        raise error("piece_unavailable", status.HTTP_409_CONFLICT)
+    me.piece = piece
+    game.version += 1
+    game.activity = (game.activity or 0) + 1  # everyone waiting sees it
 
 
 MAX_PUBLIC_LOBBIES = 5  # public rooms (#34) someone else created that you wait in at the same time
@@ -449,7 +482,7 @@ def set_autopilot(db: Session, game: Game, user: User, on: bool) -> None:
             game.reminder_at = None
         else:
             settings = GameSettings.model_validate(game.settings)
-            game.turn_deadline = now + timedelta(minutes=settings.turn_timeout_minutes)
+            game.turn_deadline = None if game.practice else now + timedelta(minutes=settings.turn_timeout_minutes)
     game.activity = (game.activity or 0) + 1
 
 
@@ -478,6 +511,9 @@ def send_reminders(db: Session, now: datetime | None = None, limit: int = 50) ->
 
 def resign_everywhere(db: Session, user: User, dice: Dice) -> None:
     """Used when an account is deleted: leave lobbies and resign from running games."""
+    from .retention import delete_games, practice_of  # noqa: PLC0415 - only here
+
+    delete_games(db, practice_of(db, user.id))
     rows = db.scalars(select(GameParticipant).where(GameParticipant.user_id == user.id)).all()
     for participant in rows:
         game = get_game(db, participant.game.public_id, lock=True)
@@ -598,6 +634,8 @@ def _persist(
             if settings.reminder_at_pct and current.status != "dormant" and not away
             else None
         )
+        if game.practice and not current.autopilot and not current.is_bot:  # no clock: it waits as long as it takes
+            game.turn_deadline = game.reminder_at = None
         if current.user_id and not away:
             enqueue(
                 db, current.user_id, "your_turn", _note_payload(game),
@@ -668,11 +706,15 @@ DEFAULT_AVATARS = {"#5b7a3a", "#366c29"}
 
 def player_colors(game: Game) -> dict[int, str]:
     """Each player's own colour, unless it looks too much like the colour of someone earlier in seat
-    order (also for colour-blind players, #75): then the first palette colour that stands apart."""
+    order (also for colour-blind players, #75): then the first palette colour that stands apart.
+    On a board with tokens of its own, the colour comes with the token."""
     used: list[str] = []
     colors: dict[int, str] = {}
     ordered = sorted(game.participants, key=lambda p: (p.seat if p.seat is not None else 99, p.id))
     for p in ordered:
+        if fixed := fixed_color(game.board_id, p.piece):
+            colors[p.id] = fixed
+            continue
         wanted = (p.user.avatar_color if p.user else "#8a8178").lower()
         if p.is_bot or wanted in DEFAULT_AVATARS or too_close(wanted, used):  # default colour = not chosen
             wanted = pick_distinct(used)
@@ -836,10 +878,15 @@ def serialize_game(
         "spectator": spectator,
         "archived_at": game.archived_at.isoformat() if game.archived_at else None,
         "public": bool(game.public),
+        "practice": bool(game.practice),
+        "tone": game_tone(game),
+        # in the room, on a board with tokens of its own: the ones to choose from
+        "pieces": [{"piece": k, "color": c} for k, c in BOARD_PIECES.get(game.board_id, {}).items()]
+        if game.status == "lobby" else [],
     }
-    if db is not None and me is not None and game.status == "finished":
-        # for «Revancha»: which of the others are already your friends, by the id your friends list
-        # gives them, so the form does not offer them twice (nobody else's id is shown)
+    if db is not None and me is not None:
+        # which of the others are already your friends, by the id your friends list gives them (nobody
+        # else's id is shown): their name opens their profile, and «Revancha» does not offer them twice
         from .friends import friend_ids
 
         mine = friend_ids(db, viewer.id)
@@ -853,9 +900,49 @@ def serialize_game(
         from .messages import unread_messages  # noqa: PLC0415 - messages imports this module
 
         data["unread_messages"] = unread_messages(db, game, me) if me else 0
+        if game.status == "finished":
+            data["standings"] = final_standings(db, game)
     if include_board:
-        data["board"] = game.board_snapshot
+        data["board"] = public_board(game.board_snapshot)
     return data
+
+
+def final_standings(db: Session, game: Game) -> dict[str, Any]:
+    """How a finished game ended: everybody's place and what they had left (v3).
+
+    Worked out from the last state and the events, so it is there for games of any age. First the winner,
+    then whoever was still in by what they had, and the ones who went out from the last to the first."""
+    board, state = game_board(game), game_state(game)
+    seats = {p.engine_id: p for p in game.participants}
+    reason: str | None = None
+    outs: list[int] = []
+    resigned: set[int] = set()
+    for kind, who, payload in db.execute(
+        select(GameEvent.kind, GameEvent.participant_id, GameEvent.payload)
+        .where(GameEvent.game_id == game.id, GameEvent.kind.in_(("bankrupt", "resigned", "game_finished")))
+        .order_by(GameEvent.seq)
+    ):
+        if kind == "game_finished":
+            reason = payload.get("reason")
+        elif kind == "resigned":
+            resigned.add(who)
+        elif who not in outs:
+            outs.append(who)
+    worth = {seats[p.id].id: net_worth(board, state, p.id) for p in state.players if not p.bankrupt and p.id in seats}
+    winner = game.winner_participant_id
+    rows = [{
+        "participant_id": pid,
+        # the winner first, whatever they had; the others share a place when they had the same
+        "place": 1 if pid == winner else max(2 if winner else 1, 1 + sum(v > have for v in worth.values())),
+        "worth": have, "out": None,
+    } for pid, have in worth.items()]
+    rows.sort(key=lambda r: (r["place"], -r["worth"]))
+    gone = [seats[p.id].id for p in state.players if p.bankrupt and p.id in seats]
+    gone.sort(key=lambda pid: outs.index(pid) if pid in outs else -1, reverse=True)
+    rows += [{"participant_id": pid, "place": len(rows) + i, "worth": 0,
+              "out": "resigned" if pid in resigned else "bankrupt"} for i, pid in enumerate(gone, 1)]
+    # past the last round, the state already counts the one that is not played
+    return {"reason": reason, "round": min(state.round, state.rules.max_rounds or state.round), "rows": rows}
 
 
 def _worth_telling(me_id: Any):

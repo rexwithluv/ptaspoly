@@ -6,6 +6,7 @@ import base64
 from datetime import timedelta
 from functools import lru_cache
 from typing import Any
+from urllib.parse import quote
 
 import yaml
 from fastapi import Request
@@ -16,6 +17,7 @@ from ptaspoly_engine import Dice
 
 from ..db import utcnow
 from ..models import (
+    AccessRequest,
     EmailToken,
     GameEvent,
     GameMessage,
@@ -34,12 +36,15 @@ from ..models import (
 from ..notifications.dispatcher import enqueue
 from ..security import log_security_event, new_token, token_hash
 from ..settings import get_settings
+from . import achievements as achievements_svc
+from . import feedback as feedback_svc
 from . import friends as friends_svc
+from . import home as home_svc
 from . import reports as reports_svc
 from .games import resign_everywhere
 
 TOKEN_LIFETIMES = {
-    "verify": timedelta(hours=48),
+    "verify": timedelta(days=7),
     "change_email": timedelta(hours=48),
     "reset": timedelta(hours=1),
     "login_2fa": timedelta(minutes=5),  # between the password and the code (#129); never e-mailed
@@ -70,7 +75,8 @@ def accept_legal(db: Session, user: User, documents: list[str] | None = None) ->
             db.add(LegalAcceptance(user_id=user.id, document=doc, version=versions[doc]))
 
 
-def send_email_token(db: Session, user: User, purpose: str, address: str | None = None) -> None:
+def send_email_token(db: Session, user: User, purpose: str, address: str | None = None,
+                     next_page: str | None = None) -> None:
     token = new_token()
     now = utcnow()
     db.add(
@@ -84,6 +90,8 @@ def send_email_token(db: Session, user: User, purpose: str, address: str | None 
         )
     )
     link = f"{get_settings().public_url}/{TOKEN_PAGES[purpose]}?token={token}"
+    if next_page:
+        link += f"&next={quote(next_page, safe='')}"
     enqueue(
         db,
         user.id,
@@ -91,6 +99,22 @@ def send_email_token(db: Session, user: User, purpose: str, address: str | None 
         {"link": link, "email": address or user.email},
         f"{purpose}:{token_hash(token)}",
     )
+
+
+def confirm_address(db: Session, user: User) -> None:
+    """The address is theirs: no more hurry, and their place in the waiting list, if any, goes."""
+    user.email_verified_at = utcnow()
+    user.verify_by = None
+    db.execute(delete(AccessRequest).where(
+        AccessRequest.email == user.email, AccessRequest.status.in_(("unconfirmed", "pending"))))
+
+
+def correct_address(db: Session, user: User, address: str) -> None:
+    """An address never confirmed (a typo, as a rule) is replaced at once, and the links sent to the
+    old one stop working: whoever reads that inbox has nothing to do with this account."""
+    db.execute(delete(EmailToken).where(EmailToken.user_id == user.id, EmailToken.purpose != "login_2fa"))
+    user.email = address
+    send_email_token(db, user, "verify")
 
 
 def consume_token(db: Session, token: str, purposes: tuple[str, ...]) -> EmailToken | None:
@@ -150,6 +174,12 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
             "username": user.username,
             "form_of_address": {"f": "feminine", "m": "masculine", "n": "neutral"}.get(user.address, user.address),
             "pronouns": user.pronouns,
+            "motto": user.motto,
+            "cover": user.cover,
+            "frame": user.frame,
+            "title": user.title,
+            "showcase": user.showcase or [],
+            "hidden_from_friends": user.profile_hidden or [],
             "piece": user.piece,
             "avatar_color": user.avatar_color,
             "locale": user.locale,
@@ -187,7 +217,10 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
         ],
         "games": games,
         "friends": friends_svc.export(db, user),
+        "achievements": achievements_svc.export(db, user),
+        "news_reactions": home_svc.export(db, user),
         "reports_sent": reports_svc.export(db, user),
+        "feedback": feedback_svc.export(db, user),
     }
 
 
@@ -211,6 +244,9 @@ def delete_account(db: Session, user: User, request: Request, dice: Dice) -> Non
         db.execute(delete(model).where(model.user_id == user.id))
     db.execute(SecurityEvent.__table__.delete().where(SecurityEvent.user_id == user.id))
     friends_svc.forget(db, user)
+    home_svc.forget(db, user)
+    achievements_svc.forget(db, user)
     reports_svc.forget(db, user)
+    feedback_svc.forget(db, user)
     log_security_event(db, request, "account_deleted", None)
     db.delete(user)

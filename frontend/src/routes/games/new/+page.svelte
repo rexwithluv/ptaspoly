@@ -13,14 +13,22 @@
   import BotBadge from '$lib/components/BotBadge.svelte';
   import Piece from '$lib/components/Piece.svelte';
   import type { FriendRow, Overview } from '$lib/friends.svelte';
-  import type { Game, Participant } from '$lib/types';
+  import ToneBadge from '$lib/components/ToneBadge.svelte';
+  import { ui } from '$lib/theme.svelte';
+  import { toneOf } from '$lib/tone';
+  import type { Game, Participant, Tone } from '$lib/types';
 
   type BoardOption = {
-    id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number; emblem?: string | null;
+    id: string; name: Record<string, string>; default: boolean; size: number; price_min: number; price_max: number; emblem?: string | null; tone?: Tone | null;
     groups: { id: string; color: string; name: Record<string, string> }[];
     squares: { type: string; group: string | null; name: Record<string, string> }[];
+    /** the jails to choose from (#294): the board's own first, with no id; some boards have only that one */
+    jails: { id: string | null; name: Record<string, string>; help: Record<string, string> | null; tone?: Tone | null; corners: { icon: string | null; short: Record<string, string> }[] }[];
   };
-  let boards = $state<BoardOption[]>([]);
+  let all = $state<BoardOption[]>([]);
+  // «Ocultar lo +18» (#23), unless you come from that board or from a game on it
+  let keep = $state<string | null>(null);
+  const boards = $derived(all.filter((b) => !ui.hide_adult || b.tone !== 'adult' || b.id === keep));
   let name = $state('');
   let boardId = $state('default');
   let timeout = $state(1440);
@@ -31,6 +39,8 @@
   let lampsAnytime = $state(false);
   let divinePardon = $state(false);
   let gifts = $state(false);
+  // the jail (#294): what it is called and looks like; null is the board's own
+  let jailId = $state<string | null>(null);
   let isPublic = $state(false);
   // friends seated straight away (#26): at most the free seats of a new room
   const MAX_FRIENDS = 5;
@@ -66,7 +76,7 @@
       const r = s.rules;
       old = g;
       name = g.name.endsWith('(revancha)') ? g.name : `${g.name.slice(0, 48)} (revancha)`;
-      if (boards.some((b) => b.id === g.board_id)) boardId = g.board_id;
+      if (all.some((b) => b.id === g.board_id)) boardId = keep = g.board_id;
       timeout = s.turn_timeout_minutes ?? 1440;
       cash = (r.starting_cash as number) ?? 1500;
       maxRounds = (r.max_rounds as number | null) ?? null;
@@ -74,6 +84,7 @@
       lampsAnytime = !!r.streetlights_anytime;
       divinePardon = !!r.divine_pardon;
       gifts = r.two_sided_trades === false;
+      jailId = (s as { jail?: string | null }).jail ?? null;
       isPublic = !!g.public;
       comers = others.map((p) => p.id);
     } catch (err) {
@@ -82,10 +93,16 @@
   }
 
   onMount(async () => {
-    api<Overview>('/friends').then((o) => (friends = o.friends)).catch(() => {});
-    boards = await api<BoardOption[]>('/boards');
+    api<Overview>('/friends').then((o) => {
+      friends = o.friends;
+      // «Retar a una partida» from a friend's profile arrives with ?friend=
+      const rival = Number(page.url.searchParams.get('friend'));
+      if (friends.some((f) => f.id === rival) && !picked.includes(rival)) picked = [...picked, rival];
+    }).catch(() => {});
+    all = await api<BoardOption[]>('/boards');
     // «Crear partida con este tablero» from a board arrives with ?board=
     const asked = page.url.searchParams.get('board');
+    keep = asked;
     boardId = boards.find((b) => b.id === asked)?.id ?? boards.find((b) => b.default)?.id ?? boards[0]?.id ?? 'default';
     if (rematchOf) await loadRematch(rematchOf);
   });
@@ -110,8 +127,8 @@
         method: 'POST',
         body: prev
           ? { name, board_id: boardId, public: isPublic, invite: comers, friends: picked, bots,
-              settings: { ...prev, turn_timeout_minutes: timeout, rules: { ...prev.rules, ...rules } } }
-          : { name, board_id: boardId, public: isPublic, friends: picked, bots, settings: { turn_timeout_minutes: timeout, rules } }
+              settings: { ...prev, turn_timeout_minutes: timeout, jail: jail?.id ?? null, rules: { ...prev.rules, ...rules } } }
+          : { name, board_id: boardId, public: isPublic, friends: picked, bots, settings: { turn_timeout_minutes: timeout, jail: jail?.id ?? null, rules } }
       });
       goto(`${base}/games/${g.id}`);
     } catch (err) {
@@ -138,6 +155,10 @@
   let byHand = $state(typeof window !== 'undefined' && window.matchMedia('(min-width: 1000px)').matches);
 
   const chosenBoard = $derived(boards.find((b) => b.id === boardId));
+  // one this board does not have gives way to the board's own, and comes back with the board
+  const jail = $derived(chosenBoard?.jails.find((j) => j.id === jailId) ?? chosenBoard?.jails[0]);
+  const tone = $derived(chosenBoard ? toneOf(chosenBoard, jail, streetlights) : null);
+  const toneWhy = $derived(tone?.why === 'jail' && jail ? loc(jail.name) : tone?.why === 'streetlights' ? t('new.streetlights') : null);
   const ruleNames = $derived([
     streetlights ? (lampsAnytime ? t('new.streetlights_anytime_short') : t('new.streetlights')) : '',
     divinePardon ? t('new.divine_pardon') : '',
@@ -153,6 +174,7 @@
     chosenBoard ? t('new.sum_board', { board: loc(chosenBoard.name), cash }) : '',
     t('new.sum_pace', { time: label(timeout), rounds: maxRounds }),
     ruleNames.length ? t('new.sum_rules', { list: ruleNames.join(', ') }) : t('new.sum_no_rules'),
+    jail?.id ? t('new.sum_jail', { name: loc(jail.name) }) : '',
     (isPublic ? t('new.who_anyone') : t('new.who_link')) + (invited.length ? ' · ' + t('new.sum_invites', { names: invited.join(', ') }) : '') + (botsIn ? ' · ' + t('new.sum_bots', { n: botsIn }) : '')
   ].filter(Boolean));
 </script>
@@ -172,9 +194,10 @@
             {#each boards as b (b.id)}
               <label class="board-option choice" class:on={boardId === b.id}>
                 <input type="radio" name="board" value={b.id} bind:group={boardId} />
-                <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} emblem={b.emblem} /></span>
+                <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} emblem={b.emblem} board={b.id} /></span>
                 <span class="info">
                   <strong>{loc(b.name)}</strong>
+                  {#if b.tone}<ToneBadge tone={toneOf(b, b.jails.find((j) => j.id === jailId), streetlights).tone ?? b.tone} />{/if}
                   <span class="muted small">{t('new.board_info', { n: b.size, min: b.price_min, max: b.price_max })}</span>
                   <span class="muted small sample">{streets(b).slice(0, 4).join(' · ')}…</span>
                 </span>
@@ -205,6 +228,23 @@
             <span><strong><span class="rule-ico"><Icon name="swap" /></span> {t('new.gifts')}</strong><span class="small muted block" id="gifts-help">{t('new.gifts_help')}</span></span></label>
         </div>
         </fieldset>
+        {#if chosenBoard && chosenBoard.jails.length > 1}
+          <fieldset class="jails" aria-describedby="jail-help">
+            <legend>{t('new.jail')}</legend>
+            <p class="small muted" id="jail-help">{t('new.jail_help')}</p>
+            <div class="jail-row">
+              {#each chosenBoard.jails as j (j.id)}
+                <label class="jail choice" class:on={jail?.id === j.id}><input type="radio" name="jail" checked={jail?.id === j.id} onchange={() => (jailId = j.id)} />
+                  <Icon name={j.corners[0].icon ?? 'lamp'} size="28px" />
+                  <span><strong>{loc(j.name)}</strong><span class="small muted block">{j.help ? loc(j.help) : t('new.jail_own')}</span></span></label>
+              {/each}
+            </div>
+            {#if jail}
+              <div class="corners"><span class="small muted">{t('new.jail_corners')}</span>
+                {#each jail.corners as c}<span class="corner"><Icon name={c.icon ?? 'lamp'} size="26px" /><b>{loc(c.short)}</b></span>{/each}</div>
+            {/if}
+          </fieldset>
+        {/if}
       </div>
 
       <div class="card stack whobox">
@@ -287,8 +327,9 @@
         </details>
       </div>
 
-      <section class="card sum" aria-labelledby="sum-title">
+      <section class="card sum" data-dock aria-labelledby="sum-title">
         <h2 id="sum-title">{t('new.summary')}</h2>
+        {#if tone?.tone}<p class="tone-line" aria-live="polite"><ToneBadge tone={tone.tone} />{#if toneWhy}<span class="muted small">{t('tone.why', { name: toneWhy })}</span>{/if}</p>{/if}
         <ul class="small">{#each summary as line}<li>{line}</li>{/each}</ul>
         <p class="small muted line">{summary.join(' · ')}</p>
         <button type="submit" class="big" disabled={busy}>{old ? t('new.rematch_create') : t('new.create')}</button>
@@ -298,6 +339,7 @@
 </div>
 
 <style>
+  .boards { margin-top: 12px; }
   .np-page h1 { margin-bottom: 12px; }
   .np-page .lead { margin: -6px 0 14px; max-width: 70ch; }
   .np { display: flex; flex-direction: column; gap: 14px; }
@@ -323,9 +365,15 @@
   .rule { gap: 10px; }
   .rule input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; }
   .rule-wrap { display: grid; gap: 10px; align-content: start; }
+  .jails { margin-top: 18px; display: grid; gap: 10px; }
+  .jails p { margin: -4px 0 0; }
+  .jail-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 10px; }
+  .jail { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 0; cursor: pointer; }
+  .corners { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .corners > .small { flex: 1 0 100%; }
+  .corner { width: 92px; min-height: 80px; display: grid; justify-items: center; align-content: center; gap: 6px; padding: 6px 4px; text-align: center; background: var(--surface-2); border: 2px solid var(--board-line, var(--line)); border-radius: var(--radius-sm); }
+  .corner b { font-size: 0.8rem; line-height: 1.15; }
   .sub-rule { margin-left: 32px; padding-left: 14px; border-left: 2px solid var(--board-line); }
-  .txt { display: grid; gap: 2px; min-width: 0; }
-  .txt strong { display: inline-flex; align-items: center; gap: 6px; }
 
   .who-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 8px; }
   .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; }
@@ -358,6 +406,7 @@
 
   .sum { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 2; padding: 10px 14px; }
   .sum h2, .sum ul { display: none; }
+  .tone-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; }
   .sum .line { margin: 0 0 8px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   /* phones: the rules and who in two columns, titles only (the summary says the rest) */
   @media (max-width: 599px) {

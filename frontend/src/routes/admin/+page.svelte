@@ -4,17 +4,19 @@
   import { APP_NAME } from '$lib/brand';
   import ChatImage from '$lib/components/ChatImage.svelte';
   import CopyLink from '$lib/components/CopyLink.svelte';
+  import Feedback from './Feedback.svelte';
   import Filters from './Filters.svelte';
   import Games from './Games.svelte';
   import Summary from './Summary.svelte';
   import Users from './Users.svelte';
-  import { FILTERS, type Filter, type Overview } from './types';
+  import { FEEDBACK_FILTERS, FILTERS, type FeedbackFilter, type Filter, type Overview } from './types';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { api, ApiError } from '$lib/api';
   import { askConfirm } from '$lib/confirm.svelte';
   import { errorMessage, formatDateTime, t } from '$lib/i18n/index.svelte';
+  import CheckRow from '$lib/components/CheckRow.svelte';
   import { session } from '$lib/session.svelte';
   import { toast } from '$lib/toast.svelte';
 
@@ -38,7 +40,7 @@
   /** what can be said was done when resolving by hand (hiding and disabling resolve on their own) */
   const RESOLVE_ACTIONS = ['none', 'warned', 'other'] as const;
 
-  const TABS = ['summary', 'requests', 'reports', 'games', 'users', 'invites'] as const;
+  const TABS = ['summary', 'requests', 'reports', 'feedback', 'games', 'users', 'invites'] as const;
   type Tab = (typeof TABS)[number];
   // the tab and the games filter live in the address, so «back» from a game lands in the same place
   const fromUrl = (key: string, list: readonly string[], fallback: string) => {
@@ -63,6 +65,7 @@
   let requests = $state<{ pending: AccessRow[]; decided: AccessRow[] } | null>(null);
   let deciding = $state<number | null>(null);
   let reportFilter = $state<ReportFilter>(fromUrl('status', REPORT_FILTERS, 'open') as ReportFilter);
+  let feedbackFilter = $state<FeedbackFilter>(fromUrl('box', FEEDBACK_FILTERS, 'open') as FeedbackFilter);
   let reports = $state<ReportRow[]>([]);
   let reportCounts = $state<Record<ReportStatus, number> | null>(null);
   let moreReports = $state(false);
@@ -84,7 +87,7 @@
   // two-step verification is mandatory for the administration (#129): nothing loads without it
   const canAdmin = $derived(!!session.me?.is_admin && !session.me.two_factor_required);
   $effect(() => { if (canAdmin) load(); });
-  $effect(() => { if (canAdmin && tab === 'requests') loadRequests(); });
+  $effect(() => { if (canAdmin && tab === 'requests') { loadRequests(); loadDoor(); } });
   $effect(() => { if (canAdmin && tab === 'reports') loadReports(reportFilter); });
 
   async function loadReports(which: ReportFilter, append = false) {
@@ -137,6 +140,16 @@
     await moderate(r, `/admin/reports/${r.id}/dismiss`, undefined, t('admin.rep.dismissed_toast'));
   }
 
+  /* who can create an account (v3): anybody, or only with an invitation or from the waiting list */
+  let registration = $state<{ open: boolean; today: number; per_day: number } | null>(null);
+  async function loadDoor() {
+    try { registration = await api('/admin/registration'); } catch (err) { error = errorMessage(err instanceof ApiError ? err.code : undefined); }
+  }
+  async function setDoor(open: boolean) {
+    if (registration) registration.open = open;
+    try { registration = await api('/admin/registration', { method: 'PUT', body: { open } }); } catch (err) { await loadDoor(); error = errorMessage(err instanceof ApiError ? err.code : undefined); }
+  }
+
   /* waiting list (#27): confirmed requests, oldest first */
   async function loadRequests() {
     try {
@@ -164,14 +177,16 @@
   }
   const langName = (l: string) => t(`lang.${l === 'gl' ? 'gl' : 'es'}`);
 
-  function show(next: Tab, nextFilter: Filter = filter, nextStatus: ReportFilter = reportFilter) {
+  function show(next: Tab, nextFilter: Filter = filter, nextStatus: ReportFilter = reportFilter, nextBox: FeedbackFilter = feedbackFilter) {
+    if (next !== 'users') look = '';
     // never show the rows of the previous filter under the new one, not even for a moment
     if (nextStatus !== reportFilter) { reports = []; moreReports = false; }
     tab = next;
     filter = nextFilter;
     reportFilter = nextStatus;
+    feedbackFilter = nextBox;
     const params = new URLSearchParams({ tab: next, ...(next === 'games' ? { filter: nextFilter } : {}),
-      ...(next === 'reports' ? { status: nextStatus } : {}) });
+      ...(next === 'reports' ? { status: nextStatus } : {}), ...(next === 'feedback' ? { box: nextBox } : {}) });
     goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
   }
   // the open tab stays in sight in its row, also when arriving from a link
@@ -180,10 +195,34 @@
     const el = tabRow?.querySelector<HTMLElement>(`#tab-${tab}`);
     if (tabRow && el) tabRow.scrollLeft = Math.max(0, el.offsetLeft - tabRow.offsetLeft - (tabRow.clientWidth - el.offsetWidth) / 2);
   });
-  async function createInvite(e: Event) {
+  let inviting = $state(false);
+  async function changeInvites(action: () => Promise<unknown>, done: string) {
+    inviting = true;
+    try {
+      await action();
+      toast(done, 'good');
+      invites = await api<Invite[]>('/admin/invitations');
+    } catch (err) {
+      toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
+    } finally {
+      inviting = false;
+    }
+  }
+  function createInvite(e: Event) {
     e.preventDefault();
-    await api('/invitations', { method: 'POST', body: newInvite });
-    invites = await api<Invite[]>('/admin/invitations');
+    return changeInvites(() => api('/invitations', { method: 'POST', body: newInvite }), t('admin.inv.created'));
+  }
+  async function cancelInvite(i: Invite) {
+    if (!(await askConfirm({ title: t('admin.inv.cancel_title'), body: t('admin.inv.cancel_body'), confirm: t('admin.inv.cancel'), danger: true }))) return;
+    await changeInvites(() => api(`/admin/invitations/${i.code}`, { method: 'DELETE' }), t('admin.inv.cancelled'));
+  }
+  const inviteState = (i: Invite) => (i.uses >= i.max_uses ? 'used' : new Date(i.expires_at + 'Z') <= new Date() ? 'over' : 'on');
+
+  /** from a report to the account it is about */
+  let look = $state('');
+  function seeAccount(p: { name: string; username: string | null }) {
+    look = p.username ? `@${p.username}` : p.name;
+    show('users');
   }
 </script>
 
@@ -204,13 +243,20 @@
     {#if error}<p class="error">{error}</p>{/if}
     <div class="tabline" role="tablist" data-slides bind:this={tabRow} aria-label={t('admin.title')}>
       {#each TABS as key (key)}
-        <button role="tab" id="tab-{key}" aria-selected={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending}{' '}<span class="count alert">{overview.access_requests.pending}</span>{/if}{#if key === 'reports' && openReports}{' '}<span class="count alert">{openReports}</span>{/if}</button>
+        <button role="tab" id="tab-{key}" aria-selected={tab === key} onclick={() => show(key)}>{t(`admin.tab.${key}`)}{#if key === 'requests' && overview?.access_requests.pending}{' '}<span class="count alert">{overview.access_requests.pending}</span>{/if}{#if key === 'reports' && openReports}{' '}<span class="count alert">{openReports}</span>{/if}{#if key === 'feedback' && overview?.feedback?.open}{' '}<span class="count alert">{overview.feedback.open}</span>{/if}</button>
       {/each}
     </div>
 
     {#if tab === 'summary' && overview}
-      <Summary {overview} onrequests={() => show('requests')} onreports={() => show('reports', filter, 'open')} onstuck={() => show('games', 'stuck')} />
+      <Summary {overview} onrequests={() => show('requests')} onreports={() => show('reports', filter, 'open')} onfeedback={() => show('feedback', filter, reportFilter, 'open')} onstuck={() => show('games', 'stuck')} />
     {:else if tab === 'requests'}
+      <section class="card stack" aria-labelledby="door-title">
+        <h2 id="door-title" class="sub">{t('admin.door.title')}</h2>
+        {#if registration}
+          <CheckRow label={t('admin.door.open')} help={t('admin.door.help')} checked={registration.open} onchange={setDoor} />
+          <p class="muted small">{t('admin.door.today', { n: registration.today, max: registration.per_day })}</p>
+        {:else}<p class="muted">{t('common.loading')}</p>{/if}
+      </section>
       <section class="card stack" aria-labelledby="req-title">
         <h2 id="req-title" class="sub">{t('admin.req.title')}</h2>
         <p class="muted small">{t('admin.req.help')}</p>
@@ -306,6 +352,7 @@
                 {/if}
               </dl>
               <div class="rep-actions">
+                {#if r.reported}<button class="small secondary" onclick={() => seeAccount(r.reported!)}>{t('admin.rep.see_account')}</button>{/if}
                 {#if r.message?.game_id}
                   <a class="btn small secondary" href="{base}/games/{r.message.game_id}?admin" aria-label={t('admin.g.watch_label', { name: r.message.game_name ?? '' })}>{t('admin.g.watch')}</a>
                 {/if}
@@ -331,24 +378,32 @@
         </ul>
         {#if moreReports}<button class="secondary" onclick={() => loadReports(reportFilter, true)}>{t('admin.rep.more')}</button>{/if}
       </section>
+    {:else if tab === 'feedback'}
+      <Feedback filter={feedbackFilter} onfilter={(f) => show('feedback', filter, reportFilter, f)} onaccount={seeAccount} oncount={(open) => { if (overview) overview.feedback = { open }; }} />
     {:else if tab === 'games'}
       <Games {filter} {wide} onfilter={(f) => show('games', f)} />
     {:else if tab === 'users'}
-      <Users {wide} onchange={load} />
+      <Users {wide} {look} onchange={load} />
     {:else if tab === 'invites'}
       <section class="card stack" aria-label={t('admin.tab.invites')}>
         <form class="row" onsubmit={createInvite}>
           <label>{t('admin.uses')}<input type="number" min="1" max="50" bind:value={newInvite.max_uses} /></label>
           <label>{t('admin.days')}<input type="number" min="1" max="30" bind:value={newInvite.expires_days} /></label>
-          <button type="submit">{t('lobby.create_invite')}</button>
+          <button type="submit" disabled={inviting}>{t('lobby.create_invite')}</button>
         </form>
+        {#if !invites.length}<p class="muted">{t('admin.inv.none')}</p>{/if}
         <ul class="rows">
           {#each invites as i (i.code)}
             <li>
               <div class="who">
-                <CopyLink value={i.link} label={t('admin.link')} hideLabel />
-                <span class="muted small">{t('admin.invite_meta', { uses: i.uses, max: i.max_uses, who: i.created_by ?? '—', when: formatDateTime(i.expires_at) })}</span>
+                {#if inviteState(i) === 'on'}
+                  <CopyLink value={i.link} label={t('admin.link')} hideLabel />
+                  <span class="muted small">{t('admin.invite_meta', { uses: i.uses, max: i.max_uses, who: i.created_by ?? '—', when: formatDateTime(i.expires_at) })}</span>
+                {:else}
+                  <span class="muted small">{t(`admin.inv.${inviteState(i)}`, { uses: i.uses, max: i.max_uses, who: i.created_by ?? '—' })}</span>
+                {/if}
               </div>
+              {#if inviteState(i) === 'on'}<button class="small quiet danger" disabled={inviting} onclick={() => cancelInvite(i)}><Icon name="alert" />{t('admin.inv.cancel')}</button>{/if}
             </li>
           {/each}
         </ul>
@@ -362,6 +417,8 @@
   .rows li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
   .user-actions { gap: 6px; justify-content: flex-end; }
+  /* on a phone the buttons go below, or a long address is left with a column of three letters */
+  @media (max-width: 560px) { .rows li:has(> .user-actions) { display: grid; } .rows li > .user-actions { justify-content: flex-start; } }
   .tfa-needed h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
   .tfa-needed .btn { justify-self: start; }
   .count { font-variant-numeric: tabular-nums; opacity: .8; }

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadBoards } from '../testing/boards';
+import { loadBoards, loadJails } from '../testing/boards';
 import { deckIcon, iconOf } from './square-icon';
 
 const sprite = readFileSync(join(import.meta.dirname, 'IconSprite.svelte'), 'utf8');
@@ -23,6 +23,10 @@ describe('icons (#105)', () => {
     const missing = Object.values(loadBoards()).flatMap((b) =>
       b.squares.filter((s) => s.icon && !symbols.has(s.icon)).map((s) => `${b.id}/${s.id}: ${s.icon}`));
     expect(missing).toEqual([]);
+  });
+  it('every icon of the other jails is in the sprite (#294)', () => {
+    const named = Object.values(loadJails().jails).flatMap((j) => [j.jail.icon, j.go_to_jail.icon]);
+    expect(named.filter((n) => !symbols.has(n))).toEqual([]);
   });
   it('each board its own icons: cunca in Vigo, coffee, exam, cap and bottle in the USC', () => {
     const boards = loadBoards();

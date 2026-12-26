@@ -6,7 +6,7 @@
    */
   import { t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import { deeds, optionOrder, type Answer } from '$lib/prayer';
+  import { deeds, optionOrder, prayerIcon, type Answer } from '$lib/prayer';
 
   let { questions, amount, to, busy, onpray, ondecline }: {
     questions: string[]; amount: number; to: string | null; busy: boolean;
@@ -30,7 +30,7 @@
 
 <div class="card stack pray" role="region" aria-labelledby="pray-title">
   <div class="top">
-    <Icon name="pray" size="3.2em" />
+    <Icon name={prayerIcon()} size="3.2em" />
     <h2 id="pray-title">{t('pray.title')}</h2>
     <p class="small muted">{t('pray.owe', { amount, to })}</p>
   </div>
@@ -48,7 +48,7 @@
   {:else}
     <h3 tabindex="-1" bind:this={heading}>{t('pray.deeds')}</h3>
     <p class="confessed">{deeds(questions, answers, true)}.</p>
-    <button class="send" disabled={busy} onclick={() => onpray(answers)}><Icon name="pray" /> {t('pray.send')}</button>
+    <button class="send" disabled={busy} onclick={() => onpray(answers)}><Icon name={prayerIcon()} /> {t('pray.send')}</button>
   {/if}
   <div class="foot">
     {#if answers.length}<button class="secondary" disabled={busy} onclick={back}><Icon name="back" />{t('pray.back')}</button>{/if}

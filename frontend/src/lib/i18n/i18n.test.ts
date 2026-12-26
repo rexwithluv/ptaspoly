@@ -41,16 +41,6 @@ describe('translations', () => {
     expect(standing()).toMatch(/puesto 2 de 4$/);
   });
 
-  it('own numbers read well in singular and plural', () => {
-    const fn = (key: string) => (es as unknown as Record<string, (p: object) => string>)[key];
-    expect(fn('stats.games')({ played: 1, active: 1 })).toBe('Has jugado 1 partida y 1 sigue en curso.');
-    expect(fn('stats.games')({ played: 4, active: 0 })).toBe('Has jugado 4 partidas.');
-    expect(fn('stats.wins')({ won: 1, finished: 1 })).toBe('Ganaste la única que terminó.');
-    expect(fn('stats.wins')({ won: 2, finished: 5 })).toBe('Ganaste 2 de las 5 terminadas.');
-    expect(fn('stats.rent')({ total: 0, week: 0 })).toBe('Todavía no has cobrado ningún alquiler.');
-    expect(fn('stats.streak')({ n: 1 })).toBe('Jugaste a tiempo tu último turno.');
-  });
-
   // #74: generic texts follow the reader's form of address; with "no gender" none is left feminine
   it('generic texts follow how the reader is addressed', () => {
     const fn = (dict: object, key: string) => (dict as Record<string, (p: object) => string>)[key];
@@ -70,16 +60,13 @@ describe('translations', () => {
     });
   }
 
-  it('home and paper texts (#78) read well in singular, plural and every form of address', () => {
+  it('home texts read well in singular, plural and every form of address', () => {
     const fn = (key: string) => (es as unknown as Record<string, (p: object) => string>)[key];
     expect(fn('home.your_turn')({ n: 1 })).toBe('Te toca en 1 partida');
     expect(fn('home.your_turn')({ n: 3 })).toBe('Te toca en 3 partidas');
-    expect(fn('paper.more')({ n: 1 })).toBe('Y te esperan en otra partida más.');
-    expect(fn('paper.more')({ n: 2 })).toBe('Y te esperan en 2 partidas más.');
     expect(['f', 'm', 'n'].map((me) => fn('home.start')({ me }))).toEqual([
       'Para empezar, crea una partida o invita a tus amigas.',
       'Para empezar, crea una partida o invita a tus amigos.',
       'Para empezar, crea una partida o invita a tu gente.']);
-    expect(fn('paper.head_ruin')({ name: 'Ana', game: 'Domingos', time: '5 h' })).toBe('Ana, a un paso de la ruina en «Domingos»: le toca jugar y le quedan 5 h');
   });
 });

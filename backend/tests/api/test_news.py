@@ -1,5 +1,7 @@
 """What's new (issue #62): the changelog in the app and a notice of versions not seen yet."""
 
+from pathlib import Path
+
 import pytest
 from sqlalchemy import select, update
 
@@ -185,3 +187,10 @@ def test_no_notice_from_a_test_build(register, release, db, version):
     release(version)
     _announce(db)
     assert _notices(db) == []
+
+
+def test_nothing_is_written_above_the_versions():
+    """A line above the first version belongs to none: nobody would ever read it in the app."""
+    path = Path(__file__).resolve().parents[3] / "CHANGELOG.md"
+    intro = path.read_text(encoding="utf-8").split("\n## [")[0]
+    assert [x.split(" ")[1] for x in intro.splitlines() if x.startswith("- ")] == ["**PARCHE**", "**MENOR**", "**MAYOR**"]

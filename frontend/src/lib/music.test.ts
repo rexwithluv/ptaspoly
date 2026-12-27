@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Shuffle } from './jukebox';
 
-type Box = { ctx: unknown; order: Shuffle; calls: string[]; stuck: (why: string) => void };
+type Box = { ctx: unknown; order: Shuffle | null; calls: string[]; stuck: (why: string) => void };
 const boxes: Box[] = [];
 
 /*
@@ -58,11 +58,15 @@ vi.mock('./jukebox', async (original) => ({
   ...(await original<typeof import('./jukebox')>()),
   Jukebox: class {
     calls: string[] = [];
-    constructor(readonly ctx: unknown, readonly order: Shuffle, readonly volume: number, _deps: unknown, readonly stuck: (why: string) => void) {
+    order: Shuffle | null = null;
+    constructor(readonly ctx: unknown, readonly volume: number, _deps: unknown, readonly stuck: (why: string) => void) {
       boxes.push(this);
     }
-    play() { this.calls.push('play'); }
-    pause() { this.calls.push('pause'); }
+    play(round: Shuffle | null) {
+      this.calls.push(round ? 'play' : 'silence');
+      if (round) this.order = round;
+    }
+    ready() { this.calls.push('ready'); }
     setVolume(v: number) { this.calls.push(`volume ${v}`); }
     duck() { this.calls.push('duck'); }
     fadeAll() { this.calls.push('fade'); return 0; }
@@ -191,37 +195,66 @@ describe('the music of the menus', () => {
 
 describe('the tracks uploaded for the board', () => {
   const awake = () => { w.gestured = true; w.ctx.state = 'running'; };
-  const start = async (songs = [7, 8]) => { awake(); setMusic('tui', 0.5, songs); await flush(); return boxes.at(-1)!; };
+  const start = async (songs = [7, 8]) => { awake(); setMusic('tui', 0.5, songs, true); await flush(); return boxes.at(-1)!; };
 
-  it('play instead of the piece, whatever the moment, without starting again', async () => {
+  it('each moment has its round, on the same player, and the game\'s goes on where it was', async () => {
     const box = await start();
+    const game = box.order!;
     expect(box.calls).toEqual(['play']);
     expect(w.engines).toEqual([]); // the piece is not even made
-    setMusic('auction', 0.5, [7, 8]);
+    game.at = 40;
+    setMusic('auction', 0.5, [9], true);
+    await flush();
+    expect(box.order!.current).toBe(9);
+    setMusic('tui', 0.5, [7, 8], true);
     await flush();
     expect(boxes).toHaveLength(1);
-    expect(box.calls).toEqual(['play', 'volume 0.5', 'play']);
+    expect(box.order).toBe(game);
+    expect(game.at).toBe(40);
   });
 
-  it('give way to the music of the end, and go when you leave', async () => {
+  it('a moment without any plays the game\'s own music, and then they are back', async () => {
     const box = await start();
-    setMusic('end', 0.5, []);
+    const game = box.order;
+    setMusic('jail', 0.5, [], true);
+    await flush();
+    expect(box.calls.at(-1)).toBe('silence');
+    expect(w.engines.at(-1)!.plays).toEqual(['jail']);
+    setMusic('tui', 0.5, [7, 8], true);
+    await flush();
+    expect(w.engines.at(-1)!.plays).toEqual(['jail', null]);
+    expect([box.order, box.calls.at(-1)]).toEqual([game, 'play']);
+  });
+
+  it('only another moment has them: the player is made ready on a tap', async () => {
+    awake();
+    setMusic('tui', 0.5, [], true);
+    await flush();
+    expect(w.engines.at(-1)!.plays).toEqual(['tui']);
+    expect(boxes[0].calls).toEqual(['silence']);
+    w.hooks.change.forEach((fn) => fn());
+    expect(boxes[0].calls.at(-1)).toBe('ready'); // inside the tap itself
+  });
+
+  it('go when you leave, and the next game starts afresh', async () => {
+    const box = await start();
+    setMusic(null);
     await flush();
     expect(box.calls.slice(-2)).toEqual(['fade', 'close']);
-    expect(w.engines.at(-1)!.plays).toEqual(['end']);
+    expect((await start()).order).not.toBe(box.order);
   });
 
   it('none of them plays: the piece of the board', async () => {
     const box = await start();
-    box.order.drop();
-    box.order.drop();
+    box.order!.drop();
+    box.order!.drop();
     box.stuck('broken');
     await flush();
     expect(w.engines.at(-1)!.plays).toEqual(['tui']);
     // another chance when the app comes back to the screen
     w.listeners.get('visibilitychange')?.();
     await flush();
-    expect(boxes).toHaveLength(2);
+    expect(box.order!.current).not.toBeNull();
     expect(w.engines.at(-1)!.plays).toEqual(['tui', null]);
   });
 
@@ -238,7 +271,7 @@ describe('the tracks uploaded for the board', () => {
 
   it('come back with the same song after hiding the app', async () => {
     const box = await start();
-    const song = box.order.current;
+    const song = box.order!.current;
     w.doc.visibilityState = 'hidden';
     w.hooks.drop.forEach((fn) => fn());
     w.listeners.get('visibilitychange')?.();
@@ -249,7 +282,7 @@ describe('the tracks uploaded for the board', () => {
     await flush();
     expect(boxes).toHaveLength(2);
     expect(boxes[1].order).toBe(box.order);
-    expect(boxes[1].order.current).toBe(song);
+    expect(boxes[1].order!.current).toBe(song);
   });
 
   it('listening to a track in the administration silences the rest meanwhile', async () => {

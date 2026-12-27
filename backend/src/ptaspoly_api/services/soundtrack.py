@@ -1,4 +1,4 @@
-"""The boards' soundtracks (v3.1): the tracks the administration uploads, which play in every game of that board.
+"""The boards' soundtracks (v3.1): the tracks the administration uploads for each moment of a board's games.
 
 They live in the database, like the chat's pictures, but cut in chunks: saving and serving one never has
 more than a chunk of it in memory. Music is not a rule: it also plays in the games under way.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from typing import BinaryIO
+from typing import BinaryIO, Literal
 
 from fastapi import status
 from sqlalchemy import delete, func, insert, select
@@ -22,6 +22,9 @@ from ..settings import get_settings
 from .audio import BadAudio, inspect
 from .games import error
 
+# when a track plays: the game as such, or one of the moments with music of their own (lib/soundtrack.ts decides which)
+Moment = Literal["game", "auction", "jail", "pray", "night", "end"]
+
 MB = 1024 * 1024
 MAX_BYTES = 10 * MB
 MAX_TOTAL = 150 * MB
@@ -30,7 +33,7 @@ CHUNK = 256 * 1024  # with 1 MB, twenty people pressing play at once took the se
 
 
 def serialize(t: SoundtrackTrack) -> dict:
-    return {"id": t.id, "board_id": t.board_id, "title": t.title, "size": t.size, "seconds": t.seconds, "active": t.active}
+    return {"id": t.id, "board_id": t.board_id, "moment": t.moment, "title": t.title, "size": t.size, "seconds": t.seconds, "active": t.active}
 
 
 def tracks(db: Session, board_id: str | None = None) -> list[SoundtrackTrack]:
@@ -66,14 +69,14 @@ def check_room(db: Session, board_id: str, size: int) -> None:
         raise error("soundtrack_full", status.HTTP_409_CONFLICT)
 
 
-def add(db: Session, board_id: str, title: str, f: BinaryIO, size: int) -> SoundtrackTrack:
+def add(db: Session, board_id: str, moment: Moment, title: str, f: BinaryIO, size: int) -> SoundtrackTrack:
     title = clean_title(title)
     check_room(db, board_id, size)
     try:
         kind, seconds = inspect(f, size)
     except BadAudio as e:
         raise error("not_audio", status.HTTP_422_UNPROCESSABLE_CONTENT) from e
-    track = SoundtrackTrack(board_id=board_id, title=title, content_type=kind, size=size, seconds=seconds, active=True)
+    track = SoundtrackTrack(board_id=board_id, moment=moment, title=title, content_type=kind, size=size, seconds=seconds, active=True)
     db.add(track)
     db.flush()
     f.seek(0)

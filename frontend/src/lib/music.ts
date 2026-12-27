@@ -8,7 +8,7 @@
  * - on the context shared with the sound effects (sound.ts), with its iPhone fix: when that
  *   context is dropped the music fades out on it and starts again on the next one;
  * - a step back (ducking) while a sound effect plays.
- * A game may also bring the tracks uploaded for its board (jukebox.ts): they play instead of the
+ * A game may also bring the tracks uploaded for this moment of its board (jukebox.ts): they play instead of the
  * piece, which stays ready for when they cannot sound (no signal, or a browser that wants a tap first).
  */
 import { API } from './api';
@@ -16,13 +16,13 @@ import { Jukebox, Shuffle } from './jukebox';
 import { MusicEngine, type TrackId } from './music-engine';
 import { musicContext, onAudioChange, onAudioDrop, onEffect } from './sound';
 
-let want: { track: TrackId | null; volume: number; songs: number[] } = { track: null, volume: 0.45, songs: [] };
+let want: { track: TrackId | null; volume: number; songs: number[]; more: boolean } = { track: null, volume: 0.45, songs: [], more: false };
 /** the piece of the menus, heard while no game asks for its own */
 let menu: TrackId | null = null;
 let engine: MusicEngine | null = null;
 let jukebox: Jukebox | null = null;
-/** the round of the uploaded tracks: it outlives the context, so coming back goes on with the same song */
-let round: { key: string; order: Shuffle } | null = null;
+/** the game's rounds of uploaded tracks, one per moment (by its songs): they outlive the context, and coming back to one goes on with the same song */
+const rounds = new Map<string, Shuffle>();
 /** the browser wants a tap before an uploaded track can sound: until then, the game's piece */
 let needsTap = false;
 /** something else is being listened to (a track in the administration): the music waits */
@@ -34,10 +34,11 @@ const watched = new WeakSet<AudioContext>();
 /**
  * Play this piece (null: fade out) at this volume (0..1). Several calls in a row count as the
  * last one, so a page that clears and sets it again in the same moment does not restart it.
- * With `songs` (ids of uploaded tracks), those at random instead of the piece.
+ * With `songs` (ids of uploaded tracks), those at random instead of the piece. `more`: other moments
+ * of the board have tracks, so their player is made ready.
  */
-export function setMusic(track: TrackId | null, volume = want.volume, songs: number[] = []) {
-  want = { track, volume, songs };
+export function setMusic(track: TrackId | null, volume = want.volume, songs: number[] = [], more = false) {
+  want = { track, volume, songs, more };
   later();
 }
 
@@ -65,16 +66,15 @@ function later() {
 
 function sync() {
   const track = document.visibilityState === 'visible' && !hushed ? want.track ?? menu : null;
-  const key = want.track ? want.songs.join() : '';
-  if (round?.key !== key) {
-    // other songs, or none any more
+  if (!want.track) {
+    // out of the game: the next one starts afresh
     leave(jukebox);
     jukebox = null;
-    round = key ? { key, order: new Shuffle(want.songs) } : null;
+    rounds.clear();
   }
   if (!track) {
     engine?.play(null);
-    jukebox?.pause();
+    jukebox?.play(null);
     return;
   }
   const ctx = musicContext();
@@ -98,15 +98,17 @@ function sync() {
     jukebox.close();
     jukebox = null;
   }
-  const songs = round && round.order.current !== null && !needsTap ? round.order : null;
+  const key = want.songs.join();
+  if (want.track && key && !rounds.has(key)) rounds.set(key, new Shuffle(want.songs));
+  const round = want.track ? rounds.get(key) : undefined;
+  const songs = round && round.current !== null && !needsTap ? round : null;
+  if (want.track && (songs || want.more) && !jukebox) jukebox = new Jukebox(ctx, want.volume, player, stuck);
+  else jukebox?.setVolume(want.volume);
+  jukebox?.play(songs);
   if (songs) {
     engine?.play(null);
-    if (!jukebox) jukebox = new Jukebox(ctx, songs, want.volume, player, stuck);
-    else jukebox.setVolume(want.volume);
-    jukebox.play();
     return;
   }
-  jukebox?.pause();
   if (!engine) engine = new MusicEngine(ctx, want.volume);
   else engine.setVolume(want.volume);
   engine.play(track);
@@ -131,6 +133,7 @@ if (typeof window !== 'undefined') {
   // every tap comes through here: the uploaded tracks try again inside it
   onAudioChange(() => {
     needsTap = false;
+    jukebox?.ready();
     later();
   });
   // the context is going (the page hides): fade out on it, and close it once silent
@@ -145,7 +148,7 @@ if (typeof window !== 'undefined') {
   });
   document.addEventListener('visibilitychange', () => {
     // back on screen: the songs that did not arrive (no signal, perhaps) have another chance
-    if (round?.order.current === null) round = null;
+    for (const [key, round] of rounds) if (round.current === null) rounds.delete(key);
     later();
   });
 }

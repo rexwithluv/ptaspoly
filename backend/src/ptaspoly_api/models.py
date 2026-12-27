@@ -443,7 +443,7 @@ class SecurityEvent(Base):
 
 
 class SoundtrackTrack(Base):
-    """A track the administration uploaded for a board (v3.1). Without any, the board plays the game's own music.
+    """A track the administration uploaded for a moment of a board (v3.1). A moment without any plays the game's own music.
 
     The sound is in ``soundtrack_chunks``. Neither table's rows go in the backups (deploy/scripts/backup.sh)."""
 
@@ -451,6 +451,7 @@ class SoundtrackTrack(Base):
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
     board_id: Mapped[str] = mapped_column(String(40), index=True)
+    moment: Mapped[str] = mapped_column(String(20), default="game")  # services/soundtrack.py: MOMENTS
     title: Mapped[str] = mapped_column(String(80))
     content_type: Mapped[str] = mapped_column(String(20))
     size: Mapped[int] = mapped_column(Integer)

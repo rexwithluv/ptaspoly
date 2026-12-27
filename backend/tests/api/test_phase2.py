@@ -43,7 +43,8 @@ def test_sealed_auction_closes_early_when_everyone_answered(register, dice, db):
     key = g["auctions"][0]["key"]
     assert g["auctions"][0]["square"] == "s03"
     # opener is not notified, the others are
-    assert db.scalar(select(Notification).where(Notification.kind == "auction_opened")).user_id != ids(g)["Ana"]["id"]
+    told = select(User.display_name).join(Notification, Notification.user_id == User.id).where(Notification.kind == "auction_opened")
+    assert sorted(db.scalars(told)) == sorted(set(ids(g)) - {"Ana"})
     r = b.post(f"{API}/games/{gid}/auctions/{key}/bid", json={"amount": 150})
     assert r.status_code == 200
     seen_by_c = c.get(f"{API}/games/{gid}/state").json()["auctions"][0]

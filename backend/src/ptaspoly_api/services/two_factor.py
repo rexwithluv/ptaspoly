@@ -68,7 +68,10 @@ def check_code(user: User, code: str) -> bool:
 
 def new_recovery_codes(db: Session, user: User) -> list[str]:
     """Replace the recovery codes; returns them in clear, the only time they are seen."""
-    db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
+    # only if there are any: deleting none locks the gap where the new ones go, and two people
+    # turning it on at once would wait for each other (a deadlock)
+    if db.scalar(select(RecoveryCode.id).where(RecoveryCode.user_id == user.id).limit(1)):
+        db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
     codes = []
     for _ in range(RECOVERY_CODES):
         raw = "".join(secrets.choice(ALPHABET) for _ in range(8))

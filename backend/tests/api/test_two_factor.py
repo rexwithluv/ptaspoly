@@ -1,12 +1,17 @@
 """Two-step verification (#129): off without a key; set up, sign in with a code or a recovery
 code, switch off, and the administration's reset."""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
 import pyotp
 import pytest
 from cryptography.fernet import Fernet
 from sqlalchemy import select
 
-from ptaspoly_api.models import Notification, SecurityEvent, User
+from ptaspoly_api.db import get_sessionmaker
+from ptaspoly_api.models import Notification, RecoveryCode, SecurityEvent, User
+from ptaspoly_api.services import two_factor as tf
 from ptaspoly_api.settings import get_settings
 
 from .conftest import API, PASSWORD, make_client
@@ -141,3 +146,26 @@ def test_a_new_password_from_the_inbox_does_not_skip_the_code(app, register, tot
     assert c.get(f"{API}/me").status_code == 401 and ana.get(f"{API}/me").status_code == 401
     r = c.post(f"{API}/auth/login", json={"email": "ana@example.com", "password": "outra-contrasinal-longa"})
     assert r.json()["two_factor"] is True and r.json()["ticket"]
+
+
+def test_two_people_turning_it_on_at_the_same_moment(db, register):
+    """Deleting codes that are not there locks the gap where the new ones go: the second one was refused (MariaDB)."""
+    if db.get_bind().dialect.name == "sqlite":
+        pytest.skip("one connection at a time there")
+    register("Ana")
+    register("Bea")
+    with get_sessionmaker()() as a, get_sessionmaker()() as b:
+        both = threading.Barrier(2, timeout=10)
+
+        def turn_on(session, user_id):
+            user = session.get(User, user_id)
+            codes = tf.new_recovery_codes(session, user)
+            both.wait()  # both past the delete, neither has saved
+            session.commit()
+            return len(codes)
+
+        ids = list(db.scalars(select(User.id).order_by(User.id)))[-2:]
+        db.commit()
+        with ThreadPoolExecutor(2) as pool:
+            assert list(pool.map(turn_on, (a, b), ids)) == [tf.RECOVERY_CODES] * 2
+    assert len(list(db.scalars(select(RecoveryCode.id)))) == 2 * tf.RECOVERY_CODES

@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Shuffle } from './jukebox';
+
+type Box = { ctx: unknown; order: Shuffle; calls: string[]; stuck: (why: string) => void };
+const boxes: Box[] = [];
 
 /*
  * The controller (music.ts) with the shared context (sound.ts) and the engine replaced by fakes:
@@ -31,6 +35,8 @@ vi.mock('./sound', () => ({
   onEffect: (fn: (s: number) => void) => w.hooks.effect.push(fn)
 }));
 vi.mock('./music-engine', () => ({
+  FADE_S: 1.5,
+  DUCK_LEVEL: 0.35,
   MusicEngine: class {
     plays: (string | null)[] = [];
     volumes: number[] = [];
@@ -48,7 +54,23 @@ vi.mock('./music-engine', () => ({
   }
 }));
 
-const { setMenuMusic, setMusic } = await import('./music');
+vi.mock('./jukebox', async (original) => ({
+  ...(await original<typeof import('./jukebox')>()),
+  Jukebox: class {
+    calls: string[] = [];
+    constructor(readonly ctx: unknown, readonly order: Shuffle, readonly volume: number, _deps: unknown, readonly stuck: (why: string) => void) {
+      boxes.push(this);
+    }
+    play() { this.calls.push('play'); }
+    pause() { this.calls.push('pause'); }
+    setVolume(v: number) { this.calls.push(`volume ${v}`); }
+    duck() { this.calls.push('duck'); }
+    fadeAll() { this.calls.push('fade'); return 0; }
+    close() { this.calls.push('close'); }
+  }
+}));
+
+const { hushMusic, setMenuMusic, setMusic } = await import('./music');
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(async () => {
@@ -57,6 +79,7 @@ beforeEach(async () => {
   await flush();
   w.hooks.drop.forEach((fn) => fn()); // each test starts on a fresh context
   w.engines.length = 0;
+  boxes.length = 0;
   w.gestured = false;
   w.ctx.state = 'suspended';
   w.doc.visibilityState = 'visible';
@@ -163,5 +186,81 @@ describe('the music of the menus', () => {
     w.listeners.get('visibilitychange')?.();
     await flush();
     expect(w.engines[0].plays.at(-1)).toBeNull();
+  });
+});
+
+describe('the tracks uploaded for the board', () => {
+  const awake = () => { w.gestured = true; w.ctx.state = 'running'; };
+  const start = async (songs = [7, 8]) => { awake(); setMusic('tui', 0.5, songs); await flush(); return boxes.at(-1)!; };
+
+  it('play instead of the piece, whatever the moment, without starting again', async () => {
+    const box = await start();
+    expect(box.calls).toEqual(['play']);
+    expect(w.engines).toEqual([]); // the piece is not even made
+    setMusic('auction', 0.5, [7, 8]);
+    await flush();
+    expect(boxes).toHaveLength(1);
+    expect(box.calls).toEqual(['play', 'volume 0.5', 'play']);
+  });
+
+  it('give way to the music of the end, and go when you leave', async () => {
+    const box = await start();
+    setMusic('end', 0.5, []);
+    await flush();
+    expect(box.calls.slice(-2)).toEqual(['fade', 'close']);
+    expect(w.engines.at(-1)!.plays).toEqual(['end']);
+  });
+
+  it('none of them plays: the piece of the board', async () => {
+    const box = await start();
+    box.order.drop();
+    box.order.drop();
+    box.stuck('broken');
+    await flush();
+    expect(w.engines.at(-1)!.plays).toEqual(['tui']);
+    // another chance when the app comes back to the screen
+    w.listeners.get('visibilitychange')?.();
+    await flush();
+    expect(boxes).toHaveLength(2);
+    expect(w.engines.at(-1)!.plays).toEqual(['tui', null]);
+  });
+
+  it('the browser wants a tap: the piece until then, and the track inside the tap', async () => {
+    const box = await start();
+    box.stuck('tap');
+    await flush();
+    expect(w.engines.at(-1)!.plays).toEqual(['tui']);
+    w.hooks.change.forEach((fn) => fn());
+    await flush();
+    expect(box.calls.at(-1)).toBe('play');
+    expect(w.engines.at(-1)!.plays).toEqual(['tui', null]);
+  });
+
+  it('come back with the same song after hiding the app', async () => {
+    const box = await start();
+    const song = box.order.current;
+    w.doc.visibilityState = 'hidden';
+    w.hooks.drop.forEach((fn) => fn());
+    w.listeners.get('visibilitychange')?.();
+    await flush();
+    expect(box.calls.slice(-2)).toEqual(['fade', 'close']);
+    w.doc.visibilityState = 'visible';
+    w.listeners.get('visibilitychange')?.();
+    await flush();
+    expect(boxes).toHaveLength(2);
+    expect(boxes[1].order).toBe(box.order);
+    expect(boxes[1].order.current).toBe(song);
+  });
+
+  it('listening to a track in the administration silences the rest meanwhile', async () => {
+    awake();
+    setMenuMusic('menu', 0.5);
+    await flush();
+    hushMusic(true);
+    await flush();
+    expect(w.engines.at(-1)!.plays.at(-1)).toBeNull();
+    hushMusic(false);
+    await flush();
+    expect(w.engines.at(-1)!.plays.at(-1)).toBe('menu');
   });
 });

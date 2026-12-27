@@ -442,6 +442,33 @@ class SecurityEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
 
 
+class SoundtrackTrack(Base):
+    """A track the administration uploaded for a board (v3.1). Without any, the board plays the game's own music.
+
+    The sound is in ``soundtrack_chunks``. Neither table's rows go in the backups (deploy/scripts/backup.sh)."""
+
+    __tablename__ = "soundtrack_tracks"
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    board_id: Mapped[str] = mapped_column(String(40), index=True)
+    title: Mapped[str] = mapped_column(String(80))
+    content_type: Mapped[str] = mapped_column(String(20))
+    size: Mapped[int] = mapped_column(Integer)
+    seconds: Mapped[int] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)  # off: kept, but it does not play
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class SoundtrackChunk(Base):
+    """A piece of a track's file, all of the same size but the last one: a whole one is never in memory."""
+
+    __tablename__ = "soundtrack_chunks"
+
+    track_id: Mapped[int] = mapped_column(ForeignKey("soundtrack_tracks.id", ondelete="CASCADE"), primary_key=True)
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    data: Mapped[bytes] = mapped_column(ImageBytes)
+
+
 class ServerSetting(Base):
     """What the administration switches from the app, for the whole server (v3): a name and its value."""
 

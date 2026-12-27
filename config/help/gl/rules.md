@@ -140,7 +140,7 @@ Na lista de partidas abertas vese cales ten activadas cada sala.
 - En Axustes escolles a **velocidade das animacións** (tamén **paso a paso**) e se queres **rematar a quenda soa** cando non queda nada que decidir.
 - En Axustes escolles **como ver as túas propiedades** na partida: a lista de sempre, as escrituras por grupo (co que che falta e de quen é), tarxetas cos seus botóns (e o oco do que che falta) ou a mesa, cun montón por grupo.
 - No Nadal, no Entroido, no San Xoán, no Orgullo e no Samaín o xogo **decórase** só. Apágase en Axustes, «Aparencia».
-- En Axustes podes poñer **música de fondo** (vén apagada) e escoller o seu volume: no inicio e nos menús soa unha tranquila; na partida, a do seu taboleiro, que cambia mentres estás de Cruising, na Noite de farolas, mentres rezas, cunha poxa que aínda non contestaches e ao final. Só soa coa app diante e cala se quitas os sons.
+- En Axustes podes poñer **música de fondo** (vén apagada) e escoller o seu volume: no inicio e nos menús soa unha tranquila; na partida, a do seu taboleiro, que cambia mentres estás de Cruising, na Noite de farolas, mentres rezas, cunha poxa que aínda non contestaches e ao final. Se o taboleiro ten a súa propia banda sonora, as súas pistas soan ao chou durante toda a partida, agás ao final. Só soa coa app diante e cala se quitas os sons.
 
 ## No ordenador
 - A **barra espazadora** tira os dados cando che toca. No chat, ou se estás a escribir, só escribe un espazo.

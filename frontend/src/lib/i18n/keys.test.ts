@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { es } from './es';
+import { gl } from './gl';
 
 // Every literal key the code asks for (t('…'), errorMessage codes aside) exists in the
 // dictionary, so the screen never shows a raw key like "profile.saevd".
@@ -39,5 +40,9 @@ describe('translation keys used in the code', () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it('a text with a gap to fill is a function: «{n}» would be read as it is', () => {
+    for (const dict of [es, gl]) expect(Object.entries(dict).filter(([, v]) => typeof v === 'string' && /\{\w+\}/.test(v)).map(([k]) => k)).toEqual([]);
   });
 });

@@ -25,6 +25,7 @@ from .routers import (
     public,
     push,
     reports,
+    soundtrack,
     stream,
     users,
 )
@@ -94,7 +95,7 @@ def create_app() -> FastAPI:
         return response
 
     for module in (auth, access_requests, me, users, friends, reports, feedback, invitations, push, games, stream, legal, health,
-                   admin, public):
+                   admin, public, soundtrack):
         app.include_router(module.router, prefix=prefix)
     app.include_router(legal.help_router, prefix=prefix)
     if settings.test_mode:

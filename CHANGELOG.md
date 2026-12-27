@@ -11,8 +11,12 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+- **«Banda sonora», nuevo en Administración:** sube pistas MP3 o M4A a cada tablero, escúchalas, renómbralas, déjalas en silencio o bórralas. Hasta 10 MB cada una y 150 MB entre todas.
+- **Las pistas no entran en las copias de seguridad,** para no llenar su disco. Guarda tus ficheros: si restauras una copia, los tableros vuelven a la música del juego hasta que las subas otra vez.
+- **Dos personas pueden activar la verificación en dos pasos a la vez.** Si coincidían en el mismo instante, a una le daba error.
 ## [Sin publicar]
 
+- **Cada tablero puede tener su banda sonora.** Si la administración sube pistas, suenan al azar en sus partidas, sin repetir hasta que hayan sonado todas. Si no hay ninguna, sigue la música de siempre. Como hasta ahora, solo la oye quien la activa en Ajustes.
 - **Los mensajes del chat ya no se descuadran.** Con un nombre largo, el botón bajaba a otra línea y dejaba un hueco encima del texto. Ahora todos se ven igual: la ficha, el nombre, la fecha debajo y el botón siempre a la derecha.
 - **«Borrar» lleva una papelera** en lugar del triángulo de aviso.
 - **Con la letra más grande,** las pestañas de la partida caben enteras en una ventana mediana.

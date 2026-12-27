@@ -1,0 +1,77 @@
+<script lang="ts">
+  import BoardPreview from '$lib/components/BoardPreview.svelte';
+  import Icon from '$lib/components/Icon.svelte';
+  import { loc } from '$lib/i18n/index.svelte';
+  let boards = $state<any[]>([]);
+  fetch('/api/public/boards').then((r) => r.json()).then((b) => (boards = b.boards ?? b)).catch(() => {});
+  type T = { name: string; time: string; mb: string; off?: boolean; playing?: boolean; edit?: boolean };
+  const lists: Record<string, T[]> = {
+    x: [{ name: 'Noite de verán', time: '3:12', mb: '5,1 MB', playing: true }, { name: 'Neón', time: '2:48', mb: '4,4 MB' }, { name: 'Pista vieja', time: '4:05', mb: '6,2 MB', off: true }],
+    y: [], z: []
+  };
+  const names = [['BoyBerry', lists.x], ['Diócesis Tui-Vigo', lists.y], ['Campus USC (Santiago)', [{ name: 'Tuna de medianoite', time: '2:31', mb: '3,9 MB', edit: true } as T]]] as [string, T[]][];
+  const pic = (i: number) => boards[i === 1 ? 0 : i === 2 ? 1 : 0];
+</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5Z" fill="var(--icon-fill)" stroke="currentColor" style="stroke-width:var(--icon-sw)" stroke-linejoin="round" /></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6.5 5h3.6v14H6.5zM13.9 5h3.6v14h-3.6z" fill="var(--icon-fill)" stroke="currentColor" style="stroke-width:var(--icon-sw)" stroke-linejoin="round" /></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" style="stroke-width:var(--icon-sw)" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V5.5l10-2v12" /><path d="M9 9l10-2" stroke="var(--icon-2)" /><ellipse cx="6.6" cy="17.6" rx="2.6" ry="2.2" fill="var(--icon-fill)" /><ellipse cx="16.6" cy="15.6" rx="2.6" ry="2.2" fill="var(--icon-fill)" /></g></symbol>
+</svg>
+<div class="container stack" style="max-width:900px">
+  <h1>Administración</h1>
+  <div class="tabline" role="tablist" data-slides>
+    {#each ['Resumen', 'Solicitudes', 'Denuncias', 'Buzón', 'Partidas', 'Cuentas', 'Invitaciones', 'Banda sonora'] as k}<button role="tab" aria-selected={k === 'Banda sonora'}>{k}</button>{/each}
+  </div>
+  <section class="card">
+    <h2>Banda sonora</h2>
+    <p class="muted small">Las pistas de cada tablero suenan al azar en todas sus partidas, a quien tenga puesta la música. Sin ninguna, suena la música del juego.</p>
+    <div class="room"><div class="bar" aria-hidden="true"><i style="width:13%"></i></div><p class="small">19,6 de 150 MB</p></div>
+    <p class="note small"><Icon name="alert" /><span>Sube solo música que se pueda compartir. No entra en la copia de seguridad: guarda tus ficheros.</span></p>
+  </section>
+  {#each names as [name, list], i}
+    <section class="card board">
+      <div class="head">
+        {#if pic(i) && i > 0}<span class="pv"><BoardPreview squares={pic(i).squares} groups={pic(i).groups} emblem={pic(i).emblem} board={pic(i).id} /></span>{:else}<span class="pv bb"><Icon name="berry" size="34px" /></span>{/if}
+        <div class="what"><h3>{name}{#if i === 0}{' '}<span class="badge">+18</span>{/if}</h3><p class="small muted">{list.length ? (list.length === 1 ? '1 pista' : `${list.length} pistas · suenan 2`) : 'Suena la música del juego'}</p></div>
+        <button class="small up"><Icon name="music" />Subir pistas</button>
+      </div>
+      {#if i === 1}
+        <div class="going"><p class="small"><strong>Marea alta.mp3</strong> <span class="muted">Subiendo… 62 %</span></p><div class="bar"><i style="width:62%"></i></div></div>
+      {/if}
+      {#if list.length}
+        <ul>
+          {#each list as x}
+            <li class:off={x.off}>
+              <button class="secondary play" aria-label={x.name}><Icon name={x.playing ? 'pause' : 'play'} /></button>
+              {#if x.edit}
+                <div class="edit"><label for="n" class="small">Nombre de la pista</label><input id="n" value={x.name} /><div class="actions"><button class="small">Guardar</button><button class="small secondary">Cancelar</button></div></div>
+              {:else}
+                <div class="what"><p class="name">{x.name}</p><p class="small muted">{x.playing ? '0:47 de 3:12' : x.time} · {x.mb}</p></div>
+                <label class="on small"><input type="checkbox" checked={!x.off} /><span>Suena en el tablero</span></label><div class="actions"><button class="small secondary">Renombrar</button><button class="small quiet danger"><Icon name="bin" />Borrar</button></div>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+  {/each}
+</div>
+<style>
+  h2, h3, p { margin: 0; } h2 { font-size: 1.1rem; } h3 { font-size: 1.05rem; }
+  section { display: grid; gap: 12px; min-width: 0; }
+  .room { display: grid; gap: 4px; }
+  .bar { height: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .note { display: flex; gap: 8px; align-items: flex-start; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+  .pv { width: 56px; flex: none; } .bb { display: grid; place-items: center; height: 56px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  .what { flex: 1 1 9rem; min-width: 0; } .name { font-weight: 700; overflow-wrap: anywhere; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+  li.off { border-style: dashed; }
+  .on { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; } .on input { width: 20px; height: 20px; margin: 0; }
+  .play { flex: none; min-width: 44px; padding: 6px 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .edit { flex: 1; display: grid; gap: 6px; } .edit label { font-weight: 700; } .edit input { margin: 0; }
+  .going { display: grid; gap: 6px; }
+</style>

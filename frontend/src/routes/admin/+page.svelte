@@ -8,6 +8,7 @@
   import Feedback from './Feedback.svelte';
   import Filters from './Filters.svelte';
   import Games from './Games.svelte';
+  import Soundtracks from './Soundtracks.svelte';
   import Summary from './Summary.svelte';
   import Users from './Users.svelte';
   import { FEEDBACK_FILTERS, FILTERS, type FeedbackFilter, type Filter, type Overview } from './types';
@@ -41,7 +42,7 @@
   /** what can be said was done when resolving by hand (hiding and disabling resolve on their own) */
   const RESOLVE_ACTIONS = ['none', 'warned', 'other'] as const;
 
-  const TABS = ['summary', 'requests', 'reports', 'feedback', 'games', 'users', 'invites'] as const;
+  const TABS = ['summary', 'requests', 'reports', 'feedback', 'games', 'users', 'invites', 'soundtrack'] as const;
   type Tab = (typeof TABS)[number];
   // the tab and the games filter live in the address, so «back» from a game lands in the same place
   const fromUrl = (key: string, list: readonly string[], fallback: string) => {
@@ -195,9 +196,11 @@
       ...(next === 'reports' ? { status: nextStatus } : {}), ...(next === 'feedback' ? { box: nextBox } : {}) });
     goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
   }
-  // the open tab stays in sight in its row, also when arriving from a link
+  // the open tab stays in sight in its row, also when arriving from a link and once the counts
+  // of the others, which come later, have pushed it aside
   let tabRow = $state<HTMLElement>();
   $effect(() => {
+    void overview;
     const el = tabRow?.querySelector<HTMLElement>(`#tab-${tab}`);
     if (tabRow && el) tabRow.scrollLeft = Math.max(0, el.offsetLeft - tabRow.offsetLeft - (tabRow.clientWidth - el.offsetWidth) / 2);
   });
@@ -390,6 +393,8 @@
       <Games {filter} {wide} onfilter={(f) => show('games', f)} />
     {:else if tab === 'users'}
       <Users {wide} {look} onchange={load} />
+    {:else if tab === 'soundtrack'}
+      <Soundtracks />
     {:else if tab === 'invites'}
       <section class="card stack" aria-label={t('admin.tab.invites')}>
         <form class="row" onsubmit={createInvite}>

@@ -1,6 +1,7 @@
 /*
  * Which piece of background music plays: the board's own, or the one of the moment while it
- * lasts. Pure functions (no audio here): music-engine.ts makes the sound, music.ts plays it.
+ * lasts. If the administration has uploaded tracks for the board, those (jukebox.ts), whatever
+ * the moment. Pure functions (no audio here): music-engine.ts makes the sound, music.ts plays it.
  */
 import type { TrackId } from './music-engine';
 import type { Game } from './types';
@@ -72,6 +73,11 @@ export function trackFor(boardId: string | null | undefined, s: Situation | null
   const moment = momentOf(s);
   if (!moment) return music.track;
   return music.moments?.[moment] ?? MOMENT_TRACK[moment];
+}
+
+/** whether the board's uploaded tracks (v3.1) play now: all along, but the end keeps its own music */
+export function uploadedPlay(s: Situation | null): boolean {
+  return !!s && momentOf(s) !== 'end';
 }
 
 /** the situation of a game for the player `myId` (null for someone only looking, as the administration) */

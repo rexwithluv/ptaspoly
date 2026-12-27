@@ -93,13 +93,13 @@ await api(me.page, 'POST', `/test/games/${gid}/state`, {
 });
 await api(them.page, 'POST', `/games/${gid}/messages`, { text: 'Hola, ¿alguien me vende una calle? Pago bien, de verdad, palabra.' });
 // two tracks on a board, one with a long name and quiet (silent MP3 frames)
-for (const [title, active] of [['Unha canción cun nome tan longo que non colle nunha liña do teléfono', false], ['Marea', true]]) {
-  const id = await ana.page.evaluate(async ([url, title]) => {
+for (const [title, active, moment] of [['Unha canción cun nome tan longo que non colle nunha liña do teléfono', false, 'auction'], ['Marea', true, 'game']]) {
+  const id = await ana.page.evaluate(async ([url, title, moment]) => {
     const one = new Uint8Array(417);
     one.set([0xff, 0xfb, 0x90, 0]);
-    const r = await fetch(`${url}/admin/soundtrack?${new URLSearchParams({ board: 'default', title })}`, { method: 'POST', headers: { 'X-Requested-With': 'ptaspoly' }, body: new Blob(Array(400).fill(one)) });
+    const r = await fetch(`${url}/admin/soundtrack?${new URLSearchParams({ board: 'default', moment, title })}`, { method: 'POST', headers: { 'X-Requested-With': 'ptaspoly' }, body: new Blob(Array(400).fill(one)) });
     return (await r.json()).id;
-  }, [API, title]);
+  }, [API, title, moment]);
   await api(ana.page, 'PATCH', `/admin/soundtrack/${id}`, { active });
 }
 // the mailbox: an answer for Bea, and a long message waiting for the administration

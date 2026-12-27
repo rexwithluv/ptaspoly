@@ -51,7 +51,7 @@
   import { clearGameNotifications } from '$lib/push';
   import { play, playOnce } from '$lib/sound';
   import { setMusic } from '$lib/music';
-  import { situationOf, trackFor, uploadedPlay } from '$lib/soundtrack';
+  import { situationOf, songsFor, trackFor, type UploadMoment } from '$lib/soundtrack';
   import { serialQueue } from '$lib/serial';
   import { reducedMotion, ui } from '$lib/theme.svelte';
   import { toast } from '$lib/toast.svelte';
@@ -177,21 +177,21 @@
    * Background music (off unless chosen in Ajustes, and silent with the sounds off): the board's
    * piece, or the moment's while it lasts (soundtrack.ts). It follows what the screen shows, so it
    * changes when the animation gets there, not before. Leaving the game fades it out.
-   * If the administration has uploaded tracks for the board, those (null: still asking which).
+   * If the administration has uploaded tracks for that moment of the board, those (null: still asking which).
    */
   const musicOn = $derived(ui.music && ui.sound);
   const musicBoard = $derived(game ? board?.id ?? game.board_id : null);
   const situation = $derived(situationOf(game, myId));
-  let songs = $state<number[] | null>(null);
+  let songs = $state<{ id: number; moment: UploadMoment }[] | null>(null);
   $effect(() => {
     if (!musicOn || !musicBoard) return;
     const id = musicBoard;
     songs = null;
-    api<{ tracks: { id: number }[] }>(`/soundtrack/${id}`).then((r) => r.tracks.map((x) => x.id), () => [])
-      .then((ids) => { if (musicBoard === id) songs = ids; });
+    api<{ tracks: { id: number; moment: UploadMoment }[] }>(`/soundtrack/${id}`).then((r) => r.tracks, () => [])
+      .then((list) => { if (musicBoard === id) songs = list; });
   });
   const musicTrack = $derived(musicOn && songs ? trackFor(musicBoard, situation) : null);
-  $effect(() => setMusic(musicTrack, ui.music_volume / 100, uploadedPlay(situation) ? songs ?? [] : []));
+  $effect(() => setMusic(musicTrack, ui.music_volume / 100, songsFor(songs ?? [], situation), !!songs?.length));
   $effect(() => () => setMusic(null));
   /** «Lo mío» under the board (#151): someone still playing, not a spectator */
   const mine = $derived(me && myPlayer && !myPlayer.bankrupt && !spectating && board ? me : null);

@@ -1,5 +1,6 @@
 /* Sending a track of a board's soundtrack (v3.1), and how its name and length are written. */
 import { API, ApiError } from './api';
+import type { UploadMoment } from './soundtrack';
 
 /** the name of the file, without its ending or the underscores */
 export const titleOf = (file: string): string => file.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_+/g, ' ').trim().slice(0, 80) || file.slice(0, 80);
@@ -8,10 +9,10 @@ export const titleOf = (file: string): string => file.replace(/\.[a-z0-9]{2,4}$/
 export const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds) % 60).padStart(2, '0')}`;
 
 /** The file as it is, in the body. With XMLHttpRequest: fetch does not say how much has gone. */
-export function sendTrack(board: string, title: string, file: Blob, progress: (percent: number) => void): Promise<void> {
+export function sendTrack(board: string, moment: UploadMoment, title: string, file: Blob, progress: (percent: number) => void): Promise<void> {
   return new Promise((done, fail) => {
     const x = new XMLHttpRequest();
-    x.open('POST', `${API}/admin/soundtrack?${new URLSearchParams({ board, title })}`);
+    x.open('POST', `${API}/admin/soundtrack?${new URLSearchParams({ board, moment, title })}`);
     x.setRequestHeader('X-Requested-With', 'ptaspoly');
     x.setRequestHeader('Content-Type', 'application/octet-stream');
     x.upload.onprogress = (e) => e.lengthComputable && progress((100 * e.loaded) / e.total);

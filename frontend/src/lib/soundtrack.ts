@@ -1,7 +1,7 @@
 /*
  * Which piece of background music plays: the board's own, or the one of the moment while it
- * lasts. If the administration has uploaded tracks for the board, those (jukebox.ts), whatever
- * the moment. Pure functions (no audio here): music-engine.ts makes the sound, music.ts plays it.
+ * lasts. If the administration has uploaded tracks for that moment of the board, those
+ * (jukebox.ts) instead. Pure functions (no audio here): music-engine.ts makes the sound, music.ts plays it.
  */
 import type { TrackId } from './music-engine';
 import type { Game } from './types';
@@ -75,9 +75,15 @@ export function trackFor(boardId: string | null | undefined, s: Situation | null
   return music.moments?.[moment] ?? MOMENT_TRACK[moment];
 }
 
-/** whether the board's uploaded tracks (v3.1) play now: all along, but the end keeps its own music */
-export function uploadedPlay(s: Situation | null): boolean {
-  return !!s && momentOf(s) !== 'end';
+/** where a track can be uploaded (v3.1), in the order of the panel: the game as such, and the moments (a night is one, whoever's it is) */
+export const UPLOAD_MOMENTS = ['game', 'auction', 'jail', 'pray', 'night', 'end'] as const;
+export type UploadMoment = (typeof UPLOAD_MOMENTS)[number];
+
+/** the board's uploaded tracks for what is going on; none: the game's own piece plays */
+export function songsFor(tracks: { id: number; moment: UploadMoment }[], s: Situation | null): number[] {
+  if (!s) return [];
+  const moment = momentOf(s) ?? 'game';
+  return tracks.filter((x) => x.moment === (moment === 'my_night' ? 'night' : moment)).map((x) => x.id);
 }
 
 /** the situation of a game for the player `myId` (null for someone only looking, as the administration) */

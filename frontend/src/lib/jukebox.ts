@@ -1,6 +1,6 @@
 /*
- * The tracks the administration uploads for a board (v3.1), played at random over the game's own
- * music. Like music-engine.ts, this file only makes sound on the context it is given: when it does,
+ * The tracks the administration uploads for a board (v3.1), played at random instead of the game's
+ * own music. Each moment has its round (Shuffle), which waits where it was left. Like music-engine.ts, this file only makes sound on the context it is given: when it does,
  * and what plays if it cannot, is music.ts.
  *
  * One <audio> element plays them all, one after another: an iPhone lets an element sound because a
@@ -17,7 +17,7 @@ export const STALL_MS = 12_000;
 export class Shuffle {
   private left: number[] = [];
   private songs: number[];
-  /** the song now, and the second where it was left when the page was hidden */
+  /** the song now, and the second where it was left (another moment came, or the page was hidden) */
   current: number | null = null;
   at = 0;
 
@@ -59,16 +59,18 @@ export class Jukebox {
   private readonly fader: GainNode;
   private readonly volume: GainNode;
   private readonly duckGain: GainNode;
-  private on = false;
+  /** the round on the element, and the one that should sound (null: silence); different while one fades out */
+  private order: Shuffle | null = null;
+  private target: Shuffle | null = null;
   private loaded: number | null = null;
   private ending = false;
   private closed = false;
   private duckUntil = 0;
-  private pausing: ReturnType<typeof setTimeout> | null = null;
+  private fading: ReturnType<typeof setTimeout> | null = null;
   private stalled: ReturnType<typeof setTimeout> | null = null;
 
   /** `stuck` is called when it cannot sound: the browser wants a tap first, or no song is left */
-  constructor(readonly ctx: AudioContext, private readonly order: Shuffle, volume: number,
+  constructor(readonly ctx: AudioContext, volume: number,
     private readonly deps: Deps, private readonly stuck: (why: 'tap' | 'broken') => void) {
     this.el = deps.audio();
     this.el.preload = 'auto';
@@ -82,29 +84,59 @@ export class Jukebox {
     this.fader.connect(this.volume);
     this.volume.connect(this.duckGain);
     this.duckGain.connect(ctx.destination);
-    this.el.addEventListener('ended', () => this.go(() => this.order.next()));
-    this.el.addEventListener('error', () => this.go(() => this.order.drop()));
+    this.el.addEventListener('ended', () => this.go((o) => o.next()));
+    this.el.addEventListener('error', () => this.go((o) => o.drop()));
     this.el.addEventListener('playing', () => this.arrived());
     this.el.addEventListener('waiting', () => this.waitFor());
     this.el.addEventListener('timeupdate', () => this.nearTheEnd());
   }
 
-  play() {
-    if (this.closed || this.on) return;
-    this.on = true;
-    if (this.pausing) clearTimeout(this.pausing);
-    this.pausing = null;
-    this.start();
+  /** whether what is on the element should sound (and is not on its way out) */
+  private get on() {
+    return this.target !== null && this.target === this.order;
   }
 
-  /** fade out and stay there: play() goes on from the same second */
-  pause() {
-    if (this.closed || !this.on) return;
-    this.on = false;
-    this.order.at = this.el.currentTime || 0;
-    this.arrived();
-    this.ramp(0);
-    this.pausing = setTimeout(() => this.el.pause(), FADE_S * 1000);
+  /** This round (null: silence). What sounds fades out first, and goes on from the same second when its round is back. */
+  play(round: Shuffle | null) {
+    if (this.closed || round === this.target) return;
+    const sounding = this.on;
+    this.target = round;
+    if (this.on) {
+      // back before it was silent
+      if (this.fading) clearTimeout(this.fading);
+      this.fading = null;
+      this.start();
+    } else if (sounding) {
+      this.keep();
+      this.arrived();
+      this.ramp(0);
+      this.fading = setTimeout(() => this.swap(), FADE_S * 1000);
+    } else if (!this.fading) this.swap();
+  }
+
+  /**
+   * To be called inside a tap while nothing sounds yet: the element gets the iPhone's permission
+   * now, for the moment that comes later without a tap (an auction that opens).
+   */
+  ready() {
+    if (this.closed || this.target || this.loaded !== null) return;
+    this.el.play().catch(() => {});
+    this.el.pause();
+  }
+
+  private keep() {
+    if (this.order && this.loaded !== null) this.order.at = this.el.currentTime || 0;
+  }
+
+  /** what was sounding is silent now: the next round, if there is one */
+  private swap() {
+    this.fading = null;
+    this.keep();
+    this.el.pause();
+    if (!this.target) return;
+    this.order = this.target;
+    this.loaded = null;
+    this.start();
   }
 
   setVolume(volume: number) {
@@ -125,41 +157,44 @@ export class Jukebox {
   /** the page is going: fade out, and say how many ms that takes (0: it was not sounding) */
   fadeAll(): number {
     if (this.closed || !this.on) return 0;
-    this.pause();
+    this.play(null);
+    this.order = null; // from here on the round belongs to the player of the next context
     return Math.ceil(FADE_S * 1000);
   }
 
   close() {
     if (this.closed) return;
+    if (this.on || this.fading) this.keep();
     this.closed = true;
-    this.on = false;
+    this.target = null;
     this.arrived();
-    if (this.pausing) clearTimeout(this.pausing);
+    if (this.fading) clearTimeout(this.fading);
     this.el.pause();
     this.el.removeAttribute('src');
     this.el.load(); // lets go of the download
     for (const n of [this.source, this.fader, this.volume, this.duckGain]) n.disconnect();
   }
 
-  private go(step: () => number | null) {
-    if (this.closed || this.loaded === null) return;
+  private go(step: (order: Shuffle) => number | null) {
+    if (this.closed || !this.order || this.loaded === null) return;
     this.arrived();
     this.loaded = null;
-    step();
+    step(this.order);
     if (this.on) this.start();
   }
 
   private start() {
-    const song = this.order.current;
+    const order = this.order!;
+    const song = order.current;
+    this.ending = false;
     if (song === null) {
-      this.on = false;
+      this.target = null;
       this.stuck('broken');
       return;
     }
     if (this.loaded !== song) {
       this.loaded = song;
-      this.ending = false;
-      const at = this.order.at;
+      const at = order.at;
       this.el.src = this.deps.url(song);
       if (at > 0) this.el.addEventListener('loadedmetadata', () => { if (this.loaded === song) this.el.currentTime = at; }, { once: true });
       this.fader.gain.cancelScheduledValues(this.ctx.currentTime);
@@ -168,8 +203,8 @@ export class Jukebox {
     }
     this.ramp(1);
     this.el.play().catch((e: Error) => {
-      if (this.closed || !this.on || e?.name !== 'NotAllowedError') return; // the «error» event tells the rest
-      this.on = false;
+      if (this.closed || this.order !== order || !this.on || e?.name !== 'NotAllowedError') return; // the «error» event tells the rest
+      this.target = null;
       this.arrived();
       this.stuck('tap');
     });
@@ -177,7 +212,7 @@ export class Jukebox {
 
   private waitFor() {
     this.arrived();
-    this.stalled = setTimeout(() => this.go(() => this.order.drop()), STALL_MS);
+    if (this.on) this.stalled = setTimeout(() => this.go((o) => o.drop()), STALL_MS);
   }
 
   private arrived() {

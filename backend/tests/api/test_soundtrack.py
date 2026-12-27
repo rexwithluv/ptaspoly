@@ -32,8 +32,8 @@ def m4a(seconds=3, handler=b"soun", sound=5000):
     return box(b"ftyp", b"M4A ", bytes(4)) + box(b"moov", mvhd, box(b"trak", box(b"mdia", hdlr))) + box(b"mdat", bytes(sound))
 
 
-def _up(c, data, board="default", title="Pista"):
-    return c.post(f"{API}/admin/soundtrack", params={"board": board, "title": title}, content=data)
+def _up(c, data, board="default", title="Pista", **more):
+    return c.post(f"{API}/admin/soundtrack", params={"board": board, "title": title, **more}, content=data)
 
 
 def _added(c, data=None, **k):
@@ -81,6 +81,21 @@ def test_upload_rename_stop_and_delete(two, db):
     assert db.scalar(select(func.count()).select_from(SoundtrackChunk).where(SoundtrackChunk.track_id == a["id"])) == 0
     kinds = list(db.scalars(select(SecurityEvent.kind).where(SecurityEvent.kind.like("admin_%_track")).order_by(SecurityEvent.id)))
     assert kinds == ["admin_added_track", "admin_added_track", "admin_changed_track", "admin_deleted_track"]
+
+
+def test_each_track_has_its_moment(two):
+    admin, ana = two
+    a = _added(admin)
+    made = {m: _added(admin, title=m, moment=m)["id"] for m in ("auction", "jail", "pray", "night", "end")}
+    assert a["moment"] == "game"
+    heard = {t["id"]: t["moment"] for t in ana.get(f"{API}/soundtrack/default").json()["tracks"]}
+    assert heard == {a["id"]: "game"} | {i: m for m, i in made.items()}
+    path = f"{API}/admin/soundtrack/{a['id']}"
+    r = admin.patch(path, json={"moment": "auction"})
+    assert (r.json()["moment"], r.json()["title"], r.json()["active"]) == ("auction", "Pista", True)
+    assert admin.patch(path, json={"title": "Outra"}).json()["moment"] == "auction"
+    assert admin.patch(path, json={"moment": "nada"}).status_code == 422
+    assert _up(admin, mp3(), moment="nada").status_code == 422
 
 
 def test_only_the_administration_manages_and_only_signed_in_people_hear(two, client):

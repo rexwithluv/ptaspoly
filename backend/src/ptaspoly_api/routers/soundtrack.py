@@ -27,12 +27,13 @@ CACHE = "private, max-age=604800, immutable"
 class TrackIn(BaseModel):
     title: str | None = Field(default=None, max_length=200)
     active: bool | None = None
+    moment: svc.Moment | None = None
 
 
 @router.get("/soundtrack/{board_id}")
 def soundtrack(board_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """What plays on this board. Nothing: the game's own music."""
-    return {"tracks": [{"id": t.id, "title": t.title} for t in svc.tracks(db, board_id)]}
+    """What plays on this board and when. A moment without any: the game's own music."""
+    return {"tracks": [{"id": t.id, "title": t.title, "moment": t.moment} for t in svc.tracks(db, board_id)]}
 
 
 @router.get("/soundtrack/tracks/{track_id}/audio")
@@ -61,7 +62,7 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
 
 @router.post("/admin/soundtrack", status_code=status.HTTP_201_CREATED)
 async def upload(
-    request: Request, board: str = Query(max_length=40), title: str = Query(max_length=200),
+    request: Request, board: str = Query(max_length=40), title: str = Query(max_length=200), moment: svc.Moment = "game",
     admin: User = Depends(require_admin), db: Session = Depends(get_db),
 ):
     """The file as it is, in the body. It waits on disk while it arrives, then goes to the database in chunks."""
@@ -82,7 +83,7 @@ async def upload(
             await run_in_threadpool(f.write, data)
 
         def save():
-            track = svc.add(db, board, title, f, size)
+            track = svc.add(db, board, moment, title, f, size)
             log_security_event(db, request, "admin_added_track", admin_id, detail=f"track:{track.id} {board}")
             db.commit()
             return svc.serialize(track)
@@ -94,12 +95,14 @@ async def upload(
 def change(
     track_id: int, body: TrackIn, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db),
 ):
-    """Another name, or whether it plays."""
+    """Another name, another moment, or whether it plays."""
     track = svc.get(db, track_id)
     if body.title is not None:
         track.title = svc.clean_title(body.title)
     if body.active is not None:
         track.active = body.active
+    if body.moment is not None:
+        track.moment = body.moment
     log_security_event(db, request, "admin_changed_track", admin.id, detail=f"track:{track.id}")
     db.commit()
     return svc.serialize(track)

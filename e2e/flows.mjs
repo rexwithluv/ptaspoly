@@ -787,7 +787,7 @@ const flows = {
   },
 
   // -------------------------------------------------------------- the boards' soundtracks
-  /** the administration uploads two tracks, they play at random in a game of that board, and without them the game's music is back */
+  /** the administration uploads tracks for two moments of a board; in a game each sounds in its own, and the rest keep the game's music */
   async soundtrack(device) {
     const boss = await member(device, 'Ana'), { page } = boss;
     sql(`UPDATE users SET is_admin = 1 WHERE email = '${boss.email}'`);
@@ -798,68 +798,92 @@ const flows = {
     sql(`DELETE c FROM soundtrack_chunks c JOIN soundtrack_tracks t ON t.id = c.track_id WHERE t.board_id = '${board}'`);
     sql(`DELETE FROM soundtrack_tracks WHERE board_id = '${board}'`);
     await page.goto(`${BASE}/admin?tab=soundtrack`);
-    const card = page.locator('section', { has: page.getByRole('heading', { name }) });
-    await card.getByText('Suena la música del juego').waitFor();
+    await page.getByRole('group', { name: 'Tablero' }).getByRole('button', { name: new RegExp(name) }).click();
+    await page.getByRole('heading', { name, level: 3 }).waitFor();
+    const moment = (x) => page.getByRole('group', { name: x, exact: true });
+    const game = moment('Partida normal'), auction = moment('Puja abierta');
+    const own = () => page.locator('.moment').getByText('suena la música del juego').count();
+    assert(await own() === 6, 'the six moments, with the music of the game');
     await look(page, device, 'admin-banda-sonora-vacia');
     const cut = await page.locator('#tab-soundtrack').evaluate((el) => el.getBoundingClientRect().right - el.parentElement.getBoundingClientRect().right);
     assert(cut <= 1, `the open tab is whole in its row (${cut}px out)`);
     // silent, but MP3s all the same: frames of 128 kbit/s, 26 ms each
     const mp3 = (seconds) => Buffer.concat(Array(Math.round(seconds * 38.28)).fill(Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0]), Buffer.alloc(413)])));
-    const choose = async (...files) => {
+    const choose = async (where, ...files) => {
       const box = page.waitForEvent('filechooser');
-      await card.getByRole('button', { name: /^Subir pistas/ }).click();
+      await where.getByRole('button', { name: /^Subir/ }).click();
       await (await box).setFiles(files.map(([name, buffer]) => ({ name, mimeType: 'audio/mpeg', buffer })));
     };
-    await choose(['Noite_curta.mp3', mp3(6)], ['foto.mp3', Buffer.from('not music at all')], ['Outra noite.mp3', mp3(6)]);
-    await page.getByText('2 pistas añadidas').waitFor();
-    await card.getByRole('alert').getByText('foto.mp3').waitFor();
-    await card.getByText('2 pistas', { exact: true }).waitFor();
-    assert(await card.getByText('Ese fichero no es una pista MP3 o M4A que se pueda usar.').count() === 1, 'what is not music is said');
-    // hear one, another name, and one that stays quiet
-    await card.getByRole('button', { name: 'Escuchar «Noite curta»' }).click();
-    await card.getByText(/^0:0[1-5] de 0:06/).waitFor();
-    await card.getByRole('button', { name: 'Parar «Noite curta»' }).click();
-    await card.getByRole('button', { name: /^Renombrar\s+Noite curta$/ }).click();
-    await card.getByLabel('Nombre de la pista').fill('Marea');
+    await choose(game, ['Noite_curta.mp3', mp3(6)], ['foto.mp3', Buffer.from('not music at all')], ['Outra noite.mp3', mp3(16)], ['Ás présas.mp3', mp3(30)]);
+    await page.getByText('3 pistas añadidas').waitFor();
+    await game.getByRole('alert').getByText('foto.mp3').waitFor();
+    assert(await game.getByText('Ese fichero no es una pista MP3 o M4A que se pueda usar.').count() === 1, 'what is not music is said');
+    // hear one, another name, one that stays quiet for a while, and one to its own moment
+    await game.getByRole('button', { name: 'Escuchar «Noite curta»' }).click();
+    await game.getByText(/^0:0[1-5] de 0:06/).waitFor();
+    await game.getByRole('button', { name: 'Parar «Noite curta»' }).click();
+    await game.getByRole('button', { name: /^Renombrar\s+Noite curta$/ }).click();
+    await game.getByLabel('Nombre de la pista').fill('Marea');
+    await game.getByRole('button', { name: 'Guardar' }).click();
+    await game.getByRole('combobox', { name: /^Suena en\s+Marea/ }).selectOption('En silencio');
+    await game.locator('li.off', { hasText: 'Marea' }).waitFor();
+    await game.getByRole('combobox', { name: /^Suena en\s+Marea/ }).selectOption('Partida normal');
+    await game.locator('li:not(.off)', { hasText: 'Marea' }).waitFor();
+    await game.getByRole('combobox', { name: /^Suena en\s+Ás présas/ }).selectOption('Puja abierta');
+    await auction.locator('li', { hasText: 'Ás présas' }).waitFor();
+    assert(await game.locator('li').count() === 2 && await own() === 4, 'it moved, and four moments are left without');
+    await page.waitForFunction(() => document.activeElement?.tagName === 'SELECT' && document.activeElement.closest('li').textContent.includes('Ás présas'), null, { timeout: 3000 });
     await look(page, device, 'admin-banda-sonora');
-    await card.getByRole('button', { name: 'Guardar' }).click();
-    const plays = card.locator('li', { hasText: 'Marea' }).getByRole('checkbox', { name: 'Suena en el tablero' });
-    await plays.uncheck();
-    await card.getByText('2 pistas · suenan 1').waitFor();
-    await plays.check();
-    await card.getByText('2 pistas', { exact: true }).waitFor();
 
-    // in a game of that board, to somebody who has the music on
+    // a game of that board: whoever does not have the turn listens, on a page of their own
     const bea = await member(device, 'Bea');
     const id = await room(boss, { board_id: board });
     await api(bea.page, 'POST', `/games/${id}/join`, {});
-    await api(page, 'POST', `/games/${id}/start`);
-    await bea.page.addInitScript(() => {
+    const started = await api(page, 'POST', `/games/${id}/start`);
+    const [first, second] = started.participants.find((p) => p.id === started.current_participant_id).is_me ? [boss, bea] : [bea, boss];
+    const me = started.participants.find((p) => p.name === second.name).engine_id;
+    const ear = await second.page.context().newPage();
+    await ear.addInitScript(() => {
       window.heard = [];
+      window.songs = [];
       const Real = window.Audio;
-      window.Audio = function () { const el = new Real(); window.heard.push(el); el.addEventListener('play', () => (window.songs ??= []).push(el.src.match(/tracks\/(\d+)/)?.[1])); return el; };
+      window.Audio = function () { const el = new Real(); window.heard.push(el); el.addEventListener('play', () => { const s = el.src.match(/tracks\/(\d+)/)?.[1]; if (s) window.songs.push(+s); }); return el; };
     });
-    await bea.page.goto(`${BASE}/settings#p-play`);
-    await bea.page.getByRole('checkbox', { name: 'Música de fondo' }).check();
-    await bea.page.getByLabel('Volumen de la música').waitFor();
-    const open = async () => { await bea.page.goto(`${BASE}/games/${id}`); await bea.page.getByRole('heading', { level: 1 }).first().waitFor(); await bea.page.locator('h1').first().click(); };
-    await open();
-    // both, one after the other, each once
-    await bea.page.waitForFunction(() => window.songs?.length >= 2, null, { timeout: 20000 });
-    const songs = await bea.page.evaluate(() => window.songs.slice(0, 2));
-    assert(new Set(songs).size === 2 && songs.every(Boolean), `the two tracks, one after the other: ${songs}`);
-    assert(await bea.page.evaluate(() => window.heard.length === 1 && !window.heard[0].paused), 'one player, sounding');
+    await ear.goto(`${BASE}/settings#p-play`);
+    await ear.getByRole('checkbox', { name: 'Música de fondo' }).check();
+    await ear.getByLabel('Volumen de la música').waitFor();
+    const go = async () => { await ear.goto(`${BASE}/games/${id}`); await ear.getByRole('tab', { name: /Historial/ }).waitFor(); await readAdvice(ear); await ear.locator('h1').first().click(); };
+    await go();
+    const ids = Object.fromEntries((await api(page, 'GET', '/admin/soundtrack')).tracks.filter((x) => x.board_id === board).map((x) => [x.title, x.id]));
+    const sounding = (song, from = 0) => ear.waitForFunction(([s, from]) => { const el = window.heard[0]; return el && !el.paused && el.src.endsWith(`/${s}/audio`) && el.currentTime >= from; }, [song, from], { timeout: 25000 });
+    // both of the game, one after the other
+    await ear.waitForFunction(() => new Set(window.songs).size === 2, null, { timeout: 25000 });
+    assert(!(await ear.evaluate(() => window.songs)).includes(ids['Ás présas']), 'the one of the auctions is not heard in the game');
+    await sounding(ids['Outra noite'], 3);
+    // an auction opens: its own; answered, the game's goes on where it was
+    const act = async (type) => api(first.page, 'POST', `/games/${id}/actions`, { type, version: (await api(first.page, 'GET', `/games/${id}`)).version });
+    await throwing(first.page, [1, 2], () => act('roll'));
+    await act('decline');
+    await sounding(ids['Ás présas'], 1);
+    const lot = ear.locator('.auction').first();
+    await lot.getByRole('button', { name: /^Tu puja/ }).or(lot.getByRole('button', { name: 'Pasar' })).first().click();
+    if (await lot.getByRole('button', { name: 'Pasar' }).count()) await lot.getByRole('button', { name: 'Pasar' }).click();
+    await sounding(ids['Outra noite']);
+    await ear.waitForFunction(() => window.heard[0].currentTime >= 3, null, { timeout: 1500 });
+    // in jail there is none: the game's own music, and the player waits
+    await api(second.page, 'POST', `/test/games/${id}/state`, { players: { [me]: { in_jail: true, position: 10 } } });
+    await ear.waitForFunction(() => window.heard.length === 1 && window.heard[0].paused, null, { timeout: 15000 });
 
-    // deleted: the game's own music
-    for (const x of ['Marea', 'Outra noite']) {
-      await card.getByRole('button', { name: new RegExp(`^Borrar\\s+${x}$`) }).click();
+    // deleted: the game's own music everywhere
+    for (const x of ['Marea', 'Outra noite', 'Ás présas']) {
+      await page.getByRole('button', { name: new RegExp(`^Borrar\\s+${x}$`) }).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar' }).click();
-      await card.locator('li', { hasText: x }).waitFor({ state: 'detached' });
+      await page.locator('li', { hasText: x }).waitFor({ state: 'detached' });
     }
-    await card.getByText('Suena la música del juego').waitFor();
-    await open();
-    await bea.page.waitForTimeout(1500);
-    assert(await bea.page.evaluate(() => window.heard.length === 0), 'without tracks no player is made');
+    assert(await own() === 6, 'back to the music of the game');
+    await go();
+    await ear.waitForTimeout(1500);
+    assert(await ear.evaluate(() => window.heard.length === 0), 'without tracks no player is made');
   },
 
   // -------------------------------------------------------------- the administration

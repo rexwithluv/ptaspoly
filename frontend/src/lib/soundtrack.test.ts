@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_MUSIC, momentOf, situationOf, trackFor, uploadedPlay, type Situation } from './soundtrack';
+import { BOARD_MUSIC, momentOf, situationOf, songsFor, trackFor, type Situation } from './soundtrack';
 import { STYLES } from './music-engine';
 import type { Game, GameState, PlayerState } from './types';
 
@@ -147,9 +147,20 @@ describe('the situation, read from the game', () => {
 });
 
 describe('the tracks uploaded for the board', () => {
-  it('play all along, but the end keeps its own music', () => {
-    for (const s of [calm, { ...calm, auction: true }, { ...calm, jailed: true }, { ...calm, night: 'mine' as const }]) expect(uploadedPlay(s)).toBe(true);
-    expect(uploadedPlay({ ...calm, finished: true })).toBe(false);
-    expect(uploadedPlay(null)).toBe(false);
+  const tracks = [{ id: 1, moment: 'game' }, { id: 2, moment: 'game' }, { id: 3, moment: 'auction' }, { id: 4, moment: 'night' }, { id: 5, moment: 'end' }, { id: 6, moment: 'pray' }] as const;
+  const heard = (s: Situation | null) => songsFor([...tracks], s);
+
+  it('each moment has its own, and a night is the same whoever is out', () => {
+    expect(heard(calm)).toEqual([1, 2]);
+    expect(heard({ ...calm, auction: true })).toEqual([3]);
+    expect(heard({ ...calm, night: 'mine' })).toEqual([4]);
+    expect(heard({ ...calm, night: 'other' })).toEqual([4]);
+    expect(heard({ ...calm, praying: true })).toEqual([6]);
+    expect(heard({ ...calm, finished: true, auction: true })).toEqual([5]);
+  });
+
+  it('a moment without any, or no game: none, never those of the game', () => {
+    expect(heard({ ...calm, jailed: true })).toEqual([]);
+    expect(heard(null)).toEqual([]);
   });
 });

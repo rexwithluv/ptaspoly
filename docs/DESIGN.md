@@ -193,13 +193,14 @@ Repasado en la v2.46.3 con 300 cuentas, 500 partidas y 570.000 eventos inventado
 
 ### Bandas sonoras de los tableros
 
-La música del juego se sintetiza en el navegador (`music-engine.ts`). Desde la v3.1, la administración puede subir además pistas a cada tablero (Administración › «Banda sonora»; lámina en `design/v3/banda-sonora.webp`):
+La música del juego se sintetiza en el navegador (`music-engine.ts`). Desde la v3.1, la administración puede subir además pistas a cada tablero (Administración › «Banda sonora»; lámina en `design/v3/banda-sonora-situaciones.webp`):
 
-- **Qué suena:** las pistas activas del tablero, al azar y sin repetir hasta que hayan sonado todas (`lib/jukebox.ts`). No se cortan con las subastas, la cárcel ni las farolas; solo el final conserva su música. Cada persona oye su propio orden. Sin pistas, o si no cargan, suena la música del juego.
+- **Cuándo suena cada una:** cada pista va a una situación (`moment`): partida normal, puja abierta, cárcel, Perdón divino, Noche de farolas o final. Son las que ya tenían música propia, y si coinciden varias gana la misma de siempre (`momentOf()` en `lib/soundtrack.ts`). Una situación sin pistas usa la música del juego, nunca las de otra.
+- **Cómo suena:** al azar y sin repetir hasta que hayan sonado todas las de esa situación (`lib/jukebox.ts`). Cada situación recuerda su canción y el segundo: tras una puja, la de la partida sigue donde iba. Cada persona oye lo suyo. Si ninguna carga, suena la música del juego.
 - **También en las partidas en curso:** es música, no reglas, así que no va en `board_snapshot`.
 - **Dónde están:** en la base de datos, en trozos de 256 KB, para no cargar nunca una canción entera. Con trozos de 1 MB, 20 personas escuchando a la vez llevaban el servidor a 251 MB de los 256 que tiene; así, 40 se quedan en 197.
 - **Por partes:** el servidor entrega el trozo que se le pide (`Range`), porque el iPhone no reproduce audio de otra forma. Solo con la sesión iniciada.
-- **Un solo reproductor:** el iPhone da permiso para sonar a cada elemento `<audio>` cuando se toca la pantalla, así que todas las pistas pasan por el mismo. Hasta ese toque suena la música del juego.
+- **Un solo reproductor:** el iPhone da permiso para sonar a cada elemento `<audio>` cuando se toca la pantalla, así que todas las pistas pasan por el mismo. Se le pide el permiso en cuanto se toca la pantalla, aunque en ese momento no suene ninguna: una puja se abre sin que nadie toque nada. Hasta ese toque suena la música del juego.
 - **Fuera de las copias de seguridad** (`docs/DEPLOY.md`, sección 6).
 - **Qué se acepta:** MP3 y M4A, comprobado leyendo el fichero (`services/audio.py`), nunca por su nombre.
 

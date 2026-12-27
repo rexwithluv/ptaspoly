@@ -11,12 +11,9 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
-- **«Banda sonora», nuevo en Administración:** sube pistas MP3 o M4A a cada tablero, escúchalas, renómbralas, déjalas en silencio o bórralas. Hasta 10 MB cada una y 150 MB entre todas.
-- **Las pistas no entran en las copias de seguridad,** para no llenar su disco. Guarda tus ficheros: si restauras una copia, los tableros vuelven a la música del juego hasta que las subas otra vez.
-- **Dos personas pueden activar la verificación en dos pasos a la vez.** Si coincidían en el mismo instante, a una le daba error.
 ## [Sin publicar]
 
-- **Cada tablero puede tener su banda sonora.** Si la administración sube pistas, suenan al azar en sus partidas, sin repetir hasta que hayan sonado todas. Si no hay ninguna, sigue la música de siempre. Como hasta ahora, solo la oye quien la activa en Ajustes.
+- **Cada tablero puede tener su banda sonora, y cambia con lo que pasa.** La administración puede poner pistas para la partida normal, la puja abierta, la cárcel, el Perdón divino, la Noche de farolas y el final. Si hay varias, suenan al azar; donde no hay ninguna, sigue la música de siempre. Como hasta ahora, solo la oye quien la activa en Ajustes.
 - **Los mensajes del chat ya no se descuadran.** Con un nombre largo, el botón bajaba a otra línea y dejaba un hueco encima del texto. Ahora todos se ven igual: la ficha, el nombre, la fecha debajo y el botón siempre a la derecha.
 - **«Borrar» lleva una papelera** en lugar del triángulo de aviso.
 - **Con la letra más grande,** las pestañas de la partida caben enteras en una ventana mediana.
@@ -29,6 +26,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Para quien administra
 
+- **«Banda sonora», nuevo en Administración:** eliges un tablero y subes pistas MP3 o M4A a cada situación (partida normal, puja, cárcel, Perdón divino, Noche de farolas y final). Puedes escucharlas, renombrarlas, cambiarlas de situación, dejarlas en silencio o borrarlas. Hasta 10 MB cada una y 150 MB entre todas.
+- **Las pistas no entran en las copias de seguridad,** para no llenar su disco. Guarda tus ficheros: si restauras una copia, los tableros vuelven a la música del juego hasta que las subas otra vez.
+- **Dos personas pueden activar la verificación en dos pasos a la vez.** Si coincidían en el mismo instante, a una le daba error.
 - **Avisos de administración al móvil y también al correo,** por cada mensaje, denuncia o solicitud. Lo que llega en los 15 minutos siguientes va junto en el próximo aviso. Antes salía uno al día como mucho, y el correo solo si fallaba el móvil.
 - **Respetan tus horas de silencio.**
 - **El menú dice cuánto queda por atender,** junto a «Administración» y con un punto en tu ficha. Baja al contestar, archivar o resolver.
@@ -38,7 +38,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **`robots.txt`, `sitemap.xml` y `favicon.ico` propios.** Los dos primeros se generan al construir, con la dirección de la instancia (`SITE_URL`).
 - **Un fichero que no existe contesta 404** (`/.env`, `/wp-login.php`…). Antes, cualquier dirección contestaba «200» con la app.
 - `e2e/flows.mjs` recorre todo lo anterior (`FLOWS=web`), y mide que nada salte al cargar.
-- **Al desplegar:** nada especial. Sin migraciones ni ajustes nuevos.
+- **Al desplegar:** nada especial. La base de datos se actualiza sola, con dos tablas nuevas para las pistas.
 
 ## [v3.0.0] — 2026-12-26
 

@@ -26,7 +26,7 @@ MB = 1024 * 1024
 MAX_BYTES = 10 * MB
 MAX_TOTAL = 150 * MB
 MAX_TITLE = 80
-CHUNK = MB
+CHUNK = 256 * 1024  # with 1 MB, twenty people pressing play at once took the server to its memory limit
 
 
 def serialize(t: SoundtrackTrack) -> dict:

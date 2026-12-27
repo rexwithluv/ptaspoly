@@ -98,7 +98,7 @@ def test_only_the_administration_manages_and_only_signed_in_people_hear(two, cli
 def test_the_whole_track_and_its_parts(two):
     admin, ana = two
     # three chunks, each byte telling where it is
-    data = bytearray(mp3(150))
+    data = bytearray(mp3(40))
     for i in range(1000, len(data), 417):
         data[i] = i // 417 % 251 if (i % 417) > 3 else data[i]
     data = bytes(data)

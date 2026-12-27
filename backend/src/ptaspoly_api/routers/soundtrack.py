@@ -14,6 +14,7 @@ from ..db import get_db
 from ..models import User
 from ..security import get_current_user, log_security_event
 from ..services import soundtrack as svc
+from ..services import two_factor as tf
 from ..services.games import error
 from .admin import require_admin
 
@@ -38,7 +39,7 @@ def soundtrack(board_id: str, user: User = Depends(get_current_user), db: Sessio
 def audio(track_id: int, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """The sound, whole or the part asked for (an iPhone only plays what can be asked for in parts)."""
     track = svc.get(db, track_id)
-    if not track.active and not user.is_admin:
+    if not track.active and not tf.acts_as_admin(user):
         raise error("not_found", status.HTTP_404_NOT_FOUND)
     kind, size = track.content_type, track.size
     part = svc.byte_range(request.headers.get("range"), size)

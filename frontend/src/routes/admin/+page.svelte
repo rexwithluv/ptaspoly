@@ -196,9 +196,11 @@
       ...(next === 'reports' ? { status: nextStatus } : {}), ...(next === 'feedback' ? { box: nextBox } : {}) });
     goto(`?${params}`, { replaceState: true, keepFocus: true, noScroll: true });
   }
-  // the open tab stays in sight in its row, also when arriving from a link
+  // the open tab stays in sight in its row, also when arriving from a link and once the counts
+  // of the others, which come later, have pushed it aside
   let tabRow = $state<HTMLElement>();
   $effect(() => {
+    void overview;
     const el = tabRow?.querySelector<HTMLElement>(`#tab-${tab}`);
     if (tabRow && el) tabRow.scrollLeft = Math.max(0, el.offsetLeft - tabRow.offsetLeft - (tabRow.clientWidth - el.offsetWidth) / 2);
   });

@@ -801,6 +801,8 @@ const flows = {
     const card = page.locator('section', { has: page.getByRole('heading', { name }) });
     await card.getByText('Suena la música del juego').waitFor();
     await look(page, device, 'admin-banda-sonora-vacia');
+    const cut = await page.locator('#tab-soundtrack').evaluate((el) => el.getBoundingClientRect().right - el.parentElement.getBoundingClientRect().right);
+    assert(cut <= 1, `the open tab is whole in its row (${cut}px out)`);
     // silent, but MP3s all the same: frames of 128 kbit/s, 26 ms each
     const mp3 = (seconds) => Buffer.concat(Array(Math.round(seconds * 38.28)).fill(Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0]), Buffer.alloc(413)])));
     const choose = async (...files) => {

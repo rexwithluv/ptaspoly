@@ -11,7 +11,7 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
-## [Sin publicar]
+## [v3.1.0] — 2026-12-27
 
 - **Cada tablero puede tener su banda sonora, y cambia con lo que pasa.** La administración puede poner pistas para la partida normal, la puja abierta, la cárcel, el Perdón divino, la Noche de farolas y el final. Si hay varias, suenan al azar; donde no hay ninguna, sigue la música de siempre. Como hasta ahora, solo la oye quien la activa en Ajustes.
 - **Los mensajes del chat ya no se descuadran.** Con un nombre largo, el botón bajaba a otra línea y dejaba un hueco encima del texto. Ahora todos se ven igual: la ficha, el nombre, la fecha debajo y el botón siempre a la derecha.

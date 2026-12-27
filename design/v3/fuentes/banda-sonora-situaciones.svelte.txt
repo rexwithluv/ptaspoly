@@ -1,0 +1,54 @@
+<script lang="ts">
+  import BoardPreview from '$lib/components/BoardPreview.svelte';
+  import Icon from '$lib/components/Icon.svelte';
+  import ToneBadge from '$lib/components/ToneBadge.svelte';
+  import Filters from '../admin/Filters.svelte';
+  let boards = $state<any[]>([]);
+  fetch('/api/boards').then((r) => r.json()).then((b) => (boards = b));
+  const M = [
+    ['game', 'dice', 'Partida normal', 'Mientras no pasa nada de lo demás'], ['auction', 'gavel', 'Puja abierta', 'Hasta que pujas o pasas'], ['jail', 'bars', 'Cárcel', 'Mientras estás dentro'],
+    ['pray', 'pray', 'Perdón divino', 'Mientras rezas'], ['night', 'lamp', 'Noche de farolas', 'Mientras dura'], ['end', 'trophy', 'Final de la partida', 'Con el podio']];
+  const T: Record<string, [string, string, string, boolean][]> = { game: [['Noite de verán', '3:12', '5,1', true], ['Neón', '2:48', '4,4', true], ['Pista vella', '4:05', '6,2', false]], auction: [['Ás présas', '1:40', '2,6', true]] };
+  const bb = $derived(boards.find((b) => b.id === 'boyberry'));
+</script>
+<div class="container stack" style="max-width:900px">
+  <h1>Administración</h1>
+  <section class="card">
+    <h2>Banda sonora</h2>
+    <p class="muted small">Elige un tablero y sube pistas a cada situación. Si hay varias, suenan al azar. Una situación sin pistas usa la música del juego.</p>
+    <div class="bar" aria-hidden="true"><i style="width:12%"></i></div><p class="small">18,3 de 150 MB</p>
+    <p class="note small"><Icon name="alert" /><span>Sube solo música que se pueda compartir. No entra en la copia de seguridad: guarda tus ficheros.</span></p>
+    <Filters label="Tablero" value="b" onpick={() => {}} items={[{ key: 'd', text: 'Diócesis Tui-Vigo', count: 0 }, { key: 'b', text: 'BoyBerry', count: 4 }, { key: 'u', text: 'Campus USC (Santiago)', count: 0 }]} />
+  </section>
+  {#if bb}
+  <section class="card">
+    <div class="head"><span class="pic"><BoardPreview squares={bb.squares} groups={bb.groups} emblem={bb.emblem} board="boyberry" /></span><h3>BoyBerry <ToneBadge tone="adult" /></h3></div>
+    {#each M as [k, icon, name, when]}
+      <div class="moment">
+        <div class="mh"><Icon name={icon} size="26px" /><div class="what"><h4>{name}</h4><p class="small muted">{when}{T[k] ? '' : ' · suena la música del juego'}</p></div>
+          <button class="small secondary"><Icon name="music" />Subir</button></div>
+        {#if T[k]}<ul>{#each T[k] as [n, len, mb, on]}
+          <li class:off={!on}><button class="secondary play" aria-label={n}><Icon name="play" /></button>
+            <div class="what"><p class="name">{n}</p><p class="small muted num">{len} · {mb} MB</p></div>
+            <label class="in small"><span>Suena en</span><select>{#each M as m}<option selected={on && m[0] === k}>{m[2]}</option>{/each}<option selected={!on}>En silencio</option></select></label>
+            <div class="actions"><button class="small secondary">Renombrar</button><button class="small quiet danger"><Icon name="bin" />Borrar</button></div></li>
+        {/each}</ul>{/if}
+      </div>
+    {/each}
+  </section>
+  {/if}
+</div>
+<style>
+  h2, h3, h4, p { margin: 0; } h2 { font-size: 1.1rem; } h3 { font-size: 1.05rem; } h4 { font-size: 1rem; }
+  section { display: grid; gap: 12px; min-width: 0; }
+  .bar { height: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--primary); }
+  .note { display: flex; gap: 8px; align-items: flex-start; }
+  .head, .mh { display: flex; align-items: center; gap: 12px; } .pic { flex: none; width: 56px; }
+  .moment { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .what { flex: 1 1 8rem; min-width: 0; } .name { font-weight: 700; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+  li.off { border-style: dashed; } .play { flex: none; min-width: 44px; min-height: 44px; padding: 6px 10px; }
+  .in { display: inline-flex; align-items: center; gap: 8px; margin: 0; } .in select { width: auto; margin: 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>

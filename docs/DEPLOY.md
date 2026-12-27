@@ -295,6 +295,8 @@ Las copias viven en el PVC `ptaspoly-backups` (2Gi), que está **en el mismo dis
 kubectl -n ptaspoly exec mariadb-0 -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" ptaspoly -e "SELECT COUNT(*) imagenes, ROUND(SUM(size)/1048576, 1) mb FROM game_message_images"'
 ```
 
+**Bandas sonoras de los tableros.** Las pistas que se suben en Administración están en la base de datos (`soundtrack_tracks` y `soundtrack_chunks`), pero **no entran en ninguna copia**: pueden ser 150 MB, que con 19 copias llenarían el volumen. Las tablas se copian vacías. Al restaurar una copia (también con `scripts/rollback.sh --with-data`), los tableros vuelven a la música del juego hasta que alguien suba las pistas de nuevo: guarda los ficheros originales.
+
 **Ver las copias y si la última salió bien:**
 
 ```bash

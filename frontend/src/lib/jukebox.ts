@@ -9,7 +9,7 @@
 import { DUCK_LEVEL, FADE_S } from './music-engine';
 
 /** uploaded songs are much louder than the synthesised music: at the same volume both sound alike */
-const MAX_GAIN = 0.35;
+const MAX_GAIN = 0.18;
 /** a track that has not arrived after this long is skipped */
 export const STALL_MS = 12_000;
 

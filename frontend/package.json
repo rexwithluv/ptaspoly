@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@fontsource/abril-fatface": "^5.3.1",
+    "@fontsource/abril-fatface": "^6.0.0",
     "@fontsource/alegreya": "^5.3.1",
     "@fontsource/baloo-2": "5.3.1",
     "@fontsource/fraunces": "5.3.2",

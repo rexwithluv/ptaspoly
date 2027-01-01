@@ -1057,7 +1057,7 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   assert(await np.locator('article.fresh .badge', { hasText: 'Nueva' }).count() === 2, 'each says «Nueva» in words');
   const older = np.locator('details.older');
   assert(!(await older.evaluate((d) => d.open)), 'what you had read is folded');
-  await older.locator('summary').click();
+  await np.locator('details.older > summary').click();
   assert(await older.locator('article').count() === versions.length - 2, 'and opens with the rest');
   assert(await until(() => seenPosted, 5000), 'the page still counts as read');
   await np.unroute(/\/api\/me$/); await np.unroute(/news-seen/);

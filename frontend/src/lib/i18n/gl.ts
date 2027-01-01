@@ -1560,6 +1560,8 @@ export const gl: Dict = {
   'profile.kind.friend_accepted': 'Aceptan a túa solicitude de amizade',
   'profile.kind.friend_invite': 'Unha amizade invítate a unha partida',
   'profile.kind.chat_mention': 'Mencionante no chat',
+  'profile.kind.come_back': 'Levas tempo sen partidas',
+  'profile.kind.autopilot_reminder': 'A banca leva días xogando por ti',
   'profile.kind.new_version': 'Hai unha versión nova',
   'profile.kind.feedback_reply': 'Contéstanche no buzón',
   // friends (#26)

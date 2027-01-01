@@ -112,6 +112,16 @@ Si algún día interesa, `?since=` permite pasar a SSE sin tocar el modelo.
   - En iOS (16.4 o posterior) el push solo existe si la web se añade a la pantalla de inicio. El permiso se pide al pulsar un botón. Si no se instala, los avisos llegan por email.
   - En escritorio y Android el push funciona sin instalar nada.
 
+### «El juego sigue aquí»
+Dos avisos para quien se ha ido alejando (`services/comeback.py`); el worker los busca cada media hora.
+
+- `come_back`: sin partidas a los 14, 45 y 90 días de acabar la última (o de crear la cuenta), si no ha abierto la app en los dos últimos días.
+- `autopilot_reminder`: a los 7, 21 y 45 días de tener una partida en automático.
+- Solo el último de cada uno puede ir por correo, si no llega a ningún dispositivo.
+- Después del tercero, silencio. Volver a jugar pone la cuenta a cero.
+- Como mucho uno de los dos por semana, entre las 11 y las 21 h de su zona horaria. Ninguno en vacaciones.
+- Al enviarlo se comprueba otra vez: si ya ha vuelto, no sale.
+
 ### Avisos a la administración
 Solicitudes de acceso, denuncias y mensajes del buzón avisan a cada cuenta de administración **al momento, al móvil y también al correo**. Son dos filas de `notifications`, una por canal: si falla el correo, solo se repite el correo.
 

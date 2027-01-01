@@ -1150,10 +1150,10 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   let g = await api(bea, 'POST', `/games/${id}/join`, {});
   const beas = g.participants.find((x) => x.is_me).piece;
   await ana.page.goto(`${BASE}/games/${id}`);
-  const skin = () => ana.page.evaluate(() => document.documentElement.dataset.skin);
+  const worn = () => ana.page.evaluate(() => { const { skin, look, mode } = document.documentElement.dataset; return `${skin} ${look} ${mode}`; });
   const swap = ana.page.getByRole('button', { name: /^Cambiar ficha/ });
   await swap.click();
-  assert(await skin() === 'boyberry', 'the whole page is dressed as the board');
+  assert(await worn() === 'tradicional boyberry dark', `the whole page has the colours of the board and the shapes of her theme (${await worn()})`);
   const sheet = ana.page.getByRole('dialog', { name: 'Elige tu ficha' });
   await sheet.waitFor();
   assert(await sheet.locator('.pieces button').count() === 11, 'the eleven tokens of the board');
@@ -1188,8 +1188,8 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await open(ana, id); // closes «Mientras no estabas», which shows when Bea was the one playing
   await ana.page.getByRole('img', { name: 'BoyBerry' }).waitFor();
   await ana.page.getByRole('link', { name: 'Partidas' }).first().click();
-  await ana.page.waitForFunction(() => document.documentElement.dataset.skin === 'tradicional', null, { timeout: 5000 });
-  log('the BoyBerry: its own look while the game is open, a token of its own, the neon sign, three doors and a card with two phrases');
+  await ana.page.waitForFunction(() => !document.documentElement.dataset.look && document.documentElement.dataset.skin === 'tradicional', null, { timeout: 5000 });
+  log('the BoyBerry: its colours on your theme while the game is open, a token of its own, the neon sign, three doors and a card with two phrases');
 }
 
 // ---------------------------------------------------------------- bots (#250): the worker plays them at once, and they trade

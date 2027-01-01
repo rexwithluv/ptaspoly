@@ -11,6 +11,10 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+## [Sin publicar]
+
+- **El BoyBerry respeta tu tema.** Sus partidas siguen siendo de noche y con los colores del local, pero las esquinas, los bordes, las sombras, los botones y la letra son ahora los del tema que tengas puesto. Antes eran iguales para todo el mundo.
+
 ## [v3.1.0] — 2026-12-27
 
 - **Cada tablero puede tener su banda sonora, y cambia con lo que pasa.** La administración puede poner pistas para la partida normal, la puja abierta, la cárcel, el Perdón divino, la Noche de farolas y el final. Si hay varias, suenan al azar; donde no hay ninguna, sigue la música de siempre. Como hasta ahora, solo la oye quien la activa en Ajustes.

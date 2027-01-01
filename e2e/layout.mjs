@@ -620,6 +620,8 @@ const AXE_SCREENS = new Set(['chat-nombres', 'portada', 'buzon', 'admin-buzon', 
 /* LAYOUT_THEMES=1: every screen, besides, in the four themes, in light and dark: that what is written still fits with the
    letters of each one, its contrast, and that no letter is one the browser has to invent. Slower: to review before a release,
    with LAYOUT_SIZES=phone-375,desktop-1280 */
+/** screens with the colours of a board, always dark: there the shapes of each theme are checked in the dark */
+const LOOKED = new Set(['boyberry-partida', 'boyberry-ficha']);
 const LOOKS = process.env.LAYOUT_THEMES ? ['tradicional', 'casina', 'burbuja', 'rua'].flatMap((skin) => ['light', 'dark'].map((mode) => [skin, mode])) : [];
 /** the weights each family is loaded with (themes.css) */
 const WEIGHTS = {
@@ -689,12 +691,12 @@ async function check([size, width, height], screens) {
       for (const v of result.violations) found.push(`axe ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
     }
     for (const [skin, mode] of LOOKS) {
-      const dressed = await page.evaluate(([s, m]) => { const d = document.documentElement.dataset; if (d.skin === 'boyberry') return false; d.skin = s; d.mode = m; document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); /* axe leaves panels scrolled, with buttons under the bar */ return true; }, [skin, mode]);
-      if (!dressed) break; // a game of the BoyBerry has its own look
+      const dressed = await page.evaluate(([s, m]) => { const d = document.documentElement.dataset; if (d.look && m === 'light') return false; d.skin = s; d.mode = m; document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); /* axe leaves panels scrolled, with buttons under the bar */ return true; }, [skin, mode]);
+      if (!dressed) continue; // in a game of the BoyBerry it is always night
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(350); // the colours change little by little
       const say = (f) => `[${skin} ${mode}] ${f}`;
-      if (mode === 'light') found.push(...[...await page.evaluate(inspect), ...await page.evaluate(letters, WEIGHTS)].map(say));
+      if (mode === (LOOKED.has(screen) ? 'dark' : 'light')) found.push(...[...await page.evaluate(inspect), ...await page.evaluate(letters, WEIGHTS)].map(say));
       const seen = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
       for (const v of seen.violations) found.push(...v.nodes.slice(0, 4).map((n) => say(`contrast: ${n.target.join(' ')}: ${n.any[0]?.data?.contrastRatio} ${n.any[0]?.data?.fgColor} on ${n.any[0]?.data?.bgColor}`)));
       if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${SHOTS}/theme-${screen}-${size}-${skin}-${mode}.png` }).catch(() => {});

@@ -11,7 +11,7 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
-## [Sin publicar]
+## [v3.2.0] — 2027-01-02
 
 - **El juego se acuerda de ti.** Si llevas dos semanas sin ninguna partida, o si la banca lleva una semana jugando por ti en alguna, te llega un aviso. Hay varios textos distintos, cada vez se espacian más y al tercero paran. Nunca llegan de noche ni en vacaciones, y se quitan en Ajustes, en los avisos de la app.
 - **Política de privacidad y cookies al día.** Cuenta mejor qué avisos mandamos, qué ve la administración, quién te ve en una sala pública y cuánto duran las copias de seguridad. Al entrar te pedirá que la aceptes.

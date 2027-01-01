@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { adminBack } from '$lib/back';
   import { APP_NAME } from '$lib/brand';
   import { onMount, tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
@@ -66,7 +67,10 @@
   const id = page.params.id ?? '';
   /** the administration looking at any game (#116): same screen, read-only, never the chat */
   const spectating = page.url.searchParams.has('admin');
-  const statsHref = `${base}/games/${id}/stats${spectating ? '?admin' : ''}`;
+  const from = page.url.searchParams.get('admin');
+  const statsHref = `${base}/games/${id}/stats${spectating ? `?admin=${encodeURIComponent(from ?? '')}` : ''}`;
+  /** the administration goes back to its panel, everybody else to their games */
+  const backHref = base + (spectating ? adminBack(from) : '/games');
   const src = spectating ? `/admin/games/${id}` : `/games/${id}`;
   let game = $state<Game | null>(null);
   let board = $state<BoardT | null>(null);
@@ -807,7 +811,7 @@
       <p class="row"><Icon name="zoom" /> <span>{t('admin.spec.banner')}</span></p>
       {#if game.archived_at}<p class="small">{t('admin.spec.archived')}</p>{/if}
       <div class="row wrap">
-        <a class="btn small secondary" href="{base}/admin?tab=games">{t('admin.spec.back')}</a>
+        <a class="btn small secondary" href={backHref}>{t('admin.spec.back')}</a>
         {#if game.status === 'active'}
           <button class="small" disabled={adminBusy || animating} onclick={() => adminAction('pass-turn')}>{t('admin.spec.pass')}</button>
           {#if !game.settings.autopilot_after_timeout}
@@ -828,13 +832,13 @@
   <div class="narrow stack center missing">
     <h1>{t('game.gone')}</h1>
     <p>{t('game.gone_text')}</p>
-    <p><a class="btn secondary" href="{base}/games"><Icon name="back" />{t('notfound.home')}</a></p>
+    <p><a class="btn secondary" href={backHref}><Icon name="back" />{t(spectating ? 'admin.spec.back' : 'notfound.home')}</a></p>
   </div>
 {:else if loadError && (!game || !board)}
   <div class="narrow stack center missing">
     <h1>{t('game.load_failed')}</h1>
     <p role="alert">{loadError}</p>
-    <p class="row"><button onclick={retryLoad}>{t('common.retry')}</button><a class="btn secondary" href="{base}/games"><Icon name="back" />{t('notfound.home')}</a></p>
+    <p class="row"><button onclick={retryLoad}>{t('common.retry')}</button><a class="btn secondary" href={backHref}><Icon name="back" />{t(spectating ? 'admin.spec.back' : 'notfound.home')}</a></p>
   </div>
 {:else if !game || !board}
   <p class="center muted" style="margin-top:20vh">{t('common.loading')}</p>

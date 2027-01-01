@@ -363,7 +363,7 @@
               <div class="rep-actions">
                 {#if r.reported}<button class="small secondary" onclick={() => seeAccount(r.reported!)}>{t('admin.rep.see_account')}</button>{/if}
                 {#if r.message?.game_id}
-                  <a class="btn small secondary" href="{base}/games/{r.message.game_id}?admin" aria-label={t('admin.g.watch_label', { name: r.message.game_name ?? '' })}>{t('admin.g.watch')}</a>
+                  <a class="btn small secondary" href="{base}/games/{r.message.game_id}?admin=reports" aria-label={t('admin.g.watch_label', { name: r.message.game_name ?? '' })}>{t('admin.g.watch')}</a>
                 {/if}
                 {#if r.message && r.message.exists && (r.message.hidden || !r.message.deleted)}
                   <button class="small secondary" disabled={working === r.id} onclick={() => toggleHidden(r)}>{r.message.hidden ? t('admin.rep.unhide') : t('admin.rep.hide')}</button>

@@ -448,7 +448,8 @@ const SCREENS = [
     await page.waitForTimeout(300);
   }, debtGame.first],
   ['admin-partidas', '/admin?tab=games', async (page) => {
-    await page.getByRole('link', { name: /^Mirar la partida/ }).first().waitFor({ timeout: 5000 }).catch(() => {});
+    await page.locator('[data-game-row]').getByRole('button', { expanded: false }).first().click({ timeout: 5000 });
+    await page.getByText('Patrimonio').first().waitFor(); // one unfolded: its summary
   }],
   ['espectador', `/games/${auctionGame.id}?admin`],
   ['farolas', `/games/${nightGame.id}`, null, nightGame.first],

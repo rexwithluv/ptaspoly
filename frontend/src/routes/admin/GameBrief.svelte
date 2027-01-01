@@ -1,0 +1,70 @@
+<script lang="ts">
+  /* A game at a glance, under its row of the panel: who is ahead and where it is, without opening the board. */
+  import { base } from '$app/paths';
+  import Icon from '$lib/components/Icon.svelte';
+  import Piece from '$lib/components/Piece.svelte';
+  import { api } from '$lib/api';
+  import { formatDateTime, loc, t } from '$lib/i18n/index.svelte';
+  import { ptas } from '$lib/money';
+  import type { Filter, GameBrief, GameRow } from './types';
+
+  let { game, filter }: { game: GameRow; filter: Filter } = $props();
+  let brief = $state<GameBrief | null>(null);
+  let failed = $state(false);
+  async function load() {
+    failed = false;
+    try { brief = await api<GameBrief>(`/admin/games/${game.id}/brief`); } catch { failed = true; }
+  }
+  $effect(() => { load(); });
+  const facts = $derived(!brief ? [] : [
+    [t('admin.g.brief.board'), loc(brief.board_name)],
+    [t('admin.g.brief.started'), brief.started_at ? formatDateTime(brief.started_at) : t('admin.g.brief.not_started')],
+    ...(game.status === 'active' ? [
+      [t('admin.g.col.turn'), game.current_player ?? '—'],
+      [t('admin.g.col.last'), formatDateTime(game.last_activity_at)],
+      ...(brief.auctions ? [[t('admin.g.brief.auctions'), String(brief.auctions)]] : [])
+    ] : [])
+  ]);
+</script>
+
+<div class="brief">
+  {#if failed}
+    <p class="error" role="alert">{t('err.generic')} <button class="small secondary" onclick={load}>{t('common.retry')}</button></p>
+  {:else if !brief}<p class="muted" role="status">{t('common.loading')}</p>
+  {:else}
+    <dl>{#each facts as [k, v] (k)}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}</dl>
+    <ul>
+      {#each brief.players as p, i (i)}
+        <li class:out={p.out}>
+          <Piece piece={p.piece} color={p.color} size={32} />
+          <span class="who">
+            <span><strong>{p.name}</strong>
+              {#if p.winner}<span class="badge">{t('admin.g.brief.winner')}</span>{/if}
+              {#if p.bot}<span class="badge">{t('bot.badge')}</span>{/if}
+              {#if p.current}<span class="badge turn">{t('admin.g.brief.turn')}</span>{/if}
+              {#if p.autopilot}<span class="badge">{t('game.autopilot_badge')}</span>{/if}</span>
+            {#if p.out}<span class="muted small">{t(p.out === 'left' ? 'admin.g.brief.left' : 'game.bankrupt')}</span>
+            {:else if p.cash !== null}
+              <span class="muted small">{t('admin.g.brief.cash', { amount: ptas(p.cash) })} · {t('admin.g.brief.properties', { n: p.properties })}{#if p.mortgaged}{' · '}{t('admin.g.brief.mortgaged', { n: p.mortgaged })}{/if}</span>
+            {/if}
+          </span>
+          {#if !p.out && p.worth !== null}<span class="worth"><span class="muted small">{t('admin.g.brief.worth')}</span><strong>{ptas(p.worth)}</strong></span>{/if}
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  <a class="btn small" href="{base}/games/{game.id}?admin={filter}" aria-label={t('admin.g.watch_label', { name: game.name })}><Icon name="zoom" />{t('admin.g.watch')}</a>
+</div>
+
+<style>
+  .brief { display: grid; gap: 12px; justify-items: start; padding: 12px; margin-bottom: 8px; background: var(--surface-2); border-radius: var(--radius-sm); text-align: left; }
+  p, dl, dd, ul { margin: 0; }
+  dl { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  dt { font-size: 0.88rem; color: var(--muted); }
+  dd { font-weight: 700; }
+  ul { list-style: none; padding: 0; width: 100%; max-width: 640px; }
+  li { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  li + li { border-top: 1px solid var(--line); }
+  .who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+  .worth { display: grid; justify-items: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>

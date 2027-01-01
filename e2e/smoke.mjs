@@ -1278,12 +1278,22 @@ await axe(cris.page, 'news (gl)');
   await axe(ana.page, 'admin invitations');
   // every game, whoever plays it (#116): the list with its filters, and one as a spectator without the chat
   await ana.page.getByRole('tab', { name: 'Partidas' }).click();
-  const watch = ana.page.locator('[data-game-row]').getByRole('link').first(); // on a phone, the whole row
-  await watch.waitFor();
+  const row = ana.page.locator('[data-game-row]').getByRole('button', { expanded: false }).first();
+  await row.waitFor();
   await axe(ana.page, 'admin games');
   await ana.page.getByRole('button', { name: /^Salas/ }).click();
   await ana.page.getByRole('button', { name: /^En curso/ }).click();
   await ana.page.locator('[data-game-row="active"]').first().waitFor(); // the running games are back
+  // a row unfolds the game at a glance, and from there you go in; the arrow comes back to the same list
+  await row.click();
+  await ana.page.getByText('Patrimonio').first().waitFor();
+  await axe(ana.page, 'admin game at a glance');
+  const watch = ana.page.locator('.brief').getByRole('link', { name: /^Mirar/ });
+  await watch.click();
+  await ana.page.getByText('Estás mirando como administración. El chat no se muestra.').waitFor();
+  await ana.page.locator('header a.back').click();
+  await ana.page.waitForURL(/\/admin\?tab=games&filter=active/);
+  await row.click();
   await watch.click();
   await ana.page.getByText('Estás mirando como administración. El chat no se muestra.').waitFor();
   await ana.page.getByRole('tab', { name: /Historial/ }).waitFor();

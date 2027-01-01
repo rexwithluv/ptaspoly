@@ -278,6 +278,12 @@ const SCREENS = [
   ['tableros', '/boards/default', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
   ['tablero-boyberry', '/boards/boyberry', async (page) => { await page.getByRole('heading', { name: 'Calles' }).waitFor({ timeout: 8000 }); }],
   ['boyberry-partida', `/games/${berryGame}`, null, ana],
+  // one of its deeds: Tradicional prints them on light paper, and here they are of the night
+  ['boyberry-calle', `/games/${berryGame}`, async (page) => {
+    await page.locator('.board .sq').nth(1).click({ timeout: 5000 });
+    await page.locator('.deed').first().waitFor({ timeout: 5000 });
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
+  }, ana],
   ['boyberry-ficha', `/games/${berryLobby}`, async (page) => {
     await page.getByRole('button', { name: /^Cambiar ficha/ }).click({ timeout: 5000 });
     await page.getByRole('dialog', { name: 'Elige tu ficha' }).waitFor({ timeout: 5000 });
@@ -616,12 +622,12 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['chat-nombres', 'portada', 'buzon', 'admin-buzon', 'admin-banda-sonora', 'novedades-v3', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-final', 'partida-estadisticas', 'partida-estadisticas-final', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['chat-nombres', 'portada', 'buzon', 'admin-buzon', 'admin-banda-sonora', 'novedades-v3', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-calle', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-final', 'partida-estadisticas', 'partida-estadisticas-final', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /* LAYOUT_THEMES=1: every screen, besides, in the four themes, in light and dark: that what is written still fits with the
    letters of each one, its contrast, and that no letter is one the browser has to invent. Slower: to review before a release,
    with LAYOUT_SIZES=phone-375,desktop-1280 */
 /** screens with the colours of a board, always dark: there the shapes of each theme are checked in the dark */
-const LOOKED = new Set(['boyberry-partida', 'boyberry-ficha']);
+const LOOKED = new Set(['boyberry-partida', 'boyberry-calle', 'boyberry-ficha']);
 const LOOKS = process.env.LAYOUT_THEMES ? ['tradicional', 'casina', 'burbuja', 'rua'].flatMap((skin) => ['light', 'dark'].map((mode) => [skin, mode])) : [];
 /** the weights each family is loaded with (themes.css) */
 const WEIGHTS = {

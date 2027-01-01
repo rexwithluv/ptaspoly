@@ -186,6 +186,8 @@
   :global(:root[data-skin='tradicional']) .sq.top .band { border-bottom: 0; border-top: 1.5px solid var(--board-line); }
   .sq.left, .sq.right { flex-direction: row; padding: 1px 0; }
   .sq.left .body, .sq.right .body { gap: 0; }
+  /* these mark the owner with a border inside the square: a long name goes to a second line before reaching it */
+  :global(:root:is([data-skin='casina'], [data-skin='burbuja'])) .sq:is(.left, .right) .body { padding-inline: 0.3em; }
   .sq.left { flex-direction: row-reverse; }
   .sq.left .band, .sq.right .band { width: 20%; height: 100%; }
   :global(:root[data-skin='rua']) .sq.left .band, :global(:root[data-skin='rua']) .sq.right .band { width: 9%; }

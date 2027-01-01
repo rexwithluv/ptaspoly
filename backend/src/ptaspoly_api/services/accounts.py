@@ -30,6 +30,7 @@ from ..models import (
     NotificationPreference,
     PushSubscription,
     SecurityEvent,
+    TradeOfferRow,
     User,
     UserSession,
 )
@@ -163,6 +164,11 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
                      "hidden_at": iso(m.hidden_at), **_exported_image(pictures.get(m.id))}
                     for m in messages
                 ],
+                "my_trade_offers": [
+                    {"offer": o.payload, "note": o.note, "status": o.status, "at": iso(o.created_at)}
+                    for o in db.scalars(select(TradeOfferRow).where(TradeOfferRow.from_participant_id == p.id)
+                                        .order_by(TradeOfferRow.id))
+                ],
             }
         )
     return {
@@ -185,6 +191,7 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
             "locale": user.locale,
             "created_at": iso(user.created_at),
             "last_seen_at": iso(user.last_seen_at),
+            "last_reminded_at": iso(user.nudged_at),
             "interface_preferences": user.ui_prefs or {},
             "timezone": user.timezone,
             "quiet_hours": {"start_minute": user.quiet_start, "end_minute": user.quiet_end},
@@ -236,6 +243,9 @@ def delete_account(db: Session, user: User, request: Request, dice: Dice) -> Non
     # and their pictures (#253)
     db.execute(delete(GameMessageImage).where(GameMessageImage.message_id.in_(
         select(GameMessage.id).where(GameMessage.participant_id.in_(seats)))))
+    # the notes they wrote on their trade offers, and their place in the waiting list, with the address
+    db.execute(TradeOfferRow.__table__.update().where(TradeOfferRow.from_participant_id.in_(seats)).values(note=None))
+    db.execute(delete(AccessRequest).where(AccessRequest.email == user.email))
     db.execute(
         GameParticipant.__table__.update().where(GameParticipant.user_id == user.id).values(user_id=None)
     )

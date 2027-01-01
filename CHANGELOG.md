@@ -14,11 +14,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ## [Sin publicar]
 
 - **El juego se acuerda de ti.** Si llevas dos semanas sin ninguna partida, o si la banca lleva una semana jugando por ti en alguna, te llega un aviso. Hay varios textos distintos, cada vez se espacian más y al tercero paran. Nunca llegan de noche ni en vacaciones, y se quitan en Ajustes, en los avisos de la app.
+- **Política de privacidad y cookies al día.** Cuenta mejor qué avisos mandamos, qué ve la administración, quién te ve en una sala pública y cuánto duran las copias de seguridad. Al entrar te pedirá que la aceptes.
+- **Al borrar tu cuenta se borran también** las notas de tus intercambios y tu solicitud de acceso. Y «Descargar mis datos» incluye ahora tus ofertas de intercambio.
 
 ### Para quien administra
 
 - **Migración nueva** (`users.nudged_at` y `game_participants.autopilot_since`): se aplica sola al desplegar. Quien ya estaba en automático empieza a contar ese día.
-- **El aviso de «sin partidas» va solo al móvil,** salvo que cada cual active el correo. El del automático usa el correo si no puede llegar al móvil. Los plazos están en `services/comeback.py`.
+- **Los registros del frontend ya no guardan la IP** ni las claves de los enlaces del correo.
+- **Estos avisos van al móvil.** Solo el último de cada tipo puede ir por correo, si no llega a ningún dispositivo. Los plazos están en `services/comeback.py`.
 
 ## [v3.1.0] — 2026-12-27
 

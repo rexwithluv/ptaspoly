@@ -52,7 +52,7 @@ ADMIN_KINDS = {"access_requests": "requests", "reports": "reports", "feedback": 
 ADMIN_EVERY = timedelta(minutes=15)  # what arrives sooner than this after a notice goes together in the next one
 ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS, *ADMIN_KINDS)
 # e-mail is only a fallback when push is unavailable; frequent kinds default to off
-EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention", "new_version", "come_back"}
+EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention", "new_version"}
 DEFAULT_PREFS = {("push", k): True for k in GAME_KINDS} | {
     ("email", k): k not in EMAIL_OFF_BY_DEFAULT for k in GAME_KINDS
 }
@@ -304,6 +304,8 @@ class Dispatcher:
             channels = [c for c in ("push", "email") if prefs.get((c, note.kind), True)]
             if note.kind == "test":
                 channels = ["push"]
+            elif note.kind in ("come_back", "autopilot_reminder") and not note.payload.get("last"):
+                channels = [c for c in channels if c != "email"]  # only the last one may fall back to e-mail
             elif note.payload.get("channel"):
                 channels = [note.payload["channel"]]
 

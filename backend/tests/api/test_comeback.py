@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy import select, update
 
-from ptaspoly_api.models import Game, GameParticipant, Notification, User
+from ptaspoly_api.models import Game, GameParticipant, Notification, PushSubscription, User
 from ptaspoly_api.notifications.dispatcher import Dispatcher
 from ptaspoly_api.services import comeback
 
@@ -102,7 +102,9 @@ def test_a_game_on_autopilot_for_days(on_autopilot, db):
 
 @pytest.mark.parametrize("back", [True, False])
 def test_it_does_not_go_out_if_they_came_back_meanwhile(on_autopilot, db, back):
-    gid, a, _ = on_autopilot
+    gid, a, seat = on_autopilot
+    seat.autopilot_since = NOW - timedelta(days=50)  # the last one, which may go by e-mail
+    db.commit()
     comeback.remind(db, NOW)
     if back:
         a.post(f"{API}/games/{gid}/autopilot", json={"on": False})
@@ -114,12 +116,25 @@ def test_it_does_not_go_out_if_they_came_back_meanwhile(on_autopilot, db, back):
     assert (note.status, len(email.sent)) == (("skipped", 0) if back else ("sent", 1))
 
 
-def test_no_game_does_not_go_by_email_unless_asked(register, db):
+@pytest.mark.parametrize("days,by_email", [(20, False), (50, False), (95, True)])
+def test_only_the_last_one_may_go_by_email(register, db, days, by_email):
     register("Ana")
-    _away_since(db, 20)
+    _away_since(db, days)
     _user(db).email_verified_at = NOW
     comeback.remind(db, NOW)
     email = FakeNotifier("email")
     note = _notes(db, "come_back")[0]
     Dispatcher(notifiers={"email": email}).deliver(db, note)
-    assert note.status == "skipped" and not email.sent
+    assert (note.status, len(email.sent)) == (("sent", 1) if by_email else ("skipped", 0))
+
+
+def test_the_last_one_goes_by_email_only_if_it_reaches_no_device(register, db):
+    register("Ana")
+    _away_since(db, 95)
+    user = _user(db)
+    user.email_verified_at = NOW
+    db.add(PushSubscription(user_id=user.id, endpoint="https://push.example/1", endpoint_hash="x", p256dh="k", auth="a"))
+    comeback.remind(db, NOW)
+    push, email = FakeNotifier("push"), FakeNotifier("email")
+    Dispatcher(notifiers={"push": push, "email": email}).deliver(db, _notes(db, "come_back")[0])
+    assert (len(push.sent), len(email.sent)) == (1, 0)

@@ -8,7 +8,7 @@ Two kinds, each with several wordings that take turns:
 Few and further apart each time, and then silence: STEPS are the days since the last game ended (or
 since autopilot came on) at which one may go. Nothing else is kept but ``users.nudged_at``, when the
 last one of either kind was written: steps that went by meanwhile are not made up for. Playing again
-starts the count over. Somebody on holiday hears nothing, and nobody hears anything at night.
+starts the count over. Only the last of each may go by e-mail, if it cannot reach a device. Somebody on holiday hears nothing, and nobody hears anything at night.
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ def remind(db: Session, now: datetime | None = None) -> int:
         if user is None:  # another worker got there first
             continue
         # people start at different wordings, and two in a row are never the same
-        payload = {"variant": (user.id + step) % VARIANTS[kind] + 1}
+        payload = {"variant": (user.id + step) % VARIANTS[kind] + 1, "last": step == len(STEPS[kind]) - 1}
         if game is not None:
             payload |= {"game_public_id": game.public_id, "game_name": game.name}
         user.nudged_at = now

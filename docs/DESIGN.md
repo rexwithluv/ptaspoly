@@ -115,8 +115,9 @@ Si algún día interesa, `?since=` permite pasar a SSE sin tocar el modelo.
 ### «El juego sigue aquí»
 Dos avisos para quien se ha ido alejando (`services/comeback.py`); el worker los busca cada media hora.
 
-- `come_back`: sin partidas a los 14, 45 y 90 días de acabar la última (o de crear la cuenta), si no ha abierto la app en los dos últimos días. El correo viene desactivado.
+- `come_back`: sin partidas a los 14, 45 y 90 días de acabar la última (o de crear la cuenta), si no ha abierto la app en los dos últimos días.
 - `autopilot_reminder`: a los 7, 21 y 45 días de tener una partida en automático.
+- Solo el último de cada uno puede ir por correo, si no llega a ningún dispositivo.
 - Después del tercero, silencio. Volver a jugar pone la cuenta a cero.
 - Como mucho uno de los dos por semana, entre las 11 y las 21 h de su zona horaria. Ninguno en vacaciones.
 - Al enviarlo se comprueba otra vez: si ya ha vuelto, no sale.

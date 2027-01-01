@@ -450,8 +450,8 @@ const SCREENS = [
   ['admin-partidas', '/admin?tab=games', async (page) => {
     await page.locator('[data-game-row]').getByRole('button', { expanded: false }).first().click({ timeout: 5000 });
     await page.getByText('Patrimonio').first().waitFor(); // one unfolded: its summary
-  }],
-  ['espectador', `/games/${auctionGame.id}?admin`],
+  }, ana], // the administration, whoever has the first turn
+  ['espectador', `/games/${auctionGame.id}?admin=active`, null, ana],
   ['farolas', `/games/${nightGame.id}`, null, nightGame.first],
   ['partida-final', `/games/${doneGame.id}`, async (page) => { await page.locator('.end .podium li').first().waitFor({ timeout: 8000 }); }, ana],
   ['partida-estadisticas', `/games/${auctionGame.id}/stats`, async (page) => { await page.locator('table').first().waitFor({ timeout: 8000 }); }],

@@ -8,7 +8,8 @@
   import { ptas } from '$lib/money';
   import type { Filter, GameBrief, GameRow } from './types';
 
-  let { game, filter }: { game: GameRow; filter: Filter } = $props();
+  // on a wide screen the row above already has the last move and «Mirar»
+  let { game, filter, wide }: { game: GameRow; filter: Filter; wide: boolean } = $props();
   let brief = $state<GameBrief | null>(null);
   let failed = $state(false);
   async function load() {
@@ -20,8 +21,7 @@
     [t('admin.g.brief.board'), loc(brief.board_name)],
     [t('admin.g.brief.started'), brief.started_at ? formatDateTime(brief.started_at) : t('admin.g.brief.not_started')],
     ...(game.status === 'active' ? [
-      [t('admin.g.col.turn'), game.current_player ?? '—'],
-      [t('admin.g.col.last'), formatDateTime(game.last_activity_at)],
+      ...(wide ? [] : [[t('admin.g.col.last'), formatDateTime(game.last_activity_at)]]),
       ...(brief.auctions ? [[t('admin.g.brief.auctions'), String(brief.auctions)]] : [])
     ] : [])
   ]);
@@ -53,7 +53,7 @@
       {/each}
     </ul>
   {/if}
-  <a class="btn small" href="{base}/games/{game.id}?admin={filter}" aria-label={t('admin.g.watch_label', { name: game.name })}><Icon name="zoom" />{t('admin.g.watch')}</a>
+  {#if !wide}<a class="btn small" href="{base}/games/{game.id}?admin={filter}" aria-label={t('admin.g.watch_label', { name: game.name })}><Icon name="zoom" />{t('admin.g.watch')}</a>{/if}
 </div>
 
 <style>

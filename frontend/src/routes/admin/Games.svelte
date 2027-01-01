@@ -113,7 +113,7 @@
               {:else}<td>{line(g)}</td>{/if}
               <td><a class="btn small secondary" href="{base}/games/{g.id}?admin={filter}" aria-label={t('admin.g.watch_label', { name: g.name })}>{t('admin.g.watch')}</a></td>
             </tr>
-            {#if open === g.id}<tr class="unfolded"><td colspan={running ? 6 : 3}><GameBrief game={g} {filter} /></td></tr>{/if}
+            {#if open === g.id}<tr class="unfolded"><td colspan={running ? 6 : 3}><GameBrief game={g} {filter} {wide} /></td></tr>{/if}
           {/each}
         </tbody>
       </table>
@@ -131,7 +131,7 @@
             </span>
             {@render fold(g)}
           </button>
-          {#if open === g.id}<GameBrief game={g} {filter} />{/if}
+          {#if open === g.id}<GameBrief game={g} {filter} {wide} />{/if}
         </li>
       {/each}
     </ul>
@@ -143,7 +143,7 @@
   p { margin: 0; }
   ul { list-style: none; margin: 0; padding: 0; }
   li + li { border-top: 1px solid var(--line); }
-  .r { width: 100%; text-align: left; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; color: var(--text); text-decoration: none; }
+  .r { width: 100%; text-align: left; font-weight: 400; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; color: var(--text); text-decoration: none; }
   .r:hover strong { text-decoration: underline; }
   .t { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
   .r .t > :is(.muted, .warn) { font-size: 0.92rem; }

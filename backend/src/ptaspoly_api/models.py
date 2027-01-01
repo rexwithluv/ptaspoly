@@ -74,6 +74,8 @@ class User(Base):
     last_seen_version: Mapped[str | None] = mapped_column(String(20))
     # the newest version announced to them with a notice (#339); here and not in the outbox, which is purged
     notified_version: Mapped[str | None] = mapped_column(String(20))
+    # when they were last reminded that the game is still here (services/comeback.py)
+    nudged_at: Mapped[datetime | None] = mapped_column(DateTime)
     # friends (#26): a code to share so someone can send you a request without knowing your @nick;
     # made the first time it is needed and changed whenever you want (the old one stops working)
     friend_code: Mapped[str | None] = mapped_column(String(12), unique=True)
@@ -290,6 +292,7 @@ class GameParticipant(Base):
     watching_until: Mapped[datetime | None] = mapped_column(DateTime)
     # "play for me": the worker plays this player's turns without removing them from the game
     autopilot: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    autopilot_since: Mapped[datetime | None] = mapped_column(DateTime)  # None while it is off
     last_read_message_id: Mapped[int] = mapped_column(BigId, default=0, server_default="0")  # game wall
     # a bot (#250): a seat the server plays, with no account (user_id stays NULL) and a name of its own
     is_bot: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")

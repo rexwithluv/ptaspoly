@@ -11,6 +11,15 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+## [Sin publicar]
+
+- **El juego se acuerda de ti.** Si llevas dos semanas sin ninguna partida, o si la banca lleva una semana jugando por ti en alguna, te llega un aviso. Hay varios textos distintos, cada vez se espacian más y al tercero paran. Nunca llegan de noche ni en vacaciones, y se quitan en Ajustes, en los avisos de la app.
+
+### Para quien administra
+
+- **Migración nueva** (`users.nudged_at` y `game_participants.autopilot_since`): se aplica sola al desplegar. Quien ya estaba en automático empieza a contar ese día.
+- **El aviso de «sin partidas» va solo al móvil,** salvo que cada cual active el correo. El del automático usa el correo si no puede llegar al móvil. Los plazos están en `services/comeback.py`.
+
 ## [v3.1.0] — 2026-12-27
 
 - **Cada tablero puede tener su banda sonora, y cambia con lo que pasa.** La administración puede poner pistas para la partida normal, la puja abierta, la cárcel, el Perdón divino, la Noche de farolas y el final. Si hay varias, suenan al azar; donde no hay ninguna, sigue la música de siempre. Como hasta ahora, solo la oye quien la activa en Ajustes.

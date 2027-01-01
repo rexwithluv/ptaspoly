@@ -446,6 +446,7 @@ def timeout_turn(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
             # the bank keeps playing for them, quickly, until they turn it off; the count of
             # timeouts above stays, so the page can say why it is on (autopilot_reason)
             current.autopilot = True
+            current.autopilot_since = utcnow()
             if current.status == "dormant":
                 current.status = "active"
         elif current.consecutive_timeouts >= settings.dormant_after_timeouts and current.status == "active":
@@ -470,6 +471,7 @@ def set_autopilot(db: Session, game: Game, user: User, on: bool) -> None:
     if me.autopilot == on:
         return
     me.autopilot = on
+    me.autopilot_since = utcnow() if on else None
     me.consecutive_timeouts = 0  # asked for (or taken back) by hand: not because a turn ran out
     if on and me.status == "dormant":
         me.status = "active"

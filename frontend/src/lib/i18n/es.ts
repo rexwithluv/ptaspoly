@@ -1567,6 +1567,8 @@ export const es = {
   'profile.kind.friend_accepted': 'Aceptan tu solicitud de amistad',
   'profile.kind.friend_invite': 'Una amistad te invita a una partida',
   'profile.kind.chat_mention': 'Te mencionan en el chat',
+  'profile.kind.come_back': 'Llevas tiempo sin partidas',
+  'profile.kind.autopilot_reminder': 'La banca lleva días jugando por ti',
   'profile.kind.new_version': 'Hay una versión nueva',
   'profile.kind.feedback_reply': 'Te contestan en el buzón',
   // friends (#26)

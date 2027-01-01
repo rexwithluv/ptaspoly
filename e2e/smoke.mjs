@@ -1026,7 +1026,7 @@ await axe(cris.page, 'settings');
   await p.goto(`${BASE}/profile/edit`);
   await axe(p, 'profile: edit (phone)');
   const row = p.getByRole('button', { name: /^Ficha y color/ });
-  await gameRow.click();
+  await row.click();
   const sheet = p.getByRole('dialog', { name: 'Ficha y color' });
   await sheet.getByLabel(/El color que quieras/).fill('#a0355e');
   await sheet.getByRole('radio', { name: 'Faro' }).click();

@@ -11,6 +11,10 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+## [Sin publicar]
+
+- **Los bots ya no te quitan el color.** Si tienes un color elegido en tu perfil, ningún bot se lo queda ni usa uno que se confunda con él. Tampoco quien no haya elegido ninguno. Si dos personas tenéis el mismo, se lo queda quien se sienta antes, como hasta ahora. En las partidas en marcha puede cambiar algún color: cada persona recupera el suyo.
+
 ## [v3.4.0] — 2027-01-02
 
 - **El historial dice de quién es cada balance.** Junto a cada turno pone el nombre de quien ganó o perdió ese dinero. Si en el turno de otra persona también cambió el tuyo, lo ves al lado.
@@ -19,7 +23,6 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **En el BoyBerry, elige a quién le rezas.** En el Perdón divino le rezas a tu ídola: Bad Gyal, Ariana Grande o Lady Gaga. Cada una tiene su dibujo y te contesta a su manera; escuchan todas igual. La última que elijas te espera la próxima vez, y el resto de la mesa ve a quién le rezas.
 - **Los logros de tu gente, en orden.** En el perfil de otra persona, su vitrina es ahora una estantería con sus tres logros a la misma altura. Toca uno y te cuenta cómo se consigue, hasta qué nivel llegó y si tú también lo tienes, o cuánto llevas.
 - **Todos sus logros, por grupos.** «Ver sus logros» los enseña repartidos como los tuyos: El reloj, El ladrillo, La noche… Los secretos que aún no conoces van juntos al final.
-- **Los bots ya no te quitan el color.** Si tienes un color elegido en tu perfil, ningún bot se lo queda ni usa uno que se confunda con él. Tampoco quien no haya elegido ninguno. Si dos personas tenéis el mismo, se lo queda quien se sienta antes, como hasta ahora. En las partidas en marcha puede cambiar algún color: cada persona recupera el suyo.
 
 ### Para quien administra
 

@@ -33,7 +33,7 @@ describe('history (H1)', () => {
     ], boards.default, people, 'a');
     expect(turn.lines).toHaveLength(1);
     expect(plain(turn.lines[0].text)).toBe('Bea sacó 3 y 4, pasó por la Salida (+200) y llegó a [cm1].');
-    expect(turn.balance).toBe(200);
+    expect(turn.balances).toEqual([{ who: 'Bea', me: false, n: 200 }]); // yours did not change: it is not said
   });
 
   it('landing on «go to jail» says where you went in the same line', () => {
@@ -80,6 +80,21 @@ describe('history (H1)', () => {
       // one turn per heading (plus one for whatever comes before the first heading)
       expect(turns.length - events.filter((e) => headings.includes(e.kind)).length).toBeLessThanOrEqual(1);
     }
+  });
+
+  it('a balance says whose it is, and yours is also there in the turns of others', () => {
+    const events = [
+      ev('turn_started', 'a', { turn: 1, round: 1 }), ev('paid', 'a', { amount: 50, to: null, reason: 'jail_fine' }), ev('jail_encounter', 'a', { tip: 50, drink: false }),
+      ev('turn_started', 'b', { turn: 2, round: 1 }), ev('paid', 'b', { amount: 120, to: 'a', reason: 'rent', square: 's01' }),
+      ev('turn_started', 'a', { turn: 3, round: 2 })
+    ];
+    const seen = (me: string | null) => historyTurns(events, boards.default, people, me).map((x) => [x.mine, x.balances.map((b) => `${b.who} ${b.n}`)]);
+    i18n.locale = 'es';
+    expect(seen('a')).toEqual([[true, []], [false, ['Bea -120', 'Tú 120']], [true, ['Tú 0']]]);
+    expect(seen('b')).toEqual([[false, []], [true, ['Tú -120']], [false, ['Ana 0']]]);
+    expect(seen(null)).toEqual([[false, []], [false, ['Bea -120']], [false, ['Ana 0']]]); // watching
+    i18n.locale = 'gl';
+    expect(seen('a')[1]).toEqual([false, ['Bea -120', 'Ti 120']]);
   });
 
   it('cash changes of each kind', () => {

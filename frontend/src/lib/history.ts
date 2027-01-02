@@ -2,7 +2,7 @@
  * The game's history told turn by turn (the newest turn first) and, inside each turn, in the order
  * things happened. What belongs together is one line: the roll and the move (and passing Go), a
  * card and what it did, landing on «go to jail» and going. Each turn says how much its player won
- * or lost. Pure: the game page renders it.
+ * or lost and, in somebody else's turn, how much the reader did. Pure: the game page renders it.
  */
 import { describeEvent } from './events';
 import { boardVoice, t } from './i18n/index.svelte';
@@ -20,7 +20,10 @@ export type HistoryLine = {
   money: number | null;
   mine: boolean;
 };
-export type HistoryTurn = { title: string; player: string | null; balance: number | null; lines: HistoryLine[] };
+/** what somebody won or lost in a turn, and who it is */
+export type TurnBalance = { who: string; me: boolean; n: number };
+/** `balances`: whose turn it is and, in somebody else's, also the reader if their money changed */
+export type HistoryTurn = { title: string; player: string | null; mine: boolean; balances: TurnBalance[]; lines: HistoryLine[] };
 
 /** How much an event changes `player`'s cash (0 when it does not touch it). */
 export function cashDelta(ev: GameEvent, player: string): number {
@@ -59,7 +62,13 @@ export function historyTurns(events: GameEvent[], board: Board, participants: Pa
   let events_of_turn: GameEvent[] = [];
   const close = () => {
     if (!current) return;
-    current.balance = current.player ? events_of_turn.reduce((sum, ev) => sum + cashDelta(ev, current!.player!), 0) : null;
+    const { player } = current;
+    const won = (id: string) => events_of_turn.reduce((sum, ev) => sum + cashDelta(ev, id), 0);
+    if (player && current.lines.length) {
+      current.balances.push({ who: player === me ? t('hist.you') : name(player), me: player === me, n: won(player) });
+      const own = me && player !== me ? won(me) : 0;
+      if (own) current.balances.push({ who: t('hist.you'), me: true, n: own });
+    }
     turns.push(current);
   };
 
@@ -67,7 +76,7 @@ export function historyTurns(events: GameEvent[], board: Board, participants: Pa
     const ev = events[i];
     if (ev.kind === 'turn_started' || ev.kind === 'game_started' || !current) {
       close();
-      current = { title: say(ev) ?? '', player: ev.kind === 'turn_started' ? ev.player : null, balance: null, lines: [] };
+      current = { title: say(ev) ?? '', player: ev.kind === 'turn_started' ? ev.player : null, mine: me != null && ev.kind === 'turn_started' && ev.player === me, balances: [], lines: [] };
       events_of_turn = [];
       // the start of a turn (or of the game) is the heading, not a line under it
       if (ev.kind === 'turn_started' || ev.kind === 'game_started') continue;

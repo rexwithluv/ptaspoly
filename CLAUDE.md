@@ -71,6 +71,11 @@ node e2e/smoke.mjs && node e2e/flows.mjs && node e2e/scenarios.mjs && node e2e/l
   - nada de credenciales en el repositorio.
 
 ## Publicar una versión
+**Cada versión junta varias cosas;** nada de una versión por cada cambio pequeño.
+- Una PR normal deja su línea en `## [Sin publicar]` y no toca el número de versión. Al fusionarla no se publica nada: se va acumulando en `main`.
+- La versión sale aparte, cuando hay un grupo que merece la pena, con los pasos de abajo.
+- Excepción: un fallo que no deja jugar, o de seguridad o de datos, sale en cuanto está arreglado, como parche.
+
 1. En la PR, mueve lo de `## [Sin publicar]` a `## [vX.Y.Z] — fecha` en `CHANGELOG.md`.
    - Primero lo que notan las jugadoras (la app lo enseña en «Novedades»).
    - Después `### Para quien administra`, que no sale en la app.

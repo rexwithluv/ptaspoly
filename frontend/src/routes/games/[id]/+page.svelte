@@ -19,7 +19,7 @@
   import PrayerCard from '$lib/components/PrayerCard.svelte';
   import PrayingCard from '$lib/components/PrayingCard.svelte';
   import PrayerResult from '$lib/components/PrayerResult.svelte';
-  import { found, idolOf, idolsHere, prayerIcon, saying, type Idol } from '$lib/prayer';
+  import { found, idolOf, idolsHere, prayerEventIcon, prayerIcon, saying, type Idol } from '$lib/prayer';
   import CardReveal from '$lib/components/CardReveal.svelte';
   import EncounterReveal from '$lib/components/EncounterReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
@@ -1195,7 +1195,7 @@
               <ul>
                 {#each group.lines as { ev, text, money, mine } (ev.seq)}
                   <li class:mine class:marked={EVENT_ICON[ev.kind]} title={formatDateTime(ev.at)}>
-                    {#if EVENT_ICON[ev.kind]}<span class="ev-icon"><Icon name={EVENT_ICON[ev.kind]} /></span>{/if}<RichText {text} board={board!} />{#if money != null}{' '}<b class="money num" class:plus={money > 0} class:minus={money < 0}>{money > 0 ? '+' : money < 0 ? '−' : '±'}{groupThousands(Math.abs(money))}</b>{/if}{#if ev.auto}{' '}<span class="badge warn">{t('ev.auto')}</span>{/if}
+                    {#if EVENT_ICON[ev.kind]}<span class="ev-icon"><Icon name={ev.kind.startsWith('prayer_') ? prayerEventIcon(ev.kind, ev.data.idol) : EVENT_ICON[ev.kind]} size={ev.data.idol ? '1.6em' : undefined} /></span>{/if}<RichText {text} board={board!} />{#if money != null}{' '}<b class="money num" class:plus={money > 0} class:minus={money < 0}>{money > 0 ? '+' : money < 0 ? '−' : '±'}{groupThousands(Math.abs(money))}</b>{/if}{#if ev.auto}{' '}<span class="badge warn">{t('ev.auto')}</span>{/if}
                   </li>
                 {/each}
               </ul>
@@ -1479,5 +1479,5 @@
   .history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
   .history li.mine { font-weight: 800; }
   .history li.marked { list-style: none; margin-left: -18px; }
-  .ev-icon { display: inline-block; width: 18px; color: var(--accent); }
+  .ev-icon { display: inline-block; min-width: 18px; margin-right: 6px; color: var(--accent); }
 </style>

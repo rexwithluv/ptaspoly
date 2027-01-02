@@ -5,7 +5,7 @@ import { i18n } from './i18n/index.svelte';
 import { loadBoards } from './testing/boards';
 import type { Board, GameEvent } from './types';
 import sprite from './icons/IconSprite.svelte?raw';
-import { deeds, idolName, idolOf, IDOLS, idolsHere, optionOrder, prayerIcon, QUIPS, quip, saying, timeLeft } from './prayer';
+import { deeds, idolName, idolOf, IDOLS, idolsHere, optionOrder, prayerEventIcon, prayerIcon, QUIPS, quip, saying, timeLeft } from './prayer';
 
 const QUESTIONS = ['purse', 'wallet', 'bus_seat', 'exam', 'change', 'kitten', 'lost_child', 'neighbour', 'tip', 'car_scratch', 'blood', 'lottery'];
 
@@ -62,6 +62,14 @@ describe('who you pray to at the BoyBerry', () => {
       expect(text).toContain(who);
       expect(text).not.toMatch(/badgyal|ariana|gaga/); // the code's names are in small letters
     }
+  });
+  it('the history draws who it was; the hands until somebody is chosen, and on the other boards', () => {
+    for (const kind of ['prayer_started', 'prayer_answered', 'prayer_unanswered']) {
+      for (const idol of IDOLS) expect(prayerEventIcon(kind, idol, 'boyberry')).toBe(prayerIcon(idol));
+      expect(prayerEventIcon(kind, undefined, 'boyberry')).toBe('gaga');
+      expect(prayerEventIcon(kind, undefined, 'default')).toBe('pray');
+    }
+    for (const kind of ['prayer_offered', 'prayer_declined']) expect(prayerEventIcon(kind, undefined, 'boyberry')).toBe('pray');
   });
   it('a prayer from before choosing existed was to Lady Gaga', () => {
     for (const said of [undefined, null, 'somebody']) expect(idolOf(said, 'boyberry')).toBe('gaga');

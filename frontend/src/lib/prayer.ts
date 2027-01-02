@@ -18,6 +18,9 @@ export const idolOf = (said: string | null | undefined, voice = i18n.voice): Ido
   idolsHere(voice).length ? (isIdol(said) ? said : 'gaga') : null;
 /** what is drawn: the idol, or the praying hands */
 export const prayerIcon = (idol: Idol | null) => (idol ? WHO[idol].icon : 'pray');
+/** the same for an event of the history; while nobody has been chosen (offered, declined), the hands */
+export const prayerEventIcon = (kind: string, said: string | null | undefined, voice = i18n.voice) =>
+  prayerIcon(['prayer_started', 'prayer_answered', 'prayer_unanswered'].includes(kind) ? idolOf(said, voice) : null);
 
 /**
  * The two options of a situation, in an order that depends only on the situation: the good one is

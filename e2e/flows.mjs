@@ -706,6 +706,10 @@ const flows = {
     await nearest.waitFor({ state: 'detached' });
     assert(await almost.evaluate((e) => e === document.activeElement), 'back on the one that was open');
     await bea.page.unroute(near);
+    // and so do the ones of your showcase
+    await bea.page.getByRole('region', { name: 'Vitrina' }).getByRole('button', { name: /^Fiebre del ladrillo/ }).click();
+    await bea.page.getByRole('dialog', { name: 'Fiebre del ladrillo' }).waitFor();
+    await bea.page.keyboard.press('Escape');
     // and seats her straight away in a room
     const id = await room(ana);
     await ana.page.goto(`${BASE}/games/${id}`);

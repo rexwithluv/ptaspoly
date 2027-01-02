@@ -13,6 +13,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+- **La vitrina, otra vez sin balda.** Tus tres logros vuelven a verse enteros, con cómo se consigue cada uno debajo. Al tocarlos se sigue abriendo su ficha.
 - **«Te falta poco» se puede tocar.** En tu perfil y en el inicio, toca uno de esos logros y te cuenta cómo se consigue, cuánto llevas y qué niveles tiene.
 
 ## [v3.4.0] — 2027-01-02

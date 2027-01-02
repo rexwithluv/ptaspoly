@@ -1,5 +1,5 @@
 // «Vitrina»: la balda tapaba el pie de los premios. Cuatro formas de arreglarlo, sobre tu perfil de verdad (solo cambia el CSS).
-// node design/v3/fuentes/vitrina/balda.mjs <carpeta>   con el frontend en marcha (BASE_URL); la API va simulada
+// node design/v3/fuentes/vitrina/balda.mjs <carpeta>   con el frontend de la v3.4.0 en marcha (BASE_URL), que es la que tenía balda; la API va simulada
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(new URL('../../../../e2e/package.json', import.meta.url))('playwright');
 const out = process.argv[2];

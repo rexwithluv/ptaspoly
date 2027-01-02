@@ -21,8 +21,14 @@ def test_only_the_administration(register):
     gid, (a, _b, _c), _ = setup_game(register)
     for path in ("", f"/{gid}", f"/{gid}/state", f"/{gid}/events", f"/{gid}/brief"):
         assert a.get(f"{API}/admin/games{path}").status_code == 403
-    for action in ("pass-turn", "end", "archive", "unarchive"):
+    for action in ("pass-turn", "end", "archive", "unarchive", "pause", "resume", "start"):
         assert a.post(f"{API}/admin/games/{gid}/{action}").status_code == 403
+
+
+def test_only_the_administration_closes_rooms(register):
+    a = register("Ana")
+    room = a.post(f"{API}/games", json={"name": "Sala"}).json()["id"]
+    assert a.delete(f"{API}/admin/games/{room}").status_code == 403
 
 
 def test_list_with_filters_and_counts(register):

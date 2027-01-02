@@ -195,7 +195,7 @@ def _plaza(db: Session, user: User, friends: dict[int, User], active: list[int],
             me = next(p for p in game.participants if p.user_id == user.id)
             if me.status in ("bankrupt", "left"):
                 continue
-            my_turn = game.current_participant_id == me.id and not me.autopilot
+            my_turn = game.current_participant_id == me.id and not me.autopilot and game.paused_at is None
             for p in game.participants:
                 if (p.user is None or p.user_id in (user.id, *away) or p.user.disabled_at is not None
                         or p.status in ("bankrupt", "left")):

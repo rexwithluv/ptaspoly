@@ -123,7 +123,7 @@
   type Pref = { channel: string; kind: string; enabled: boolean };
   const NOTICES: { title: string; kinds: string[] }[] = [
     { title: 'notices.turns', kinds: ['your_turn', 'turn_reminder'] },
-    { title: 'notices.game', kinds: ['game_started', 'game_finished', 'trade_offer', 'trade_result', 'auction_opened', 'auction_won', 'chat_mention'] },
+    { title: 'notices.game', kinds: ['game_started', 'game_finished', 'game_paused', 'game_resumed', 'trade_offer', 'trade_result', 'auction_opened', 'auction_won', 'chat_mention'] },
     { title: 'notices.friends', kinds: ['game_invite', 'friend_request', 'friend_accepted', 'friend_invite'] },
     { title: 'notices.app', kinds: ['come_back', 'autopilot_reminder', 'new_version', 'feedback_reply'] }
   ];

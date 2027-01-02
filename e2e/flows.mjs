@@ -940,7 +940,63 @@ const flows = {
     const visitor = await open(device);
     await visitor.goto(`${BASE}/invite/${new URL(link).pathname.split('/').pop()}`);
     await visitor.getByText('Esta invitación no vale').waitFor();
-  }
+  },
+
+  /** the bank plays for everybody: the administration puts the game on hold, and somebody comes back */
+  async hold(device) {
+    const boss = await member(device, 'Ana'), bea = await member(device, 'Bea'), cris = await member(device, 'Cris');
+    sql(`UPDATE users SET is_admin = 1 WHERE email = '${boss.email}'`);
+    const { secret } = await api(boss.page, 'POST', '/me/2fa/setup', { password: PASSWORD });
+    await api(boss.page, 'POST', '/me/2fa/enable', { code: totp(secret) });
+    const name = `Parada ${device} ${stamp}`, waiting = `Espera ${device} ${stamp}`, unwanted = `Sobra ${device} ${stamp}`;
+    const id = await room(bea, { name: waiting });
+    const gone = await room(bea, { name: unwanted });
+    await api(cris.page, 'POST', `/games/${gone}/join`, {});
+
+    // the rooms: one cannot start yet, another one is closed
+    const rows = boss.page.locator('[data-game-row]');
+    const unfold = (who) => rows.getByRole('button', { name: who }).click();
+    await boss.page.goto(`${BASE}/admin?tab=games&filter=lobby`);
+    await unfold(waiting);
+    assert(await boss.page.getByRole('button', { name: 'Empezar partida' }).isDisabled(), 'one person alone cannot start');
+    await unfold(unwanted);
+    await boss.page.getByRole('button', { name: 'Cerrar sala' }).waitFor();
+    await look(boss.page, device, 'admin-salas');
+    await press(boss.page, 'Cerrar sala');
+    await press(boss.page.getByRole('alertdialog').or(boss.page.getByRole('dialog')), 'Cerrar sala');
+    await rows.filter({ hasText: unwanted }).waitFor({ state: 'detached' });
+    await cris.page.goto(`${BASE}/games/${gone}`);
+    await cris.page.getByRole('heading', { level: 1 }).waitFor();
+    // and the other one, as soon as there are two
+    await api(cris.page, 'POST', `/games/${id}/join`, {});
+    await boss.page.reload();
+    await unfold(waiting);
+    await press(boss.page, 'Empezar partida');
+    await press(boss.page.getByRole('alertdialog').or(boss.page.getByRole('dialog')), 'Empezar partida');
+    await rows.filter({ hasText: waiting }).waitFor({ state: 'detached' });
+    sql(`UPDATE games SET name = '${name}', paused_at = NULL WHERE public_id = '${id}'`);
+
+    // on hold, from its row: the page of who plays says so, and the turns stay where they are. The seats
+    // are put on autopilot together and the deadline far away, so that the worker does not play meanwhile
+    sql(`UPDATE game_participants p JOIN games g ON g.id = p.game_id SET p.autopilot = 1, p.autopilot_since = UTC_TIMESTAMP(), g.turn_deadline = UTC_TIMESTAMP() + INTERVAL 1 HOUR WHERE g.public_id = '${id}'`);
+    await boss.page.goto(`${BASE}/admin?tab=games&filter=active`);
+    await rows.filter({ hasText: name }).getByText('Todo en automático').waitFor();
+    await unfold(name);
+    await press(boss.page, 'Pausar');
+    await press(boss.page.getByRole('alertdialog').or(boss.page.getByRole('dialog')), 'Pausar');
+    await rows.filter({ hasText: name }).getByText('En pausa', { exact: true }).waitFor();
+    await boss.page.getByRole('button', { name: 'Reanudar' }).waitFor();
+    await look(boss.page, device, 'admin-en-pausa');
+    await bea.page.goto(`${BASE}/games/${id}`);
+    await readAdvice(bea.page);
+    await bea.page.getByText('Partida en pausa').first().waitFor();
+    assert(await bea.page.getByRole('button', { name: /^Tirar/ }).count() === 0, 'nobody throws on hold');
+    await look(bea.page, device, 'partida-en-pausa');
+    await press(bea.page, 'Seguir jugando');
+    await bea.page.getByRole('button', { name: 'Seguir jugando' }).waitFor({ state: 'detached' });
+    const now = await api(bea.page, 'GET', `/games/${id}`);
+    assert(!now.paused_at && !now.participants.find((p) => p.is_me).autopilot, 'it goes on, and she plays her own turns');
+  },
 };
 
 /** with the registration closed: the codes come back, and the doors say «pide acceso» (one at a time: it is for everybody) */

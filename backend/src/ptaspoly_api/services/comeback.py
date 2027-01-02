@@ -20,7 +20,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import utcnow
-from ..models import Game, GameParticipant, Notification, User
+from ..models import RUNNING, Game, GameParticipant, Notification, User
 from ..notifications.dispatcher import enqueue
 
 STEPS = {"come_back": (14, 45, 90), "autopilot_reminder": (7, 21, 45)}  # days
@@ -43,7 +43,7 @@ def _has_game(user_id):
 def _on_autopilot():
     return (
         GameParticipant.autopilot.is_(True), GameParticipant.status.in_(("active", "dormant")),
-        Game.status == "active", Game.practice.is_(False), Game.archived_at.is_(None),
+        RUNNING, Game.practice.is_(False), Game.archived_at.is_(None),
     )
 
 

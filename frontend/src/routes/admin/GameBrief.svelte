@@ -3,13 +3,17 @@
   import { base } from '$app/paths';
   import Icon from '$lib/components/Icon.svelte';
   import Piece from '$lib/components/Piece.svelte';
-  import { api } from '$lib/api';
-  import { formatDateTime, loc, t } from '$lib/i18n/index.svelte';
+  import { closeAsk, pauseAsk, startAsk } from '$lib/adminasks';
+  import { api, ApiError } from '$lib/api';
+  import { askConfirm } from '$lib/confirm.svelte';
+  import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
   import { ptas } from '$lib/money';
+  import { toast } from '$lib/toast.svelte';
   import type { Filter, GameBrief, GameRow } from './types';
 
   // on a wide screen the row above already has the last move and «Mirar»
-  let { game, filter, wide }: { game: GameRow; filter: Filter; wide: boolean } = $props();
+  let { game, filter, wide, onchanged }: { game: GameRow; filter: Filter; wide: boolean; onchanged: () => void } = $props();
+  let busy = $state(false);
   let brief = $state<GameBrief | null>(null);
   let failed = $state(false);
   async function load() {
@@ -17,6 +21,21 @@
     try { brief = await api<GameBrief>(`/admin/games/${game.id}/brief`); } catch { failed = true; }
   }
   $effect(() => { load(); });
+  const ASKS = { pause: pauseAsk, resume: null, start: startAsk, close: closeAsk };
+  async function run(what: keyof typeof ASKS) {
+    const ask = ASKS[what];
+    if (ask && !(await askConfirm(ask(game.name)))) return;
+    busy = true;
+    try {
+      await api(`/admin/games/${game.id}${what === 'close' ? '' : `/${what}`}`, { method: what === 'close' ? 'DELETE' : 'POST' });
+      toast(t(`admin.${what}.done`), 'good');
+    } catch (e) {
+      toast(errorMessage(e instanceof ApiError ? e.code : undefined), 'error');
+    } finally {
+      busy = false;
+      onchanged(); // also when it failed: somebody may have started the room, or come back, meanwhile
+    }
+  }
   const facts = $derived(!brief ? [] : [
     [t('admin.g.brief.board'), loc(brief.board_name)],
     [t('admin.g.brief.started'), brief.started_at ? formatDateTime(brief.started_at) : t('admin.g.brief.not_started')],
@@ -53,7 +72,18 @@
       {/each}
     </ul>
   {/if}
+  <div class="row wrap">
   {#if !wide}<a class="btn small" href="{base}/games/{game.id}?admin={filter}" aria-label={t('admin.g.watch_label', { name: game.name })}><Icon name="zoom" />{t('admin.g.watch')}</a>{/if}
+  {#if game.status === 'active' && game.paused_at}
+    <button class="small" disabled={busy} onclick={() => run('resume')}><Icon name="play" />{t('admin.resume')}</button>
+  {:else if game.status === 'active'}
+    <button class="small secondary" disabled={busy} onclick={() => run('pause')}><Icon name="pause" />{t('admin.pause')}</button>
+  {:else if game.status === 'lobby' && !game.archived_at}
+    <button class="small" disabled={busy || game.players.length < 2} onclick={() => run('start')}><Icon name="play" />{t('admin.start')}</button>
+    <button class="small quiet danger" disabled={busy} onclick={() => run('close')}><Icon name="alert" />{t('admin.close')}</button>
+    {#if game.players.length < 2}<span class="muted small">{t('admin.start.alone')}</span>{/if}
+  {/if}
+  </div>
 </div>
 
 <style>

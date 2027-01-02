@@ -122,6 +122,14 @@ Dos avisos para quien se ha ido alejando (`services/comeback.py`); el worker los
 - Como mucho uno de los dos por semana, entre las 11 y las 21 h de su zona horaria. Ninguno en vacaciones.
 - Al enviarlo se comprueba otra vez: si ya ha vuelto, no sale.
 
+### Partidas en pausa
+La administración puede parar una partida en marcha (`services/pause.py`, `games.paused_at`), casi siempre porque todo el mundo está en automático.
+
+- El worker no la toca: ni turnos, ni subastas, ni perdones, ni tratos, ni recordatorios. Tampoco cuenta como atascada.
+- Vuelve a andar cuando alguien de la partida toca «Seguir jugando» (o quita el automático); esa persona pasa a jugar sus turnos. También puede reanudarla la administración.
+- Al volver, todos los plazos se corren lo que duró la pausa.
+- Avisos `game_paused` (a quien sigue en la partida, también en automático) y `game_resumed` (a las demás personas).
+
 ### Avisos a la administración
 Solicitudes de acceso, denuncias y mensajes del buzón avisan a cada cuenta de administración **al momento, al móvil y también al correo**. Son dos filas de `notifications`, una por canal: si falla el correo, solo se repite el correo.
 

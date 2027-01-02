@@ -20,7 +20,9 @@ export type UserFilter = (typeof USER_FILTERS)[number];
 export type UsersPage = { counts: Record<UserFilter, number>; users: UserRow[]; more: boolean };
 export type GameRow = { id: string; name: string; status: string; board_colors: string[];
   players: { name: string; piece: string | null; status: string; color: string; bot?: boolean }[];
-  round: number | null; current_player: string | null; turn_deadline: string | null; created_at: string;
+  round: number | null; current_player: string | null; turn_deadline: string | null; paused_at: string | null;
+  /** the bank plays for every person still in: nobody is at the table */
+  all_autopilot: boolean; created_at: string;
   finished_at: string | null; last_activity_at: string; archived_at: string | null; winner: string | null;
   stuck: 'overdue' | 'idle' | null; autopilot_after_timeout: boolean };
 /** /admin/games/{id}/brief: the richest first; cash and worth are null in a room that has not started */

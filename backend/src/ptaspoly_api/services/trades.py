@@ -28,7 +28,7 @@ from ptaspoly_engine import (
 )
 
 from ..db import utcnow
-from ..models import Game, GameParticipant, TradeOfferRow, User
+from ..models import Game, GameParticipant, TradeOfferRow, User, of_running
 from ..notifications.dispatcher import enqueue
 from .games import (
     GameSettings,
@@ -40,6 +40,7 @@ from .games import (
     game_board,
     game_state,
     get_game,
+    not_paused,
     participant_of,
     refresh_side_tables,
 )
@@ -105,6 +106,7 @@ def create_offer(db: Session, public_id: str, user: User, body: TradeIn, dice: D
         game = get_game(db, public_id, lock=True)  # a bot answers now, and its yes changes the game
     if game.status != "active":
         raise error("game_not_active", status.HTTP_409_CONFLICT)
+    not_paused(game)
     me = participant_of(game, user)
     target = next((p for p in game.participants if p.id == body.to), None)
     if not _active(me) or not _active(target):
@@ -263,6 +265,7 @@ def accept_offer(db: Session, offer_id: str, user: User, dice: Dice) -> tuple[Ga
         raise error("offer_not_found", status.HTTP_404_NOT_FOUND)
     if offer.status != "pending":
         raise error("offer_closed", status.HTTP_409_CONFLICT, status=offer.status)
+    not_paused(game)
     now = utcnow()
     if offer.expires_at <= now:
         offer.status, offer.resolved_at = "expired", now
@@ -360,7 +363,7 @@ def expire_offers(db: Session, now: datetime | None = None, limit: int = 100) ->
     now = now or utcnow()
     rows = list(db.scalars(
         select(TradeOfferRow)
-        .where(TradeOfferRow.status == "pending", TradeOfferRow.expires_at <= now)
+        .where(TradeOfferRow.status == "pending", TradeOfferRow.expires_at <= now, of_running(TradeOfferRow.game_id))
         .limit(limit)
         .with_for_update(skip_locked=True)
     ))

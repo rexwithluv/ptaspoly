@@ -11,9 +11,17 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
-## [Sin publicar]
+## [v3.3.0] — 2027-01-02
 
+- **Partidas en pausa.** Si en una partida ya no queda nadie jugando, la administración puede pausarla. Nada se mueve hasta que alguien vuelva y toque «Seguir jugando», y nadie pierde tiempo por la pausa. Te llega un aviso cuando se pausa y otro cuando sigue.
 - **El BoyBerry respeta tu tema.** Sus partidas siguen siendo de noche y con los colores del local, pero las esquinas, los bordes, las sombras, los botones y la letra son ahora los del tema que tengas puesto. Antes eran iguales para todo el mundo.
+
+### Para quien administra
+
+- **Pausar y reanudar** una partida en marcha, desde su desglose en «Partidas» o mirándola. La lista marca cuáles están en pausa y en cuáles está **todo en automático**.
+- **Salas en espera:** empezar la partida con quienes están dentro, o cerrar la sala. Cerrarla la borra.
+- **Al desplegar:** nada especial. Hay una migración, que añade `games.paused_at`.
+- API: `POST /api/admin/games/{id}/pause`, `/resume` y `/start`, `DELETE /api/admin/games/{id}` (solo salas) y `POST /api/games/{id}/resume`. Las de administración quedan en el registro de seguridad.
 
 ## [v3.2.1] — 2027-01-02
 

@@ -48,7 +48,7 @@ from ptaspoly_engine.building import unmortgage_cost
 
 from ..db import utcnow
 from ..i18n import t
-from ..models import AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, User
+from ..models import RUNNING, AuctionRow, Game, GameEvent, GameParticipant, LobbyRemoval, User
 from ..notifications.dispatcher import enqueue
 from ..settings import get_settings
 from .bot_names import bot_address
@@ -93,6 +93,12 @@ def awaited_in_auctions(game: Game, now: datetime | None = None) -> set[int]:
     return {p.id for p in game.participants
             if p.status in ("active", "dormant") and not p.autopilot
             and (game.practice or not is_away(p.user, now))}
+
+
+def not_paused(game: Game) -> None:
+    """While a game is on hold nobody plays, bids or trades: first somebody says they are back."""
+    if game.paused_at is not None:
+        raise error("game_paused", status.HTTP_409_CONFLICT)
 
 
 def bump_activity(db: Session, game: Game) -> None:
@@ -326,10 +332,11 @@ def leave_lobby(db: Session, game: Game, user: User) -> None:
         game.created_by = people[0].user_id
 
 
-def start_game(db: Session, game: Game, user: User, dice: Dice) -> list[GameEvent]:
+def start_game(db: Session, game: Game, user: User | None, dice: Dice) -> list[GameEvent]:
+    """``user`` has to be who created the room; without one, the administration starts it."""
     if game.status != "lobby":
         raise error("game_already_started", status.HTTP_409_CONFLICT)
-    if game.created_by != user.id:
+    if user is not None and game.created_by != user.id:
         raise error("only_creator_can_start", status.HTTP_403_FORBIDDEN)
     if len(game.participants) < 2:
         raise error("not_enough_players")
@@ -374,6 +381,7 @@ def submit_action(
     participant = participant_of(game, user)
     if participant is None:
         raise error("not_in_game", status.HTTP_403_FORBIDDEN)
+    not_paused(game)
     if expected_version != game.version:
         raise error("stale_version", status.HTTP_409_CONFLICT, version=game.version)
     try:
@@ -412,7 +420,7 @@ def run_timeouts(db: Session, dice: Dice, now: datetime | None = None, limit: in
     games = list(
         db.scalars(
             select(Game)
-            .where(Game.status == "active", Game.turn_deadline <= now)
+            .where(RUNNING, Game.turn_deadline <= now)
             .order_by(Game.turn_deadline)
             .limit(limit)
             .with_for_update(skip_locked=True)
@@ -468,6 +476,13 @@ def set_autopilot(db: Session, game: Game, user: User, on: bool) -> None:
         raise error("not_in_game", status.HTTP_403_FORBIDDEN)
     if game.status != "active" or me.status in ("bankrupt", "left"):
         raise error("game_not_active", status.HTTP_409_CONFLICT)
+    if game.paused_at is not None:
+        if on:
+            raise error("game_paused", status.HTTP_409_CONFLICT)
+        from .pause import resume  # noqa: PLC0415 - pause imports this module
+
+        resume(db, game, user)  # taking the turns back is coming back
+        return
     if me.autopilot == on:
         return
     me.autopilot = on
@@ -493,7 +508,7 @@ def send_reminders(db: Session, now: datetime | None = None, limit: int = 50) ->
     games = list(
         db.scalars(
             select(Game)
-            .where(Game.status == "active", Game.reminder_at <= now)
+            .where(RUNNING, Game.reminder_at <= now)
             .limit(limit)
             .with_for_update(skip_locked=True)
         )
@@ -513,6 +528,8 @@ def send_reminders(db: Session, now: datetime | None = None, limit: int = 50) ->
 
 def resign_everywhere(db: Session, user: User, dice: Dice) -> None:
     """Used when an account is deleted: leave lobbies and resign from running games."""
+    from .bots import humans_in  # noqa: PLC0415 - these import this module
+    from .pause import move_dates  # noqa: PLC0415
     from .retention import delete_games, practice_of  # noqa: PLC0415 - only here
 
     delete_games(db, practice_of(db, user.id))
@@ -522,12 +539,17 @@ def resign_everywhere(db: Session, user: User, dice: Dice) -> None:
         if game.status == "lobby":
             leave_lobby(db, game, user)
         elif game.status == "active" and participant.status not in ("bankrupt", "left"):
+            on_hold = game.paused_at is not None
+            if on_hold:
+                move_dates(game, utcnow())
             state = game_state(game)
             result = apply_action(
                 game_board(game), state, Action(type=ActionType.RESIGN, player=participant.engine_id), dice
             )
             participant.status = "left"
             _persist(db, game, result.state, result.events, auto=False, previous_turn=state.turn_number)
+            if on_hold and game.status == "active" and humans_in(game):  # the others have not come back yet
+                game.paused_at = utcnow()
     db.flush()
 
 
@@ -594,6 +616,7 @@ def _persist(
     if state.finished:
         game.status = "finished"
         game.finished_at = now
+        game.paused_at = None
         game.turn_deadline = None
         game.reminder_at = None
         game.current_participant_id = None
@@ -833,7 +856,7 @@ def serialize_game(
     sq_actions: dict[str, list[str]] = {}
     builds: dict[str, dict[str, Any]] = {}
     preview: dict[str, Any] | None = None
-    if game.status == "active" and me is not None:
+    if game.status == "active" and me is not None and game.paused_at is None:
         board, state = game_board(game), game_state(game)
         allowed = allowed_actions(board, state, me.engine_id)
         sq_actions = square_actions(board, state, me.engine_id)
@@ -852,7 +875,9 @@ def serialize_game(
         "started_at": game.started_at.isoformat() if game.started_at else None,
         "finished_at": game.finished_at.isoformat() if game.finished_at else None,
         "turn_number": game.turn_number,
-        "turn_deadline": game.turn_deadline.isoformat() if game.turn_deadline else None,
+        # on hold there is no deadline to show, nor is it anybody's turn to play
+        "turn_deadline": game.turn_deadline.isoformat() if game.turn_deadline and not game.paused_at else None,
+        "paused_at": game.paused_at.isoformat() if game.paused_at else None,
         "current_participant_id": game.current_participant_id,
         "winner_participant_id": game.winner_participant_id,
         "participants": [
@@ -860,7 +885,7 @@ def serialize_game(
             for p in game.participants
         ],
         "me": me.id if me else None,
-        "my_turn": bool(me and game.status == "active" and game.current_participant_id == me.id),
+        "my_turn": bool(me and game.status == "active" and not game.paused_at and game.current_participant_id == me.id),
         "allowed_actions": allowed,
         "square_actions": sq_actions,
         # one level more in a whole group, with a single button (#323)

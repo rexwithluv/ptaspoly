@@ -41,9 +41,11 @@ GAME_KINDS = (
     "chat_mention",  # someone wrote your @nick in the game chat (#217)
     "new_version",  # the app has new functions (#339): once per version
     "feedback_reply",  # the administration answered what you left in the mailbox
+    *("game_paused", "game_resumed"),  # on hold until somebody comes back (services/pause.py)
     *("come_back", "autopilot_reminder"),  # the game is still here (services/comeback.py)
 )
-STILL_ON_AUTOPILOT = ("game_finished", "autopilot_reminder")  # the only news from a game you left to the bank
+# the only news from a game you left to the bank
+STILL_ON_AUTOPILOT = ("game_finished", "autopilot_reminder", "game_paused", "game_resumed")
 FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
 ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
 # for the administration: «there are N requests waiting» (#27), «N reports waiting» (#130) and the mailbox,
@@ -52,7 +54,7 @@ ADMIN_KINDS = {"access_requests": "requests", "reports": "reports", "feedback": 
 ADMIN_EVERY = timedelta(minutes=15)  # what arrives sooner than this after a notice goes together in the next one
 ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS, *ADMIN_KINDS)
 # e-mail is only a fallback when push is unavailable; frequent kinds default to off
-EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention", "new_version"}
+EMAIL_OFF_BY_DEFAULT = {"auction_opened", "trade_result", "chat_mention", "new_version", "game_resumed"}
 DEFAULT_PREFS = {("push", k): True for k in GAME_KINDS} | {
     ("email", k): k not in EMAIL_OFF_BY_DEFAULT for k in GAME_KINDS
 }
@@ -281,6 +283,9 @@ class Dispatcher:
                 return
             if note.kind == "new_version" and user.last_seen_version == self.settings.version:
                 note.status, note.last_error = "skipped", "seen"  # they read the news while it waited
+                return
+            if note.kind == "game_paused" and not db.scalar(select(Game.paused_at).where(Game.id == note.game_id)):
+                note.status, note.last_error = "skipped", "resumed"  # it goes on again already
                 return
             if note.kind in ("come_back", "autopilot_reminder"):
                 from ..services.comeback import still_true  # noqa: PLC0415 - comeback imports this module

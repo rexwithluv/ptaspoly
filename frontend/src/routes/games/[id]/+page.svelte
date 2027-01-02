@@ -1,5 +1,6 @@
 <script lang="ts">
   import { adminBack } from '$lib/back';
+  import { closeAsk, pauseAsk, startAsk } from '$lib/adminasks';
   import { APP_NAME } from '$lib/brand';
   import { onMount, tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
@@ -205,7 +206,7 @@
   const allowed = $derived(new Set(game?.allowed_actions ?? []));
   const lastSeq = $derived(events.length ? events[events.length - 1].seq : 0);
   /** phones, on another tab: something waits for you on the board (your move, a debt, an auction) */
-  const boardWaiting = $derived(!!game && game.status === 'active' && !spectating && (game.my_turn || game.auctions.length > 0));
+  const boardWaiting = $derived(!!game && game.status === 'active' && !spectating && (game.my_turn || (game.auctions.length > 0 && !game.paused_at)));
   /** phones: the main move goes in a bar fixed above the sections bar */
   const actionBar = $derived(
     !!game && game.status === 'active' && game.my_turn && gs?.phase !== 'raising_funds' &&
@@ -220,7 +221,7 @@
     // it ended while you were in the chat or the history: how, and the next one
     if (game.status === 'finished') return { text: t('game.task_end'), icon: 'trophy', auctions: false };
     if (game.status !== 'active' || actionBar) return null;
-    const bids = me?.autopilot || !myPlayer || myPlayer.bankrupt ? 0 : game.auctions.filter((a) => a.my_bid == null).length;
+    const bids = game.paused_at || me?.autopilot || !myPlayer || myPlayer.bankrupt ? 0 : game.auctions.filter((a) => a.my_bid == null).length;
     const auctions = bids ? { text: t('auction.waiting', { n: bids }), icon: 'gavel', auctions: true } : null;
     if (!game.my_turn) return auctions;
     if (gs.phase === 'raising_funds' && gs.debt) return { text: t('game.task_debt', { n: gs.debt.amount }), icon: 'coins', auctions: false };
@@ -689,6 +690,20 @@
     }
   }
 
+  /** on hold: coming back sets it going again, and from here on you play your own turns */
+  async function comeBack() {
+    if (busy) return;
+    busy = true;
+    try {
+      game = await api<Game>(`/games/${id}/resume`, { method: 'POST' });
+    } catch (err) {
+      toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
+    } finally {
+      busy = false;
+      flushPoll();
+    }
+  }
+
   async function resign() {
     const ok = await askConfirm({ title: t('confirm.resign.title'), body: t('game.resign_confirm'), confirm: t('game.resign'), danger: true });
     if (ok) act('resign');
@@ -716,13 +731,16 @@
   // ------------------------------------------------------------------ the administration (#116)
 
   let adminBusy = $state(false);
-  async function adminAction(kind: 'pass-turn' | 'end' | 'archive' | 'unarchive' | 'autopilot-after-timeout') {
+  async function adminAction(kind: 'pass-turn' | 'end' | 'archive' | 'unarchive' | 'autopilot-after-timeout' | 'pause' | 'resume' | 'start') {
     if (!game) return;
     const ask = {
       'pass-turn': { title: t('admin.spec.pass_title', { who: current?.name ?? '' }), body: t('admin.spec.pass_body'), confirm: t('admin.spec.pass') },
       end: { title: t('admin.spec.end_title', { name: game.name }), body: t('admin.spec.end_body'), confirm: t('admin.spec.end'), danger: true },
       archive: { title: t('admin.spec.archive_title', { name: game.name }), body: t('admin.spec.archive_body'), confirm: t('admin.spec.archive') },
       unarchive: null,
+      resume: null,
+      pause: pauseAsk(game.name),
+      start: startAsk(game.name),
       'autopilot-after-timeout': { title: t('admin.spec.autopilot_title', { name: game.name }), body: t('admin.spec.autopilot_body'), confirm: t('admin.spec.autopilot') }
     }[kind];
     if (ask && !(await askConfirm(ask))) return;
@@ -731,11 +749,24 @@
       const g = await api<Game>(`${src}/${kind}`, { method: 'POST' });
       if (g.board) board = g.board;
       await applyUpdate(g);
-      const done = { 'pass-turn': 'admin.spec.done_pass', end: 'admin.spec.done_end', archive: 'admin.spec.done_archive', unarchive: 'admin.spec.done_unarchive', 'autopilot-after-timeout': 'admin.spec.done_autopilot' }[kind];
+      const done = { 'pass-turn': 'admin.spec.done_pass', end: 'admin.spec.done_end', archive: 'admin.spec.done_archive', unarchive: 'admin.spec.done_unarchive', 'autopilot-after-timeout': 'admin.spec.done_autopilot', pause: 'admin.pause.done', resume: 'admin.resume.done', start: 'admin.start.done' }[kind];
       toast(t(done), 'good');
     } catch (err) {
       toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
     } finally {
+      adminBusy = false;
+    }
+  }
+
+  async function closeRoom() {
+    if (!game || !(await askConfirm(closeAsk(game.name)))) return;
+    adminBusy = true;
+    try {
+      await api(src, { method: 'DELETE' });
+      toast(t('admin.close.done'), 'good');
+      goto(backHref);
+    } catch (err) {
+      toast(errorMessage(err instanceof ApiError ? err.code : undefined), 'error');
       adminBusy = false;
     }
   }
@@ -796,7 +827,7 @@
         </li>
       {/each}
     </ul>
-    {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me}
+    {#if game.status === 'active' && !game.paused_at && myPlayer && !myPlayer.bankrupt && me}
       <button class="quiet danger resign" onclick={game.practice ? leavePractice : resign}><Icon name="alert" />{t(game.practice ? 'practice.leave' : 'game.resign')}</button>
     {/if}
   {/if}
@@ -810,20 +841,40 @@
     <div class="card admin-bar" role="region" aria-label={t('admin.title')}>
       <p class="row"><Icon name="zoom" /> <span>{t('admin.spec.banner')}</span></p>
       {#if game.archived_at}<p class="small">{t('admin.spec.archived')}</p>{/if}
+      {#if game.paused_at}<p class="row"><Icon name="pause" /> <span>{t('admin.pause.since', { when: formatDateTime(game.paused_at) })}</span></p>{/if}
       <div class="row wrap">
         <a class="btn small secondary" href={backHref}>{t('admin.spec.back')}</a>
         {#if game.status === 'active'}
-          <button class="small" disabled={adminBusy || animating} onclick={() => adminAction('pass-turn')}>{t('admin.spec.pass')}</button>
+          {#if game.paused_at}
+            <button class="small" disabled={adminBusy} onclick={() => adminAction('resume')}><Icon name="play" />{t('admin.resume')}</button>
+          {:else}
+            <button class="small" disabled={adminBusy || animating} onclick={() => adminAction('pass-turn')}>{t('admin.spec.pass')}</button>
+            <button class="small secondary" disabled={adminBusy || animating} onclick={() => adminAction('pause')}><Icon name="pause" />{t('admin.pause')}</button>
+          {/if}
           {#if !game.settings.autopilot_after_timeout}
             <button class="small secondary" disabled={adminBusy || animating} onclick={() => adminAction('autopilot-after-timeout')}>{t('admin.spec.autopilot')}</button>
           {/if}
           <button class="small quiet danger" disabled={adminBusy || animating} onclick={() => adminAction('end')}><Icon name="alert" />{t('admin.spec.end')}</button>
+        {:else if game.status === 'lobby' && !game.archived_at}
+          <button class="small" disabled={adminBusy || game.participants.length < 2} onclick={() => adminAction('start')}><Icon name="play" />{t('admin.start')}</button>
+          <button class="small quiet danger" disabled={adminBusy} onclick={closeRoom}><Icon name="alert" />{t('admin.close')}</button>
+          {#if game.participants.length < 2}<span class="muted small">{t('admin.start.alone')}</span>{/if}
         {:else if game.archived_at}
           <button class="small secondary" disabled={adminBusy} onclick={() => adminAction('unarchive')}>{t('admin.spec.unarchive')}</button>
         {:else}
           <button class="small secondary" disabled={adminBusy} onclick={() => adminAction('archive')}>{t('admin.spec.archive')}</button>
         {/if}
       </div>
+    </div>
+  </div>
+{/if}
+
+{#if game?.paused_at && !spectating}
+  <div class="container">
+    <div class="card paused" role="status">
+      <p class="row"><Icon name="pause" /> <strong>{t('game.paused')}</strong></p>
+      <p>{t(me && myPlayer && !myPlayer.bankrupt ? 'game.paused_text' : 'game.paused_out')}</p>
+      {#if me && myPlayer && !myPlayer.bankrupt}<button disabled={busy} onclick={comeBack}><Icon name="play" />{t('game.come_back')}</button>{/if}
     </div>
   </div>
 {/if}
@@ -921,7 +972,7 @@
         <PrayerCard questions={pr.questions} amount={pr.debt.amount} to={nameOf(pr.debt.creditor)} busy={busy || animating}
           onpray={(answers) => { play('pray'); act('pray', null, null, { answers }); }} ondecline={() => act('decline_prayer')} />
       {/if}
-      {#if gs.prayer?.status === 'praying'}
+      {#if gs.prayer?.status === 'praying' && !game.paused_at}
         {@const pr = gs.prayer}
         <PrayingCard mine={pr.player === myId} who={nameOf(pr.player) ?? ''} until={pr.until} amount={pr.debt.amount} to={nameOf(pr.debt.creditor)}
           questions={pr.questions} answers={pr.answers} />
@@ -1034,10 +1085,10 @@
 
       <!-- what waits for an answer goes before the settings -->
       {#if task?.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
-      <AuctionList {game} {board} onchanged={(g) => applyUpdate(g)} />
+      {#if !game.paused_at}<AuctionList {game} {board} onchanged={(g) => applyUpdate(g)} />{/if}
 
       <!-- one line, on or off, always here: what it does in a few words, the rest in the manual -->
-      {#if game.status === 'active' && myPlayer && !myPlayer.bankrupt && me && (!game.practice || me.autopilot)}
+      {#if game.status === 'active' && !game.paused_at && myPlayer && !myPlayer.bankrupt && me && (!game.practice || me.autopilot)}
         <div class="autopilot" class:auto-on={me.autopilot}>
           <label class="check">
             <input type="checkbox" checked={me.autopilot} disabled={busy} onchange={(e) => setAutopilot(e.currentTarget.checked)} aria-describedby="autopilot-help" />
@@ -1258,6 +1309,8 @@
   .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .admin-bar { display: grid; gap: 8px; margin-top: 12px; border-left: 4px solid var(--accent-2); }
   .admin-bar p { margin: 0; }
+  .paused { display: grid; gap: 8px; justify-items: start; margin-top: 12px; border-left: 4px solid var(--accent); }
+  .paused p { margin: 0; }
   .wrap { flex-wrap: wrap; }
   .stepbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30;
     display: flex; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-choice); box-shadow: var(--shadow); }

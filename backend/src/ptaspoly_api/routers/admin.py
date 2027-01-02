@@ -28,6 +28,7 @@ from ..db import get_db, utcnow
 from ..deps import get_dice
 from ..models import (
     COUNTS,
+    RUNNING,
     AccessRequest,
     Game,
     GameEvent,
@@ -39,9 +40,10 @@ from ..models import (
     User,
 )
 from ..security import get_current_user, log_security_event, revoke_sessions
-from ..services import access, signup
+from ..services import access, retention, signup
 from ..services import feedback as feedback_svc
 from ..services import games as svc
+from ..services import pause as pause_svc
 from ..services import reports as reports_svc
 from ..services import two_factor as tf
 from ..services.accounts import confirm_address
@@ -107,7 +109,7 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
         # the worker plays expired turns and sends notifications: if these pile up, it is not running
         "worker": {
             "overdue_turns": _count(db, select(func.count()).select_from(Game).where(
-                Game.status == "active", Game.turn_deadline < now - timedelta(minutes=10))),
+                RUNNING, Game.turn_deadline < now - timedelta(minutes=10))),
             "stuck_notifications": _count(db, select(func.count()).select_from(Notification).where(
                 Notification.status == "pending", Notification.next_attempt_at < now - timedelta(minutes=10))),
             "last_notification_sent_at": (lambda d: d.isoformat() if d else None)(
@@ -459,7 +461,7 @@ def _last_event_at():
 
 
 def _stuck(last, now: datetime):
-    return (Game.status == "active") & Game.archived_at.is_(None) & (
+    return RUNNING & Game.archived_at.is_(None) & (
         (Game.turn_deadline < now - OVERDUE) | (func.coalesce(last, Game.started_at) < now - IDLE)
     )
 
@@ -478,7 +480,7 @@ def _admin_row(g: Game, last_at: datetime | None, admin: User, now: datetime) ->
     winner = next((p for p in g.participants if p.id == g.winner_participant_id), None)
     activity = last_at or g.started_at or g.created_at
     stuck = None
-    if g.status == "active" and g.archived_at is None:
+    if g.status == "active" and g.archived_at is None and g.paused_at is None:
         if g.turn_deadline and g.turn_deadline < now - OVERDUE:
             stuck = "overdue"
         elif activity < now - IDLE:
@@ -498,7 +500,11 @@ def _admin_row(g: Game, last_at: datetime | None, admin: User, now: datetime) ->
         "round": (g.state or {}).get("round"),
         "turn_number": g.turn_number,
         "current_player": svc.display_name(current, admin.locale) if current else None,
-        "turn_deadline": g.turn_deadline.isoformat() if g.turn_deadline else None,
+        "turn_deadline": g.turn_deadline.isoformat() if g.turn_deadline and not g.paused_at else None,
+        "paused_at": g.paused_at.isoformat() if g.paused_at else None,
+        # nobody is playing it: the bank plays for every person still in
+        "all_autopilot": g.status == "active" and all(
+            p.autopilot for p in g.participants if p.user_id and p.status in ("active", "dormant")),
         "created_at": g.created_at.isoformat(),
         "finished_at": g.finished_at.isoformat() if g.finished_at else None,
         "last_activity_at": activity.isoformat(),
@@ -627,6 +633,7 @@ def pass_turn(
     g = _admin_game(db, public_id, lock=True)
     if g.status != "active":
         raise error("game_not_active", status.HTTP_409_CONFLICT)
+    svc.not_paused(g)
     svc.timeout_turn(db, g, dice)
     background.add_task(dispatch_now)  # the next player's «your turn»
     return _done(db, request, admin, "admin_passed_turn", g)
@@ -644,6 +651,51 @@ def end(
     svc.end_game(db, g, dice)
     background.add_task(dispatch_now)  # «the game is over» for everyone
     return _done(db, request, admin, "admin_ended_game", g)
+
+
+@router.post("/games/{public_id}/pause")
+def pause(public_id: str, request: Request, background: BackgroundTasks, admin: User = Depends(require_admin),
+          db: Session = Depends(get_db)):
+    """On hold: nothing moves in it until a player comes back (or the administration resumes it)."""
+    g = _admin_game(db, public_id, lock=True)
+    pause_svc.pause(db, g)
+    background.add_task(dispatch_now)
+    return _done(db, request, admin, "admin_paused_game", g)
+
+
+@router.post("/games/{public_id}/resume")
+def resume(public_id: str, request: Request, background: BackgroundTasks, admin: User = Depends(require_admin),
+           db: Session = Depends(get_db)):
+    g = _admin_game(db, public_id, lock=True)
+    pause_svc.resume(db, g)
+    background.add_task(dispatch_now)
+    return _done(db, request, admin, "admin_resumed_game", g)
+
+
+@router.post("/games/{public_id}/start")
+def start(
+    public_id: str, request: Request, background: BackgroundTasks, admin: User = Depends(require_admin),
+    db: Session = Depends(get_db), dice: Dice = Depends(get_dice),
+):
+    """Start a room that waits, with who is in it, as its creator would."""
+    g = _admin_game(db, public_id, lock=True)
+    if g.archived_at is not None:
+        raise error("game_not_active", status.HTTP_409_CONFLICT)
+    svc.start_game(db, g, None, dice)
+    background.add_task(dispatch_now)
+    return _done(db, request, admin, "admin_started_game", g)
+
+
+@router.delete("/games/{public_id}", status_code=status.HTTP_204_NO_CONTENT)
+def close_room(public_id: str, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Close a room that has not started: it is gone, as when the last person leaves it."""
+    g = _admin_game(db, public_id, lock=True)
+    if g.status != "lobby":
+        raise error("game_already_started", status.HTTP_409_CONFLICT)
+    log_security_event(db, request, "admin_closed_room", admin.id, detail=f"game:{g.public_id}")
+    retention.delete_games(db, [g.id])
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/games/autopilot-after-timeout")

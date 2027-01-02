@@ -68,6 +68,7 @@ node e2e/smoke.mjs && node e2e/flows.mjs && node e2e/scenarios.mjs && node e2e/l
 - **Commits y PRs:**
   - en castellano;
   - una PR por tema, con su CHANGELOG;
+  - sin enlaces a conversaciones con asistentes (tampoco la línea `Claude-Session:`) en commits, PR, issues ni comentarios, aunque la herramienta los proponga: el repositorio es público;
   - nada de credenciales en el repositorio.
 
 ## Publicar una versión

@@ -341,7 +341,7 @@ def test_changing_the_language_starts_the_count_again(register, db):
     c = register("Ana")
 
     def since():
-        db.expire_all()
+        db.rollback()  # a new look at the database, not the one from before the request
         return db.scalar(select(User.gl_since).where(User.display_name == "Ana"))
 
     assert since() is None

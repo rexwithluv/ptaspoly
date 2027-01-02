@@ -37,6 +37,9 @@ const ONLY_SCREENS = process.env.LAYOUT_SCREENS?.split(',');
 
 sql('DELETE FROM rate_limit_hits');
 const browser = await chromium.launch();
+// Playwright hides the scrollbars: at the sizes of a computer they are shown, as they take room and have rules of their own (bars)
+const barred = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+const WITH_BARS = /^(half|laptop|desktop)-/;
 
 async function register(name) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-ES' });
@@ -641,6 +644,53 @@ function inspect() {
   return [...new Set(out)];
 }
 
+/** WCAG 2.5.8: a scrollbar we have styled is ours, and thinner than 24px: nothing to press within 12px of its middle line,
+    wherever its box is scrolled to. axe does not look at this. */
+function bars() {
+  const out = new Set();
+  const modal = [...document.querySelectorAll('[aria-modal="true"]')].at(-1);
+  const inPlay = (el) => !modal || modal.contains(el);
+  const say = (el) => (el.getAttribute('aria-label') || el.innerText || el.name || el.className).toString().trim().replace(/\s+/g, ' ').slice(0, 40);
+  const press = [...document.querySelectorAll('button, a[href], input, select, textarea, summary, [role="option"], [role="tab"]')]
+    .filter((el) => inPlay(el) && !el.disabled && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+  /** what can be seen of it: cut by the boxes it is in, up to `top` (not included) */
+  const seen = (el, top) => {
+    let { left, right, top: up, bottom } = el.getBoundingClientRect();
+    for (let a = el.parentElement; a && a !== top && a !== document.documentElement; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      const b = a.getBoundingClientRect();
+      left = Math.max(left, b.left + a.clientLeft); right = Math.min(right, b.left + a.clientLeft + a.clientWidth);
+      up = Math.max(up, b.top + a.clientTop); bottom = Math.min(bottom, b.top + a.clientTop + a.clientHeight);
+    }
+    return { left, right, top: up, bottom };
+  };
+  for (const box of document.querySelectorAll('*')) {
+    if (box === document.documentElement || !inPlay(box) || !box.checkVisibility()) continue;
+    const cs = getComputedStyle(box);
+    if (cs.display === 'inline' || (cs.overflowX === 'visible' && cs.overflowY === 'visible')) continue;
+    const r = box.getBoundingClientRect(), b = (side) => parseFloat(cs[`border${side}Width`]);
+    const wide = box.offsetWidth - box.clientWidth - b('Left') - b('Right'), high = box.offsetHeight - box.clientHeight - b('Top') - b('Bottom');
+    for (const [size, sideways] of [[wide, false], [high, true]]) {
+      if (size < 2 || size >= 24) continue;
+      const mid = (sideways ? r.bottom - b('Bottom') : r.right - b('Right')) - size / 2;
+      const shown = seen(box, null);
+      for (const el of press) {
+        if (el.contains(box)) continue;
+        const inside = box.contains(el), e = seen(el, inside ? box : null);
+        if (e.right - e.left < 1 || e.bottom - e.top < 1) continue;
+        const [from, to] = sideways ? [e.top, e.bottom] : [e.left, e.right];
+        // what is inside moves along the bar, so it passes by all of it; what is outside has to be next to it
+        const beside = inside || (sideways ? e.right > shown.left && e.left < shown.right : e.bottom > shown.top && e.top < shown.bottom);
+        // inside, it is cut where the bar begins
+        const edge = inside ? Math.min(to, mid - size / 2) : to;
+        if (beside && from < mid + 11.5 && edge > mid - 11.5) out.add(`too near the ${sideways ? 'sideways ' : ''}scrollbar of .${String(box.className).split(' ')[0]}: «${say(el)}»`);
+      }
+    }
+  }
+  return [...out];
+}
+
 const AXE_SCREENS = new Set(['chat-nombres', 'portada', 'buzon', 'admin-buzon', 'admin-banda-sonora', 'novedades-v3', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-calle', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'logros-amistad', 'logros-amistad-uno', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-final', 'partida-estadisticas', 'partida-estadisticas-final', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /* LAYOUT_THEMES=1: every screen, besides, in the four themes, in light and dark: that what is written still fits with the
    letters of each one, its contrast, and that no letter is one the browser has to invent. Slower: to review before a release,
@@ -683,7 +733,7 @@ async function check([size, width, height], screens) {
   for (const who of new Set(screens.map(([, , , as]) => as ?? me))) {
     // a browser of its own for each size: the tabs of one browser share six connections to the server, and
     // every open game keeps one, so with several sizes at once a page could wait for ever
-    const ctx = await browser.newContext({ viewport: { width, height }, locale: 'es-ES', storageState: await who.ctx.storageState() });
+    const ctx = await (WITH_BARS.test(size) ? barred : browser).newContext({ viewport: { width, height }, locale: 'es-ES', storageState: await who.ctx.storageState() });
     const page = await ctx.newPage();
     if (process.env.LAYOUT_DARK) await page.emulateMedia({ colorScheme: 'dark' });
     pages.set(who, page);
@@ -710,6 +760,7 @@ async function check([size, width, height], screens) {
     // a sheet still sliding in is measured where it will not stay, and reads as low contrast to axe
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
     const found = await page.evaluate(inspect);
+    if (WITH_BARS.test(size)) found.push(...await page.evaluate(bars));
     // the screens new in this suite (auction, debt) also get the accessibility check, on a phone and a desktop
     if (AXE_SCREENS.has(screen) && (size === 'phone-375' || size === 'desktop-1280')) {
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -785,6 +836,7 @@ if (PART === 1) for (const [where, options] of [['desktop', { viewport: { width:
   await ctx.close();
 }
 await browser.close();
+await barred.close();
 const problems = [...keyProblems];
 for (const [size, width, height] of sizes) {
   const mine = results.get(size);

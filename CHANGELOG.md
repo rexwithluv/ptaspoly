@@ -11,6 +11,9 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+## [Sin publicar]
+
+- **Las barras de desplazamiento van con tu tema.** En el ordenador eran grises, con flechas y fondo blanco. Ahora llevan los colores de cada tema, en claro y en oscuro, también las que van de lado en tus propiedades.
 ## [v3.5.0] — 2027-01-02
 
 - **Juega tu turno entero con el teclado.** En el ordenador, cada botón dice su tecla: espacio tira los dados, 1 y 2 eligen (comprar o subastar, pagar el taxi o usar la carta), Intro confirma (pujar, pagar o terminar turno) y Escape vuelve. En una subasta, P es pasar; en una deuda, B se lo deja al banco. Si no las quieres, apágalas en Ajustes, «Al jugar».

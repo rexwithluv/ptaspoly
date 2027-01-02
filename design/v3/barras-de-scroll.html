@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es" data-skin="tradicional" data-mode="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barras de desplazamiento PtasPoly</title>
+<meta name="claude:search" content="Demo interactiva de las barras de desplazamiento de PtasPoly, un juego de mesa. Compara dos paneles de propiedades, cómo son ahora y cómo quedan, y se cambia entre cuatro temas en claro y en oscuro. Comparador antes y después.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alegreya:wght@400;700;800&family=Baloo+2:wght@800&family=Fraunces:wght@700;900&family=Inter:wght@400;700&family=Nunito+Sans:wght@400;800&family=Oswald:wght@600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+/*
+ * Themes ("skins"). Every skin defines the same tokens on <html data-skin=… data-mode=…>.
+ * Components only use tokens. Board colours for groups come from the board YAML unless the
+ * skin defines its own palette (--g1 … --g8, used with the YAML colour as fallback).
+ *
+ * Four skins (#45, #215): Tradicional (the default), Casiña (the base tokens below), Burbuja and
+ * Rúa. Fonts are self-hosted and loaded with every weight and style they use, so the browser never
+ * fakes a bold or an italic.
+ */
+
+:root {
+  /* shared vivid palette (group colours, decks, pieces) */
+  --c-paper: #f6eee1; --c-ink: #2a2019; --c-ink-soft: #6b5a4b;
+  --c-red: #b13027; --c-orange: #e8762a; --c-yellow: #e6b02a; --c-green: #366c29; --c-blue: #2961a1;
+  --c-violet: #7b3f9e; --c-teal: #1f7f78;
+
+  /* Casiña: moss, ría and granite; warm and calm */
+  --bg: #e7e4dc; --surface: #fbfaf6; --surface-2: #efede6; --text: #1c241f; --muted: #4a5650;
+  --line: #d3d0c6; --accent: #36612f; --accent-ink: #ffffff; --accent-2: #1f5f7a;
+  --bad: #a3322a; --good: #2f6a2e; --warn: #c8742a;
+  --bad-soft: #f4dcd8; --good-soft: #dfe9d9; --on-soft: #1c241f;
+  --board-line: #c5c1b4; --board-frame: #4a5650; --sq-bg: #fbfaf6; --corner-bg: #efede6; --center-bg: #efede6;
+  --radius: 14px; --board-radius: 12px; --gap: 1px; --frame-w: 2px; --shadow: 0 2px 10px rgb(28 36 31 / 0.1);
+  --f-body: 'Nunito Sans', system-ui, sans-serif;
+  --f-display: 'Fraunces', Georgia, serif;
+  --f-label: 'Nunito Sans', system-ui, sans-serif;
+  --f-num: 'Nunito Sans', system-ui, sans-serif;
+  --label-case: none; --label-weight: 800; --label-track: 0; --display-weight: 900; --display-case: none;
+  --icon: #1c241f; --icon-2: #1f5f7a; --icon-fill: #efede6; --icon-sw: 1.8;
+  --g1: var(--c-yellow); --g2: var(--c-orange); --g3: var(--c-violet); --g4: var(--c-green);
+  --g5: var(--c-teal); --g6: var(--c-blue); --g7: var(--c-red); --g8: var(--c-ink);
+  --p-fallback: var(--c-ink-soft); --stamp: #36612f; --deck-a: var(--c-orange); --deck-b: #1f5f7a;
+  --die-face: #fbfaf6; --die-pip: #1c241f; --die-line: #c5c1b4;
+  /* text on coloured backgrounds, links, control borders and focus ring (WCAG AA, see e2e/contrast.mjs) */
+  --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff; --warn-ink: #1c241f;
+  --deck-a-ink: var(--c-ink); --deck-b-ink: #ffffff;
+  --link: #1f5f7a; --control: #6b756d; --focus: var(--link); --center-solid: var(--center-bg);
+  --control-accent: var(--accent);
+  color-scheme: light;
+
+  /* how the buttons and cards of a theme are made; app.css has one rule for all of them (#215).
+     --btn-edge-2 is the outline of a secondary button: it has to be seen on its card (3:1). */
+  --radius-btn: 10px; --btn-bw: 0px; --btn-edge: transparent; --btn-shadow: none; --btn-edge-2: var(--control);
+  --btn-font: var(--f-body); --btn-case: none; --btn-track: 0; --btn-weight: 800;
+  --card-bw: 1px; --card-edge: #cbc7bb;
+  /* the names on the board's squares, 6 to 11 px: apart from the labels, which can be bolder or in capitals */
+  --f-board: var(--f-label); --board-case: var(--label-case); --board-weight: var(--label-weight); --board-track: var(--label-track);
+
+  /* legacy aliases used by older components */
+  --border: var(--line); --primary: var(--accent); --primary-contrast: var(--accent-ink); --font: var(--f-body);
+  --radius-sm: calc(var(--radius) * 0.62);
+  --moss: var(--c-green); --ria: var(--c-blue); --wine: var(--c-red); --granite-50: #f9f3e9; --granite-100: #efe4d2;
+  --granite-300: #cdbca2; --granite-500: #8a7a68; --granite-700: var(--c-ink-soft); --granite-900: var(--c-ink);
+  --cream: var(--c-paper); --cream-light: #fffaf2; --moss-light: #8cc777; --ria-light: #82b1ec;
+}
+/* dark version of the shared palette */
+:root[data-mode='dark'] {
+  --c-paper: #1c1612; --c-ink: #f1e6d6; --c-ink-soft: #b8a592;
+  --c-red: #f4806f; --c-orange: #f39a55; --c-yellow: #ecc04a; --c-green: #8cc777; --c-blue: #82b1ec;
+  --c-violet: #c99ae6; --c-teal: #6cc5bd;
+  /* light colours in the dark: text on them is dark */
+  --accent-2-ink: #1c1612; --bad-ink: #1c1612; --good-ink: #1c1612; --warn-ink: #1c1612;
+  --deck-a-ink: #1c1612; --deck-b-ink: #1c1612; --control: #a08d7a; --card-edge: var(--line);
+  --bad: #f4806f; --good: #8cc777; --warn: #f39a55;
+  --bad-soft: #4a231e; --good-soft: #23361b;
+  --g8: #a89584;
+  color-scheme: dark;
+}
+
+:root[data-skin='casina'][data-mode='dark'] {
+  --bg: #131a16; --surface: #1e2822; --surface-2: #26322b; --text: #e8efe8; --muted: #b3c2b6; --line: #34433a;
+  --accent: #8cc483; --accent-ink: #10180f; --accent-2: #86c4de; --on-soft: #e8efe8;
+  --board-line: #3b4b41; --board-frame: #5b6d61; --sq-bg: #1e2822; --corner-bg: #18211c; --center-bg: #131a16;
+  --icon: #e8efe8; --icon-2: #86c4de; --icon-fill: #26322b; --shadow: 0 2px 12px rgb(0 0 0 / 0.35);
+  --stamp: #8cc483; --deck-b: #86c4de; --die-face: #e8efe8; --die-pip: #131a16; --die-line: #3b4b41;
+  --link: #86c4de; --focus: #86c4de; --control: #7f9184;
+}
+
+/* Burbuja: property-bubble satire. Bubblegum, pool blue and gold bricks; thick outlines. */
+:root[data-skin='burbuja'] {
+  --bg: #ffe9f2; --surface: #ffffff; --surface-2: #fff1f7; --text: #2b1330; --muted: #5e4463; --line: #f2c9dc;
+  --accent: #b3125a; --accent-ink: #ffffff; --accent-2: #0b6f79; --accent-2-ink: #ffffff;
+  --bad: #b42318; --good: #1f7a3a; --warn: #e0a92a; --warn-ink: #2b1330;
+  --bad-soft: #fde0dc; --good-soft: #d8f0df; --on-soft: #2b1330;
+  --board-line: #2b1330; --board-frame: #2b1330; --sq-bg: #ffffff; --corner-bg: #fff1f7; --center-bg: #fff1f7;
+  --radius: 16px; --board-radius: 16px; --gap: 1.5px; --frame-w: 3px; --shadow: 0 4px 0 rgb(43 19 48 / 0.2);
+  --f-body: 'Inter', system-ui, sans-serif; --f-display: 'Baloo 2', system-ui, sans-serif;
+  --f-label: 'Baloo 2', system-ui, sans-serif; --f-num: 'Inter', system-ui, sans-serif;
+  --label-case: none; --label-weight: 800; --label-track: 0; --display-weight: 800;
+  --icon: #2b1330; --icon-2: #b3125a; --icon-fill: #fff1f7; --icon-sw: 2;
+  --stamp: #b3125a; --deck-a: #e0a92a; --deck-b: #0b6f79; --deck-a-ink: #2b1330; --deck-b-ink: #ffffff;
+  --die-face: #ffffff; --die-pip: #2b1330; --die-line: #2b1330;
+  --link: #0b6f79; --control: #8a6a8f; --focus: #0b6f79;
+  /* its mark is the round button (half of a 44 px one: a taller button keeps its corners instead of turning into an egg);
+     everything else keeps the shapes of the other themes */
+  --radius-btn: 22px; --btn-bw: 3px; --btn-edge: var(--board-line); --btn-shadow: 0 3px 0 var(--board-line); --btn-edge-2: var(--board-line);
+  --btn-font: var(--f-label); --card-bw: 2.5px; --card-edge: var(--board-line);
+  --f-board: var(--f-body); --board-weight: 700; /* Baloo clogs up at the size of a square */
+}
+:root:is([data-skin='casina'], [data-skin='burbuja']) .board-wrap .board { --radius-btn: 4px; --btn-bw: 0px; --btn-shadow: none; } /* the squares are buttons too, but not round */
+:root[data-skin='burbuja'][data-mode='dark'] {
+  --bad: #ff9f8f; --good: #8cc777; --warn: #f0c45a; --bad-soft: #4d221c; --good-soft: #23361b;
+  --bad-ink: #1c0f20; --good-ink: #1c0f20; --warn-ink: #1c0f20;
+  --bg: #1c0f20; --surface: #2b1830; --surface-2: #35203b; --text: #ffeaf4; --muted: #d9b8cc; --line: #4b2f52;
+  --accent: #ff86bd; --accent-ink: #2b1330; --accent-2: #5fd4de; --accent-2-ink: #1c0f20; --on-soft: #ffeaf4;
+  --board-line: #6d4a74; --board-frame: #9a77a1; --sq-bg: #2b1830; --corner-bg: #241428; --center-bg: #1c0f20;
+  --icon: #ffeaf4; --icon-2: #ff86bd; --icon-fill: #35203b; --shadow: 0 4px 0 rgb(0 0 0 / 0.4);
+  --stamp: #ff86bd; --deck-a: #f0c45a; --deck-b: #5fd4de; --deck-a-ink: #1c0f20; --deck-b-ink: #1c0f20;
+  --die-face: #ffeaf4; --die-pip: #1c0f20; --die-line: #6d4a74;
+  --link: #5fd4de; --focus: #5fd4de; --control: #a487aa; --btn-edge-2: var(--control); --card-edge: var(--board-line);
+}
+
+/* Rúa: street signs. Plate blue and signal yellow; clean, modern and very legible. */
+:root[data-skin='rua'] {
+  --bg: #e9edf3; --surface: #ffffff; --surface-2: #f2f5f9; --text: #121826; --muted: #46506a; --line: #d3d9e4;
+  --accent: #1c4b9b; --accent-ink: #ffffff; --accent-2: #f2c200; --accent-2-ink: #121826;
+  --bad: #b3261e; --good: #1f6f3a; --warn: #e8761c; --warn-ink: #121826;
+  --bad-soft: #f8dad7; --good-soft: #d9eedf; --on-soft: #121826;
+  --board-line: #c3cbd8; --board-frame: #121826; --sq-bg: #ffffff; --corner-bg: #f2f5f9; --center-bg: #f2f5f9;
+  --radius: 6px; --board-radius: 4px; --gap: 1px; --frame-w: 2px; --shadow: 0 1px 3px rgb(18 24 38 / 0.12);
+  --f-body: 'Inter', system-ui, sans-serif; --f-display: 'Space Grotesk', system-ui, sans-serif;
+  --f-label: 'Space Grotesk', system-ui, sans-serif; --f-num: 'Inter', system-ui, sans-serif;
+  --label-case: uppercase; --label-weight: 700; --label-track: 0.04em; --display-weight: 700;
+  --icon: #121826; --icon-2: #1c4b9b; --icon-fill: #f2f5f9; --icon-sw: 1.6;
+  --stamp: #1c4b9b; --deck-a: #f2c200; --deck-b: #1c4b9b; --deck-a-ink: #121826; --deck-b-ink: #ffffff;
+  --die-face: #ffffff; --die-pip: #121826; --die-line: #c3cbd8;
+  --link: #1c4b9b; --control: #6b7590; --focus: #1c4b9b;
+  --radius-btn: 6px; --btn-font: var(--f-label); --btn-case: uppercase; --btn-track: 0.04em; --btn-weight: 700; --card-edge: var(--line);
+  --board-case: none; --board-weight: 600; --board-track: 0; /* long names do not fit in capitals */
+}
+:root[data-skin='rua'][data-mode='dark'] {
+  --bad: #f4806f; --good: #8cc777; --warn: #f39a55; --bad-soft: #4a231e; --good-soft: #23361b;
+  --bad-ink: #0e1320; --good-ink: #0e1320; --warn-ink: #0e1320;
+  --bg: #0e1320; --surface: #1a2233; --surface-2: #222c40; --text: #e8edf6; --muted: #aab6cc; --line: #34405a;
+  --accent: #86a8ff; --accent-ink: #0e1320; --accent-2: #f2c200; --accent-2-ink: #0e1320; --on-soft: #e8edf6;
+  --warn: #f7a14a; --warn-ink: #0e1320; --card-edge: #3b4864;
+  --board-line: #3b4864; --board-frame: #7a88a6; --sq-bg: #1a2233; --corner-bg: #151c2b; --center-bg: #0e1320;
+  --icon: #e8edf6; --icon-2: #86a8ff; --icon-fill: #222c40; --shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+  --stamp: #86a8ff; --deck-a: #f2c200; --deck-b: #86a8ff; --deck-a-ink: #0e1320; --deck-b-ink: #0e1320;
+  --die-face: #e8edf6; --die-pip: #0e1320; --die-line: #3b4864;
+  --link: #86a8ff; --focus: #86a8ff; --control: #8391ad;
+}
+
+:root[data-skin='tradicional'] {
+  --bg: #cdb98f; --surface: #f6eedb; --surface-2: #efe3c3; --text: #1f1a14; --muted: #4d4236; --line: #d7c7a1;
+  --accent: #8c1c2c; --accent-ink: #f6eedb; --accent-2: #2b4e9b; --bad: #8c1c2c; --good: #2f6b3f;
+  --bad-soft: #f1d6d0; --good-soft: #dfe8cf; --on-soft: #1f1a14;
+  --board-line: #1f1a14; --board-frame: #1f1a14; --sq-bg: #f6eedb; --corner-bg: #efe3c3; --center-bg: #efe3c3;
+  --radius: 6px; --board-radius: 2px; --gap: 1.5px; --frame-w: 3px; --shadow: 0 5px 0 rgb(31 26 20 / 0.22);
+  --f-body: 'Alegreya', Georgia, serif; --f-display: 'Abril Fatface', Georgia, serif;
+  --f-label: 'Oswald', 'Arial Narrow', sans-serif; --f-num: 'Oswald', 'Arial Narrow', sans-serif;
+  --label-case: uppercase; --label-weight: 600; --label-track: 0.04em; --display-weight: 400;
+  --icon: #1f1a14; --icon-2: #8c1c2c; --icon-fill: #efe3c3; --icon-sw: 1.6;
+  --g1: #c8962e; --g2: #c0532d; --g3: #7d8b2a; --g4: #2f6b3f; --g5: #2a8c8c; --g6: #2b4e9b; --g7: #6b3a7a; --g8: #8c1c2c;
+  --stamp: #8c1c2c; --deck-a: #c0532d; --deck-b: #2b4e9b; --die-face: #f6eedb; --die-pip: #1f1a14; --die-line: #1f1a14;
+  --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff; --deck-a-ink: #1f1a14; --deck-b-ink: #ffffff;
+  --control: #6b5d4c; --link: #1f3b7a; --warn: #c8742a; --warn-ink: #1f1a14;
+  --radius-btn: 6px; --btn-bw: 2px; --btn-edge: var(--board-line); --btn-shadow: 2px 2px 0 var(--board-line); --btn-edge-2: var(--board-line);
+  --btn-font: var(--f-label); --btn-case: uppercase; --btn-track: 0.04em; --btn-weight: 600;
+  --card-bw: 2px; --card-edge: var(--board-line);
+}
+:root[data-skin='tradicional'][data-mode='dark'] {
+  /* the board stays paper; the table underneath becomes dark wood */
+  --bg: #2a1f17; --surface: #3a2c22; --surface-2: #47372a; --text: #f3ead2; --muted: #cdbb9a; --line: #5a4635;
+  --accent: #d9a441; --accent-ink: #2a1f17; --bad-soft: #4a2622; --good-soft: #263a26; --on-soft: #f3ead2;
+  --accent-2: #8fb0f0; --accent-2-ink: #2a1f17; --bad: #f08a7a; --bad-ink: #2a1f17; --good: #8cc777; --good-ink: #2a1f17;
+  --warn: #e6a04a; --warn-ink: #2a1f17; --control: #a8927a; --link: #8fb0f0;
+  --icon: #f3ead2; --icon-2: #d9a441; --icon-fill: #47372a; --btn-edge-2: var(--control); --card-edge: #6e5843;
+  --shadow: 0 6px 0 rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+/* the board and the title deeds stay printed paper in the dark: keep their ink dark */
+:root[data-skin='tradicional'][data-mode='dark'] .paper {
+  --text: #1f1a14; --muted: #4d4236; --good: #2f6b3f; --bad: #8c1c2c; --surface: #f6eedb; --surface-2: #efe3c3;
+  --line: #d7c7a1; --accent-2: #2b4e9b; --link: #2b4e9b; --focus: #2b4e9b; --warn: #b5541f;
+  --accent: #8c1c2c; --accent-ink: #f6eedb; --icon: #1f1a14; --icon-2: #8c1c2c; --icon-fill: #efe3c3;
+  --control: #6b5d4c; --btn-edge-2: var(--board-line); --accent-2-ink: #ffffff; --bad-ink: #ffffff; --good-ink: #ffffff;
+  color: var(--text);
+}
+
+/* paper grain for the traditional board */
+:root[data-skin='tradicional'] .paper {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Tradicional: Abril Fatface only for big titles (it clogs up when small), Alegreya a touch
+   larger, and lining figures so amounts line up ("3.250 ptas") */
+:root[data-skin='tradicional'] body { font-size: 1.0625rem; font-variant-numeric: lining-nums; }
+:root[data-skin='tradicional'] :is(h2, h3) { font-family: var(--f-body); font-weight: 800; letter-spacing: -0.005em; }
+
+/* High contrast (#79): a setting in Appearance, also on when the device asks for more contrast.
+   Same theme, stronger ink: secondary text as dark as the main text, outlines instead of soft
+   lines, links in the text colour and underlined. Text reaches WCAG AAA (7:1; e2e/contrast.mjs). */
+:root[data-contrast='more'][data-skin][data-mode='light'] {
+  --text: #000000; --muted: #000000; --line: #000000; --control: #000000; --link: #000000; --focus: #000000; --on-soft: #000000;
+  --btn-edge-2: #000000; --card-edge: #000000;
+}
+:root[data-contrast='more'][data-skin][data-mode='dark'] {
+  --text: #ffffff; --muted: #ffffff; --line: #ffffff; --control: #ffffff; --link: #ffffff; --focus: #ffffff; --on-soft: #ffffff;
+  --btn-edge-2: #ffffff; --card-edge: #ffffff;
+}
+/* the Tradicional board is printed paper even in the dark: black ink on it */
+:root[data-contrast='more'][data-skin='tradicional'][data-mode='dark'] .paper {
+  --text: #000000; --muted: #000000; --line: #000000; --link: #000000; --focus: #000000; --control: #000000; --btn-edge-2: #000000;
+}
+:root[data-contrast='more'] a:not(.btn, .brand, .tool, .game, .toast) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+:root[data-contrast='more'] :is(input, select, textarea) { border-width: 2px; }
+:root { --bar-radius: 99px; --bar-gap: 0px; }
+:root:is([data-skin='tradicional'], [data-skin='rua']) { --bar-radius: 4px; }
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  /* 16px, and 4px clear of any button (--bar-gap): room for the 24px of WCAG 2.5.8. Once styled, a bar is no longer
+     the browser's own, which is exempt. Without arrows, a click on the track moves it without dragging (2.5.7) */
+  :root { --bar-gap: 4px; }
+  :is(html, .new *)::-webkit-scrollbar { width: 16px; height: 16px; }
+  :is(html, .new *)::-webkit-scrollbar-button { display: none; }
+  :is(html, .new *)::-webkit-scrollbar-track, :is(html, .new *)::-webkit-scrollbar-corner { background: transparent; }
+  /* behind the page's own there is nothing to see through */
+  html::-webkit-scrollbar-track { background: var(--bg); }
+  /* the clear border keeps it off the edge of the cards */
+  :is(html, .new *)::-webkit-scrollbar-thumb {
+    min-width: 36px; min-height: 36px; background: var(--control) padding-box;
+    border: 4px solid transparent; border-radius: var(--bar-radius);
+  }
+  :is(html, .new *)::-webkit-scrollbar-thumb:hover { background-color: var(--text); border-width: 3px; }
+  :is(html, .new *)::-webkit-scrollbar-thumb:active { background-color: var(--accent); border-width: 3px; }
+  /* Firefox has no such parts, only the colours. Not for everyone: in Chrome these would turn off the ones above */
+  @supports not selector(::-webkit-scrollbar) {
+    .new * { scrollbar-color: var(--control) transparent; }
+    html { scrollbar-color: var(--control) var(--bg); }
+  }
+}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 var(--f-body)}
+main{max-width:1180px;margin:auto;padding:28px 20px 48px}
+h1{font:var(--display-weight) clamp(30px,5vw,44px)/1.08 var(--f-display);margin:0 0 8px}
+h2{font:800 21px/1.2 var(--f-body);margin:0 0 4px}
+p{margin:0;max-width:66ch}
+.pick{display:flex;flex-wrap:wrap;gap:8px 24px;margin:20px 0}
+.pick div{display:flex;flex-wrap:wrap;gap:8px}
+button{font:var(--btn-weight) 15px var(--btn-font);color:var(--text);background:var(--surface);border:2px solid var(--control);border-radius:var(--radius-btn);min-height:44px;padding:6px 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:focus-visible,.box:focus-visible,.row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:24px}
+.two p{min-height:3em}
+.box{height:430px;overflow:auto;margin-top:10px}.new .box{padding-right:var(--bar-gap)}
+.panel{background:var(--surface);border:var(--card-bw) solid var(--card-edge);border-radius:var(--radius);padding:16px}
+h3{font:800 17px/1.2 var(--f-body);margin:0 0 8px}h3:not(:first-child){margin-top:16px}
+h3 i{display:inline-block;width:14px;height:14px;border:1.5px solid var(--text);border-radius:3px;background:var(--c);margin-right:7px;vertical-align:-1px}
+.row{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 8px}
+.deed{flex:none;width:165px;background:var(--sq-bg);border:2px solid var(--text);border-radius:var(--radius-sm);overflow:hidden}
+.deed header{background:var(--c);padding:7px}
+.deed b{display:grid;place-items:center;min-height:42px;text-align:center;background:var(--sq-bg);font-size:15px;line-height:1.15;padding:2px 4px;border-radius:3px}
+.deed p{padding:8px 10px 12px;font-size:15px}.deed strong{display:block;font:600 20px var(--f-num)}
+.try{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:20px 28px;margin-top:36px;padding-top:24px;border-top:2px solid var(--control)}
+</style></head><body><main>
+<h1>Las barras, con los colores de tu tema</h1>
+<p>Los dos paneles son iguales; solo cambian las barras. Muévelas, arrástralas y cambia de tema.</p>
+<div class="pick"><div id="skins" role="group" aria-label="Tema"></div><div id="modes" role="group" aria-label="Claro u oscuro"></div></div>
+<div class="two">
+<section class="old"><h2>Ahora</h2><p>Las del navegador: grises, con flechas y con una pista blanca (o negra, en oscuro) que corta el panel.</p><div class="box" tabindex="0" role="region" aria-label="Panel de ahora"></div></section>
+<section class="new"><h2>Con el cambio</h2><p>Sin flechas y sin pista: se ve el fondo del tema por detrás. Con un poco de aire hasta el panel.</p><div class="box" tabindex="0" role="region" aria-label="Panel con el cambio"></div></section>
+</div>
+<div class="try">
+<section><h2>Pasa el ratón por encima</h2><p>La barra engorda un poco y coge el color del texto, para que se vea que la vas a agarrar.</p></section>
+<section><h2>Arrástrala</h2><p>Mientras la mueves lleva el color principal del tema: burdeos en Tradicional, verde en Casiña.</p></section>
+<section><h2>Mira las puntas</h2><p>Casi rectas en Tradicional y Rúa. Redondas en Casiña y Burbuja, como sus botones.</p></section>
+<section><h2>Pulsa en el hueco</h2><p>Avanza de un salto sin arrastrar. Por eso no hacen falta las flechas.</p></section>
+<section><h2>Más fácil de acertar</h2><p>Ocupa 16 px y ningún botón queda pegado: cumple el tamaño que pide la WCAG 2.2 AA.</p></section>
+<section><h2>Dónde no cambia</h2><p>En el móvil siguen las del sistema. En Firefox solo cambian el color y el grosor.</p></section>
+</div>
+</main><script>{
+const $=s=>document.querySelector(s),root=document.documentElement;
+const G=[['Tui','--g2',['Paseo da Corredoira','Rúa Tide','Praza do Concello'],16],['A Raia','--g3',['Ponte Internacional','Fortaleza de Valença','Monte Aloia'],24],['Ría de Vigo','--g5',['Bouzas','Teis','Berbés'],36]];
+const html='<div class="panel">'+G.map(([n,c,s,r])=>`<div style="--c:var(${c})"><h3><i></i>${n}</h3><div class="row" tabindex="0" role="region" aria-label="Calles de ${n}">${s.map(x=>`<article class="deed"><header><b>${x}</b></header><p>Cobra ahora<strong>${r} ptas</strong>Sin casiñas</p></article>`).join('')}</div></div>`).join('')+'</div>';
+document.querySelectorAll('.box').forEach(b=>b.innerHTML=html);
+const group=(el,key,opts)=>{const draw=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.value===root.dataset[key]));
+el.innerHTML=opts.map(([v,t])=>`<button id="${key}-${v}" value="${v}">${t}</button>`).join('');
+el.onclick=e=>{const b=e.target.closest('button');if(b){root.dataset[key]=b.value;draw()}};draw()};
+if(matchMedia('(prefers-color-scheme: dark)').matches)root.dataset.mode='dark';
+group($('#skins'),'skin',[['tradicional','Tradicional'],['casina','Casiña'],['burbuja','Burbuja'],['rua','Rúa']]);
+group($('#modes'),'mode',[['light','Claro'],['dark','Oscuro']]);
+}</script></body></html>

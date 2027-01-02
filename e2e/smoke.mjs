@@ -1175,7 +1175,8 @@ log('game created on the USC board');
   await badge.waitFor({ state: 'detached' });
   await bea.page.getByRole('button', { name: 'Añadir bot' }).click();
   await badge.waitFor();
-  assert(await bea.page.getByRole('button', { name: 'Empezar partida' }).isEnabled(), 'a person and a bot can start');
+  // a person and a bot can start. It waits: the button is off while the bot is being saved, and its badge can come first
+  await bea.page.getByRole('button', { name: 'Empezar partida' }).click({ trial: true, timeout: 10000 });
   log('lobby: a bot added, taken out and added again');
 }
 

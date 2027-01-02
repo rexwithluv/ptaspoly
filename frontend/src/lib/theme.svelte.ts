@@ -70,11 +70,11 @@ export function highContrast(): boolean {
   return ui.contrast || !!moreContrast?.matches;
 }
 
-/** The look a board gives to the whole page while one of its games is open (#251); null: yours. */
-let boardSkin: string | null = null;
-export function wearBoardSkin(skin: string | null) {
-  if (skin === boardSkin) return;
-  boardSkin = skin;
+/** The colours a board gives to the whole page while one of its games is open (#251); null: your theme's. */
+let boardLook: string | null = null;
+export function wearBoardLook(look: string | null) {
+  if (look === boardLook) return;
+  boardLook = look;
   applyTheme();
 }
 
@@ -95,9 +95,11 @@ export const season = (): Season | null => (ui.festive ? seasonOf(today) : null)
 
 export function applyTheme() {
   const root = document.documentElement;
-  // a board's look is one and the same for everyone, and it is always night there
-  root.dataset.skin = boardSkin ?? ui.theme;
-  root.dataset.mode = boardSkin ? 'dark' : resolvedMode();
+  // a board changes only the colours (themes/boards.css), and it is always night there: the shapes and the letters are your theme's
+  root.dataset.skin = ui.theme;
+  root.dataset.mode = boardLook ? 'dark' : resolvedMode();
+  if (boardLook) root.dataset.look = boardLook;
+  else delete root.dataset.look;
   root.dataset.motion = ui.motion;
   root.dataset.text = ui.text;
   root.dataset.contrast = highContrast() ? 'more' : 'normal';

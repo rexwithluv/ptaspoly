@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const css = ['themes', 'boards'].map((f) => readFileSync(new URL(`../frontend/src/lib/themes/${f}.css`, import.meta.url), 'utf8').replace(/^@import .*$/gm, '')).join('\n');
-const SKINS = ['tradicional', 'casina', 'burbuja', 'rua', 'boyberry']; // the last one is the look of its board, always dark
-const MODES = ['light', 'dark'];
+const SKINS = ['tradicional', 'casina', 'burbuja', 'rua'];
+const MODES = ['light', 'dark', 'boyberry']; // the last one: the colours of that board on top of the theme, always dark
 // [foreground, background, minimum ratio, what it is]
 const TEXT = 4.5, UI = 3;
 const PAIRS = [
@@ -67,12 +67,14 @@ const AAA = 7;
 const STRONG = new Set(['--text', '--muted', '--link']);
 for (const contrast of ['normal', 'more']) {
 for (const skin of SKINS) {
-  for (const mode of skin === 'boyberry' ? ['dark'] : MODES) {
+  for (const mode of MODES) {
     const pairs = contrast === 'more' ? PAIRS.map((p) => (STRONG.has(p[0]) && p[2] === TEXT ? [p[0], p[1], AAA, `${p[3]} (high contrast)`, p[4]] : p)) : PAIRS;
     const rows = await page.evaluate(({ skin, mode, contrast, pairs }) => {
       const root = document.documentElement;
       root.dataset.skin = skin;
-      root.dataset.mode = mode;
+      root.dataset.mode = mode === 'boyberry' ? 'dark' : mode;
+      if (mode === 'boyberry') root.dataset.look = mode;
+      else delete root.dataset.look;
       root.dataset.contrast = contrast;
       const plain = document.createElement('div');
       document.body.append(plain);

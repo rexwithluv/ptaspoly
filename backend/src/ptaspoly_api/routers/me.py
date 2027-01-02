@@ -175,6 +175,7 @@ class UiPrefs(BaseModel):
     dark: Literal["auto", "light", "dark"] = "auto"
     speed: Literal["normal", "slow", "step"] = "normal"  # "step": wait for a tap after each move
     auto_end: bool = False  # end the turn by itself when there is nothing left to decide
+    shortcuts: bool = True  # play with the keyboard (#446): space, Enter, numbers and letters
     narrator: bool = False  # narrator mode (#57), off by default
     narrator_voice: bool = False  # read the narration aloud
     text: Literal["normal", "large", "xlarge"] = "normal"  # text size (#79)

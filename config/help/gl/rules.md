@@ -144,7 +144,13 @@ Na lista de partidas abertas vese cales ten activadas cada sala.
 - En Axustes podes poñer **música de fondo** (vén apagada) e escoller o seu volume: no inicio e nos menús soa unha tranquila; na partida, a do seu taboleiro, que cambia mentres estás de Cruising, na Noite de farolas, mentres rezas, cunha poxa que aínda non contestaches e ao final. Un taboleiro pode traer ademais as súas propias pistas para calquera deses momentos: se son varias, soan ao chou. Só soa coa app diante e cala se quitas os sons.
 
 ## No ordenador
-- A **barra espazadora** tira os dados cando che toca. No chat, ou se estás a escribir, só escribe un espazo.
+- Podes xogar a túa quenda **co teclado**: cada botón di a súa tecla.
+  - **Espazo** tira os dados e pecha as cartas.
+  - **1** e **2** escollen: mercar ou poxar, pagar o taxi ou usar a carta. Nunha débeda, cada número é unha propiedade.
+  - **Intro** confirma: poxar, pagar ou rematar a quenda. **Escape** volve atrás.
+  - Nunha poxa, **↑** e **↓** cambian a cifra de dez en dez e **P** pasa.
+  - Nunha débeda, **B** déixallo ao banco e **E** é «Fágoo eu».
+- No chat, ou se estás a escribir, as teclas só escriben. Apáganse en Axustes, «Ao xogar».
 
 ## No móbil
 ![No móbil, o diñeiro de cada quen está baixo o taboleiro, a xogada principal nunha barra fixa e as seccións en lapelas abaixo](fig:movil)

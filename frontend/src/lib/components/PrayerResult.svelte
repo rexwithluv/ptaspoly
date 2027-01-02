@@ -5,6 +5,8 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { idolName, prayerIcon, type Idol } from '$lib/prayer';
   import { play } from '$lib/sound';
+  import { ui } from '$lib/theme.svelte';
+  import KeyHint from './KeyHint.svelte';
 
   let { heard, amount, find, to, idol, two = false, quip = null, onclose }: {
     heard: boolean; amount: number; find: string; to: string | null;
@@ -22,13 +24,13 @@
   });
 </script>
 
-<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="pray-result-title">
+<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="pray-result-title" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && onclose()}>
   <div class="card dialog stack result">
     <Icon name={prayerIcon(idol)} size="5em" />
     <h2 id="pray-result-title">{t(two ? `pray.two.${key}.title` : `pray.${key}.title`, { idol: idolName(idol) })}</h2>
     {#if quip}<p class="quip">{quip}</p>{/if}
     <p>{t(quip && !heard ? 'pray.two.silent.body' : `pray.${key}.body`, { amount, to, find })}</p>
-    <button bind:this={ok} onclick={onclose}>{t(`pray.${key}.ok`)}</button>
+    <button bind:this={ok} onclick={onclose}>{t(`pray.${key}.ok`)}{#if ui.shortcuts}<KeyHint k="Space" />{/if}</button>
   </div>
 </div>
 

@@ -25,6 +25,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ### Para quien administra
 
 - API: `standings.reason` y el evento `game_finished` pueden traer un motivo nuevo, `only_bots`. `ended_by_admin` queda solo para las partidas que terminas desde el panel.
+## [Sin publicar]
+
+- **Las cartas se cierran con el teclado.** Cuando sale una carta de Suerte o de Tesoro Público, pulsa espacio, Intro o Escape para seguir, sin ir a por el ratón. Mientras se da la vuelta no se cierra, para que te dé tiempo a verla.
+- **Juega tu turno entero con el teclado.** En el ordenador, cada botón dice su tecla: espacio tira los dados, 1 y 2 eligen (comprar o subastar, pagar el taxi o usar la carta), Intro confirma (pujar, pagar o terminar turno) y Escape vuelve. En una subasta, P es pasar; en una deuda, B se lo deja al banco. Si no las quieres, apágalas en Ajustes, «Al jugar».
+
+### Para quien administra
+
+- API: `ui_prefs.shortcuts` guarda si cada persona juega con las teclas (encendido de serie).
 
 ## [v3.4.0] — 2027-01-02
 

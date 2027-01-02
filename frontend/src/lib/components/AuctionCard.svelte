@@ -1,5 +1,9 @@
 <script lang="ts">
   import { api, ApiError } from '$lib/api';
+  import { tick } from 'svelte';
+  import { keyName } from '$lib/keys';
+  import { ui } from '$lib/theme.svelte';
+  import KeyHint from './KeyHint.svelte';
   import { bidCheck, quickBids, stepBid } from '$lib/auction';
   import { askConfirm } from '$lib/confirm.svelte';
   import { errorMessage, formatDateTime, loc, t } from '$lib/i18n/index.svelte';
@@ -17,7 +21,7 @@
    * amount with − / + (10 at a time; hold to go faster; arrow keys too, and Intro bids).
    */
   /** `line`: one of several, as a line of their list (AuctionList) instead of a card of its own */
-  let { auction, game, board, onchanged, line = false, open = $bindable(false) }: { auction: Auction; game: Game; board: Board; onchanged: (g: Game) => void; line?: boolean; open?: boolean } = $props();
+  let { auction, game, board, onchanged, line = false, now = false, onopened, open = $bindable(false) }: { auction: Auction; game: Game; board: Board; onchanged: (g: Game) => void; line?: boolean; /** open it right away, to go on with the keyboard */ now?: boolean; onopened?: () => void; open?: boolean } = $props();
   const square = $derived(board.squares.find((s) => s.id === auction.square));
   const me = $derived(game.participants.find((p) => p.is_me));
   /** a practice game has no clock: it closes with your answer */
@@ -33,10 +37,24 @@
   const chosen = $derived(quick.find((q) => q.amount === check.value && !check.problem)?.amount ?? null);
   const id = $derived(`bid-${auction.key}`);
 
-  function start() {
+  /** opened with the keyboard, its field takes the focus; with a finger it would bring up the phone's keyboard */
+  function start(keyboard = false) {
     const initial = auction.my_bid?.amount ?? Math.round((price || 100) * 0.6 / 5) * 5;
     typed = String(Math.max(min, Math.min(myCash, initial)));
     open = true;
+    if (keyboard) tick().then(() => (document.getElementById(id) ?? box?.querySelector<HTMLElement>('.pass'))?.focus());
+  }
+  $effect(() => {
+    if (!now || !me) return;
+    onopened?.();
+    if (!answered && !open) start(true);
+  });
+  let box: HTMLElement | undefined = $state();
+  /** the initial of «Pasar», anywhere in the form, also in the field: it only takes figures */
+  function letters(e: KeyboardEvent) {
+    if (!open || busy || !ui.shortcuts || keyName(e) !== t('key.pass')) return;
+    e.preventDefault();
+    send(null);
   }
 
   // − / +: one step per click (also from the keyboard or a screen reader); held down with a finger
@@ -91,7 +109,8 @@
   }
 </script>
 
-<div class="auction" class:card={!line} class:line class:answered>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div bind:this={box} onkeydown={letters} class="auction" class:card={!line} class:line class:answered>
   {#if line}
     <div class="one">
       <span class="what"><span class="sq"><RichText text={CHIP(auction.square)} {board} /></span>
@@ -100,7 +119,7 @@
       {:else if price}<span class="small muted num state">{t('common.pesetas', { n: price })}</span>{/if}
       </span>
       {#if me && !open}
-        <button class="small" class:secondary={answered} onclick={start}
+        <button class="small" class:secondary={answered} onclick={(e) => start(e.detail === 0)}
           aria-label="{answered ? t('auction.change_short') : t('auction.your_bid')}: {square ? loc(square.name) : ''}">{answered ? t('auction.change_short') : t('auction.your_bid')}</button>
       {/if}
     </div>
@@ -135,7 +154,7 @@
       <div class="stepper">
         <button type="button" class="secondary" aria-label={t('auction.less')} disabled={busy}
           onclick={() => tap(-10)} onpointerdown={() => hold(-10)} onpointerup={release} onpointerleave={release} onpointercancel={release}>−</button>
-        <input {id} class="num" inputmode="numeric" enterkeyhint="send" autocomplete="off" bind:value={typed} onkeydown={keys}
+        <input {id} class="num" inputmode="numeric" enterkeyhint="send" autocomplete="off" bind:value={typed} onkeydown={keys} aria-keyshortcuts={ui.shortcuts ? `Enter ${t('key.pass')}` : undefined}
           aria-invalid={check.problem ? 'true' : undefined} aria-describedby="{id}-err {id}-left" />
         <button type="button" class="secondary" aria-label={t('auction.more')} disabled={busy}
           onclick={() => tap(10)} onpointerdown={() => hold(10)} onpointerup={release} onpointerleave={release} onpointercancel={release}>+</button>
@@ -146,12 +165,12 @@
       <p class="small">{t('auction.cannot', { n: min })}</p>
     {/if}
     <div class="row">
-      {#if myCash >= min}<button class="small" disabled={busy || !!check.problem} onclick={() => send(check.value)}>{check.problem ? t('auction.your_bid') : t('auction.bid', { n: check.value })}</button>{/if}
-      <button class="small secondary" disabled={busy} onclick={() => send(null)}>{t('auction.pass')}</button>
+      {#if myCash >= min}<button class="small" disabled={busy || !!check.problem} onclick={() => send(check.value)} aria-keyshortcuts={ui.shortcuts ? 'Enter' : undefined}>{check.problem ? t('auction.your_bid') : t('auction.bid', { n: check.value })}{#if ui.shortcuts}<KeyHint k="Enter" />{/if}</button>{/if}
+      <button class="small secondary pass" disabled={busy} onclick={() => send(null)} aria-keyshortcuts={ui.shortcuts ? t('key.pass') : undefined}>{t('auction.pass')}{#if ui.shortcuts}<KeyHint k={t('key.pass')} />{/if}</button>
       <button class="small quiet" onclick={() => (open = false)}>{t('common.close')}</button>
     </div>
   {:else if me && !line}
-    <button class="small" class:secondary={answered} onclick={start}>
+    <button class="small" class:secondary={answered} onclick={(e) => start(e.detail === 0)}>
       {answered ? t('auction.change') : t('auction.your_bid')}
     </button>
   {/if}

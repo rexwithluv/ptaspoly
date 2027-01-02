@@ -11,7 +11,7 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
-## [Sin publicar]
+## [v3.3.1] — 2027-01-02
 
 - **Lo que escribes en el buzón no da error nunca por culpa del aviso.** Podía pasar, muy de vez en cuando, si dos personas escribían justo a la vez. Lo mismo con las denuncias y las solicitudes de acceso.
 

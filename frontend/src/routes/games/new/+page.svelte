@@ -25,6 +25,8 @@
     squares: { type: string; group: string | null; name: Record<string, string> }[];
     /** the jails to choose from (#294): the board's own first, with no id; some boards have only that one */
     jails: { id: string | null; name: Record<string, string>; help: Record<string, string> | null; tone?: Tone | null; corners: { icon: string | null; short: Record<string, string> }[] }[];
+    /** what comes ticked with this board (#445) */
+    starts: { jail: string | null; divine_pardon: boolean; streetlights: boolean };
   };
   let all = $state<BoardOption[]>([]);
   // «Ocultar lo +18» (#23), unless you come from that board or from a game on it
@@ -35,13 +37,15 @@
   let timeout = $state(1440);
   let maxRounds = $state<number | null>(null);
   let cash = $state(1500);
-  let streetlights = $state(false);
+  // the streetlights, the pardon and the jail come as each board has them (#445), until you touch them:
+  // from then on, what you chose stays, whatever board you change to. In a rematch, the old game's
+  let lampsPick = $state<boolean | null>(null);
+  let pardonPick = $state<boolean | null>(null);
   // with the streetlights on: only when broke (as always) or, once, whenever you like
   let lampsAnytime = $state(false);
-  let divinePardon = $state(false);
   let gifts = $state(false);
-  // the jail (#294): what it is called and looks like; null is the board's own
-  let jailId = $state<string | null>(null);
+  // the jail (#294): what it is called and looks like; null is the board's own, undefined the one it starts with
+  let jailPick = $state<string | null | undefined>(undefined);
   let isPublic = $state(false);
   // friends seated straight away (#26): at most the free seats of a new room
   const MAX_FRIENDS = 5;
@@ -51,8 +55,8 @@
   let bots = $state(0);
   let error = $state<string | null>(null);
   let busy = $state(false);
-  const TIMEOUTS = [60, 240, 720, 1440, 2880, 4320];
-  const ROUNDS = [10, 15, 20, 30, 50];
+  const TIMEOUTS = [15, 30, 60, 240, 720, 1440, 2880, 4320];
+  const ROUNDS = [10, 15, 20, 30, 40, 50];
 
   // «¡Revancha!» arrives with ?revancha=<game>: the form starts as that game was, and instead of
   // friends it offers the people who played it (all ticked; untick whoever should not come)
@@ -81,11 +85,11 @@
       timeout = s.turn_timeout_minutes ?? 1440;
       cash = (r.starting_cash as number) ?? 1500;
       maxRounds = (r.max_rounds as number | null) ?? null;
-      streetlights = !!r.streetlights;
+      lampsPick = !!r.streetlights;
       lampsAnytime = !!r.streetlights_anytime;
-      divinePardon = !!r.divine_pardon;
+      pardonPick = !!r.divine_pardon;
       gifts = r.two_sided_trades === false;
-      jailId = (s as { jail?: string | null }).jail ?? null;
+      jailPick = (s as { jail?: string | null }).jail ?? null;
       isPublic = !!g.public;
       comers = others.map((p) => p.id);
     } catch (err) {
@@ -128,7 +132,8 @@
         method: 'POST',
         body: prev
           ? { name, board_id: boardId, public: isPublic, invite: comers, friends: picked, bots,
-              settings: { ...prev, turn_timeout_minutes: timeout, jail: jail?.id ?? null, rules: { ...prev.rules, ...rules } } }
+              // at another pace, how long an auction waits is the new pace's
+              settings: { ...prev, ...(prev.turn_timeout_minutes === timeout ? {} : { auction_hours: undefined }), turn_timeout_minutes: timeout, jail: jail?.id ?? null, rules: { ...prev.rules, ...rules } } }
           : { name, board_id: boardId, public: isPublic, friends: picked, bots, settings: { turn_timeout_minutes: timeout, jail: jail?.id ?? null, rules } }
       });
       goto(`${base}/games/${g.id}`);
@@ -138,11 +143,12 @@
       busy = false;
     }
   }
-  const label = (m: number) => (m < 1440 ? t('new.hours', { n: m / 60 }) : t('new.days', { n: m / 1440 }));
+  const label = (m: number) => (m < 60 ? t('new.minutes', { n: m }) : m < 1440 ? t('new.hours', { n: m / 60 }) : t('new.days', { n: m / 1440 }));
 
-  // «Ritmo»: three presets for the time per turn and the rounds; «by hand» keeps every value
+  // «Ritmo»: four presets for the time per turn and the rounds; «by hand» keeps every value
   const PACES = [
-    { id: 'fast', timeout: 60, rounds: 20 },
+    { id: 'faster', timeout: 15, rounds: 40 },
+    { id: 'fast', timeout: 60, rounds: null },
     { id: 'normal', timeout: 1440, rounds: null },
     { id: 'calm', timeout: 2880, rounds: null }
   ] as const;
@@ -157,7 +163,13 @@
 
   const chosenBoard = $derived(boards.find((b) => b.id === boardId));
   // one this board does not have gives way to the board's own, and comes back with the board
-  const jail = $derived(chosenBoard?.jails.find((j) => j.id === jailId) ?? chosenBoard?.jails[0]);
+  const jailOf = (b: BoardOption) => b.jails.find((j) => j.id === (jailPick === undefined ? b.starts.jail : jailPick)) ?? b.jails[0];
+  const lampsOf = (b: BoardOption) => lampsPick ?? b.starts.streetlights;
+  const jail = $derived(chosenBoard && jailOf(chosenBoard));
+  const streetlights = $derived(!!chosenBoard && lampsOf(chosenBoard));
+  const divinePardon = $derived(pardonPick ?? !!chosenBoard?.starts.divine_pardon);
+  /** the one it starts with goes first */
+  const jails = $derived(chosenBoard ? [...chosenBoard.jails].sort((a, b) => Number(b.id === chosenBoard.starts.jail) - Number(a.id === chosenBoard.starts.jail)) : []);
   const tone = $derived(chosenBoard ? toneOf(chosenBoard, jail, streetlights) : null);
   const toneWhy = $derived(tone?.why === 'jail' && jail ? loc(jail.name) : tone?.why === 'streetlights' ? t('new.streetlights') : null);
   const ruleNames = $derived([
@@ -175,7 +187,7 @@
     chosenBoard ? t('new.sum_board', { board: loc(chosenBoard.name), cash }) : '',
     t('new.sum_pace', { time: label(timeout), rounds: maxRounds }),
     ruleNames.length ? t('new.sum_rules', { list: ruleNames.join(', ') }) : t('new.sum_no_rules'),
-    jail?.id ? t('new.sum_jail', { name: loc(jail.name) }) : '',
+    jail && jails.length > 1 ? t('new.sum_jail', { name: loc(jail.name) }) : '',
     (isPublic ? t('new.who_anyone') : t('new.who_link')) + (invited.length ? ' · ' + t('new.sum_invites', { names: invited.join(', ') }) : '') + (botsIn ? ' · ' + t('new.sum_bots', { n: botsIn }) : '')
   ].filter(Boolean));
 </script>
@@ -200,7 +212,7 @@
                 <span class="preview"><BoardPreview squares={b.squares} groups={b.groups} emblem={b.emblem} board={b.id} /></span>
                 <span class="info">
                   <strong>{loc(b.name)}</strong>
-                  {#if b.tone}<ToneBadge tone={toneOf(b, b.jails.find((j) => j.id === jailId), streetlights).tone ?? b.tone} />{/if}
+                  {#if b.tone}<ToneBadge tone={toneOf(b, jailOf(b), lampsOf(b)).tone ?? b.tone} />{/if}
                   <span class="muted small">{t('new.board_info', { n: b.size, min: b.price_min, max: b.price_max })}</span>
                   <span class="muted small sample">{streets(b).slice(0, 4).join(' · ')}…</span>
                 </span>
@@ -218,28 +230,28 @@
         <legend><h2>{t('new.house_rules')}</h2></legend>
         <div class="rule-list">
           <div class="rule-wrap">
-            <label class="check rule"><input type="checkbox" bind:checked={streetlights} aria-describedby="streetlights-help" onchange={() => streetlights && play('night')} />
+            <label class="check rule"><input type="checkbox" checked={streetlights} aria-describedby="streetlights-help" onchange={(e) => { if ((lampsPick = e.currentTarget.checked)) play('night'); }} />
               <span><strong><span class="rule-ico night" class:on={streetlights}><Icon name="night" /></span> {t('new.streetlights')}</strong><span class="small muted block" id="streetlights-help">{t('new.streetlights_help')}</span></span></label>
             {#if streetlights}
               <label class="check rule sub-rule"><input type="checkbox" bind:checked={lampsAnytime} aria-describedby="lamps-help" />
                 <span><strong>{t('new.streetlights_anytime_check')}</strong><span class="small muted block" id="lamps-help">{t('new.streetlights_anytime_help')}</span></span></label>
             {/if}
           </div>
-          <label class="check rule"><input type="checkbox" bind:checked={divinePardon} aria-describedby="pardon-help" onchange={() => divinePardon && play('pray')} />
+          <label class="check rule"><input type="checkbox" checked={divinePardon} aria-describedby="pardon-help" onchange={(e) => { if ((pardonPick = e.currentTarget.checked)) play('pray'); }} />
             <span><strong><span class="rule-ico pray" class:on={divinePardon}><Icon name="pray" /></span> {t('new.divine_pardon')}</strong><span class="small muted block" id="pardon-help">{t('new.divine_pardon_help')}</span></span></label>
           <label class="check rule"><input type="checkbox" bind:checked={gifts} aria-describedby="gifts-help" />
             <span><strong><span class="rule-ico"><Icon name="swap" /></span> {t('new.gifts')}</strong><span class="small muted block" id="gifts-help">{t('new.gifts_help')}</span></span></label>
         </div>
         </fieldset>
-        {#if chosenBoard && chosenBoard.jails.length > 1}
+        {#if jails.length > 1}
           <fieldset class="jails" aria-describedby="jail-help">
             <legend>{t('new.jail')}</legend>
             <p class="small muted" id="jail-help">{t('new.jail_help')}</p>
             <div class="jail-row">
-              {#each chosenBoard.jails as j (j.id)}
-                <label class="jail choice" class:on={jail?.id === j.id}><input type="radio" name="jail" checked={jail?.id === j.id} onchange={() => (jailId = j.id)} />
+              {#each jails as j (j.id)}
+                <label class="jail choice" class:on={jail?.id === j.id}><input type="radio" name="jail" checked={jail?.id === j.id} onchange={() => (jailPick = j.id)} />
                   <Icon name={j.corners[0].icon ?? 'lamp'} size="28px" />
-                  <span><strong>{loc(j.name)}</strong><span class="small muted block">{j.help ? loc(j.help) : t('new.jail_own')}</span></span></label>
+                  <span><strong>{loc(j.name)}</strong><span class="small muted block">{j.help ? loc(j.help) : t(j.tone === 'spicy' ? 'new.jail_spicy' : 'new.jail_own')}</span></span></label>
               {/each}
             </div>
             {#if jail}
@@ -397,7 +409,7 @@
   .chip .names { display: grid; min-width: 0; line-height: 1.15; }
   .chip .names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .seg label { position: relative; display: grid; justify-items: center; text-align: center; gap: 0; padding: 8px 4px; min-height: 48px; cursor: pointer; }
   .seg label .small { line-height: 1.2; }
   details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; list-style: none; }

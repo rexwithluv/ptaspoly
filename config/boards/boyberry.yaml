@@ -7,6 +7,7 @@ version: 1
 voice: boyberry
 emblem: berry
 tone: adult
+starts: { divine_pardon: true, streetlights: true }
 # leaving Cruising, one time in ten you run into Trakatrá: a tip from the bank and, half the times, a
 # drink (half the next rent). It is a surprise: neither the API nor the help tell
 encounter:

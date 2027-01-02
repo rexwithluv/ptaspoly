@@ -4,7 +4,7 @@ from .actions import SYSTEM_PLAYER, Action, ActionType, Bid, Event, InvalidActio
 from .board import Board, SquareType
 from .bot_trades import bot_accepts, bot_counter, bot_proposal, suggest_trade
 from .bots import bot_action, bot_bid
-from .config_loader import list_boards, list_jails, load_board, with_jail
+from .config_loader import list_boards, list_jails, load_board, starting_board, with_jail
 from .dice import Dice, FixedDice, SecureDice, SeededDice
 from .engine import (
     ActionResult,
@@ -54,6 +54,7 @@ __all__ = [
     "list_boards",
     "list_jails",
     "load_board",
+    "starting_board",
     "with_jail",
     "max_raisable",
     "mortgage_interest",

@@ -203,6 +203,15 @@ class Encounter(BaseModel):
     drink_one_in: int = Field(gt=0)  # of the encounters: half the next rent
 
 
+class Starts(BaseModel):
+    """What «Nueva partida» has ticked when you choose this board. Only a start: whoever creates the
+    game changes it, and the API does not apply it by itself."""
+
+    jail: str | None = None  # one of config/jails.yaml; None is the board's own
+    divine_pardon: bool = False
+    streetlights: bool = False
+
+
 class Board(BaseModel):
     id: str
     version: int = 1
@@ -221,6 +230,7 @@ class Board(BaseModel):
     tone: Tone | None = None
     # a surprise on the way out of jail, only on the boards that have one. The API does not send it
     encounter: Encounter | None = None
+    starts: Starts = Field(default_factory=Starts)
     groups: list[ColorGroup]
     squares: list[Square]
     decks: dict[str, Deck] = Field(default_factory=dict)

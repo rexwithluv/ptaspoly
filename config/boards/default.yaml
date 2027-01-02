@@ -10,6 +10,9 @@
 #   ticket, train, bus, ferry, plane, tap, bulb, lamp, cunca, coffee, exam, cap, bottle, taxi).
 # - `tone`: who it is for, with its own jail: all, spicy or adult (+18). The jail chosen and the
 #   streetlights change it (backend services/tone.py, frontend lib/tone.ts).
+# - `starts`: what «Nueva partida» has ticked when this board is chosen: the jail (one of jails.yaml;
+#   without it, the board's own), `divine_pardon` and `streetlights`. It is only where the form starts:
+#   the rules of the games there are, and of the ones made through the API, do not change.
 # - Optional `voice`: how the app's texts talk on this board (default: Cruising, taxi, Salida; usc:
 #   «revisión», tasas, Matrícula). The texts are the «key@voice» entries in frontend/src/lib/i18n.
 # - Optional `emblem`: an icon of the app's sprite drawn in the middle of the little boards (the games
@@ -18,6 +21,7 @@ id: default
 version: 1
 emblem: church
 tone: spicy
+starts: { jail: grandma, divine_pardon: true }
 name: { es: "Diócesis Tui-Vigo", gl: "Diócese Tui-Vigo" }
 
 decks:

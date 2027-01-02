@@ -8,7 +8,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
-from ptaspoly_engine import list_boards, load_board
+from ptaspoly_engine import list_boards, starting_board
 
 from ..db import get_db
 from ..security import check_rate_limit, client_ip
@@ -30,7 +30,7 @@ def boards(request: Request, db: Session = Depends(get_db)):
     db.commit()
     cfg = get_settings()
     # a board that does not say who it is for stays inside, like the ones for adults
-    shown = [b for b in (load_board(cfg.config_dir, i) for i in list_boards(cfg.config_dir)) if b.tone in ("all", "spicy")]
+    shown = [b for b in (starting_board(cfg.config_dir, i) for i in list_boards(cfg.config_dir)) if b.tone in ("all", "spicy")]
     return [{
         "id": b.id, "name": b.name, "voice": b.voice, "emblem": b.emblem, "tone": b.tone,
         "groups": [{"id": g.id, "name": g.name, "color": g.color} for g in b.groups],

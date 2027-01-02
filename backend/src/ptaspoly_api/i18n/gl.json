@@ -2,6 +2,7 @@
   "your_turn.title": "¡Tócache!",
   "your_turn.body": "É a túa quenda en «{game}». Tes ata o {deadline}.",
   "turn_reminder.title": "Acábase o tempo",
+  "turn_reminder.minutes.body": "Quédanche uns {minutes} min para xogar en «{game}». Se non, xogaremos por ti (con prudencia galega).",
   "turn_reminder.body": "Quédanche unhas {hours} h para xogar en «{game}». Se non, xogaremos por ti (con prudencia galega).",
   "game_started.title": "¡Comeza a partida!",
   "game_started.body": "«{game}» comezou. Abre a app para ver a orde das quendas.",

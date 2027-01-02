@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer, selectinload
 
-from ptaspoly_engine import Dice, list_boards, list_jails, load_board, net_worth
+from ptaspoly_engine import Dice, list_boards, list_jails, load_board, net_worth, starting_board
 
 from ..db import get_db, utcnow
 from ..deps import get_dice
@@ -117,6 +117,7 @@ def boards(user: User = Depends(get_current_user)):
             "groups": [{"id": g.id, "color": g.color, "name": g.name} for g in board.groups],
             "squares": [{"type": s.type, "group": s.group, "name": s.name} for s in board.squares],
             "jails": _jails(cfg.config_dir, board),
+            "starts": board.starts,
         })
     # the default board first, then by name
     return sorted(result, key=lambda b: (not b["default"], b["name"].get("es", b["id"])))
@@ -125,11 +126,11 @@ def boards(user: User = Depends(get_current_user)):
 @router.get("/boards/{board_id}")
 def board_detail(board_id: str, user: User = Depends(get_current_user)):
     """One board in full for the «Boards» page: squares with their prices and rents, groups and cards.
-    The same shape as a game's board; the cards go in alphabetical order, never in a deck's order."""
+    The same shape as a game's board, with the jail it starts with; the cards go in alphabetical order, never in a deck's order."""
     cfg = get_settings()
     if board_id not in list_boards(cfg.config_dir):
         raise svc.error("board_not_found", status.HTTP_404_NOT_FOUND)
-    board = load_board(cfg.config_dir, board_id).model_dump(mode="json")
+    board = starting_board(cfg.config_dir, board_id).model_dump(mode="json")
     for deck in board["decks"].values():
         deck["cards"].sort(key=lambda c: (c["text"].get("es", ""), c["id"]))
     board["default"] = board_id == cfg.default_board

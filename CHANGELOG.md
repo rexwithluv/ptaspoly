@@ -13,7 +13,26 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [Sin publicar]
 
+### Nuevo
+
+- **«Muy rápida», para jugar del tirón.** Un ritmo nuevo al crear la partida: 15 minutos por turno y 40 rondas. «Rápida» sigue siendo de 1 hora por turno, pero ya no tiene límite de rondas.
+- **Cada tablero trae ya sus reglas marcadas.** El Perdón divino, en todos; la Noche de farolas, en el BoyBerry. Puedes quitarlas o poner otras, y lo que toques se queda aunque cambies de tablero.
+
+### Mejorado
+
+- **Diócesis Tui-Vigo, para todo el público.** Su cárcel es ahora la casa de la abuela. Cruising sigue ahí: elígela al crear la partida, que pasa a ser subidita de tono. Las partidas empezadas y sus revanchas no cambian.
+- **Los logros de la cárcel dicen que valen en todas,** no solo en Cruising.
 - **Las barras de desplazamiento van con tu tema.** En el ordenador eran grises, con flechas y fondo blanco. Ahora llevan los colores de cada tema, en claro y en oscuro, también las que van de lado en tus propiedades.
+
+### Arreglado
+
+- **El aviso de que se acaba el tiempo dice los minutos que quedan.** En las partidas rápidas ponía «unas 1 h» aunque faltara un cuarto de hora.
+
+### Para quien administra
+
+- API: cada tablero de `GET /api/boards` trae `starts`: la cárcel y las reglas con las que empieza «Nueva partida». Una partida creada por la API sin decirlas sigue como siempre. `GET /api/boards/{id}` y `GET /api/public/boards` enseñan el tablero con esa cárcel.
+- En las partidas con menos de una hora por turno, una subasta espera 1 hora como mucho, no 12 (`auction_hours`).
+
 ## [v3.5.0] — 2027-01-02
 
 - **Juega tu turno entero con el teclado.** En el ordenador, cada botón dice su tecla: espacio tira los dados, 1 y 2 eligen (comprar o subastar, pagar el taxi o usar la carta), Intro confirma (pujar, pagar o terminar turno) y Escape vuelve. En una subasta, P es pasar; en una deuda, B se lo deja al banco. Si no las quieres, apágalas en Ajustes, «Al jugar».

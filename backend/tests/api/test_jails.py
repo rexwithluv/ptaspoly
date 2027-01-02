@@ -61,3 +61,43 @@ def test_only_words_and_pictures_change(board_id):
         changed = [c.id for d in board.decks.values() for c, n in zip(d.cards, other.decks[d.id].cards, strict=True) if c.text != n.text]
         assert len(changed) == 4  # one that sends you there and one that gets you out, in each deck
         assert type(other).model_validate(other.model_dump()) == other
+
+
+def test_what_each_board_starts_with(register):
+    """«Nueva partida» comes with each board's own (#444, #445), and only the form: a game made without
+    saying the jail nor the rules is as always."""
+    c = register("Ana")
+    boards = {b["id"]: b for b in c.get(f"{API}/boards").json()}
+    assert {k: b["starts"] for k, b in boards.items()} == {
+        "default": {"jail": "grandma", "divine_pardon": True, "streetlights": False},
+        "usc": {"jail": None, "divine_pardon": True, "streetlights": False},
+        "boyberry": {"jail": None, "divine_pardon": True, "streetlights": True},
+    }
+    for b in boards.values():  # never one that the board does not have
+        assert b["starts"]["jail"] in [j["id"] for j in b["jails"]]
+    game = create(c).json()
+    assert game["board"]["jail"] is None and game["tone"] == "spicy"
+    assert not game["settings"]["rules"]["divine_pardon"] and "starts" not in game["board"]
+
+
+def test_a_board_is_shown_with_the_jail_it_starts_with(register):
+    c = register("Ana")
+    shown = c.get(f"{API}/boards/default").json()
+    assert shown["jail"] == "grandma" and shown["tone"] == "all" and corners(shown)[0]["icon"] == "pot"
+    assert c.get(f"{API}/boards/usc").json()["jail"] is None
+    assert c.get(f"{API}/boards/boyberry").json()["tone"] == "adult"
+
+
+def test_the_rematch_of_a_game_with_cruising_keeps_it(register, db):
+    c = register("Ana")
+    game = create(c).json()
+    db.execute(update(Game).where(Game.public_id == game["id"]).values(status="finished"))
+    db.commit()
+    again = c.post(f"{API}/games/{game['id']}/rematch").json()
+    assert again["board"]["jail"] is None and again["tone"] == "spicy"
+
+
+@pytest.mark.parametrize("minutes, given, hours", [(15, {}, 1), (60, {}, 12), (15, {"auction_hours": 5}, 5)])
+def test_in_a_very_fast_game_an_auction_waits_an_hour(register, minutes, given, hours):
+    game = create(register("Ana"), turn_timeout_minutes=minutes, **given).json()
+    assert game["settings"]["auction_hours"] == hours

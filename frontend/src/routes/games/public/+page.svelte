@@ -72,7 +72,7 @@
     const pick = [c[0], c[2] ?? c[1], c[4] ?? c[0], c[6] ?? c[3]].map((x) => x ?? 'var(--line)');
     return `conic-gradient(${pick[0]} 0 25%, ${pick[1]} 0 50%, ${pick[2]} 0 75%, ${pick[3]} 0)`;
   };
-  const turn = (m: number) => (m < 1440 ? t('public.turn_hours', { n: m / 60 }) : t('public.turn_days', { n: m / 1440 }));
+  const turn = (m: number) => (m < 60 ? t('public.turn_minutes', { n: m }) : m < 1440 ? t('public.turn_hours', { n: m / 60 }) : t('public.turn_days', { n: m / 1440 }));
   const ruleText = (r: Room, key: string) => (key === 'max_rounds' ? t('public.rule.max_rounds', { n: r.max_rounds }) : t(`public.rule.${key}`));
 </script>
 

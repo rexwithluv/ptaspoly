@@ -153,8 +153,9 @@ def board_emblem(game: Game) -> str | None:
 
 
 def public_board(board: dict[str, Any]) -> dict[str, Any]:
-    """A board as the app gets it: without the surprise it may keep (Board.encounter)."""
-    return {k: v for k, v in board.items() if k != "encounter"}
+    """A board as the app gets it: without the surprise it may keep (Board.encounter), nor what «Nueva
+    partida» starts with, which comes with the list of boards."""
+    return {k: v for k, v in board.items() if k not in ("encounter", "starts")}
 
 
 def game_board(game: Game) -> Board:
@@ -220,6 +221,9 @@ def create_game(
         board = with_jail(board, settings.jail, jails[settings.jail])
     if "autopilot_after_timeout" not in settings.model_fields_set:
         settings = settings.model_copy(update={"autopilot_after_timeout": True})
+    # a game played in one sitting («Muy rápida») cannot wait half a day for somebody's bid
+    if settings.turn_timeout_minutes < 60 and "auction_hours" not in settings.model_fields_set:
+        settings = settings.model_copy(update={"auction_hours": 1})
     # new games: no gifts, and God does not keep the last two waiting
     fresh = {k: True for k in ("two_sided_trades", "prayer_at_once_for_two") if k not in settings.rules.model_fields_set}
     if fresh:
@@ -230,7 +234,7 @@ def create_game(
         created_by=user.id,
         status="lobby",
         board_id=board_id,
-        board_snapshot=board.model_dump(mode="json"),
+        board_snapshot=board.model_dump(mode="json", exclude={"starts"}),
         settings=settings.model_dump(mode="json"),
         public=public,
     )
@@ -518,9 +522,10 @@ def send_reminders(db: Session, now: datetime | None = None, limit: int = 50) ->
     for game in games:
         current = next((p for p in game.participants if p.id == game.current_participant_id), None)
         if current and current.user_id and game.turn_deadline:
-            hours = max(1, round((game.turn_deadline - now).total_seconds() / 3600))
+            left = (game.turn_deadline - now).total_seconds() / 60
+            hours, minutes = max(1, round(left / 60)), max(1, round(left))
             enqueue(
-                db, current.user_id, "turn_reminder", _note_payload(game, hours=hours),
+                db, current.user_id, "turn_reminder", _note_payload(game, hours=hours, minutes=minutes),
                 f"turn_reminder:{game.id}:{game.turn_number}", game.id,
             )
         game.reminder_at = None

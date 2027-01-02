@@ -1092,14 +1092,29 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await ana.page.goto(`${BASE}/games/new`);
   await ana.page.getByLabel('Nombre de la partida').fill('Domingo en familia');
   const jails = ana.page.getByRole('group', { name: 'La cárcel de esta partida' });
-  assert(await jails.getByRole('radio', { name: /^Cruising/ }).isChecked(), 'Cruising, unless you say otherwise');
+  // each board comes with its own (#444, #445): grandma and the pardon in Tui-Vigo, for everyone
+  const pardon = ana.page.getByRole('checkbox', { name: /^Perdón divino/ });
+  const lamps = ana.page.getByRole('checkbox', { name: /^Noche de farolas/ });
+  const board = (name) => ana.page.getByRole('radio', { name }).check({ force: true });
+  const ticked = async () => [await pardon.isChecked(), await lamps.isChecked()].join();
+  assert(await jails.getByRole('radio', { name: /^Casa de la abuela/ }).isChecked(), 'grandma, unless you say otherwise');
+  assert((await ticked()) === 'true,false', 'Tui-Vigo: the pardon and no streetlights');
+  await board(/^BoyBerry/);
+  assert((await ticked()) === 'true,true', 'the BoyBerry: both');
+  await board(/^Campus/);
+  assert((await ticked()) === 'true,false' && await jails.getByRole('radio', { name: /^Revisión/ }).isChecked(), 'the USC: the exam review, and for everyone');
+  await pardon.uncheck();
+  await board(/^BoyBerry/);
+  assert((await ticked()) === 'false,true', 'what you touched stays; the rest, as the board has it');
+  await pardon.check();
+  await board(/^Diócesis/);
+  await jails.getByRole('radio', { name: /^Cruising/ }).check({ force: true });
   // who it is for (#23): it changes with the jail and the streetlights, and says why
   const sum = ana.page.locator('.sum');
   await sum.getByText('Subidito de tono').waitFor();
   await sum.getByText('por Cruising').waitFor();
   await jails.getByRole('radio', { name: /^Casa de la abuela/ }).check({ force: true });
   await sum.getByText('Para todo el público').waitFor();
-  const lamps = ana.page.getByRole('checkbox', { name: /^Noche de farolas/ });
   await lamps.check();
   await sum.getByText('por Noche de farolas').waitFor();
   await lamps.uncheck();

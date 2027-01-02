@@ -56,6 +56,16 @@ def list_jails(config_dir: Path | str, board_id: str) -> dict[str, Jail]:
     return {jail_id: Jail.model_validate(j) for jail_id, j in raw.get("jails", {}).items()}
 
 
+def starting_board(config_dir: Path | str, board_id: str) -> Board:
+    """The board as «Nueva partida» offers it, with its starting jail: to show it before playing. Its tone
+    is the one it has with that jail."""
+    board = load_board(config_dir, board_id)
+    if board.starts.jail is None:
+        return board
+    jail = list_jails(config_dir, board_id)[board.starts.jail]
+    return with_jail(board, board.starts.jail, jail).model_copy(update={"tone": jail.tone or board.tone})
+
+
 def with_jail(board: Board, jail_id: str, jail: Jail) -> Board:
     """A copy of the board with that jail: its two corners and the cards that send you there or get you out."""
     squares = [

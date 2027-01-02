@@ -1,9 +1,10 @@
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import func, select
 
 from ptaspoly_api.db import utcnow
-from ptaspoly_api.models import AccessRequest, Game, GameParticipant, Notification, TradeOfferRow
+from ptaspoly_api.models import AccessRequest, Game, GameParticipant, Notification, TradeOfferRow, User
 from ptaspoly_api.notifications.base import Delivery
 from ptaspoly_api.notifications.dispatcher import Dispatcher
 from ptaspoly_api.services.games import GameSettings, run_timeouts, send_reminders
@@ -107,6 +108,18 @@ def test_reminders(register, db):
     assert send_reminders(db) == 1
     assert db.scalar(select(Notification).where(Notification.kind == "turn_reminder"))
     assert send_reminders(db) == 0
+
+
+@pytest.mark.parametrize("left, said", [(4, "unos 4 min"), (15, "unos 15 min"), (70, "unas 1 h"), (360, "unas 6 h")])
+def test_a_reminder_says_the_time_there_is(register, db, left, said):
+    """With fifteen minutes a turn («Muy rápida»), «unas 1 h» would be a lie."""
+    gid, _, _ = setup_game(register)
+    game = db.scalar(select(Game).where(Game.public_id == gid))
+    game.reminder_at, game.turn_deadline = utcnow() - timedelta(seconds=1), utcnow() + timedelta(minutes=left)
+    db.commit()
+    send_reminders(db)
+    note = db.scalar(select(Notification).where(Notification.kind == "turn_reminder"))
+    assert said in Dispatcher(notifiers={}).build_message(note, db.get(User, note.user_id)).body
 
 
 def test_dispatcher_push_then_email_fallback(register, db, app):

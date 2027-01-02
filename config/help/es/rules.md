@@ -17,7 +17,7 @@ Compra calles, junta **grupos de color** y construye **casiñas** e **iglesias**
 3. **Si la calle está libre**, puedes comprarla con **Comprar**. Si no te interesa o no te llega el dinero, **sale a subasta** («Que se subaste»).
 4. **Termina el turno.** Antes, si quieres, construye, hipoteca o propón un trato.
 
-Si sacas **dobles**, vuelves a tirar. Pero con **tres dobles seguidos** te vas directamente a **Cruising**.
+Si sacas **dobles**, vuelves a tirar. Pero con **tres dobles seguidos** te vas directamente a **la cárcel** (Cruising, la casa de la abuela…).
 
 ## Calles, transportes y servicios
 - **Calles**: cobran el alquiler que pone su ficha. Es más alto cuanto más construyas en ellas.
@@ -41,7 +41,7 @@ Si sacas **dobles**, vuelves a tirar. Pero con **tres dobles seguidos** te vas d
 Cuando nadie compra una calle, sale a subasta.
 - Participa **todo el mundo**, también quien no la quiso comprar.
 - Cada cual **puja en secreto** o **pasa**. La puja mínima es de 10 ptas y puedes cambiarla hasta el cierre.
-- La subasta cierra al acabar su plazo (12 horas, salvo que la partida diga otra cosa), o antes si ya ha respondido todo el mundo. A quien está en automático o de vacaciones **no se le espera**, pero puede pujar mientras siga abierta.
+- La subasta cierra al acabar su plazo (12 horas, o 1 hora si la partida es «Muy rápida»), o antes si ya ha respondido todo el mundo. A quien está en automático o de vacaciones **no se le espera**, pero puede pujar mientras siga abierta.
 - Gana la puja más alta. **Con empate, gana quien pujó antes.** Si quien gana ya no tiene ese dinero, pasa a la siguiente puja.
 - Al cerrar se ven todas las pujas. Si nadie pujó, la calle sigue libre.
 
@@ -65,7 +65,9 @@ Si ni vendiéndolo todo llegas, es **bancarrota** y quedas fuera de la partida:
 - si debías a otra persona, se queda con tu dinero y tus calles (las casiñas vuelven al banco);
 - si debías al banco, tus calles vuelven a estar libres.
 
-## Cruising
+## La cárcel: Cruising y compañía
+Cada partida tiene la suya, y en todas **se entra y se sale igual**: solo cambian el nombre, los dibujos y las cartas. Aquí la contamos con Cruising:
+
 ![A Cruising se llega por la casilla, por una carta o con tres dobles seguidos; se sale pagando el taxi, usando la carta o sacando dobles](fig:cruising)
 
 Caes en Cruising si:
@@ -80,9 +82,12 @@ Para volver tienes tres opciones:
 
 Al **tercer intento** sin dobles pagas el taxi y sales igualmente. Mientras estás en Cruising **sigues cobrando** tus alquileres. Si solo caes en la casilla de Cruising, estás de visita: no pasa nada.
 
-Quien crea la partida puede cambiar Cruising por **la casa de la abuela** o por **la cárcel de siempre**, en «Reglas de la casa». Cambian el nombre, los dibujos y las cartas; se entra y se sale igual. En el BoyBerry siempre es Cruising.
+Quien crea la partida la elige en «Reglas de la casa». Si no toca nada, cada tablero trae una:
+- **Diócesis Tui-Vigo:** la casa de la abuela. También puede ser Cruising o la cárcel de siempre;
+- **Campus USC:** la Revisión de exámenes. También puede ser la casa de la abuela o la cárcel de siempre;
+- **BoyBerry:** siempre es Cruising.
 
-Cada tablero dice **para quién es**: «Para todo el público», «Subidito de tono» o «+18». El de Tui-Vigo es subidito de tono por Cruising; con otra cárcel es para todo el público. La Noche de farolas sube el tono de cualquiera, y el BoyBerry es siempre +18. En Ajustes puedes **ocultar lo +18**.
+Cada tablero dice **para quién es**: «Para todo el público», «Subidito de tono» o «+18». Tui-Vigo y el Campus son para todo el público; Tui-Vigo se vuelve subidito de tono si eliges Cruising. La Noche de farolas sube el tono de cualquiera, y el BoyBerry es siempre +18. En Ajustes puedes **ocultar lo +18**.
 
 ## Tratos
 ![Ana ofrece una calle y Bea da dinero; Bea tiene dos días para aceptar, hacer una contraoferta o rechazar](fig:tratos)
@@ -122,6 +127,8 @@ Si quien crea la partida la activa, **una vez por partida**, ante una deuda que 
 - En el historial queda lo que hiciste en cada situación.
 
 ## Otras reglas que puede elegir quien crea la partida
+El **Perdón divino** viene marcado en todos los tableros, y la **Noche de farolas**, en el BoyBerry. Se pueden cambiar antes de crear la partida.
+- **Ritmo**: cuánto tiempo hay para cada turno. «Muy rápida» son 15 minutos y 40 rondas, para jugarla del tirón; «Rápida», 1 hora; «Normal», 1 día, y «Tranquila», 2 días, las tres sin límite de rondas. También se ajusta a mano.
 - **Límite de rondas**: al llegar al límite, gana quien tenga más patrimonio.
 - **Edificios limitados**: el banco solo tiene 32 casiñas y 12 iglesias (o pisos universitarios) para toda la partida.
 
@@ -174,7 +181,7 @@ Cada partida tiene un chat para hablar entre quienes jugáis.
 Al crear una sala eliges el tablero: **Diócesis Tui-Vigo**, **Campus USC (Santiago)** o **BoyBerry**. Todos tienen los mismos precios y alquileres. Cambian los lugares, las cartas y el nombre de algunas casillas. En el Campus, por ejemplo:
 - la iglesia es el **piso universitario**;
 - la Salida es la **Matrícula**;
-- Cruising es la **Revisión de exámenes**;
+- la cárcel es la **Revisión de exámenes**;
 - el Tesoro Público son las **Becas**;
 - la Suerte es el **Botellón**, que puede salir bien o mal.
 

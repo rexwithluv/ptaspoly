@@ -10,8 +10,9 @@ def test_the_boards_without_an_account(client):
     assert r.status_code == 200, r.text
     boards = r.json()
     assert [b["id"] for b in boards] == ["default", "usc"]  # the default one first
-    assert {b["id"]: b["tone"] for b in boards} == {"default": "spicy", "usc": "all"}
+    assert {b["id"]: b["tone"] for b in boards} == {"default": "all", "usc": "all"}
     assert len(boards[0]["squares"]) == 40
+    assert "Casa de la abuela" in r.text and "Cruising" not in r.text  # with the jail it starts with
     assert set(boards[0]["squares"][1]) == {"id", "type", "group", "name", "short", "price", "icon"}
 
 

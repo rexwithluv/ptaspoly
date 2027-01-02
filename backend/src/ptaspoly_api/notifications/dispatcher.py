@@ -232,6 +232,7 @@ class Dispatcher:
             "game": p.get("game_name", ""),
             "winner": p.get("winner_name") or "—",
             "hours": p.get("hours", ""),
+            "minutes": p.get("minutes", ""),
             "deadline": self._format_deadline(p.get("deadline"), loc),
             "from": p.get("from_name") or "—",
             "to": p.get("to_name") or "—",
@@ -249,6 +250,8 @@ class Dispatcher:
         elif kind in ("come_back", "autopilot_reminder"):
             kind = f"{kind}.{p.get('variant', 1)}"
         title = t(loc, f"{kind}.title")
+        if kind == "turn_reminder" and p.get("minutes", 60) < 55:  # «unas 1 h» would be too much time
+            kind = "turn_reminder.minutes"
         body = t(loc, f"{kind}.body", **params)
         url = f"{base}/games/{p['game_public_id']}" if p.get("game_public_id") else f"{base}/"
         if note.kind in FRIEND_KINDS:

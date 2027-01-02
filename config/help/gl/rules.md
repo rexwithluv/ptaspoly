@@ -17,7 +17,7 @@ Merca rúas, xunta **grupos de cor** e constrúe **casiñas** e **igrexas** (no 
 3. **Se a rúa está libre**, podes mercala con **Mercar**. Se non che interesa ou non che chega o diñeiro, **sae a poxa** («Que se poxe»).
 4. **Remata a quenda.** Antes, se queres, constrúe, hipoteca ou propón un trato.
 
-Se sacas **dobres**, volves tirar. Pero con **tres dobres seguidos** vas directamente a **Cruising**.
+Se sacas **dobres**, volves tirar. Pero con **tres dobres seguidos** vas directamente ao **cárcere** (Cruising, a casa da avoa…).
 
 ## Rúas, transportes e servizos
 - **Rúas**: cobran o aluguer que pon a súa ficha. É máis alto canto máis constrúas nelas.
@@ -41,7 +41,7 @@ Se sacas **dobres**, volves tirar. Pero con **tres dobres seguidos** vas directa
 Cando ninguén merca unha rúa, sae a poxa.
 - Participa **todo o mundo**, tamén quen non a quixo mercar.
 - Cada quen **poxa en segredo** ou **pasa**. A poxa mínima é de 10 ptas e podes cambiala ata o peche.
-- A poxa pecha ao acabar o seu prazo (12 horas, agás que a partida diga outra cousa), ou antes se xa respondeu todo o mundo. A quen está en automático ou de vacacións **non se lle agarda**, pero pode poxar mentres siga aberta.
+- A poxa pecha ao acabar o seu prazo (12 horas, ou 1 hora se a partida é «Moi rápida»), ou antes se xa respondeu todo o mundo. A quen está en automático ou de vacacións **non se lle agarda**, pero pode poxar mentres siga aberta.
 - Gaña a poxa máis alta. **Con empate, gaña quen poxou antes.** Se quen gaña xa non ten ese diñeiro, pasa á seguinte poxa.
 - Ao pechar vense todas as poxas. Se ninguén poxou, a rúa segue libre.
 
@@ -65,7 +65,9 @@ Se nin vendéndoo todo chegas, é **bancarrota** e quedas fóra da partida:
 - se lle debías a outra persoa, queda co teu diñeiro e coas túas rúas (as casiñas volven ao banco);
 - se lle debías ao banco, as túas rúas volven quedar libres.
 
-## Cruising
+## O cárcere: Cruising e compañía
+Cada partida ten o seu, e en todos **éntrase e sáese igual**: só cambian o nome, os debuxos e as cartas. Aquí contámolo con Cruising:
+
 ![A Cruising chégase pola casa, por unha carta ou con tres dobres seguidos; sáese pagando o taxi, usando a carta ou sacando dobres](fig:cruising)
 
 Vas a Cruising se:
@@ -80,9 +82,12 @@ Para volver tes tres opcións:
 
 Ao **terceiro intento** sen dobres pagas o taxi e saes igualmente. Mentres estás en Cruising **segues cobrando** os teus alugueres. Se só caes na casa de Cruising, estás de visita: non pasa nada.
 
-Quen crea a partida pode cambiar Cruising pola **casa da avoa** ou polo **cárcere de sempre**, en «Regras da casa». Cambian o nome, os debuxos e as cartas; éntrase e sáese igual. No BoyBerry sempre é Cruising.
+Quen crea a partida escólleo en «Regras da casa». Se non toca nada, cada taboleiro trae un:
+- **Diócese Tui-Vigo:** a casa da avoa. Tamén pode ser Cruising ou o cárcere de sempre;
+- **Campus USC:** a Revisión de exames. Tamén pode ser a casa da avoa ou o cárcere de sempre;
+- **BoyBerry:** sempre é Cruising.
 
-Cada taboleiro di **para quen é**: «Para todos os públicos», «Subidiño de ton» ou «+18». O de Tui-Vigo é subidiño de ton por Cruising; con outro cárcere é para todos os públicos. A Noite de farolas súbelle o ton a calquera, e o BoyBerry é sempre +18. En Axustes podes **agochar o +18**.
+Cada taboleiro di **para quen é**: «Para todos os públicos», «Subidiño de ton» ou «+18». Tui-Vigo e o Campus son para todos os públicos; Tui-Vigo vólvese subidiño de ton se escolles Cruising. A Noite de farolas súbelle o ton a calquera, e o BoyBerry é sempre +18. En Axustes podes **agochar o +18**.
 
 ## Tratos
 ![Ana ofrece unha rúa e Bea dá diñeiro; Bea ten dous días para aceptar, facer unha contraoferta ou rexeitar](fig:tratos)
@@ -122,6 +127,8 @@ Se quen crea a partida a activa, **unha vez por partida**, ante unha débeda que
 - No historial queda o que fixeches en cada situación.
 
 ## Outras regras que pode escoller quen crea a partida
+O **Perdón divino** vén marcado en todos os taboleiros, e a **Noite de farolas**, no BoyBerry. Pódense cambiar antes de crear a partida.
+- **Ritmo**: canto tempo hai para cada quenda. «Moi rápida» son 15 minutos e 40 roldas, para xogala dunha sentada; «Rápida», 1 hora; «Normal», 1 día, e «Tranquila», 2 días, as tres sen límite de roldas. Tamén se axusta á man.
 - **Límite de roldas**: ao chegar ao límite, gaña quen teña máis patrimonio.
 - **Edificios limitados**: o banco só ten 32 casiñas e 12 igrexas (ou pisos universitarios) para toda a partida.
 
@@ -174,7 +181,7 @@ Tes unha idea, unha queixa ou algo que falla? Cóntao en **Buzón**, no menú da
 Ao crear unha sala escolles o taboleiro: **Diócese Tui-Vigo**, **Campus USC (Santiago)** ou **BoyBerry**. Todos teñen os mesmos prezos e alugueres. Cambian os lugares, as cartas e o nome dalgunhas casas. No Campus, por exemplo:
 - a igrexa é o **piso universitario**;
 - a Saída é a **Matrícula**;
-- Cruising é a **Revisión de exames**;
+- o cárcere é a **Revisión de exames**;
 - o Tesouro Público son as **Bolsas**;
 - a Sorte é o **Botellón**, que pode saír ben ou mal.
 

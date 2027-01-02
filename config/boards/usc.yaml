@@ -6,6 +6,7 @@ version: 1
 voice: usc
 emblem: cap
 tone: all
+starts: { divine_pardon: true }
 name: { es: "Campus USC (Santiago)", gl: "Campus USC (Santiago)" }
 
 decks:

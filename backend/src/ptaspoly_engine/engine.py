@@ -119,7 +119,7 @@ def apply_action(board: Board, state: GameState, action: Action, dice: Dice) -> 
     elif action.type == ActionType.END_GAME:
         if action.player != SYSTEM_PLAYER:
             raise InvalidAction("not_allowed")
-        _end_game(ctx)
+        _end_game(ctx, action.reason)
     elif action.type in SQUARE_ACTIONS and s.current_player.id != action.player:
         # off-turn management (classic rule: you may build or mortgage between turns)
         if not s.rules.off_turn_management:
@@ -772,13 +772,13 @@ def _richest(ctx: _Ctx):
     return max((p for p in s.players if not p.bankrupt), key=lambda p: net_worth(ctx.board, s, p.id))
 
 
-def _end_game(ctx: _Ctx) -> None:
-    """Ended from outside the rules (the administration): whoever is richest wins, as with the
+def _end_game(ctx: _Ctx, reason: str) -> None:
+    """Ended from outside the rules (the administration, or only bots left): whoever is richest wins, as with the
     round limit. Not a rule of the game, so it does not depend on the game's rule version."""
     s = ctx.state
     s.debt = None
     s.turn_number += 1
-    _finish(ctx, _richest(ctx).id, "ended_by_admin")
+    _finish(ctx, _richest(ctx).id, reason)
 
 
 def _finish(ctx: _Ctx, winner: str | None, reason: str) -> None:

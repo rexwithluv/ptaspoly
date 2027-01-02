@@ -163,7 +163,7 @@ export type GroupBuild = {
 
 /** How a finished game ended (v3): everybody's place, first to last. */
 export type Standings = {
-  reason: 'last_standing' | 'max_rounds' | 'ended_by_admin' | null;
+  reason: 'last_standing' | 'max_rounds' | 'ended_by_admin' | 'only_bots' | null;
   round: number;
   rows: { participant_id: number; place: number; worth: number; out: 'bankrupt' | 'resigned' | null }[];
 };

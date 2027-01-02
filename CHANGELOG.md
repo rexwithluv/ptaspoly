@@ -11,6 +11,14 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+## [Sin publicar]
+
+- **Si solo quedan bots, la partida lo dice.** Cuando pierdes y en la mesa ya no queda nadie más que bots, la partida termina sola, pero ponía «La terminó la administración». Ahora pone «Solo quedaban bots», también en las que ya acabaron así.
+
+### Para quien administra
+
+- API: `standings.reason` y el evento `game_finished` pueden traer un motivo nuevo, `only_bots`. `ended_by_admin` queda solo para las partidas que terminas desde el panel.
+
 ## [v3.4.0] — 2027-01-02
 
 - **El historial dice de quién es cada balance.** Junto a cada turno pone el nombre de quien ganó o perdió ese dinero. Si en el turno de otra persona también cambió el tuyo, lo ves al lado.

@@ -1,0 +1,194 @@
+<!doctype html>
+<!-- Demo de #446: jugar un turno entero con el teclado. Usa el CSS real de la app: ábrela desde el repositorio. -->
+<html lang="es" data-skin="tradicional" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: jugar con el teclado</title>
+<!-- the theme's letters, if the frontend is installed (npm ci) -->
+<link rel="stylesheet" href="../../frontend/node_modules/@fontsource/abril-fatface/400.css">
+<link rel="stylesheet" href="../../frontend/node_modules/@fontsource/alegreya/400.css">
+<link rel="stylesheet" href="../../frontend/node_modules/@fontsource/alegreya/700.css">
+<link rel="stylesheet" href="../../frontend/node_modules/@fontsource/alegreya/800.css">
+<link rel="stylesheet" href="../../frontend/node_modules/@fontsource/oswald/500.css">
+<link rel="stylesheet" href="../../frontend/node_modules/@fontsource/oswald/600.css">
+<link rel="stylesheet" href="../../frontend/node_modules/@fontsource/oswald/700.css">
+<link rel="stylesheet" href="../../frontend/src/app.css">
+<style>
+  body { display: block; }
+  .container { display: grid; gap: 16px; }
+  header p { margin: 0; max-width: 68ch; }
+  .spots { display: flex; flex-wrap: wrap; gap: 8px; }
+  .spots [aria-current='true'] { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .cols { display: grid; gap: 16px; align-items: start; }
+  @media (min-width: 900px) { .cols { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .left { position: sticky; top: 16px; } #list { columns: 2; column-gap: 28px; } #list > div { break-inside: avoid; } }
+  #game { min-height: 350px; align-content: start; display: grid; gap: 12px; }
+  #game h2, #game p, #keys h2 { margin: 0; }
+  #game .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #game button { width: 100%; justify-content: center; }
+  kbd { font: inherit; font-size: 0.72em; line-height: 1; padding: 4px 8px; border: 1.5px solid currentColor; border-radius: var(--radius-tag); }
+  .dice { font-size: 3.4rem; line-height: 1; letter-spacing: 0.1em; }
+  .done { text-decoration: line-through; }
+  #log { min-height: 1.5em; font-weight: 700; }
+  #keys ul { list-style: none; margin: 10px 0 0; padding: 0; }
+  #keys li { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  #keys h3 { margin: 0; padding-top: 14px; }
+  #keys li button { min-width: 104px; }
+  #keys .wait { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #changes { white-space: pre-line; user-select: all; }
+  .over { position: fixed; inset: 0; z-index: 60; background: var(--scrim); display: grid; place-items: center; outline: none; }
+  .over[hidden] { display: none; }
+  .tarot { width: min(280px, 80vw); min-height: 380px; display: grid; align-content: center; gap: 14px; padding: 24px; text-align: center; border-radius: 18px; border: 3px solid var(--deck-a); background: var(--surface-2); font-size: 1.1rem; }
+  .tarot p { margin: 0; }
+  .tarot.back { background: var(--deck-a); color: var(--deck-a-ink); font-family: var(--f-display); font-size: 1.8rem; }
+</style>
+</head>
+<body>
+<main class="container">
+  <header>
+    <h1>Jugar con el teclado</h1>
+    <p>Suelta el ratón y juega: cada botón lleva dibujada su tecla. Si alguna no te convence, pulsa su recuadro en «Teclas» y después la que prefieras.</p>
+  </header>
+  <nav class="spots" id="spots" aria-label="Ir a una situación"></nav>
+  <div class="cols">
+    <div class="left"><section class="card" id="game" aria-label="Tu turno"></section>
+    <p id="log" role="status"></p></div>
+    <section class="card" id="keys" aria-labelledby="h-keys">
+      <div class="spread"><h2 id="h-keys">Teclas</h2><button type="button" class="small secondary" id="reset">Volver a la propuesta</button></div>
+      <p class="small" id="hint" role="status"></p>
+      <div id="list"></div>
+      <h3>Tus cambios</h3>
+      <p class="small" id="changes"></p>
+    </section>
+  </div>
+</main>
+<div class="over" id="over" role="dialog" aria-modal="true" aria-label="Suerte" tabindex="-1" hidden></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+// what can be done in each moment: id, text, proposed key (KeyboardEvent.key)
+const GROUPS = {
+  roll: ['Tirar', [['roll', 'Tirar los dados', ' ']]],
+  buy: ['Comprar o subastar', [['buy', 'Comprar · 190 ptas', '1'], ['auction', 'Que se subaste', '2']]],
+  bid: ['Subasta', [['more', 'Diez más', 'ArrowUp'], ['less', 'Diez menos', 'ArrowDown'], ['bid', 'Pujar', 'Enter'], ['pass', 'Pasar', 'p']]],
+  card: ['Cartas y avisos', [['close', 'Vale', ' ']]],
+  jail: ['En Cruising', [['double', 'Tirar los dados', ' '], ['fine', 'Pagar 50 ptas del taxi', '1'], ['usecard', 'Usar la carta', '2']]],
+  debt: ['Una deuda', [['m1', 'Hipotecar Bouzas', '1'], ['m2', 'Hipotecar Teis', '2'], ['pay', 'Pagar 200 ptas', 'Enter']]],
+  end: ['Terminar', [['end', 'Terminar turno', 'Enter']]]
+};
+const PROPOSED = Object.fromEntries(Object.values(GROUPS).flatMap(([, a]) => a.map(([id, , k]) => [id, k])));
+const NAME = { ' ': 'espacio', Enter: 'Intro', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backspace: 'Retroceso', Delete: 'Supr' };
+const nameOf = (k) => NAME[k] ?? (k.length === 1 ? k.toUpperCase() : k);
+const norm = (k) => (k.length === 1 ? k.toLowerCase() : k);
+
+let keys = { ...PROPOSED }, moment = 'roll', turn = 0, offer = 100, paid = [], face = false, lockUntil = 0, waiting = null, mouse = false, timer;
+try { keys = { ...keys, ...JSON.parse(localStorage.getItem('demo-teclado') ?? '{}') }; } catch { /* without storage it starts again */ }
+const AFTER_ROLL = ['buy', 'card', 'jail', 'debt']; // each turn lands on something different
+
+const say = (s) => { $('log').textContent = s; };
+const btn = (id, cls = '', text, off = false) => {
+  const label = text ?? Object.values(GROUPS).flatMap(([, a]) => a).find((a) => a[0] === id)[1];
+  return `<button type="button" class="big ${cls}" data-do="${id}" ${off ? 'disabled' : ''}>${label} <kbd aria-hidden="true">${nameOf(keys[id])}</kbd></button>`;
+};
+
+function go(next) {
+  clearTimeout(timer);
+  moment = next;
+  lockUntil = performance.now() + 450; // a key pressed twice does not answer the next question
+  if (next === 'debt') paid = [];
+  if (next === 'bid') offer = 100;
+  face = false;
+  if (next === 'card') timer = setTimeout(() => { face = true; draw(); $('over').querySelector('button')?.focus(); }, 900);
+  draw();
+  if (next === 'card') $('over').focus();
+}
+
+function draw() {
+  const g = $('game');
+  g.innerHTML = {
+    roll: () => `<h2>Te toca</h2><p class="dice" aria-hidden="true">⚂ ⚄</p>${btn('roll')}`,
+    buy: () => `<h2>Rúa Ventura Misa</h2><p>Está libre. Cuesta 190 ptas y tienes 820.</p><div class="two">${btn('buy')}${btn('auction', 'secondary')}</div>`,
+    bid: () => `<h2>Subasta: Rúa Ventura Misa</h2><p>Puja sellada: nadie ve los importes hasta el cierre.</p><p class="dice num">${offer}</p><div class="two">${btn('less', 'secondary')}${btn('more', 'secondary')}</div>${btn('bid', '', `Pujar ${offer} ptas`)}${btn('pass', 'secondary')}`,
+    card: () => '<h2>Suerte</h2><p>Coges una carta…</p>',
+    jail: () => `<h2>Estás de Cruising</h2><p>Saca dobles, paga el taxi o usa una carta.</p>${btn('double')}${btn('fine', 'secondary')}${btn('usecard', 'secondary')}`,
+    debt: () => `<h2>Te toca pagar</h2><p>Debes 200 ptas. Llevas ${20 + paid.length * 115} de 200${paid.length > 1 ? ': ya puedes pagar.' : '.'}</p>${btn('m1', 'secondary', undefined, paid.includes('m1'))}${btn('m2', 'secondary', undefined, paid.includes('m2'))}${btn('pay', '', undefined, paid.length < 2)}`,
+    end: () => `<h2>Ya está todo hecho</h2><p>Puedes construir, proponer un trato o dejar paso.</p>${btn('end', 'ria')}`
+  }[moment]();
+  const over = $('over');
+  over.hidden = moment !== 'card';
+  over.innerHTML = moment !== 'card' ? '' : face
+    ? `<div class="tarot"><p>Rebajas en Rúa do Príncipe. Vas, aunque «solo a mirar».</p>${btn('close')}</div>`
+    : '<div class="tarot back">Suerte</div>';
+  $('spots').innerHTML = Object.entries(GROUPS).map(([id, [name]]) => `<button type="button" class="small secondary" data-spot="${id}" aria-current="${id === moment}">${name}</button>`).join('');
+}
+
+function drawKeys() {
+  $('list').innerHTML = Object.values(GROUPS).map(([name, acts]) => `<div><h3>${name}</h3><ul>${acts.map(([id, label]) =>
+    `<li><span>${label}</span><button type="button" class="small secondary ${waiting === id ? 'wait' : ''}" data-key="${id}" aria-label="${label}: ${nameOf(keys[id])}. Cambiar">${waiting === id ? 'Pulsa una…' : nameOf(keys[id])}</button></li>`).join('')}</ul></div>`).join('');
+  const changed = Object.entries(GROUPS).flatMap(([, [name, acts]]) => acts.filter(([id, , k]) => keys[id] !== k).map(([id, label, k]) => `${name} · ${label}: ${nameOf(k)} → ${nameOf(keys[id])}`));
+  $('changes').textContent = changed.join('\n') || 'Ninguno: todo como en la propuesta.';
+}
+
+function doIt(id) {
+  const D = { roll: () => { const to = AFTER_ROLL[turn++ % AFTER_ROLL.length]; say('Has tirado los dados.'); go(to); },
+    buy: () => { say('Compraste Rúa Ventura Misa.'); go('end'); }, auction: () => { say('Sale a subasta.'); go('bid'); },
+    more: () => { offer += 10; draw(); }, less: () => { offer = Math.max(10, offer - 10); draw(); },
+    bid: () => { say(`Pujaste ${offer} ptas.`); go('end'); }, pass: () => { say('Pasaste.'); go('end'); },
+    close: () => { say('Cerraste la carta.'); go('end'); },
+    double: () => { say('Sacaste dobles: vuelves de Cruising.'); go('end'); }, fine: () => { say('Pagaste el taxi.'); go('end'); }, usecard: () => { say('Usaste la carta.'); go('end'); },
+    m1: () => { if (!paid.includes('m1')) paid.push('m1'); draw(); }, m2: () => { if (!paid.includes('m2')) paid.push('m2'); draw(); },
+    pay: () => { if (paid.length < 2) return say('Aún no te llega para pagar.'); say('Deuda pagada.'); go('end'); },
+    end: () => { say('Turno terminado. Te vuelve a tocar.'); go('roll'); } };
+  D[id]();
+}
+
+addEventListener('pointerdown', () => { mouse = true; });
+addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.do) doIt(b.dataset.do);
+  else if (b.dataset.spot) { say(''); go(b.dataset.spot); }
+  else if (b.dataset.key) { waiting = b.dataset.key; $('hint').textContent = 'Pulsa la tecla nueva, o Escape para dejarla como está.'; drawKeys(); $('list').querySelector('.wait').focus(); }
+  else if (b.id === 'reset') { keys = { ...PROPOSED }; save('Teclas de la propuesta.'); }
+});
+function save(msg) {
+  waiting = null;
+  try { localStorage.setItem('demo-teclado', JSON.stringify(keys)); } catch { /* it lasts while the page is open */ }
+  $('hint').textContent = msg;
+  drawKeys(); draw();
+}
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.altKey || e.metaKey || ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Dead'].includes(e.key)) return;
+  if (waiting) {
+    if (e.key === 'Tab') return;
+    e.preventDefault();
+    const id = waiting, k = norm(e.key);
+    if (k === 'escape' || e.key === 'Escape') return save('Se queda como estaba.');
+    const [, acts] = Object.values(GROUPS).find(([, a]) => a.some((x) => x[0] === id));
+    const other = acts.find((a) => a[0] !== id && keys[a[0]] === k);
+    if (other) { $('hint').textContent = `«${nameOf(k)}» ya es «${other[1]}» en ese mismo momento. Prueba otra.`; return; }
+    keys[id] = k;
+    const at = id;
+    save('Cambiada. Pruébala.');
+    $('list').querySelector(`[data-key="${at}"]`).blur();
+    mouse = true;
+    return;
+  }
+  if (e.key === 'Tab') { mouse = false; if (moment === 'card') { e.preventDefault(); $('over').querySelector('button')?.focus(); } return; }
+  if (moment === 'card' && e.key === 'Escape') { if (face) doIt('close'); return; }
+  const at = document.activeElement;
+  // a button reached with Tab keeps its own space and Enter
+  if (!mouse && moment !== 'card' && at?.closest('button') && [' ', 'Enter'].includes(e.key)) return;
+  const hit = GROUPS[moment][1].find(([id]) => keys[id] === norm(e.key)) ?? (moment === 'card' && [' ', 'Enter'].includes(e.key) ? ['close'] : null);
+  if (!hit) { if (e.key === ' ') e.preventDefault(); return; }
+  e.preventDefault();
+  if (e.repeat && !['more', 'less'].includes(hit[0])) return;
+  if (performance.now() < lockUntil || (moment === 'card' && !face)) return;
+  at?.blur?.();
+  doIt(hit[0]);
+});
+mouse = true;
+draw(); drawKeys();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 """A game on hold: nothing moves until a player comes back, and the pause costs nobody any time."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy import func, select
@@ -37,6 +37,7 @@ def table(register, db):
 
 
 def _game(db, gid) -> Game:
+    db.commit()  # what the API has changed since is only seen from a new transaction (MariaDB)
     db.expire_all()
     return db.scalar(select(Game).where(Game.public_id == gid))
 
@@ -102,7 +103,8 @@ def test_somebody_comes_back_and_no_time_is_lost(table, db):
     auction = db.scalar(select(AuctionRow).where(AuctionRow.game_id == g.id))
     assert abs(auction.ends_at - (now + timedelta(hours=3))) < timedelta(minutes=1)
     assert abs(g.prayer_until - (now + timedelta(minutes=4))) < timedelta(minutes=1)
-    assert g.state["prayer"]["until"] == g.prayer_until.isoformat() + "Z"
+    until = datetime.fromisoformat(g.state["prayer"]["until"].removesuffix("Z"))
+    assert abs(until - g.prayer_until) < timedelta(seconds=1)  # MariaDB keeps no fractions of a second
     since = next(p for p in g.participants if p.user.display_name == "Bea").autopilot_since
     assert abs(since - (now - timedelta(days=2))) < timedelta(minutes=1)
     event = db.scalars(select(GameEvent).where(GameEvent.game_id == g.id).order_by(GameEvent.seq.desc())).first()

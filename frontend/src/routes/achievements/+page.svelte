@@ -69,7 +69,7 @@
         <ul class="grid tray">
           {#each waiting.slice(0, 6) as i (i.key)}
             <li><button type="button" class="plain one" aria-haspopup="dialog" onclick={() => (open = i)}>
-              <Medal name={i.key} state="gold" dot /><strong>{nameOf(i.key)}</strong><span class="small muted">{prizeLine(i)}</span>
+              <Medal name={i.key} level={i.level} state="gold" dot /><strong>{nameOf(i.key)}</strong><span class="small muted">{prizeLine(i)}</span>
             </button></li>
           {/each}
         </ul>
@@ -86,7 +86,7 @@
             <li>
               {#if isItem(i)}
                 <button type="button" class="plain one" aria-haspopup="dialog" onclick={() => (open = i)}>
-                  <Medal name={i.key} state={i.claim.length ? 'gold' : i.level ? 'done' : 'off'} dot={i.claim.length > 0} />
+                  <Medal name={i.key} level={i.level} state={i.claim.length ? 'gold' : i.level ? 'done' : 'off'} dot={i.claim.length > 0} />
                   <strong>{nameOf(i.key)}</strong><Pips level={i.level} of={i.goals.length} /><span class="small" class:muted={!i.claim.length} class:claim={i.claim.length}>{lineOf(i)}</span>
                 </button>
               {:else}

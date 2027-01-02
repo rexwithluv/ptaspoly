@@ -6,7 +6,15 @@ from datetime import timedelta
 from sqlalchemy import select, update
 
 from ptaspoly_api.db import utcnow
-from ptaspoly_api.models import AuctionBid, AuctionRow, Game, GameParticipant, LobbyRemoval, Notification
+from ptaspoly_api.models import (
+    AuctionBid,
+    AuctionRow,
+    Game,
+    GameEvent,
+    GameParticipant,
+    LobbyRemoval,
+    Notification,
+)
 from ptaspoly_api.services import bots, trades
 from ptaspoly_api.services.bot_names import BOT_NAMES
 from ptaspoly_api.services.games import game_state, run_timeouts
@@ -356,6 +364,14 @@ def test_bots_alone_end_the_game(register, dice, db):
     g = a.get(f"{API}/games/{gid}").json()
     assert g["status"] == "finished"
     assert g["winner_participant_id"] in {p["id"] for p in _bots(g)}
+    # and it says why: nobody from the administration ended it
+    assert g["standings"]["reason"] == "only_bots"
+    ended = db.scalar(select(GameEvent).where(GameEvent.kind == "game_finished"))
+    assert ended.payload["reason"] == "only_bots"
+    # games that ended like this up to v3.4.0 were saved as the administration's: they say it too
+    ended.payload = {**ended.payload, "reason": "ended_by_admin"}
+    db.commit()
+    assert a.get(f"{API}/games/{gid}").json()["standings"]["reason"] == "only_bots"
     # the person is told how it ended; the bots are not
     notes = db.scalars(select(Notification).where(Notification.kind == "game_finished")).all()
     assert len(notes) == 1

@@ -41,6 +41,9 @@ export type Me = {
   /** prizes worn on the profile, and the achievements chosen for the showcase */
   frame: string | null;
   title: string | null;
+  /** «De la casa»: marked by the administration, and whether your friends see it */
+  house: boolean;
+  house_shown: boolean;
   username: string | null;
   /** a free @nick made from the display name, until the player picks one */
   username_suggestion: string | null;

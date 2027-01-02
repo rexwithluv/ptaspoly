@@ -372,6 +372,8 @@ def test_the_administration_can_end_a_game_and_the_richest_wins(board, game):
     assert ended.state.phase == Phase.FINISHED and ended.state.winner == "c"
     finished = [e for e in ended.events if e.kind == "game_finished"]
     assert finished and finished[0].data["reason"] == "ended_by_admin"
+    alone = apply_action(board, state, Action(type=ActionType.END_GAME, player=SYSTEM_PLAYER, reason="only_bots"), dice)
+    assert alone.state.winner == "c" and alone.events[-1].data["reason"] == "only_bots"
     # only the system may do it, and a finished game cannot be ended again
     with pytest.raises(InvalidAction) as exc:
         apply_action(board, state, Action(type=ActionType.END_GAME, player="a"), dice)

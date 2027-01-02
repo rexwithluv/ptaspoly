@@ -11,6 +11,7 @@
   import { api, ApiError } from '$lib/api';
   import { APP_NAME } from '$lib/brand';
   import BackLink from '$lib/components/BackLink.svelte';
+  import CheckRow from '$lib/components/CheckRow.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import NickField from '$lib/components/NickField.svelte';
@@ -30,12 +31,12 @@
   // signing out empties the session a moment before this page goes away
   let last = session.me!;
   const me = $derived((last = session.me ?? last));
-  type Form = { display_name: string; piece: string; avatar_color: string; username: string; pronouns: string; address: 'f' | 'm' | 'n'; motto: string; cover: Cover; frame: string; title: string };
-  const FIELDS = ['display_name', 'piece', 'avatar_color', 'username', 'pronouns', 'address', 'motto', 'cover', 'frame', 'title'] as const;
+  type Form = { display_name: string; piece: string; avatar_color: string; username: string; pronouns: string; address: 'f' | 'm' | 'n'; motto: string; cover: Cover; frame: string; title: string; house_shown: boolean };
+  const FIELDS = ['display_name', 'piece', 'avatar_color', 'username', 'pronouns', 'address', 'motto', 'cover', 'frame', 'title', 'house_shown'] as const;
   const from = (m: Me): Form => ({
     display_name: m.display_name, piece: m.piece, avatar_color: m.avatar_color,
     username: m.username ?? m.username_suggestion ?? '', pronouns: m.pronouns ?? '', address: m.address ?? 'n', motto: m.motto ?? '', cover: m.cover,
-    frame: m.frame ?? '', title: m.title ?? ''
+    frame: m.frame ?? '', title: m.title ?? '', house_shown: m.house_shown
   });
   let form = $state<Form>(from(session.me!));
   const nick = $derived(normalizeNick(form.username));
@@ -50,13 +51,13 @@
 
   const PHONE_QUERY = '(max-width: 899px)';
   let phone = $state(typeof matchMedia === 'function' && matchMedia(PHONE_QUERY).matches);
-  type Row = 'piece' | 'name' | 'nick' | 'address' | 'pronouns' | 'motto' | 'cover' | 'frame' | 'title';
+  type Row = 'piece' | 'name' | 'nick' | 'address' | 'pronouns' | 'motto' | 'cover' | 'frame' | 'title' | 'house';
   let open = $state<Row | null>(null);
   const OF_ROW: Record<Row, (typeof FIELDS)[number][]> = {
-    piece: ['piece', 'avatar_color'], name: ['display_name'], nick: ['username'], address: ['address'], pronouns: ['pronouns'], motto: ['motto'], cover: ['cover'], frame: ['frame'], title: ['title']
+    piece: ['piece', 'avatar_color'], name: ['display_name'], nick: ['username'], address: ['address'], pronouns: ['pronouns'], motto: ['motto'], cover: ['cover'], frame: ['frame'], title: ['title'], house: ['house_shown']
   };
   const TITLE: Record<Row, string> = {
-    piece: 'profile.piece_color', name: 'profile.row_name', nick: 'profile.row_nick', address: 'profile.address', pronouns: 'profile.row_pronouns', motto: 'profile.row_motto', cover: 'profile.row_cover', frame: 'profile.row_frame', title: 'profile.row_title'
+    piece: 'profile.piece_color', name: 'profile.row_name', nick: 'profile.row_nick', address: 'profile.address', pronouns: 'profile.row_pronouns', motto: 'profile.row_motto', cover: 'profile.row_cover', frame: 'profile.row_frame', title: 'profile.row_title', house: 'profile.house'
   };
 
   onMount(() => {
@@ -127,6 +128,10 @@
   {#if covers.length < COVERS.length + PRIZE_COVERS.length}<p class="small muted">{t('profile.cover_more')} <a href="{base}/achievements">{t('ach.see_mine')}</a></p>{/if}
 {/snippet}
 
+{#snippet houseCheck()}
+  <CheckRow label={t('profile.house_show')} help={t('profile.house_help')} checked={form.house_shown} onchange={(on) => (form.house_shown = on)} />
+{/snippet}
+
 {#snippet framePicker()}
   {#if frames.length}
     <div class="prizes" role="radiogroup" aria-label={t('profile.row_frame')}>
@@ -164,7 +169,8 @@
         ['piece', t(`piece.${me.piece}`)], ['name', me.display_name], ['nick', me.username ? `@${me.username}` : t('profile.unset')],
         ['address', t(`profile.address_short.${me.address ?? 'n'}`)], ['pronouns', me.pronouns || t('profile.unset')],
         ['motto', me.motto || t('profile.unset')], ['cover', t(`cover.${me.cover}`)],
-        ['frame', t(`frame.${me.frame ?? 'none'}`)], ['title', t(`title.${me.title ?? 'none'}`, { g: me.address })]
+        ['frame', t(`frame.${me.frame ?? 'none'}`)], ['title', t(`title.${me.title ?? 'none'}`, { g: me.address })],
+        ...(me.house ? [['house', t(me.house_shown ? 'profile.house_seen' : 'profile.house_unseen')] as const] : [])
       ] as const as [row, value] (row)}
         <li><button type="button" class="plain row" aria-haspopup="dialog" onclick={() => show(row)}>
           <span class="label">{t(row === 'address' ? 'profile.row_address' : TITLE[row])}</span>
@@ -178,7 +184,7 @@
       <section class="card mine" aria-label={t('profile.seen_title')}>
         <ProfileHead small title={false} who={{ name: form.display_name.trim() || me.display_name, piece: form.piece, color: form.avatar_color,
           username: nick || null, pronouns: form.pronouns.trim() || null, motto: form.motto.trim() || null, cover: form.cover,
-          frame: form.frame || null, title: form.title || null, address: form.address }} />
+          frame: form.frame || null, title: form.title || null, house: me.house && form.house_shown, address: form.address }} />
       </section>
 
       <form class="edit" onsubmit={save}>
@@ -204,6 +210,10 @@
           {@render framePicker()}
           <h3>{t('profile.row_title')}</h3>
           {@render titlePicker()}
+          {#if me.house}
+            <h3>{t('profile.house')}</h3>
+            {@render houseCheck()}
+          {/if}
         </section>
         <!-- one bar for everything, only while there is something to save -->
         {#if changed.length || error}
@@ -244,6 +254,8 @@
           {@render framePicker()}
         {:else if open === 'title'}
           {@render titlePicker()}
+        {:else if open === 'house'}
+          {@render houseCheck()}
         {:else}
           {@render coverPicker()}
         {/if}

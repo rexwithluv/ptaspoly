@@ -18,8 +18,8 @@ Responsable: {controller}. Para calquera cuestión de privacidade, escribe a **{
 | Nome de usuario (@nick), como queres que te tratemos e os teus pronomes, se os pos (todo opcional) | Identificarte sen amosar o teu correo e falarte como prefires | Execución do servizo |
 | Partidas, xogadas e historial, coas túas poxas e as túas ofertas de intercambio (e a nota que lles poñas) | Que o xogo funcione | Execución do servizo |
 | O que pasa nas túas partidas (gañar, arruinarte, un aluguer grande, unha igrexa…) e as túas reaccións en «O Xornal» | Contalo no Inicio de quen xoga contigo e das túas amizades | Execución do servizo |
-| O teu perfil: portada, frase (opcional), desde cando xogas, os teus números e as túas últimas partidas | Que o vexan as túas amizades | Execución do servizo |
-| Os teus logros: cales conseguiches, cando e con que xogada (por exemplo, a hora dunha quenda), e os premios que levas postos | Que vexas o teu progreso e que as túas amizades vexan os que conseguiches | Execución do servizo |
+| O teu perfil: portada, frase (opcional), a marca «Da casa» se cha pon a administración, desde cando xogas, os teus números e as túas últimas partidas | Que o vexan as túas amizades | Execución do servizo |
+| Os teus logros: cales conseguiches, cando e con que xogada (por exemplo, a hora dunha quenda), desde cando tes o xogo en galego, e os premios que levas postos | Que vexas o teu progreso e que as túas amizades vexan os que conseguiches | Execución do servizo |
 | Mensaxes do chat de cada partida, coas imaxes que envíes | Falar co resto de participantes desa partida | Execución do servizo |
 | O que deixas no buzón: o tipo de mensaxe, o que escribas e a resposta | Que a administración o lea, che conteste e mellore o xogo | Interese lexítimo en atender a quen xoga e mellorar o xogo (art. 6.1.f RXPD) |
 | Denuncias que envías: que denuncias (unha mensaxe do chat ou unha persoa), o motivo, o que escribas e un extracto da mensaxe tal como estaba | Que a administración revise o problema e coide a convivencia | Interese lexítimo en manter un espazo seguro (art. 6.1.f RXPD) |
@@ -40,7 +40,7 @@ Non usamos analítica, rastrexadores, publicidade nin facemos perfís comerciais
 
 **Imaxes do chat.** Antes de enviala, o teu dispositivo reduce a imaxe e quítalle os datos ocultos da cámara, como o lugar onde se fixo, a data ou o modelo do móbil; o servidor vólveo comprobar. Gárdase na nosa base de datos e só a ven quen xoga esa partida. Se alguén a denuncia, quen administra veina para revisar a denuncia e pode borrala.
 
-**O teu perfil.** Só o ven as persoas coas que tes amizade; ninguén máis pode abrilo. Os teus números e as túas últimas partidas saen das partidas que xogaches, e podes agochalos cando queiras desde o propio perfil. Tamén ven como vos vai nas partidas que compartides. A imaxe da túa escritura faise no teu dispositivo e non se garda no servidor: só a ve quen ti decidas.
+**O teu perfil.** Só o ven as persoas coas que tes amizade; ninguén máis pode abrilo. Os teus números e as túas últimas partidas saen das partidas que xogaches, e podes agochalos cando queiras desde o propio perfil. Se a administración te marca como «Da casa», tamén decides se se ve. Tamén ven como vos vai nas partidas que compartides. A imaxe da túa escritura faise no teu dispositivo e non se garda no servidor: só a ve quen ti decidas.
 
 **Os teus logros.** Calcúlanse coas xogadas das túas partidas, tamén as de antes de que existisen os logros. As túas amizades ven no teu perfil os que conseguiches, e «O Xornal» cóntalles os novos; nos que van da hora, di a que hora xogaches. Dos segredos só ven que tes un, agás que tamén o conseguisen. Podes agochalos desde o perfil: entón non saen nin no teu perfil nin en «O Xornal».
 

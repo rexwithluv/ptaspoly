@@ -693,6 +693,23 @@ const flows = {
     await bea.page.keyboard.press('Escape');
     await bea.page.keyboard.press('Escape');
     await all.waitFor({ state: 'detached' });
+    // on your own, the ones you are near to open too (being near takes many games: only that is put in by hand)
+    const near = (u) => u.pathname === '/api/me/profile';
+    await bea.page.route(near, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), almost: [{ key: 'houses', value: 41, goal: 50 }] } }); });
+    await bea.page.goto(`${BASE}/profile`);
+    const almost = bea.page.getByRole('region', { name: 'Te falta poco' }).getByRole('button', { name: /^Fiebre del ladrillo/ });
+    await almost.click();
+    const nearest = bea.page.getByRole('dialog', { name: 'Fiebre del ladrillo' });
+    await nearest.getByText('Nivel 1 de 3').waitFor();
+    await look(bea.page, device, 'p3-te-falta-poco');
+    await bea.page.keyboard.press('Escape');
+    await nearest.waitFor({ state: 'detached' });
+    assert(await almost.evaluate((e) => e === document.activeElement), 'back on the one that was open');
+    await bea.page.unroute(near);
+    // and so do the ones of your showcase
+    await bea.page.getByRole('region', { name: 'Vitrina' }).getByRole('button', { name: /^Fiebre del ladrillo/ }).click();
+    await bea.page.getByRole('dialog', { name: 'Fiebre del ladrillo' }).waitFor();
+    await bea.page.keyboard.press('Escape');
     // and seats her straight away in a room
     const id = await room(ana);
     await ana.page.goto(`${BASE}/games/${id}`);
@@ -941,6 +958,29 @@ const flows = {
     await page.goto(`${BASE}/admin?tab=users`);
     await page.getByText(/^\d+ de \d+$/).waitFor();
     await look(page, device, 'admin-cuentas');
+
+    // «De la casa»: the administration gives it, and whoever has it decides if it is seen
+    await page.getByLabel('Buscar por nombre, @nick o correo').fill(`@${username}`);
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+    await page.getByText('1 de 1').waitFor();
+    if (device === 'phone') {
+      await row.getByRole('button').click();
+      await page.getByRole('checkbox', { name: /es «De la casa»$/ }).click();
+    } else await row.getByRole('button', { name: /^Hacer de la casa/ }).click();
+    await page.getByText(/ ya es «De la casa»$/).waitFor();
+    await look(page, device, 'admin-de-la-casa');
+    await late.page.goto(`${BASE}/profile`);
+    await late.page.locator('.ribbon', { hasText: 'De la casa' }).waitFor();
+    await look(late.page, device, 'perfil-de-la-casa');
+    await late.page.goto(`${BASE}/profile/edit`);
+    if (device === 'phone') await late.page.getByRole('button', { name: /^De la casa/ }).click();
+    await late.page.getByRole('checkbox', { name: 'Mostrar «De la casa» en mi perfil' }).uncheck();
+    await look(late.page, device, 'editar-de-la-casa');
+    await late.page.getByRole('button', { name: /^Guardar/ }).first().click();
+    await late.page.getByText('Guardado.', { exact: true }).waitFor();
+    await late.page.goto(`${BASE}/profile`);
+    await late.page.locator('main h1').first().waitFor();
+    assert(!(await late.page.locator('.ribbon').count()), 'the ribbon is hidden');
 
     // from a report to the account it is about
     const uid = sql(`SELECT id FROM users WHERE email = '${late.email}'`).trim();

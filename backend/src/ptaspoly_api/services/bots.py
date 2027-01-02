@@ -101,11 +101,10 @@ def humans_in(game: Game) -> bool:
 def play_turn(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
     """Play the bot's whole turn at once (the caller holds the row lock), as one change.
 
-    With nobody but bots left in the game it ends instead, like the administration's «end the
-    game»: the richest wins. Bots alone could go on for ever, and nobody is watching.
+    With nobody but bots left in the game it ends instead: the richest wins. Bots alone could go on for ever, and nobody is watching.
     """
     if not humans_in(game):
-        return end_game(db, game, dice)
+        return end_game(db, game, dice, reason="only_bots")
     board, state = game_board(game), game_state(game)
     bot = state.current_player.id
     previous_turn = state.turn_number

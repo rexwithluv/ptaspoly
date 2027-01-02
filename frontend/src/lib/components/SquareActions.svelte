@@ -2,10 +2,11 @@
   import { askConfirm } from '$lib/confirm.svelte';
   import { loc, t } from '$lib/i18n/index.svelte';
   import { unmortgageCost as unmortgageCostOf } from '$lib/squares';
+  import KeyHint from './KeyHint.svelte';
   import type { Board, GameState } from '$lib/types';
 
-  let { board, state, squareId, actions, busy = false, onact }: {
-    board: Board; state: GameState; squareId: string; actions: string[]; busy?: boolean;
+  let { board, state, squareId, actions, keys, busy = false, onact }: {
+    board: Board; state: GameState; squareId: string; actions: string[]; /** the key of each action */ keys?: (string | undefined)[]; busy?: boolean;
     onact: (type: string, square: string) => void;
   } = $props();
 
@@ -43,8 +44,8 @@
 </script>
 
 <div class="acts">
-  {#each actions as a (a)}
-    <button class="small" class:secondary={a !== 'build'} disabled={busy} onclick={() => run(a)}>{labels[a] ?? a}</button>
+  {#each actions as a, i (a)}
+    <button class="small" class:secondary={a !== 'build'} disabled={busy} onclick={() => run(a)} aria-keyshortcuts={keys?.[i]}>{labels[a] ?? a}{#if keys?.[i]}<KeyHint k={keys[i]} />{/if}</button>
   {/each}
 </div>
 

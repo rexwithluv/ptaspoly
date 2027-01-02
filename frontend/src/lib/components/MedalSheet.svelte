@@ -24,9 +24,9 @@
 <Sheet label={title} {onclose}>
   <button type="button" class="plain x" aria-label={t('common.close')} onclick={onclose}><Icon name="close" size="1.3em" /></button>
   <div class="center">
-    <Medal name={medal.key} state="gold" size={112} />
+    <Medal name={medal.key} level={medal.level} state="gold" size={112} />
     <h2>{title}</h2>
-    <p class="muted">{medal.key ? howOf(medal.key) : t('showcase.secret_help')}</p>
+    <p class="muted">{medal.key ? howOf(medal.key, medal.level) : t('showcase.secret_help')}</p>
     {#if !who && levels}<p><strong>{levels}</strong></p>{/if}
     {#if who && mine && levelsText(mine)}<p class="muted small">{levelsText(mine)}</p>{/if}
   </div>

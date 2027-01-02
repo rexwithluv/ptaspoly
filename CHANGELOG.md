@@ -11,6 +11,25 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+## [v3.5.0] — 2027-01-02
+
+- **Juega tu turno entero con el teclado.** En el ordenador, cada botón dice su tecla: espacio tira los dados, 1 y 2 eligen (comprar o subastar, pagar el taxi o usar la carta), Intro confirma (pujar, pagar o terminar turno) y Escape vuelve. En una subasta, P es pasar; en una deuda, B se lo deja al banco. Si no las quieres, apágalas en Ajustes, «Al jugar».
+- **Las cartas se cierran con el teclado.** Cuando sale una carta de Suerte o de Tesoro Público, pulsa espacio, Intro o Escape para seguir, sin ir a por el ratón. Mientras se da la vuelta no se cierra, para que te dé tiempo a verla.
+- **«De la casa».** Hay gente que lleva una cinta en la portada de su perfil: la pone la administración a quien es especial. Si te toca, en «Editar perfil» decides si se ve o no.
+- **Un logro secreto nuevo, con dos niveles.** Solo una pista: habla gallego. Su medalla cambia de dibujo al subir de nivel.
+- **Los bots ya no te quitan el color.** Si tienes un color elegido en tu perfil, ningún bot se lo queda ni usa uno que se confunda con él. Tampoco quien no haya elegido ninguno. Si dos personas tenéis el mismo, se lo queda quien se sienta antes, como hasta ahora. En las partidas en marcha puede cambiar algún color: cada persona recupera el suyo.
+- **Si solo quedan bots, la partida lo dice.** Cuando pierdes y en la mesa ya no queda nadie más que bots, la partida termina sola, pero ponía «La terminó la administración». Ahora pone «Solo quedaban bots», también en las que ya acabaron así.
+- **La vitrina, otra vez sin balda.** Tus tres logros vuelven a verse enteros, con cómo se consigue cada uno debajo. Al tocarlos se sigue abriendo su ficha.
+- **«Te falta poco» se puede tocar.** En tu perfil y en el inicio, toca uno de esos logros y te cuenta cómo se consigue, cuánto llevas y qué niveles tiene.
+
+### Para quien administra
+
+- API: `standings.reason` y el evento `game_finished` pueden traer un motivo nuevo, `only_bots`. `ended_by_admin` queda solo para las partidas que terminas desde el panel.
+- API: `ui_prefs.shortcuts` guarda si cada persona juega con las teclas (encendido de serie).
+- En la lista de cuentas de Administración puedes hacer a alguien «De la casa» o quitárselo. Queda en el registro de seguridad.
+- API: `PUT /api/admin/users/{id}/house` con `{"on": true|false}`. `house` sale en las listas de cuentas y en `person` de los perfiles; `GET /api/me` trae `house` y `house_shown`, y `PATCH /api/me` acepta `house_shown`.
+- Migración: tres columnas nuevas en `users` (`gl_since`, `house` y `house_hidden`). A quien ya tiene el juego en gallego le cuentan todos sus turnos.
+
 ## [v3.4.1] — 2027-01-02
 
 - **El premio por ir mucho a la cárcel va con la de tu partida.** «Clientela fija» y su farola salían siempre, aunque no fuerais de Cruising. Ahora, con la casa de la abuela es «Como en casa», con la cárcel de siempre «Reincidente» y en la USC «Siempre a revisión», cada uno con su dibujo.

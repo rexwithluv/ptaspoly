@@ -67,7 +67,7 @@
     <figure>
       <div class="card try">
         <ProfileHead small title={false} who={{ name: me.display_name, piece: me.piece, color: me.avatar_color, username: me.username, pronouns: me.pronouns, motto: null, address: me.address,
-          cover: (won.kind === 'cover' ? won.id : me.cover) as Cover, frame: won.kind === 'frame' ? won.id : me.frame, title: won.kind === 'title' ? won.id : me.title }} />
+          cover: (won.kind === 'cover' ? won.id : me.cover) as Cover, frame: won.kind === 'frame' ? won.id : me.frame, house: me.house && me.house_shown, title: won.kind === 'title' ? won.id : me.title }} />
       </div>
       <figcaption class="muted">{t('ach.preview')}</figcaption>
     </figure>
@@ -77,7 +77,7 @@
     </div>
   {:else}
     <div class="center">
-      <Medal name={item.key} state={item.claim.length ? 'gold' : item.level ? 'done' : 'off'} size={112} />
+      <Medal name={item.key} level={item.level} state={item.claim.length ? 'gold' : item.level ? 'done' : 'off'} size={112} />
       <h2>{title}</h2>
       <p class="muted">{item.level ? didOf(item) : howOf(item.key)}</p>
       {#if item.at && !item.claim.length}<p class="muted small">{t('ach.done_on', { when: dayText(item.at) })}</p>{/if}

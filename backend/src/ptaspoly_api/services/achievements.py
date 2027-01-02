@@ -89,6 +89,7 @@ class Totals:
     reacted: int = 0  # reactions given to the news
     applause: int = 0  # the most reactions a piece of news of theirs got
     got: set[str] = field(default_factory=set)  # achievements they already have
+    gl_since: datetime | None = None  # since when they have the game in Galician, without a break
     n: Counter[str] = field(default_factory=Counter)
     top: dict[str, int] = field(default_factory=dict)
     all: dict[str, set[str]] = field(default_factory=dict)
@@ -131,6 +132,14 @@ def _on_time(t: Totals) -> Value:
     marks = [(at, True) for g in t.games for at in g.seat.get("turns", [])]
     marks += [(at, False) for g in t.games for at in g.seat.get("late", [])]
     return _run(good for _, good in sorted(marks))
+
+
+def _in_galician(t: Totals) -> int:
+    """Turns played by themselves since they have the game in Galician."""
+    if t.gl_since is None:
+        return 0
+    since = t.gl_since.replace(tzinfo=UTC).timestamp()
+    return sum(1 for g in t.games for at in g.seat.get("turns", ()) if at >= since)
 
 
 def _together(t: Totals) -> int:
@@ -334,6 +343,7 @@ FAMILIES: dict[str, list[Def]] = {
         _n("palindrome", secret=True),
         _n("team_trakatra", "encounters", (1, 3, 10), secret=True),
         _n("tipsy", "drinks", (1, 3, 5), secret=True),
+        Def("in_galician", _in_galician, (50, 500), secret=True),
     ],
 }
 BY_KEY = {d.key: d for defs in FAMILIES.values() for d in defs}
@@ -457,6 +467,7 @@ def totals(db: Session, user: User) -> Totals:
         reacted=db.scalar(select(func.count()).select_from(NewsReaction).where(NewsReaction.user_id == user.id)) or 0,
         applause=_applause(db, user, seats),
         got=set(db.scalars(select(Achievement.key).where(Achievement.user_id == user.id))),
+        gl_since=user.gl_since,
     )
 
 

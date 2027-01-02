@@ -145,6 +145,9 @@ def serialize_me(db: Session, user: User) -> dict:
         "profile_hidden": user.profile_hidden or [],
         "frame": user.frame,
         "title": user.title,
+        # marked by the administration as «De la casa», and whether their friends see it
+        "house": user.house,
+        "house_shown": not user.house_hidden,
         "username": user.username,
         "username_suggestion": None if user.username else suggest_username(db, user),
         "two_factor": user.totp_enabled_at is not None,
@@ -175,6 +178,7 @@ class UiPrefs(BaseModel):
     dark: Literal["auto", "light", "dark"] = "auto"
     speed: Literal["normal", "slow", "step"] = "normal"  # "step": wait for a tap after each move
     auto_end: bool = False  # end the turn by itself when there is nothing left to decide
+    shortcuts: bool = True  # play with the keyboard (#446): space, Enter, numbers and letters
     narrator: bool = False  # narrator mode (#57), off by default
     narrator_voice: bool = False  # read the narration aloud
     text: Literal["normal", "large", "xlarge"] = "normal"  # text size (#79)
@@ -217,6 +221,7 @@ class ProfileIn(BaseModel):
     frame: str | None = Field(default=None, max_length=20)  # prizes of the achievements; "" takes them off
     title: str | None = Field(default=None, max_length=20)
     showcase: list[str] | None = Field(default=None, max_length=achievements.SHOWCASE)  # [] leaves it to the app
+    house_shown: bool | None = None  # only says something for who is «De la casa»
     profile_hidden: list[Literal["numbers", "games", "medals"]] | None = Field(default=None, max_length=8)
 
 
@@ -337,8 +342,9 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
         if not COLOR_RE.match(body.avatar_color):
             raise error("bad_color")
         user.avatar_color = body.avatar_color
-    if body.locale is not None:
+    if body.locale is not None and body.locale != user.locale:
         user.locale = body.locale
+        user.gl_since = utcnow() if body.locale == "gl" else None  # going back to Spanish starts the count again
     if body.ui_prefs is not None:
         # only what was sent, on top of what the account has now: another device may have changed the
         # rest meanwhile (#324). The row is locked, so two devices saving at once do not undo each other
@@ -372,6 +378,8 @@ def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Sessi
         achievements.put_on(db, user, "title", body.title)
     if body.showcase is not None:
         achievements.set_showcase(db, user, body.showcase)
+    if body.house_shown is not None:
+        user.house_hidden = not body.house_shown
     if body.profile_hidden is not None:
         user.profile_hidden = sorted(set(body.profile_hidden))
     if body.username is not None:

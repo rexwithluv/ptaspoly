@@ -255,6 +255,7 @@
     <Segmented label={t('appearance.speed')} name="speed" value={ui.speed} onchange={(speed) => set({ speed })} options={opts('speed', ['normal', 'slow', 'step'])} />
     {#if ui.speed === 'step'}<p class="small muted">{t('speed.step_help')}</p>{/if}
     <CheckRow label={t('appearance.auto_end')} help={t('appearance.auto_end_help')} checked={ui.auto_end} onchange={(auto_end) => set({ auto_end })} />
+    <CheckRow label={t('appearance.shortcuts')} help={t('appearance.shortcuts_help')} checked={ui.shortcuts} onchange={(shortcuts) => set({ shortcuts })} />
   </div>
   <div class={card}>
     <h3>{t('settings.group.sound')}</h3>

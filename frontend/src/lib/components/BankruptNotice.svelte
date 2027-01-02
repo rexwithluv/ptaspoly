@@ -4,6 +4,8 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { groupThousands } from '$lib/money';
   import { play } from '$lib/sound';
+  import { ui } from '$lib/theme.svelte';
+  import KeyHint from './KeyHint.svelte';
 
   /*
    * Your bankruptcy, explained: a payment you could not cover even selling and mortgaging
@@ -19,7 +21,7 @@
   });
 </script>
 
-<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="bankrupt-title">
+<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="bankrupt-title" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && onclose()}>
   <div class="card dialog stack broke">
     {#if hospital}<Icon name="beaten" size="5em" />{/if}
     <h2 id="bankrupt-title" class="row">{#if !hospital}<Icon name="broke" size="1.3em" />{/if}{t('bankrupt.title')}</h2>
@@ -32,7 +34,7 @@
     </dl>
     <p>{to ? t(transferred > 0 ? 'bankrupt.to' : 'bankrupt.to_props', { to, n: transferred }) : t('bankrupt.to_bank')}</p>
     <p class="small muted">{t('bankrupt.after')}</p>
-    <button bind:this={ok} onclick={onclose}>{t('common.ok')}</button>
+    <button bind:this={ok} onclick={onclose}>{t('common.ok')}{#if ui.shortcuts}<KeyHint k="Space" />{/if}</button>
   </div>
 </div>
 

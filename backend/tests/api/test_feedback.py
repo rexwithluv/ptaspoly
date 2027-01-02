@@ -4,10 +4,13 @@ import typing
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import delete, select, update
+from sqlalchemy.exc import OperationalError
 
 from ptaspoly_api.db import utcnow
 from ptaspoly_api.models import Feedback, Notification, PushSubscription, SecurityEvent, User
+from ptaspoly_api.notifications import dispatcher
 from ptaspoly_api.notifications.base import Delivery
 from ptaspoly_api.notifications.dispatcher import Dispatcher
 from ptaspoly_api.services import feedback as svc
@@ -155,6 +158,24 @@ def test_several_people_writing_at_once_and_the_first_notice_of_the_day(register
             assert set(told) == {a.id for a in admins}
             # one now and at most another for what arrived meanwhile, each by push and by e-mail
             assert 2 * len(admins) <= len(told) <= 4 * len(admins)
+
+
+@pytest.mark.parametrize(("deadlocks", "told"), [(2, 2), (1000, 0)])
+def test_a_deadlock_writing_the_notice_never_loses_the_message(register, db, monkeypatch, deadlocks, told):
+    """MariaDB undoes one of two that clash: it is tried again, and what was written stays in any case."""
+    admin, ana = register("Admin", admin=True), register("Ana")
+    left, real = [deadlocks], dispatcher._tell
+
+    def clashing(*args):
+        if left[0]:
+            left[0] -= 1
+            raise OperationalError("INSERT", {}, Exception(1213, "Deadlock found"))
+        real(*args)
+
+    monkeypatch.setattr(dispatcher, "_tell", clashing)
+    assert _send(ana).status_code == 201
+    assert len(_box(admin)["messages"]) == 1
+    assert len(db.scalars(select(Notification).where(Notification.kind == "feedback")).all()) == told  # push and e-mail
 
 
 def test_the_notices_say_nothing_of_what_was_written(register, db):

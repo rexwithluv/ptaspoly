@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { byFamily, countText, didOf, levelsText, lineOf, mineOf, nameOf, progressOf, type Item } from './achievements';
+import { almostOf, byFamily, countText, didOf, levelsText, lineOf, mineOf, nameOf, progressOf, type Item } from './achievements';
 import { headline, newsPath, newsPlace, type NewsItem, type Who } from './home';
 import { es } from './i18n/es';
 import { gl } from './i18n/gl';
@@ -49,6 +49,14 @@ describe('achievements (v3)', () => {
   it('the covers that are won are the ones the server gives', () => {
     expect(PRIZES.filter(([kind]) => kind === 'cover').map(([, id]) => id).sort()).toEqual([...PRIZE_COVERS].sort());
     expect(COVERS.filter((c) => (PRIZE_COVERS as readonly string[]).includes(c))).toEqual([]);
+  });
+  it('«Te falta poco»: at least half way, nearest first, and never a secret', () => {
+    const page = (...items: Partial<Item>[]) => ({ families: [{ id: 'x', items: [...items.map(item), { key: null, secret: true as const }] }] }) as unknown as Parameters<typeof almostOf>[0];
+    expect(almostOf(page(
+      { key: 'houses', goals: [50, 200], value: 30 }, { key: 'rents', goals: [10, 100], level: 1, value: 90 }, { key: 'late_nights', goals: [15], value: 7 },
+      { key: 'night_owl', goals: [1], value: 0 }, { key: 'done', goals: [5], level: 1, value: 9 }, { key: 'hush', secret: true, goals: [10], value: 9 }, { key: 'quick', less: true, goals: [30], value: 20 }
+    ))).toEqual([{ key: 'rents', value: 90, goal: 100 }, { key: 'houses', value: 30, goal: 50 }]);
+    expect(almostOf(page(...[6, 7, 8, 9].map((value) => ({ key: `k${value}`, goals: [10], value })))).map((a) => a.value)).toEqual([9, 8, 7]);
   });
   it('the ones that are counted say what is counted', () => {
     const counted = [...families.matchAll(/(?:_n|_t|Def)\("(\w+)"[^\n]*/g)].filter((m) => /levels=\((?!1,\))|\(\d{2,}, |, \d+\),$/.test(m[0])).map((m) => m[1]);

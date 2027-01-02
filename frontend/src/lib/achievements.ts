@@ -47,6 +47,14 @@ export function progressOf(i: Item): { value: number; goal: number } | null {
   return { value: i.value, goal };
 }
 
+/** «Te falta poco»: as the server's `almost` (services/achievements.py), the ones at least half way, nearest first */
+export function almostOf(page: Page): Almost[] {
+  return page.families.flatMap((f) => f.items).filter(isItem).filter((i) => !i.secret)
+    .map((i) => ({ key: i.key, ...(progressOf(i) ?? { value: 0, goal: 1 }) }))
+    .filter((a) => a.value * 2 >= a.goal && a.value < a.goal)
+    .sort((a, b) => b.value / b.goal - a.value / a.goal).slice(0, 3);
+}
+
 /** the line under its name on the page */
 export function lineOf(i: Item): string {
   if (i.claim.length) return t('ach.to_claim');

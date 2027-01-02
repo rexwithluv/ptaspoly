@@ -1,14 +1,15 @@
 <script lang="ts">
   /*
-   * «Logros» (v3): what waits to be claimed on top, and the whole list by families: yours, how far
+   * «Logros» (v3): what waits to be claimed on top, what you are nearest to, and the whole list by families: yours, how far
    * you are with the rest and, of the secret ones, only that they are there.
    */
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
-  import { isItem, lineOf, nameOf, prizeName, waitingPrizes, type Item, type Page, type Prize } from '$lib/achievements';
+  import { almostOf, isItem, lineOf, nameOf, prizeName, waitingPrizes, type Item, type Page, type Prize } from '$lib/achievements';
   import { api, ApiError } from '$lib/api';
   import { APP_NAME } from '$lib/brand';
   import AchievementSheet from '$lib/components/AchievementSheet.svelte';
+  import AlmostCard from '$lib/components/AlmostCard.svelte';
   import BackLink from '$lib/components/BackLink.svelte';
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -34,6 +35,8 @@
   onMount(() => { api<Page>('/me/achievements').then(got).catch((err) => (error = message(err))); });
 
   const waiting = $derived((data?.families ?? []).flatMap((f) => f.items).filter(isItem).filter((i) => i.claim.length));
+  const almost = $derived(data ? almostOf(data) : []);
+  const show = (key: string) => { open = (data?.families ?? []).flatMap((f) => f.items).filter(isItem).find((i) => i.key === key) ?? null; };
   const prizeLine = (i: Item) => { const [p] = waitingPrizes(i); const s = t(`prize.kind.${p?.kind ?? 'medal'}`); return s[0].toUpperCase() + s.slice(1); };
 
   async function claimAll() {
@@ -76,6 +79,8 @@
         <button type="button" class="all" disabled={busy} onclick={claimAll}>{waiting.length > 1 ? t('ach.claim_all', { n: waiting.length }) : t('ach.claim')}</button>
       </section>
     {/if}
+
+    {#if almost.length}<AlmostCard {almost} onopen={show} />{/if}
 
     {#each data.families as f (f.id)}
       {@const mine = f.items.filter((i) => isItem(i) && i.level).length}

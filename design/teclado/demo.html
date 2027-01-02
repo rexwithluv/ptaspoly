@@ -27,6 +27,17 @@
   #game .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   #game button { width: 100%; justify-content: center; }
   kbd { font: inherit; font-size: 0.72em; line-height: 1; padding: 4px 8px; border: 1.5px solid currentColor; border-radius: var(--radius-tag); }
+  /* how the key is drawn: A is today's; only where there is a mouse or a trackpad, as in the game */
+  #game button, .tarot button { position: relative; }
+  [data-look='b'] :is(#game, .tarot) kbd { border: 1px solid var(--text); border-bottom-width: 4px; border-radius: 6px; background: var(--surface); color: var(--text); padding: 5px 9px 4px; min-width: 2.2em; text-align: center; }
+  [data-look='c'] :is(#game, .tarot) kbd { position: absolute; top: -10px; right: 10px; border: 2px solid var(--text); border-radius: 6px; background: var(--surface); color: var(--text); padding: 3px 8px; min-width: 2.2em; text-align: center; }
+  [data-look='d'] :is(#game, .tarot) kbd { position: absolute; right: 16px; border: 0; padding: 0; font-size: 0.8em; font-weight: 400; }
+  @media not ((hover: hover) and (pointer: fine)) { #game kbd, .tarot kbd { display: none !important; } }
+  [data-when='keys']:not([data-typing]) :is(#game, .tarot) kbd { visibility: hidden; }
+  .looks { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; border: 0; margin: 0; padding: 0; }
+  .looks legend { font-weight: 800; padding: 0; margin-bottom: 6px; }
+  .looks label { display: inline-flex; gap: 8px; align-items: center; min-height: 32px; font-size: 1rem; }
+  .looks input { width: auto; margin: 0; }
   .dice { font-size: 3.4rem; line-height: 1; letter-spacing: 0.1em; }
   .done { text-decoration: line-through; }
   #log { min-height: 1.5em; font-weight: 700; }
@@ -49,6 +60,13 @@
     <h1>Jugar con el teclado</h1>
     <p>Suelta el ratón y juega: cada botón lleva dibujada su tecla. Si alguna no te convence, pulsa su recuadro en «Teclas» y después la que prefieras.</p>
   </header>
+  <fieldset class="looks" id="looks"><legend>Cómo se ve la tecla</legend>
+    <label><input type="radio" name="look" value="a" checked> A · Recuadro (como ahora)</label>
+    <label><input type="radio" name="look" value="b"> B · Tecla de teclado</label>
+    <label><input type="radio" name="look" value="c"> C · En la esquina</label>
+    <label><input type="radio" name="look" value="d"> D · Discreta, a la derecha</label>
+    <label><input type="checkbox" id="when"> Solo cuando juegas con el teclado</label>
+  </fieldset>
   <nav class="spots" id="spots" aria-label="Ir a una situación"></nav>
   <div class="cols">
     <div class="left"><section class="card" id="game" aria-label="Tu turno"></section>
@@ -148,7 +166,15 @@ function doIt(id) {
   D[id]();
 }
 
-addEventListener('pointerdown', () => { mouse = true; });
+const root = document.documentElement;
+$('looks').addEventListener('change', (e) => {
+  if (e.target.name === 'look') root.dataset.look = e.target.value;
+  else root.dataset.when = e.target.checked ? 'keys' : '';
+  e.target.blur();
+});
+// «only when you play with the keyboard»: any key brings them out, the mouse on the game puts them away
+addEventListener('keydown', () => { root.dataset.typing = ''; }, true);
+addEventListener('pointerdown', (e) => { mouse = true; if (e.target.closest('#game, #over')) delete root.dataset.typing; });
 addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;

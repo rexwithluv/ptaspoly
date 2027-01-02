@@ -669,6 +669,30 @@ const flows = {
     await bea.page.waitForURL(/\/friends\/\d+/);
     await bea.page.getByRole('heading', { name: 'Ana' }).first().waitFor();
     await look(bea.page, device, 'p3-perfil-ajeno');
+    // what Ana has won: the three of her showcase, all of them by groups, and each one next to yours
+    const won = (who, key, level) => sql(`REPLACE INTO achievements SELECT NULL, id, '${key}', ${level}, NOW(), NULL, NULL, 1, NOW() FROM users WHERE email = '${who.email}'`);
+    for (const [key, level] of [['houses', 2], ['rents', 1], ['night_owl', 1], ['winner', 1], ['vip', 1]]) won(ana, key, level);
+    won(bea, 'houses', 1);
+    await bea.page.reload();
+    await bea.page.getByRole('button', { name: 'Ver sus logros' }).click();
+    const all = bea.page.getByRole('dialog', { name: 'Logros de Ana' });
+    await all.getByText('1 que aún no conoces').waitFor();
+    await look(bea.page, device, 'p3-logros-ajenos');
+    await all.getByRole('button', { name: /^Fiebre del ladrillo Nivel 2 de 3/ }).click();
+    const both = bea.page.getByRole('dialog', { name: 'Fiebre del ladrillo' });
+    await both.getByText('Ana lo tiene').waitFor();
+    await both.getByText('Tú también lo tienes').waitFor();
+    await look(bea.page, device, 'p3-logro-comparado');
+    assert(await bea.page.evaluate(() => document.elementFromPoint(innerWidth / 2, 4)?.matches('.over .backdrop')), 'its veil covers the list too');
+    // closing it leaves you on the list, where you were
+    await bea.page.keyboard.press('Escape');
+    await both.waitFor({ state: 'detached' });
+    assert(await all.getByRole('button', { name: /^Fiebre del ladrillo/ }).evaluate((e) => e === document.activeElement), 'back on the one that was open');
+    await all.getByRole('button', { name: /^Ave nocturna/ }).click();
+    await bea.page.getByRole('dialog', { name: 'Ave nocturna' }).getByText('Aún no lo tienes').waitFor();
+    await bea.page.keyboard.press('Escape');
+    await bea.page.keyboard.press('Escape');
+    await all.waitFor({ state: 'detached' });
     // and seats her straight away in a room
     const id = await room(ana);
     await ana.page.goto(`${BASE}/games/${id}`);

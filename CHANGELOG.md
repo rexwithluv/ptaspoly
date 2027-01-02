@@ -11,6 +11,15 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+## [Sin publicar]
+
+- **Los logros de tu gente, en orden.** En el perfil de otra persona, su vitrina es ahora una estantería con sus tres logros a la misma altura. Toca uno y te cuenta cómo se consigue, hasta qué nivel llegó y si tú también lo tienes, o cuánto llevas.
+- **Todos sus logros, por grupos.** «Ver sus logros» los enseña repartidos como los tuyos: El reloj, El ladrillo, La noche… Los secretos que aún no conoces van juntos al final.
+
+### Para quien administra
+
+- API: cada logro de `GET /api/me/profile` y `GET /api/friends/{id}/profile` dice también su grupo (`family`) y cuántos niveles tiene (`of`; vacío en los secretos que quien mira no conoce).
+
 ## [v3.3.2] — 2027-01-02
 
 - **La cárcel del BoyBerry ya se oye en el móvil.** Su música era solo bombo y bajo, tan graves que el altavoz de un teléfono no los da y parecía que no había nada. Ahora llegan también los acordes y la melodía, amortiguados, como desde el piso de arriba.

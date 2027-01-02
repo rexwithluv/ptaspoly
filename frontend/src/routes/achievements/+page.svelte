@@ -13,6 +13,7 @@
   import ErrorBox from '$lib/components/ErrorBox.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Medal from '$lib/components/Medal.svelte';
+  import Pips from '$lib/components/Pips.svelte';
   import PrizeView from '$lib/components/PrizeView.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import { errorMessage, t } from '$lib/i18n/index.svelte';
@@ -53,10 +54,6 @@
 
 <svelte:head><title>{t('nav.achievements')} · {APP_NAME}</title></svelte:head>
 
-{#snippet pips(i: Item)}
-  {#if i.goals.length > 1}<span class="pips" aria-hidden="true">{#each i.goals as _, n (n)}<i class:on={n < i.level}></i>{/each}</span><span class="vh">{t('ach.level', { n: i.level, of: i.goals.length })}. </span>{/if}
-{/snippet}
-
 <div class="container stack page">
   <BackLink />
   <header>
@@ -90,7 +87,7 @@
               {#if isItem(i)}
                 <button type="button" class="plain one" aria-haspopup="dialog" onclick={() => (open = i)}>
                   <Medal name={i.key} state={i.claim.length ? 'gold' : i.level ? 'done' : 'off'} dot={i.claim.length > 0} />
-                  <strong>{nameOf(i.key)}</strong>{@render pips(i)}<span class="small" class:muted={!i.claim.length} class:claim={i.claim.length}>{lineOf(i)}</span>
+                  <strong>{nameOf(i.key)}</strong><Pips level={i.level} of={i.goals.length} /><span class="small" class:muted={!i.claim.length} class:claim={i.claim.length}>{lineOf(i)}</span>
                 </button>
               {:else}
                 <div class="one"><Medal name={null} state="off" /><strong>{t('ach.secret')}</strong><span class="small muted">{t('ach.secret_help')}</span></div>
@@ -131,15 +128,11 @@
   .one strong { font-size: 0.98rem; }
   button.one:hover strong { text-decoration: underline; }
   .claim { color: var(--accent); font-weight: 700; }
-  .pips { display: flex; gap: 4px; }
-  .pips i { width: 18px; height: 7px; border: 1.5px solid var(--text); border-radius: 2px; }
-  .pips i.on { background: var(--accent); }
   .all { width: 100%; margin-top: 16px; min-height: 52px; }
   .x { flex: none; width: 44px; height: 44px; margin: -8px -8px -8px 0; }
   .won { display: grid; gap: 14px; }
   .won li { display: grid; gap: 6px; }
   .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   @media (min-width: 900px) {
     .page { max-width: 1000px; }
     .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 22px 14px; }

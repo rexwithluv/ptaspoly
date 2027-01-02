@@ -337,6 +337,7 @@ FAMILIES: dict[str, list[Def]] = {
     ],
 }
 BY_KEY = {d.key: d for defs in FAMILIES.values() for d in defs}
+FAMILY_OF = {d.key: family for family, defs in FAMILIES.items() for d in defs}
 
 # what some of them give besides the medal: kind, name, and the achievement and level that give it
 PRIZES: dict[tuple[str, int], tuple[str, str]] = {
@@ -643,7 +644,8 @@ def medals(db: Session, user: User, viewer: User) -> dict[str, Any]:
 
     def told(key: str) -> dict[str, Any]:
         hide = BY_KEY[key].secret and key not in known
-        return {"key": None if hide else key, "secret": BY_KEY[key].secret, "level": levels[key]}
+        return {"key": None if hide else key, "secret": BY_KEY[key].secret, "level": levels[key],
+                "of": None if hide else len(BY_KEY[key].levels), "family": FAMILY_OF[key]}
 
     return {"count": len(levels), "total": len(BY_KEY), "showcase": [told(k) for k in chosen],
             "all": [told(k) for k in BY_KEY if k in levels]}

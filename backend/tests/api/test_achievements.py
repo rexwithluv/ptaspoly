@@ -445,13 +445,20 @@ def test_a_secret_one_does_not_say_its_name(table, db):
     a = _give(db, _id(ana), "vip", claimed_at=utcnow())
     assert "vip" not in bea.get(f"{API}/me/achievements").text
     seen = bea.get(f"{API}/friends/{_id(ana)}/profile")
-    assert "vip" not in seen.text and seen.json()["medals"]["all"] == [{"key": None, "secret": True, "level": 1}]
+    assert "vip" not in seen.text and seen.json()["medals"]["all"] == [
+        {"key": None, "secret": True, "level": 1, "of": None, "family": "secret"}]
     home = bea.get(f"{API}/me/plaza")
     news = next(n for n in home.json()["news"] if n["kind"] == "achievement")
     assert news["achievement"] == {"key": None, "secret": True, "detail": None} and "vip" not in home.text and news["id"] == f"a{a.id}"
     # once you have it too, you see it
     _give(db, _id(bea), "vip")
     assert bea.get(f"{API}/friends/{_id(ana)}/profile").json()["medals"]["showcase"][0]["key"] == "vip"
+    # of the ones you can see, how far they go and where they belong
+    _give(db, _id(ana), "houses", level=2, claimed_at=utcnow())
+    told = bea.get(f"{API}/friends/{_id(ana)}/profile").json()["medals"]["all"]
+    assert {"key": "houses", "secret": False, "level": 2, "of": 3, "family": "bricks"} in told
+    # (said without the games: it has to match the goals, some of which depend on the boards)
+    assert all(len(i["goals"]) == len(svc.BY_KEY[k].levels) for k, i in _items(_achievements(ana)).items())
     # with several levels too: whoever does not have it reads neither its name nor how far it goes
     _give(db, _id(ana), "team_trakatra", level=2, claimed_at=utcnow())
     for path in ("/me/achievements", f"/friends/{_id(ana)}/profile", "/me/plaza"):

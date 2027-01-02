@@ -15,6 +15,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - **El premio por ir mucho a la cárcel va con la de tu partida.** «Clientela fija» y su farola salían siempre, aunque no fuerais de Cruising. Ahora, con la casa de la abuela es «Como en casa», con la cárcel de siempre «Reincidente» y en la USC «Siempre a revisión», cada uno con su dibujo.
 - **Tu ídola, también en el historial.** En el BoyBerry, cada rezo lleva el dibujo de la ídola a la que se rezó, en lugar de las manos.
+## [Sin publicar]
+
+- **Los bots ya no te quitan el color.** Si tienes un color elegido en tu perfil, ningún bot se lo queda ni usa uno que se confunda con él. Tampoco quien no haya elegido ninguno. Si dos personas tenéis el mismo, se lo queda quien se sienta antes, como hasta ahora. En las partidas en marcha puede cambiar algún color: cada persona recupera el suyo.
 
 ## [v3.4.0] — 2027-01-02
 

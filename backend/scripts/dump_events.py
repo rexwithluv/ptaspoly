@@ -32,6 +32,7 @@ from ptaspoly_engine import (
     load_board,
     new_game,
 )
+from ptaspoly_engine.engine import IDOLS
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "config"
@@ -53,6 +54,8 @@ def variant(ev) -> str:
         extra = f"free.{extra}"
     if d.get("at_once"):  # God answering the last two
         extra = "at_once"
+    if d.get("idol"):  # at the BoyBerry it is an idol who answers
+        extra = f"{extra}.{d['idol']}".lstrip(".")
     return f"{ev.kind}.{extra}" if extra else ev.kind
 
 
@@ -174,7 +177,7 @@ class _SilentHeaven(FixedDice):
         return sorted(items) if "yes" in items else list(items)
 
 
-def divine_pardon(board, keep: dict[str, list]) -> None:
+def divine_pardon(board, keep: dict[str, list], idol: str | None = None) -> None:
     """«Perdón divino» needs the same kind of ruin as the streetlights: force it, with a prayer
     God hears, one he does not, and one that is declined; and the first two again with only two left,
     when he answers at once."""
@@ -190,7 +193,7 @@ def divine_pardon(board, keep: dict[str, list]) -> None:
             events += apply_action(board, offered.state, Action(type=ActionType.DECLINE_PRAYER, player="p0"), dice).events
         else:
             prayed = apply_action(board, offered.state, Action(type=ActionType.PRAY, player="p0",
-                                                                answers=["good", "bad", "good"]), dice)
+                                                                answers=["good", "bad", "good"], idol=idol), dice)
             events += prayed.events
             if not two:
                 events += apply_action(board, prayed.state, Action(type=ActionType.RESOLVE_PRAYER, player=SYSTEM_PLAYER), dice).events
@@ -240,6 +243,8 @@ def main() -> None:
             play(board, seed, keep)
     streetlights(load_board(CONFIG, "default"), keep)
     divine_pardon(load_board(CONFIG, "default"), keep)
+    for idol in IDOLS["boyberry"]:
+        divine_pardon(load_board(CONFIG, "boyberry"), keep, idol)
     encounters(load_board(CONFIG, "boyberry"), keep)
     events = [e for v in sorted(keep) for e in keep[v]]
     OUT.parent.mkdir(parents=True, exist_ok=True)

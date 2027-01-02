@@ -2,8 +2,22 @@ import { i18n, t } from './i18n/index.svelte';
 
 export type Answer = 'good' | 'bad';
 
-/** who answers on this board: praying hands, or Lady Gaga at the BoyBerry */
-export const prayerIcon = () => (i18n.voice.split('+').includes('boyberry') ? 'gaga' : 'pray');
+/** Who answers at the BoyBerry: each person chooses when they pray. Same odds with all of them (engine.IDOLS) */
+export const IDOLS = ['badgyal', 'ariana', 'gaga'] as const;
+export type Idol = (typeof IDOLS)[number];
+const WHO: Record<Idol, { name: string; icon: string }> = {
+  badgyal: { name: 'Bad Gyal', icon: 'badgyal' }, ariana: { name: 'Ariana Grande', icon: 'ariana' }, gaga: { name: 'Lady Gaga', icon: 'gaga' }
+};
+const isIdol = (x: unknown): x is Idol => (IDOLS as readonly unknown[]).includes(x);
+export const idolName = (idol: Idol | null): string => (idol ? WHO[idol].name : '');
+
+/** The idols of this board, or none: elsewhere it is God who listens */
+export const idolsHere = (voice = i18n.voice): readonly Idol[] => (voice.split('+').includes('boyberry') ? IDOLS : []);
+/** Who a prayer was to. One that does not say is from before choosing existed: to Lady Gaga */
+export const idolOf = (said: string | null | undefined, voice = i18n.voice): Idol | null =>
+  idolsHere(voice).length ? (isIdol(said) ? said : 'gaga') : null;
+/** what is drawn: the idol, or the praying hands */
+export const prayerIcon = (idol: Idol | null) => (idol ? WHO[idol].icon : 'pray');
 
 /**
  * The two options of a situation, in an order that depends only on the situation: the good one is
@@ -48,6 +62,13 @@ export const QUIPS = {
 export function quip(player: string, amount: number, heard: boolean): string {
   const key = heard ? 'heard' : 'silent';
   return t(`pray.two.${key}.${pick(QUIPS[key], player, amount)}`);
+}
+
+/** what goes with the answer: an idol always says something; God, only with two left (`two`) */
+export function saying(player: string, amount: number, heard: boolean, two: boolean, idol: Idol | null): string | null {
+  if (!idol) return two ? quip(player, amount, heard) : null;
+  if (two && idol === 'gaga') return quip(player, amount, heard); // hers are the board's own (…@boyberry)
+  return t(`idol.${idol}.${two ? 'two_' : ''}${heard ? 'heard' : 'silent'}.${pick([1, 2, 3], player, amount)}`);
 }
 
 function pick<T>(list: readonly T[], player: string, amount: number): T {

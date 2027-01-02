@@ -1040,6 +1040,13 @@ PRAYER_QUESTIONS = ("purse", "wallet", "bus_seat", "exam", "change", "kitten", "
 PRAYER_QUESTION_COUNT = 3
 # how likely God is to listen, out of 10, by how many good deeds you chose
 PRAYER_CHANCE = (1, 3, 5, 7)
+# where it is not God who listens: the idols to choose from, by the board's voice. Only who answers and
+# what they say changes, never the odds. A prayer with none (from before choosing existed) was to Lady Gaga
+IDOLS = {"boyberry": ("badgyal", "ariana", "gaga")}
+
+
+def _to(prayer: PrayerState) -> dict[str, str]:
+    return {"idol": prayer.idol} if prayer.idol else {}
 
 
 def _pray(ctx: _Ctx, action: Action) -> None:
@@ -1050,13 +1057,16 @@ def _pray(ctx: _Ctx, action: Action) -> None:
     answers = action.answers or []
     if len(answers) != len(prayer.questions):
         raise InvalidAction("confess_everything")
+    if action.idol is not None and action.idol not in IDOLS.get(ctx.board.voice, ()):
+        raise InvalidAction("unknown_idol")
     player = s.current_player
     s.prayers_used.append(player.id)
     prayer.answers = list(answers)
+    prayer.idol = action.idol
     prayer.status = "praying"
     s.debt = None
     ctx.emit("prayer_started", player.id, amount=prayer.debt.amount, to=prayer.debt.creditor,
-             reason=prayer.debt.reason, questions=prayer.questions, answers=prayer.answers)
+             reason=prayer.debt.reason, questions=prayer.questions, answers=prayer.answers, **_to(prayer))
     _advance_turn(ctx)
 
 
@@ -1112,11 +1122,11 @@ def _resolve_prayer(ctx: _Ctx, **how: Any) -> None:
         if creditor:
             s.player(creditor).cash += prayer.debt.amount
         s.prayer = None
-        ctx.emit("prayer_answered", prayer.player, amount=prayer.debt.amount, to=creditor, **how)
+        ctx.emit("prayer_answered", prayer.player, amount=prayer.debt.amount, to=creditor, **_to(prayer), **how)
     else:
         prayer.status = "unanswered"
         prayer.until = None
-        ctx.emit("prayer_unanswered", prayer.player, amount=prayer.debt.amount, to=creditor, **how)
+        ctx.emit("prayer_unanswered", prayer.player, amount=prayer.debt.amount, to=creditor, **_to(prayer), **how)
 
 
 def _charge_unanswered(ctx: _Ctx, player: PlayerState, prayer: PrayerState) -> None:

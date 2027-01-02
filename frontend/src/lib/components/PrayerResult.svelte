@@ -1,14 +1,17 @@
 <script lang="ts">
-  /* How your «Perdón divino» went: a miracle, or God had the phone on silent. */
+  /* How your «Perdón divino» went: a miracle, or God had the phone on silent. At the BoyBerry, whoever you prayed to. */
   import { onMount } from 'svelte';
   import { t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import { prayerIcon } from '$lib/prayer';
+  import { idolName, prayerIcon, type Idol } from '$lib/prayer';
   import { play } from '$lib/sound';
 
-  let { heard, amount, find, to, quip = null, onclose }: {
+  let { heard, amount, find, to, idol, two = false, quip = null, onclose }: {
     heard: boolean; amount: number; find: string; to: string | null;
-    /** only two left: God answered at once, and says why */
+    idol: Idol | null;
+    /** only two left: the answer came at once */
+    two?: boolean;
+    /** what they say: an idol, always; God, with only two left */
     quip?: string | null; onclose: () => void;
   } = $props();
   const key = $derived(heard ? 'heard' : 'silent');
@@ -21,8 +24,8 @@
 
 <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="pray-result-title">
   <div class="card dialog stack result">
-    <Icon name={prayerIcon()} size="5em" />
-    <h2 id="pray-result-title">{t(quip ? `pray.two.${key}.title` : `pray.${key}.title`)}</h2>
+    <Icon name={prayerIcon(idol)} size="5em" />
+    <h2 id="pray-result-title">{t(two ? `pray.two.${key}.title` : `pray.${key}.title`, { idol: idolName(idol) })}</h2>
     {#if quip}<p class="quip">{quip}</p>{/if}
     <p>{t(quip && !heard ? 'pray.two.silent.body' : `pray.${key}.body`, { amount, to, find })}</p>
     <button bind:this={ok} onclick={onclose}>{t(`pray.${key}.ok`)}</button>

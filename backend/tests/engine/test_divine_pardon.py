@@ -18,7 +18,7 @@ from ptaspoly_engine import (
     allowed_actions,
     apply_action,
 )
-from ptaspoly_engine.engine import PRAYER_CHANCE, PRAYER_QUESTIONS
+from ptaspoly_engine.engine import IDOLS, PRAYER_CHANCE, PRAYER_QUESTIONS
 
 
 class SilentHeaven(FixedDice):
@@ -276,3 +276,24 @@ def test_the_one_praying_goes_out(board, game):
     s = confess(board, result.state, dice).state
     result = act(board, s, dice, ActionType.RESIGN, "a")
     assert result.state.prayer is None and not any(e.kind.startswith("prayer") for e in result.events)
+
+
+@pytest.mark.parametrize("heaven, kind", [(None, "prayer_answered"), (SilentHeaven, "prayer_unanswered")])
+def test_at_the_boyberry_you_choose_who_to_pray_to(board, game, heaven, kind):
+    """Only who answers changes: the same draw with the same odds, and every event says who it was."""
+    there = board.model_copy(update={"voice": "boyberry"})
+    for idol in IDOLS["boyberry"]:
+        out, dice = offered(there, game, dice_cls=heaven)
+        prayed = act(there, out.state, dice, ActionType.PRAY, answers=["good", "good", "bad"], idol=idol)
+        assert prayed.state.prayer.idol == idol and prayed.events[0].data["idol"] == idol
+        end = resolve(there, prayed.state, dice)
+        assert next(e for e in end.events if e.kind == kind).data["idol"] == idol
+
+
+def test_without_an_idol_nothing_says_so_and_only_the_ones_of_the_board_will_do(board, game):
+    there = board.model_copy(update={"voice": "boyberry"})
+    out, dice = offered(there, game)
+    assert "idol" not in confess(there, out.state, dice).events[0].data  # an app from before choosing existed
+    for where, idol in ((there, "nobody"), (board, "gaga")):
+        with pytest.raises(InvalidAction, match="unknown_idol"):
+            act(where, out.state, dice, ActionType.PRAY, answers=["good", "good", "bad"], idol=idol)

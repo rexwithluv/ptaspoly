@@ -4,6 +4,8 @@
   import { t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { play } from '$lib/sound';
+  import { ui } from '$lib/theme.svelte';
+  import KeyHint from './KeyHint.svelte';
 
   let { text, drink, onclose }: { text: string; /** with a drink for the way */ drink: boolean; onclose: () => void } = $props();
   let ok: HTMLButtonElement;
@@ -13,7 +15,7 @@
   });
 </script>
 
-<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="encounter-title" aria-describedby="encounter-text">
+<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="encounter-title" aria-describedby="encounter-text" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && onclose()}>
   <div class="card dialog meet">
     <div class="scene">
       <h2 id="encounter-title">{t('encounter.title')}</h2>
@@ -23,7 +25,7 @@
     <div class="say">
       <p id="encounter-text">{text}</p>
       {#if drink}<p class="small">{t('encounter.drink')}</p>{/if}
-      <button bind:this={ok} onclick={onclose}>{t('encounter.ok')}</button>
+      <button bind:this={ok} onclick={onclose}>{t('encounter.ok')}{#if ui.shortcuts}<KeyHint k="Space" />{/if}</button>
     </div>
   </div>
 </div>

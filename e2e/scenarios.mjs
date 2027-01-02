@@ -1392,6 +1392,84 @@ for (const key of ['Space', 'Enter', 'Escape']) {
 }
 log('a card closes with space, Enter or Escape, but not before it can be read');
 
+// ---------------------------------------------------------------- a whole turn with the keyboard (#446)
+{
+  const K = await startGame([bea, ana]), who = K.first, page = who.page, me = K.eid[who.name];
+  const press = async (key) => { await page.waitForTimeout(600); await page.keyboard.press(key); };
+  const button = (name) => page.locator('.actions, .debt, .auction').getByRole('button', { name });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await api(who, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 0 -> 3: a street
+  await open(who, K.gid);
+  await press('Space');
+  await page.keyboard.press('1'); // too soon: the street is not even on the screen
+  await button(/^Comprar/).waitFor({ timeout: 10000 });
+  assert(await page.locator('.actions kbd').first().isVisible(), 'the buttons say their key');
+  const axeKeys = await new AxeBuilder({ page }).include('.actions').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert(axeKeys.violations.length === 0, `the keys on the buttons: ${axeKeys.violations.map((v) => v.id)}`);
+  await page.screenshot({ path: `${SHOTS}/keys-buy.png` });
+  await press('2');
+  const bid = page.locator('.auction input');
+  await bid.waitFor({ timeout: 10000 });
+  assert(await until(() => bid.evaluate((e) => e === document.activeElement), 5000), 'sent to auction with the keyboard, its bid opens with the focus in the field');
+  assert(await page.locator('[aria-keyshortcuts="Enter"]').count() === 1, 'while you bid, Enter is only for the bid');
+  const before = Number(await bid.inputValue());
+  await press('ArrowUp');
+  assert(Number(await bid.inputValue()) === before + 10, 'the arrows change the bid');
+  await page.screenshot({ path: `${SHOTS}/keys-bid.png` });
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter'); // twice without meaning to: the turn does not end
+  await bid.waitFor({ state: 'hidden', timeout: 10000 });
+  await page.waitForTimeout(300);
+  assert((await api(who, 'GET', `/games/${K.gid}`)).my_turn, 'Enter twice bids, and does not end the turn');
+  await press('Enter');
+  assert(await until(async () => !(await api(who, 'GET', `/games/${K.gid}`)).my_turn, 8000), 'Enter ends the turn');
+
+  // a debt: B asks the bank, Escape goes back, Y is «Lo hago yo», a number mortgages
+  const D = await startGame([bea, ana]), owes = D.first, dp = owes.page, id = D.eid[owes.name];
+  const state = async () => (await api(owes, 'GET', `/games/${D.gid}`)).state;
+  const hit = async (key) => { await dp.waitForTimeout(600); await dp.keyboard.press(key); };
+  await dp.setViewportSize({ width: 1280, height: 900 });
+  await api(owes, 'POST', `/test/games/${D.gid}/state`, { players: { [id]: { cash: 10 } }, properties: { s20: { owner: id }, s21: { owner: id } } });
+  await api(owes, 'POST', '/test/dice', { rolls: [[1, 3]] }); // 0 -> 4: the tax of 200
+  await open(owes, D.gid);
+  await hit('Space');
+  await dp.getByRole('heading', { name: 'Te toca pagar' }).waitFor({ timeout: 10000 });
+  await hit('b');
+  const sure = dp.getByRole('alertdialog');
+  await sure.waitFor({ timeout: 5000 });
+  await dp.screenshot({ path: `${SHOTS}/keys-debt-bank.png` });
+  await hit('Escape');
+  await sure.waitFor({ state: 'hidden' });
+  assert((await state()).debt, 'Escape goes back and nothing is sold');
+  await hit('y');
+  await dp.getByRole('tab', { name: 'Lo hago yo', selected: true }).waitFor();
+  await dp.waitForTimeout(300);
+  await dp.screenshot({ path: `${SHOTS}/keys-debt-me.png` });
+  await hit('1');
+  await sure.waitFor({ timeout: 5000 });
+  await hit('Enter');
+  assert(await until(async () => Object.values((await state()).properties).some((p) => p.mortgaged), 8000), 'a number and Enter mortgage');
+  await hit('b');
+  await dp.getByRole('tab', { name: 'Que lo haga el banco', selected: true }).waitFor();
+  await hit('b');
+  await sure.waitFor({ timeout: 5000 });
+  await hit('Enter');
+  assert(await until(async () => !(await state()).debt, 8000), 'B and Enter leave it to the bank');
+
+  // turned off in Ajustes, they are neither drawn nor pressed
+  await dp.goto(`${BASE}/settings#p-play`);
+  await dp.getByRole('checkbox', { name: 'Jugar con el teclado' }).uncheck();
+  await open(owes, D.gid);
+  assert(!(await dp.locator('.actions kbd').count()), 'turned off, no button says its key');
+  await hit('Enter');
+  await dp.waitForTimeout(600);
+  assert((await api(owes, 'GET', `/games/${D.gid}`)).my_turn, 'turned off, Enter does not end the turn');
+  await dp.goto(`${BASE}/settings#p-play`);
+  await dp.getByRole('checkbox', { name: 'Jugar con el teclado' }).check();
+  await dp.waitForTimeout(500);
+  log('a whole turn with the keyboard: roll, auction, bid, end; a debt with the bank or by yourself; and turned off');
+}
+
 // ---------------------------------------------------------------- the chat: each message once and in order, whatever arrives first
 {
   const W = await startGame([ana, bea]), page = ana.page, list = page.locator('.wall ol li .text');

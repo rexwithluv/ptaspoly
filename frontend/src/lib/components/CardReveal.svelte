@@ -3,6 +3,8 @@
   import { t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { play } from '$lib/sound';
+  import { ui } from '$lib/theme.svelte';
+  import KeyHint from './KeyHint.svelte';
 
   let { deck, deckName, icon, text, who, note = null, onclose }: { deck: string; deckName: string; icon: string; text: string; who: string; note?: string | null; onclose: () => void } = $props();
   let flipped = $state(false);
@@ -44,7 +46,7 @@
         <small>{deckName} · {who}</small>
         <p id="card-text">{text}</p>
         {#if note}<p class="note" aria-live="polite">{note}</p>{/if}
-        <button bind:this={ok} onclick={onclose}>{t('common.ok')}</button>
+        <button bind:this={ok} onclick={onclose}>{t('common.ok')}{#if ui.shortcuts}<KeyHint k="Space" />{/if}</button>
       </div>
     </div>
   </div>

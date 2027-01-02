@@ -12,7 +12,8 @@
   import type { Board, Game } from '$lib/types';
   import AuctionCard from './AuctionCard.svelte';
 
-  let { game, board, onchanged }: { game: Game; board: Board; onchanged: (g: Game) => void } = $props();
+  /** `go`: the square whose bid opens by itself, once its auction is here. `bid`: one is open, and Enter is for it */
+  let { game, board, onchanged, go = $bindable(null), bid = $bindable(false) }: { game: Game; board: Board; onchanged: (g: Game) => void; go?: string | null; bid?: boolean } = $props();
   const many = $derived(game.auctions.length > 1);
   const list = $derived(sortAuctions(game.auctions, board.squares));
   const bidding = $derived(game.participants.some((p) => p.is_me));
@@ -20,6 +21,7 @@
   const first = $derived(waiting.map((a) => a.ends_at).sort()[0]);
   let openKey = $state<string | null>(null);
   let box: HTMLElement | undefined = $state();
+  $effect(() => { bid = list.some((a) => a.key === openKey); });
 
   /** the auction just answered, until the game on screen says so (it may play what it missed first) */
   let answering = $state<string | null>(null);
@@ -53,7 +55,7 @@
       </div>
     {/if}
     {#each list as auction (auction.key)}
-      <AuctionCard {auction} {game} {board} line={many} onchanged={(g) => changed(auction.key, g)}
+      <AuctionCard {auction} {game} {board} line={many} now={go === auction.square} onopened={() => (go = null)} onchanged={(g) => changed(auction.key, g)}
         bind:open={() => openKey === auction.key, (v) => { if (v) openKey = auction.key; else if (openKey === auction.key) openKey = null; }} />
     {/each}
   </section>

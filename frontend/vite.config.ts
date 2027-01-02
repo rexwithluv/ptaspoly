@@ -27,6 +27,8 @@ const fewerFiles: Plugin = {
 
 export default defineConfig({
   plugins: [sveltekit(), fewerFiles],
+  // the small files travel inside the styles, but not the fonts: the page only takes them from its own address (font-src, in svelte.config.js)
+  build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
   // unit tests: npm test (src/**/*.test.ts)
   test: { include: ['src/**/*.test.ts'], environment: 'node' },
   server: {

@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { deeds, optionOrder, QUIPS, quip, timeLeft } from './prayer';
+import { afterEach, describe, expect, it } from 'vitest';
+import { describeEvent } from './events';
+import events from './fixtures/events.json';
+import { i18n } from './i18n/index.svelte';
+import { loadBoards } from './testing/boards';
+import type { Board, GameEvent } from './types';
+import sprite from './icons/IconSprite.svelte?raw';
+import { deeds, idolName, idolOf, IDOLS, idolsHere, optionOrder, prayerIcon, QUIPS, quip, saying, timeLeft } from './prayer';
 
 const QUESTIONS = ['purse', 'wallet', 'bus_seat', 'exam', 'change', 'kitten', 'lost_child', 'neighbour', 'tip', 'car_scratch', 'blood', 'lottery'];
 
@@ -28,6 +34,54 @@ describe('«Perdón divino»', () => {
       const said = new Set(Array.from({ length: 40 }, (_, n) => quip('p1', n * 7, heard)));
       expect(said.size).toBe(QUIPS[heard ? 'heard' : 'silent'].length);
       for (const line of said) expect(line).toMatch(/^«.+»$/);
+    }
+  });
+});
+
+const boards = loadBoards();
+
+describe('who you pray to at the BoyBerry', () => {
+  afterEach(() => { i18n.voice = 'default'; i18n.locale = 'es'; });
+  const sayings = (idol: (typeof IDOLS)[number] | null, heard: boolean, two: boolean) =>
+    new Set(Array.from({ length: 60 }, (_, n) => saying('p1', n * 7, heard, two, idol)));
+
+  it('only there do you choose; elsewhere it is God, who speaks only with two left', () => {
+    expect(idolsHere('boyberry')).toEqual(['badgyal', 'ariana', 'gaga']);
+    expect(idolsHere('boyberry+grandma')).toHaveLength(3);
+    expect(idolsHere('usc')).toEqual([]);
+    expect(idolOf('ariana', 'usc')).toBeNull();
+    expect(saying('p1', 200, true, false, null)).toBeNull();
+    expect(saying('p1', 200, true, true, null)).toBe(quip('p1', 200, true));
+  });
+  it('the history says her name, never the one of the code', () => {
+    const board = boards.boyberry as unknown as Board;
+    const told = (events as unknown as (GameEvent & { board: string })[]).filter((e) => e.board === 'boyberry' && e.kind.startsWith('prayer_') && e.data.idol)
+      .map((e) => [idolName(e.data.idol), describeEvent(e, board, [], null)!] as const);
+    expect(new Set(told.map(([who]) => who)).size).toBe(3);
+    for (const [who, text] of told) {
+      expect(text).toContain(who);
+      expect(text).not.toMatch(/badgyal|ariana|gaga/); // the code's names are in small letters
+    }
+  });
+  it('a prayer from before choosing existed was to Lady Gaga', () => {
+    for (const said of [undefined, null, 'somebody']) expect(idolOf(said, 'boyberry')).toBe('gaga');
+  });
+  it('each one has her drawing, and her own answers in both languages', () => {
+    i18n.voice = 'boyberry';
+    for (const locale of ['es', 'gl'] as const) {
+      i18n.locale = locale;
+      const all: string[] = [];
+      for (const idol of IDOLS) {
+        expect(sprite).toContain(`id="i-${prayerIcon(idol)}"`);
+        expect(idolName(idol)).toMatch(/^[A-Z]/);
+        for (const heard of [true, false]) for (const two of [true, false]) {
+          const said = [...sayings(idol, heard, two)];
+          expect(said.length, `${idol} ${heard} ${two}`).toBeGreaterThanOrEqual(3);
+          for (const line of said) expect(line).toMatch(/^«.*“.+”.*»$/); // a nod to a song, always
+          all.push(...(said as string[]));
+        }
+      }
+      expect(new Set(all).size).toBe(all.length); // nobody repeats what another says
     }
   });
 });

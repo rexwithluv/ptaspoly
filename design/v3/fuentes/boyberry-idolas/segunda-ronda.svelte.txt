@@ -1,0 +1,23 @@
+<script lang="ts">
+  /* Second round of drawings: never part of the app. ?v=bg|ar */
+  import { page } from '$app/state';
+  import { dressPage } from '$lib/board-page';
+  import { ICONS } from './idolas';
+  const v = page.url.searchParams.get('v') ?? 'bg';
+  $effect(() => dressPage({ id: 'boyberry', voice: 'boyberry', jail: null }, true));
+  const LIST: Record<string, [string, string, string][]> = {
+    bg: [['badgyal1', 'La joya', 'Por «La joia»'], ['badgyal2', 'El aro', 'El de la primera lámina'], ['bg_phone', 'El móvil de tapa', 'Por «Flow 2000»'], ['bg_chain', 'La cadena', 'Con sus iniciales'],
+      ['bg_fox', 'La zorra', 'Por «Zorra»'], ['bg_fever', 'La fiebre', 'Por «Fiebre»'], ['bg_basket', 'La cesta', 'Por «Mercadona», con joya'], ['bg_hair', 'La melena', 'Con gafas de sol']],
+    ar: [['ariana1', 'La de antes', ''], ['ar_profile', 'De perfil', ''], ['ar_dark', 'De perfil, solo la coleta en rosa', ''], ['ar_tail', 'Solo la coleta', '']]
+  };
+</script>
+
+{#snippet ic(k: string, size: string)}<svg class="icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">{@html ICONS[k]}</svg>{/snippet}
+<div id="lab" style="--n:{4}">{#each LIST[v] as [k, n, why], i (k)}<section class="card">{@render ic(k, '6.4em')}<b>{i + 1}. {n}</b>{#if why}<span class="muted">{why}</span>{/if}
+  <button>{@render ic(k, '1.25em')} Rezar</button></section>{/each}</div>
+
+<style>
+  #lab { width: 1400px; padding: 8px; background: var(--bg); display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 18px; }
+  section { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; }
+  b { font-size: 1.2rem; margin-top: 4px; } button { margin-top: 8px; display: inline-flex; gap: 8px; align-items: center; } .icon { flex: none; }
+</style>

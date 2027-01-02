@@ -1,5 +1,6 @@
 import { api, ApiError } from './api';
 import { coinMark, svgDoc } from './brand-mark';
+import type { Idol } from './prayer';
 import type { PropsView } from './propsview';
 import { seasonOf, type Season } from './season';
 
@@ -35,6 +36,8 @@ export type UiPrefs = {
   chat_box: 'bar' | 'card';
   /** your properties in a game: the list, title deeds by group, cards with buttons, or a pile per group (#184) */
   props_view: PropsView;
+  /** who you prayed to last at the BoyBerry: already chosen the next time */
+  idol: Idol;
 };
 
 export const SKINS: Skin[] = ['tradicional', 'casina', 'burbuja', 'rua'];
@@ -44,7 +47,7 @@ export function knownSkin(name: unknown): Skin {
   if ((SKINS as string[]).includes(name)) return name as Skin;
   return 'tradicional';
 }
-const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, hide_adult: false, festive: true, chat_order: 'old_first', chat_box: 'bar', props_view: 'list' };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, hide_adult: false, festive: true, chat_order: 'old_first', chat_box: 'bar', props_view: 'list', idol: 'badgyal' };
 const KEY = 'ptaspoly.ui';
 
 function load(): UiPrefs {

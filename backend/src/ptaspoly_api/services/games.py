@@ -374,6 +374,7 @@ def submit_action(
     dice: Dice,
     choice: int | None = None,
     answers: list[str] | None = None,
+    idol: str | None = None,
 ) -> tuple[Game, list[GameEvent]]:
     game = get_game(db, public_id, lock=True)
     if game.status != "active":
@@ -396,7 +397,8 @@ def submit_action(
     try:
         result = apply_action(
             game_board(game), state,
-            Action(type=type_, player=participant.engine_id, square=square, choice=choice, answers=answers), dice,
+            Action(type=type_, player=participant.engine_id, square=square, choice=choice, answers=answers, idol=idol),
+            dice,
         )
     except InvalidAction as exc:
         raise error(exc.code, status.HTTP_422_UNPROCESSABLE_CONTENT, **exc.details) from None

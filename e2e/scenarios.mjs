@@ -1272,7 +1272,7 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
 }
 
 // from here on Bea opens the games: each account can create twenty a day
-// ---------------------------------------------------------------- the BoyBerry's secrets: Trakatrá on the way out of Cruising, half a rent with a drink, and praying to Lady Gaga
+// ---------------------------------------------------------------- the BoyBerry's secrets: Trakatrá on the way out of Cruising, half a rent with a drink, and choosing who to pray to
 {
   const G = await startGame([bea, ana], 'boyberry', { rules: { divine_pardon: true, prayer_at_once_for_two: false } });
   const who = G.second, other = G.first, me = G.eid[who.name], them = G.eid[other.name], page = who.page;
@@ -1301,27 +1301,42 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await page.getByText(/Vas con el puntito, regateas y pagas solo la mitad/).first().waitFor({ timeout: 10000 });
   assert(!JSON.stringify((await api(who, 'GET', `/games/${G.gid}`)).board).includes('one_in'), 'how often it happens is a secret');
   log('out of Cruising into Trakatrá: a tip, a drink, and half the next rent');
-  // the other one cannot pay the way in, and prays to Lady Gaga
+  // the other one cannot pay the way in, and prays: to Bad Gyal unless they choose somebody else
   await send(who, 'end_turn').catch(() => {});
   await api(who, 'POST', `/test/games/${G.gid}/state`, { players: { [them]: { cash: 10, position: 0 } }, properties: { [street]: { owner: null } } });
   await send(other, 'roll');
   await open(other, G.gid);
   const confession = other.page.getByRole('region', { name: 'Perdón divino' });
   await confession.waitFor({ timeout: 15000 });
-  assert(/Lady Gaga/.test(await confession.innerText()), 'who you pray to here');
-  await other.page.screenshot({ path: `${SHOTS}/scenario-gaga-confession.png` });
+  const idols = confession.getByRole('group', { name: '¿A quién le rezas?' });
+  assert(await idols.getByRole('radio').count() === 3, 'three idols to choose from');
+  assert(await idols.getByRole('radio', { name: 'Bad Gyal' }).isChecked(), 'Bad Gyal unless you choose somebody else');
+  const axeIdols = await new AxeBuilder({ page: other.page }).include('.pray').withTags(tags).analyze();
+  assert(!axeIdols.violations.length, `choosing passes axe: ${axeIdols.violations.map((v) => v.id).join(', ')}`);
+  await other.page.screenshot({ path: `${SHOTS}/scenario-idol-choose.png` });
+  await idols.getByText('Lady Gaga').click();
+  await confession.getByRole('button', { name: 'Confesarme' }).click();
+  await confession.getByRole('button', { name: 'Elegir a otra' }).click(); // you can think again
+  assert(await idols.getByRole('radio', { name: 'Lady Gaga' }).isChecked(), 'and what you chose is still there');
+  await idols.getByText('Ariana Grande').click();
+  await confession.getByRole('button', { name: 'Confesarme' }).click();
   for (let n = 0; n < 3; n++) await confession.locator('button.option').first().click();
-  await confession.getByRole('button', { name: 'Rezar a Lady Gaga', exact: true }).click();
+  await confession.getByRole('button', { name: 'Rezar a Ariana Grande', exact: true }).click();
   assert(await until(async () => (await stateOf(other, G.gid)).prayer?.status === 'praying', 10000), 'praying');
+  assert((await api(other, 'GET', '/me')).ui_prefs.idol === 'ariana', 'the last one chosen is remembered in the account');
+  await open(who, G.gid);
+  await page.getByText(`${other.name} le está rezando a Ariana Grande`).first().waitFor({ timeout: 15000 });
+  await page.screenshot({ path: `${SHOTS}/scenario-idol-others.png` });
   await api(other, 'POST', `/test/games/${G.gid}/prayer`, { heard: true });
-  const heard = other.page.getByRole('dialog', { name: 'Lady Gaga te ha escuchado' });
+  const heard = other.page.getByRole('dialog', { name: 'Ariana Grande te ha escuchado' });
   await heard.waitFor({ timeout: 15000 });
+  assert(/«.*“.+”.*»/.test(await heard.innerText()), 'and she says something of hers');
   const axeHeard = await new AxeBuilder({ page: other.page }).include('[role="dialog"]').withTags(tags).analyze();
   assert(!axeHeard.violations.length, `her answer passes axe: ${axeHeard.violations.map((v) => v.id).join(', ')}`);
-  await other.page.screenshot({ path: `${SHOTS}/scenario-gaga-heard.png` });
+  await other.page.screenshot({ path: `${SHOTS}/scenario-idol-heard.png` });
   await heard.getByRole('button', { name: 'Amén, reina' }).click();
   await heard.waitFor({ state: 'hidden' });
-  log('praying to Lady Gaga, and she listens');
+  log('choosing who to pray to: Ariana Grande, and she listens');
 }
 
 // ---------------------------------------------------------------- the space bar rolls the dice, but not while you write

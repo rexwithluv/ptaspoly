@@ -24,7 +24,7 @@ from .board import Board, Square
 from .bot_value import RIVAL_SHARE, bonus, reserve
 from .building import unmortgage_cost
 from .dice import Dice
-from .engine import prudent_action, square_actions
+from .engine import IDOLS, prudent_action, square_actions
 from .rent import owns_full_group
 from .state import GameState, Phase
 
@@ -54,7 +54,9 @@ def bot_action(board: Board, state: GameState, player_id: str, dice: Dice) -> Ac
             return Action(type=ActionType.PAY_JAIL_FINE, player=player_id)
     if state.phase == Phase.PRAYER and state.prayer is not None:
         answers = [dice.shuffle(list(CONFESSION))[0] for _ in state.prayer.questions]
-        return Action(type=ActionType.PRAY, player=player_id, answers=answers)
+        idols = IDOLS.get(board.voice)
+        idol = dice.shuffle(list(idols))[0] if idols else None
+        return Action(type=ActionType.PRAY, player=player_id, answers=answers, idol=idol)
     if state.phase == Phase.RAISING_FUNDS and state.debt is not None and player.cash >= state.debt.amount:
         return Action(type=ActionType.PAY_DEBT, player=player_id)
     if state.phase == Phase.MANAGE:

@@ -185,6 +185,7 @@ class UiPrefs(BaseModel):
     chat_box: Literal["bar", "card"] = "bar"  # the box to write: a tray at the foot of the chat, or a card
     # your properties in a game (#184): the list, title deeds by group, cards with buttons, or a pile per group
     props_view: Literal["list", "deeds", "cards", "table"] = "list"
+    idol: Literal["badgyal", "ariana", "gaga"] = "badgyal"  # who you prayed to last at the BoyBerry: the one chosen for you next time
 
     @field_validator("theme", mode="before")
     @classmethod

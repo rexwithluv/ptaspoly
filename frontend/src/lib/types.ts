@@ -75,6 +75,8 @@ export type GameState = {
   prayer?: {
     player: string; debt: { amount: number; creditor: string | null; reason: string; square: string | null };
     questions: string[]; answers: ('good' | 'bad')[]; status: 'offered' | 'praying' | 'unanswered'; until: string | null;
+    /** who they pray to at the BoyBerry */
+    idol?: string | null;
   } | null;
 };
 

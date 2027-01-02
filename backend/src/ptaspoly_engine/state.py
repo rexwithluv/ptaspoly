@@ -108,6 +108,7 @@ class PrayerState(BaseModel):
     # offered: confessing (their turn) · praying: skipped until God answers · unanswered: the
     # debt is charged again at the start of their next turn
     status: Literal["offered", "praying", "unanswered"] = "offered"
+    idol: str | None = None  # who they pray to, on the boards with idols (engine.IDOLS)
     until: str | None = None  # when God answers (ISO time, set by the server, not by the engine)
 
 

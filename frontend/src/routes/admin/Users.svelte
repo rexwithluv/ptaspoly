@@ -1,6 +1,7 @@
 <script lang="ts">
   /* The accounts: a table on a wide screen; on a phone or a tablet, short rows that open a sheet
      with the rest and the actions. */
+  import CheckRow from '$lib/components/CheckRow.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import { api, ApiError } from '$lib/api';
@@ -53,9 +54,9 @@
     load();
   }
 
-  async function act(path: string, done?: string) {
+  async function act(path: string, done?: string, how: { method: string; body?: unknown } = { method: 'POST' }) {
     try {
-      await api(path, { method: 'POST' });
+      await api(path, how);
       onchange();
     } catch (e) {
       error = errorMessage(e instanceof ApiError ? e.code : undefined);
@@ -77,6 +78,8 @@
       confirm: t('admin.tfa_reset'), danger: true }))) return;
     await act(`/admin/users/${u.id}/two-factor-reset`);
   }
+  const mark = (u: UserRow, on: boolean) =>
+    act(`/admin/users/${u.id}/house`, t(on ? 'admin.u.house_on' : 'admin.u.house_off', { name: u.display_name }), { method: 'PUT', body: { on } });
   const seen = (u: UserRow) => (u.last_seen_at ? formatDateTime(u.last_seen_at) : t('admin.never'));
 </script>
 
@@ -116,12 +119,12 @@
         <tbody>
           {#each users as u (u.id)}
             <tr data-user-row>
-              <th scope="row"><strong>{u.display_name}</strong>{#if u.username}{' '}<span class="muted small nick">@{u.username}</span>{/if}{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}</th>
+              <th scope="row"><strong>{u.display_name}</strong>{#if u.username}{' '}<span class="muted small nick">@{u.username}</span>{/if}{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.two_factor}{' '}<span class="badge">{t('admin.tfa_badge')}</span>{/if}{#if u.house}{' '}<span class="badge">{t('profile.house')}</span>{/if}</th>
               <td class="mail">{u.email.split('@')[0]}<wbr />@{u.email.split('@').slice(1).join('@')}{#if !u.verified}<span class="unsure"><span class="muted small">{t('admin.unverified')}</span><button class="secondary small" onclick={() => confirmEmail(u)}>{t('admin.u.confirm')}</button></span>{/if}</td>
               <td class="num">{u.games}</td>
               <td>{seen(u)}</td>
               <td>{#if u.disabled}<span class="badge">{t('admin.disabled')}</span>{:else}{t('admin.active')}{/if}</td>
-              <td>{@render actions(u, true)}</td>
+              <td>{@render actions(u, true)}<div class="actions line house"><button class="secondary small" aria-label={t(u.house ? 'admin.u.house_take_from' : 'admin.u.house_give_to', { name: u.display_name })} onclick={() => mark(u, !u.house)}>{t(u.house ? 'admin.u.house_take' : 'admin.u.house_give')}</button></div></td>
             </tr>
           {/each}
         </tbody>
@@ -133,7 +136,7 @@
         <li data-user-row>
           <button class="plain r" onclick={() => { error = null; openId = u.id; }}>
             <span class="t">
-              <span><strong>{u.display_name}</strong>{#if u.username}{' '}<span class="muted nick">@{u.username}</span>{/if}{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.disabled}{' '}<span class="badge bad">{t('admin.disabled')}</span>{/if}{#if !u.verified}{' '}<span class="badge">{t('admin.unverified')}</span>{/if}</span>
+              <span><strong>{u.display_name}</strong>{#if u.username}{' '}<span class="muted nick">@{u.username}</span>{/if}{#if u.is_admin}{' '}<span class="badge">{t('admin.admin')}</span>{/if}{#if u.house}{' '}<span class="badge">{t('profile.house')}</span>{/if}{#if u.disabled}{' '}<span class="badge bad">{t('admin.disabled')}</span>{/if}{#if !u.verified}{' '}<span class="badge">{t('admin.unverified')}</span>{/if}</span>
               <span class="muted">{t('admin.user_line', { games: u.games, when: u.last_seen_at ? formatDateTime(u.last_seen_at) : null })}</span>
             </span>
             <Icon name="next" />
@@ -161,6 +164,7 @@
       <dt>{t('admin.col.seen')}</dt><dd>{seen(open)}</dd>
       <dt>{t('admin.col.state')}</dt><dd>{open.disabled ? t('admin.disabled') : t('admin.active')}</dd>
     </dl>
+    <CheckRow label={t('admin.u.house', { name: open.display_name })} help={t('admin.u.house_help')} checked={open.house} onchange={(on) => open && mark(open, on)} />
     {@render actions(open, false)}
   </Sheet>
 {/if}
@@ -186,6 +190,7 @@
   dd .small { display: block; font-weight: 400; }
   .actions { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
   .actions.line { display: flex; flex-wrap: wrap; justify-content: flex-end; border: 0; padding: 0; gap: 6px; }
+  .house:not(:first-child) { margin-top: 6px; }
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; vertical-align: middle; padding: 8px 10px; border-bottom: 1px solid var(--line); }

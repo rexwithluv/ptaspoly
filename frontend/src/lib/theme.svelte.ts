@@ -18,6 +18,8 @@ export type UiPrefs = {
   speed: 'normal' | 'slow' | 'step';
   /** end the turn by itself after rolling when there is nothing left to decide */
   auto_end: boolean;
+  /** the keys of the game (#446), drawn on their buttons; letters and numbers have to have a way to be turned off (WCAG 2.1.4) */
+  shortcuts: boolean;
   /** narrator mode (#57): the board centre tells the big moments like a commentator */
   narrator: boolean;
   /** …and reads them aloud (browser speech synthesis) */
@@ -47,7 +49,7 @@ export function knownSkin(name: unknown): Skin {
   if ((SKINS as string[]).includes(name)) return name as Skin;
   return 'tradicional';
 }
-const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, narrator: false, narrator_voice: false, text: 'normal', contrast: false, hide_adult: false, festive: true, chat_order: 'old_first', chat_box: 'bar', props_view: 'list', idol: 'badgyal' };
+const DEFAULTS: UiPrefs = { theme: 'tradicional', sound: true, music: false, music_volume: 45, motion: 'full', dark: 'auto', speed: 'normal', auto_end: false, shortcuts: true, narrator: false, narrator_voice: false, text: 'normal', contrast: false, hide_adult: false, festive: true, chat_order: 'old_first', chat_box: 'bar', props_view: 'list', idol: 'badgyal' };
 const KEY = 'ptaspoly.ui';
 
 function load(): UiPrefs {

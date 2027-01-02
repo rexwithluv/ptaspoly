@@ -464,10 +464,10 @@ def timeout_turn(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
     return _persist(db, game, result.state, result.events, auto=True, previous_turn=state.turn_number)
 
 
-def end_game(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
-    """The administration ends a running game now (#116): the richest wins, everyone is told."""
+def end_game(db: Session, game: Game, dice: Dice, reason: str = "ended_by_admin") -> list[GameEvent]:
+    """End a running game now, by the administration (#116) or with only bots left: the richest wins, everyone is told."""
     state = game_state(game)
-    result = apply_action(game_board(game), state, Action(type=ActionType.END_GAME, player=SYSTEM_PLAYER), dice)
+    result = apply_action(game_board(game), state, Action(type=ActionType.END_GAME, player=SYSTEM_PLAYER, reason=reason), dice)
     return _persist(db, game, result.state, result.events, auto=True, previous_turn=state.turn_number)
 
 
@@ -734,16 +734,23 @@ DEFAULT_AVATARS = {"#5b7a3a", "#366c29"}
 def player_colors(game: Game) -> dict[int, str]:
     """Each player's own colour, unless it looks too much like the colour of someone earlier in seat
     order (also for colour-blind players, #75): then the first palette colour that stands apart.
+    Whoever chose a colour goes first, then whoever did not, and the bots take what is left (#449).
     On a board with tokens of its own, the colour comes with the token."""
     used: list[str] = []
     colors: dict[int, str] = {}
-    ordered = sorted(game.participants, key=lambda p: (p.seat if p.seat is not None else 99, p.id))
+
+    def wish(p: GameParticipant) -> str | None:
+        """The colour they chose; None for a bot or whoever keeps the default one."""
+        color = (p.user.avatar_color if p.user else "#8a8178").lower()
+        return None if p.is_bot or color in DEFAULT_AVATARS else color
+
+    ordered = sorted(game.participants, key=lambda p: (p.is_bot, wish(p) is None, p.seat if p.seat is not None else 99, p.id))
     for p in ordered:
         if fixed := fixed_color(game.board_id, p.piece):
             colors[p.id] = fixed
             continue
-        wanted = (p.user.avatar_color if p.user else "#8a8178").lower()
-        if p.is_bot or wanted in DEFAULT_AVATARS or too_close(wanted, used):  # default colour = not chosen
+        wanted = wish(p)
+        if wanted is None or too_close(wanted, used):
             wanted = pick_distinct(used)
         used.append(wanted)
         colors[p.id] = wanted
@@ -958,6 +965,8 @@ def final_standings(db: Session, game: Game) -> dict[str, Any]:
         elif who not in outs:
             outs.append(who)
     worth = {seats[p.id].id: net_worth(board, state, p.id) for p in state.players if not p.bankrupt and p.id in seats}
+    if reason == "ended_by_admin" and all(p.is_bot for p in game.participants if p.id in worth):
+        reason = "only_bots"  # games that ended by themselves up to v3.4.0 were saved as the administration's
     winner = game.winner_participant_id
     rows = [{
         "participant_id": pid,

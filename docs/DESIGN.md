@@ -204,6 +204,13 @@ Repasado en la v2.46.3 con 300 cuentas, 500 partidas y 570.000 eventos inventado
   - principal (`button`), secundario (`.secondary`) y discreto (`.quiet`: borde sin relleno, para cerrar junto a un botón principal);
   - lo que hace perder algo (abandonar, salir de la sala, borrar, cerrar sesión, desactivar avisos) es `.quiet.danger`, en el color de peligro y siempre con el icono `alert`; `lib/buttons.test.ts` lo comprueba. «Denunciar» se queda discreto, sin rojo;
   - una casilla que abre su ficha es una fila entera con una flecha al final, no un nombre subrayado.
+- **Las teclas se enseñan discretas** (`KeyHint.svelte` y `kbd` en `app.css`; demo en `design/teclado/demo.html`, rama `demo-teclado`):
+  - sin recuadro, a la derecha del botón, con su mismo color y un hueco propio, para que nunca pisen el texto. Un recuadro parecería un botón dentro de otro, y la esquina es de la marca de «elegido»;
+  - salen donde hay ratón o panel táctil, o en cuanto se usa una tecla del juego. En el móvil, no;
+  - cada una hace siempre lo mismo: **espacio** sigue (tirar, cerrar una carta), los **números** eligen, **Intro** confirma (pujar, pagar, terminar turno), **Escape** vuelve y las **letras** son la inicial de lo que hacen, en cada idioma;
+  - el botón dice su tecla en `aria-keyshortcuts` y la partida pulsa el que la tenga (`lib/keys.ts`): lo que se ve y lo que hace no pueden separarse. En una misma pantalla no puede haber dos botones con la misma;
+  - ceden ante lo que ya hace cada tecla: escribir, marcar una casilla o pulsar el botón al que se ha llegado con el tabulador. Tras cada paso esperan casi medio segundo, para que una doble pulsación no responda a lo siguiente;
+  - se apagan en Ajustes, «Al jugar» (`ui_prefs.shortcuts`): los atajos de una letra o un número tienen que poder quitarse (WCAG 2.1.4).
 - **Reglas a mano**: el botón «Reglas» abre lo que tiene de especial cada partida (tiempo por turno, dinero, reglas opcionales) y lleva al manual. La vista 3D y la lupa se quitaron en la v2.18.0: casi nadie las usaba.
 - **Animaciones**: dados que se barajan, fichas que avanzan casilla a casilla, carta que se gira, pesetas flotantes, sello de compra y aviso de «¡Te toca!». Se desactivan con «Reducir animaciones» o con `prefers-reduced-motion`. Los sonidos son opcionales y se sintetizan con WebAudio, sin ficheros.
 - Las preferencias de apariencia se guardan en la cuenta (`users.ui_prefs`) y en el navegador, para aplicarlas sin parpadeo.

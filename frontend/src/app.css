@@ -148,6 +148,15 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.secondary, .btn.secondary { background: var(--surface-2); color: var(--text); border: max(var(--btn-bw), 1.5px) solid var(--btn-edge-2); }
 :root:is([data-skin='tradicional'], [data-skin='burbuja']) :is(button, .btn).secondary:not(.plain) { border-color: var(--btn-edge-2); }
 button.ria { background: var(--accent-2); color: var(--accent-2-ink); }
+/* The key of a button (KeyHint): plain, in the button's own colour, on its right with a place of its own, so the words stay
+   in the middle and it never covers them. Only with a mouse or a trackpad, or once a key of the game has been used. */
+kbd { display: none; font: inherit; font-size: 0.8em; font-weight: 400; line-height: 1; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) {
+  button > kbd { display: block; flex: 1 0 0; min-width: max-content; text-align: right; }
+  button:has(> kbd)::before { content: ''; flex: 1 1 0; }
+}
+:root[data-keyboard] button > kbd { display: block; flex: 1 0 0; min-width: max-content; text-align: right; }
+:root[data-keyboard] button:has(> kbd)::before { content: ''; flex: 1 1 0; }
 button.small, .btn.small { padding: 6px 12px; min-height: 34px; font-size: 0.85rem; }
 button.big { width: 100%; min-height: 54px; font-size: 1.1rem; }
 button.plain { background: none; color: inherit; padding: 0; min-height: 0; border-radius: 0; }

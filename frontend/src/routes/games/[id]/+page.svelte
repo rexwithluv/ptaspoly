@@ -8,7 +8,7 @@
   import { page } from '$app/state';
   import { api, ApiError } from '$lib/api';
   import { AUTO_END_SECONDS, endByHand, endsByHand, nothingLeft, takesOver } from '$lib/autoend';
-  import { spaceRolls } from '$lib/space';
+  import { gameKey, PAUSE_MS, pressFor, withKey } from '$lib/keys';
   import { unsent } from '$lib/unsent';
   import AuctionList from '$lib/components/AuctionList.svelte';
   import Board from '$lib/components/Board.svelte';
@@ -21,6 +21,7 @@
   import PrayerResult from '$lib/components/PrayerResult.svelte';
   import { found, idolOf, idolsHere, prayerEventIcon, prayerIcon, saying, type Idol } from '$lib/prayer';
   import CardReveal from '$lib/components/CardReveal.svelte';
+  import KeyHint from '$lib/components/KeyHint.svelte';
   import EncounterReveal from '$lib/components/EncounterReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
   import Dice from '$lib/components/Dice.svelte';
@@ -654,16 +655,40 @@
     endByHand(id, game.turn_number);
   }
 
-  // the space bar rolls the dice (lib/space.ts); not in the chat, where it is easy to think you are already writing
-  const spaceBar = $derived(!!game?.my_turn && allowed.has('roll') && tab !== 'wall' && (!phone || tab === 'board'));
+  // playing with the keyboard (lib/keys.ts); not in the chat, where it is easy to think you are already writing
+  const keysOn = $derived(ui.shortcuts && !!game?.my_turn && tab !== 'wall' && (!phone || tab === 'board'));
+  const sc = (key: string) => (keysOn ? key : undefined);
   let mouse = false; // how the focus got where it is
-  function onSpace(e: KeyboardEvent) {
-    if (e.code !== 'Space') mouse = false;
+  let pausedUntil = 0; // a new question waits a little for its answer
+  let asked = '';
+  $effect(() => {
+    const now = [gs?.phase, game?.turn_number, debtTab, busy || animating || reading, game?.auctions.filter((a) => a.my_bid != null).length].join();
+    if (asked && now !== asked) pausedUntil = performance.now() + PAUSE_MS;
+    if (game) asked = now;
+  });
+  function onKey(e: KeyboardEvent) {
     const at = document.activeElement;
-    if (!spaceBar || busy || animating || reading || !spaceRolls(e, at, mouse)) return;
+    const key = gameKey(e, at, mouse);
+    if (e.key !== ' ') mouse = false;
+    if (!key || !keysOn || busy || animating || reading) return;
+    if (tab === 'trades' && unsent('trade', id)) return; // not while you are writing a trade
+    const button = document.querySelector<HTMLButtonElement>(`[aria-keyshortcuts="${key}"]:not(:disabled)`);
+    if (!button) return;
     e.preventDefault(); // neither scroll nor press again the button clicked last
+    if (performance.now() < pausedUntil) return;
+    document.documentElement.dataset.keyboard = ''; // a tablet with a keyboard: from now on the keys show
     if (at instanceof HTMLElement) at.blur();
-    act('roll');
+    pressFor(button);
+  }
+
+  /** the square whose bid opens by itself: you sent it to auction with the keyboard, and go on with it */
+  let bidOn = $state<string | null>(null);
+  let bidOpen = $state(false);
+  /** Enter is the bid's while one is open: never two buttons with the same key */
+  const enterOn = $derived(keysOn && !bidOpen);
+  function decline() {
+    if (withKey() && gs?.rules.auction_mode !== 'off') bidOn = pendingSquare?.id ?? null;
+    act('decline');
   }
 
   function flushPoll() {
@@ -720,6 +745,12 @@
     }
   }
 
+  /** the keys of «Lo hago yo»: a number for each thing you can sell or mortgage, in the order of the list */
+  const debtKeys = $derived.by(() => {
+    let n = 0;
+    return Object.fromEntries(myProperties.filter((s) => !gs?.properties[s.id]?.mortgaged)
+      .map((s) => [s.id, (game?.square_actions[s.id] ?? []).map(() => (++n <= 9 ? String(n) : undefined))]));
+  });
   async function autoLiquidate() {
     const ok = await askConfirm({ title: t('confirm.liquidate.title'), body: t('confirm.liquidate.body'), confirm: t('debt.auto'), danger: true });
     if (ok) act('auto_liquidate');
@@ -833,7 +864,7 @@
   {/if}
 {/snippet}
 
-<svelte:window onkeydown={onSpace} onpointerdown={() => (mouse = true)} />
+<svelte:window onkeydown={onKey} onpointerdown={() => (mouse = true)} />
 <svelte:head><title>{game ? `${game.my_turn && !me?.autopilot ? '● ' : ''}${game.name} · ${APP_NAME}` : APP_NAME}</title></svelte:head>
 
 {#if spectating && game}
@@ -997,7 +1028,7 @@
           <!-- two ways to pay: the bank does it (first, with exactly what it would do) or you choose -->
           <div class="debt-tabs tabline" role="tablist" data-slides aria-label={t('debt.how')}>
             {#each ['bank', 'me'] as const as d (d)}
-              <button role="tab" id="debt-tab-{d}" aria-controls="debt-panel" aria-selected={debtTab === d} onclick={() => (debtTab = d)}>{t(`debt.tab_${d}`)}</button>
+              <button role="tab" id="debt-tab-{d}" aria-controls="debt-panel" aria-selected={debtTab === d} onclick={() => (debtTab = d)} aria-keyshortcuts={debtTab === d ? undefined : sc(t(`key.debt_${d}`))}>{t(`debt.tab_${d}`)}{#if keysOn && debtTab !== d}<KeyHint k={t(`key.debt_${d}`)} />{/if}</button>
             {/each}
           </div>
           <div class="debt-panel" id="debt-panel" role="tabpanel" aria-labelledby="debt-tab-{debtTab}">
@@ -1025,7 +1056,7 @@
               {:else}
                 <p class="small">{t('confirm.liquidate.body')}</p>
               {/if}
-              <button disabled={busy || animating} onclick={autoLiquidate}>{t('debt.auto')}</button>
+              <button disabled={busy || animating} onclick={autoLiquidate} aria-keyshortcuts={sc(t('key.debt_bank'))}>{t('debt.auto')}{#if keysOn}<KeyHint k={t('key.debt_bank')} />{/if}</button>
             {:else}
               <div class="progress" aria-hidden="true"><i style="width:{Math.min(100, (cash / gs.debt.amount) * 100)}%"></i></div>
               <p class="small">{t('debt.progress', { have: cash, of: gs.debt.amount })}</p>
@@ -1034,13 +1065,13 @@
                 <div class="prop-row">
                   <span class="row"><i class="dot" style="--c:{groupColor(sq.group)}"></i><RichText text={CHIP(sq.id)} board={board!} />{#if gs.properties[sq.id]?.level}<span class="muted small">{t('game.level', { n: gs.properties[sq.id].level })}</span>{/if}</span>
                   {#if acts.length}
-                    <SquareActions {board} state={gs} squareId={sq.id} actions={acts} busy={busy || animating} onact={(a, s) => act(a, s)} />
+                    <SquareActions {board} state={gs} squareId={sq.id} actions={acts} keys={keysOn ? debtKeys[sq.id] : undefined} busy={busy || animating} onact={(a, s) => act(a, s)} />
                   {:else}
                     <p class="small muted">{t('debt.locked')}</p>
                   {/if}
                 </div>
               {/each}
-              {#if allowed.has('pay_debt')}<button disabled={busy || animating} onclick={() => act('pay_debt')}>{t('debt.pay', { amount: gs.debt.amount })}</button>{/if}
+              {#if allowed.has('pay_debt')}<button disabled={busy || animating} onclick={() => act('pay_debt')} aria-keyshortcuts={enterOn ? 'Enter' : undefined}>{t('debt.pay', { amount: gs.debt.amount })}{#if enterOn}<KeyHint k="Enter" />{/if}</button>{/if}
             {/if}
           </div>
           {#if game.turn_deadline}<p class="muted small">{t('debt.deadline', { when: formatDateTime(game.turn_deadline) })}</p>{/if}
@@ -1054,28 +1085,28 @@
             <TitleDeed {board} square={pendingSquare} />
             <SquareHints {board} state={gs} me={myId} squareId={pendingSquare.id} participants={game.participants} rent={false} />
             <div class="two cta">
-              <button class="big" disabled={busy || animating || (myPlayer?.cash ?? 0) < (pendingSquare.price ?? 0)} onclick={() => act('buy')}>
-                {t('game.buy_short', { price: pendingSquare.price })}
+              <button class="big" disabled={busy || animating || (myPlayer?.cash ?? 0) < (pendingSquare.price ?? 0)} onclick={() => act('buy')} aria-keyshortcuts={sc('1')}>
+                {t('game.buy_short', { price: pendingSquare.price })}{#if keysOn}<KeyHint k="1" />{/if}
               </button>
-              <button class="big secondary" disabled={busy || animating} onclick={() => act('decline')}>
-                {gs.rules.auction_mode === 'off' ? t('game.decline') : t('game.auction_it')}
+              <button class="big secondary" disabled={busy || animating} onclick={decline} aria-keyshortcuts={sc('2')}>
+                {gs.rules.auction_mode === 'off' ? t('game.decline') : t('game.auction_it')}{#if keysOn}<KeyHint k="2" />{/if}
               </button>
             </div>
           {/if}
           {#if allowed.has('roll')}
-            <button class="big cta" disabled={busy || animating} onclick={() => act('roll')} aria-keyshortcuts={spaceBar ? 'Space' : undefined}>
-              <Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}{#if spaceBar}<kbd aria-hidden="true">{t('game.space')}</kbd>{/if}
+            <button class="big cta" disabled={busy || animating} onclick={() => act('roll')} aria-keyshortcuts={sc('Space')}>
+              <Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}{#if keysOn}<KeyHint k="Space" />{/if}
             </button>
           {/if}
-          {#if allowed.has('pay_jail_fine')}<button class="secondary" disabled={busy || animating} onclick={() => act('pay_jail_fine')}>{t('game.pay_fine', { n: gs.rules.jail_fine })}</button>{/if}
-          {#if allowed.has('use_jail_card')}<button class="secondary" disabled={busy || animating} onclick={() => act('use_jail_card')}>{t('game.use_card')}</button>{/if}
+          {#if allowed.has('pay_jail_fine')}<button class="secondary" disabled={busy || animating} onclick={() => act('pay_jail_fine')} aria-keyshortcuts={sc('1')}>{t('game.pay_fine', { n: gs.rules.jail_fine })}{#if keysOn}<KeyHint k="1" />{/if}</button>{/if}
+          {#if allowed.has('use_jail_card')}<button class="secondary" disabled={busy || animating} onclick={() => act('use_jail_card')} aria-keyshortcuts={sc('2')}>{t('game.use_card')}{#if keysOn}<KeyHint k="2" />{/if}</button>{/if}
           {#if autoEndIn !== null && !phone}
             <p class="row auto-end" role="status">
               {t('game.auto_end_in', { n: autoEndIn })}
               <button class="small secondary" onclick={handEnd}>{t('common.cancel')}</button>
             </p>
           {/if}
-          {#if allowed.has('end_turn')}<button class="ria cta" disabled={busy || animating} onclick={() => act('end_turn')}>{t('game.end_turn')} <Icon name="next" /></button>{/if}
+          {#if allowed.has('end_turn')}<button class="ria cta" disabled={busy || animating} onclick={() => act('end_turn')} aria-keyshortcuts={enterOn ? 'Enter' : undefined}>{t('game.end_turn')} <Icon name="next" />{#if enterOn}<KeyHint k="Enter" />{/if}</button>{/if}
           {#if allowed.has('go_streetlights')}
             <button class="secondary lamps-go" disabled={busy || animating} onclick={goStreetlights}><Icon name="night" /> {t('lamps.go')}</button>
           {/if}
@@ -1085,7 +1116,7 @@
 
       <!-- what waits for an answer goes before the settings -->
       {#if task?.auctions}<div class="task-mark" tabindex="-1" bind:this={taskEl} role="group" aria-label={task.text}></div>{/if}
-      {#if !game.paused_at}<AuctionList {game} {board} onchanged={(g) => applyUpdate(g)} />{/if}
+      {#if !game.paused_at}<AuctionList {game} {board} bind:go={bidOn} bind:bid={bidOpen} onchanged={(g) => applyUpdate(g)} />{/if}
 
       <!-- one line, on or off, always here: what it does in a few words, the rest in the manual -->
       {#if game.status === 'active' && !game.paused_at && myPlayer && !myPlayer.bankrupt && me && (!game.practice || me.autopilot)}
@@ -1212,7 +1243,7 @@
     <div class="actionbar" bind:offsetHeight={barHeight} role="group" aria-label={t('game.your_turn')} inert={playersOpen && phone}>
       {#if allowed.has('buy') && pendingSquare && !stamped}
         <button disabled={busy || animating || (myPlayer?.cash ?? 0) < (pendingSquare.price ?? 0)} onclick={() => act('buy')}>{t('game.buy_short', { price: pendingSquare.price })}</button>
-        <button class="secondary" disabled={busy || animating} onclick={() => act('decline')}>{gs.rules.auction_mode === 'off' ? t('game.decline') : t('game.auction_it')}</button>
+        <button class="secondary" disabled={busy || animating} onclick={decline}>{gs.rules.auction_mode === 'off' ? t('game.decline') : t('game.auction_it')}</button>
       {:else if allowed.has('roll')}
         <button disabled={busy || animating} onclick={() => act('roll')}><Icon name="dice" /> {gs.extra_roll ? t('game.roll_again') : t('game.roll')}</button>
       {:else if allowed.has('end_turn')}
@@ -1335,9 +1366,6 @@
       border: 0; box-shadow: none; background: transparent; font-size: min(0.74rem, 1.32vw); text-transform: none; letter-spacing: 0; }
     :global(:root[data-skin]) .tabs.tabs button.tab.tab.active { background: var(--surface); box-shadow: var(--shadow); color: var(--text); font-weight: 800; }
   }
-  /* the key, only where there is a keyboard to speak of */
-  kbd { display: none; font: inherit; font-size: 0.72em; line-height: 1; padding: 4px 8px; border: 1.5px solid currentColor; border-radius: var(--radius-tag); }
-  @media (hover: hover) and (pointer: fine) { kbd { display: inline-block; } }
   .for-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .actionbar .stop { flex: 0 1 auto; padding-inline: 14px; }
   .autopilot { padding: 0 12px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; background: var(--surface); border-left: 4px solid var(--line); border-radius: var(--radius-sm); }

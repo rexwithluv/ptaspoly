@@ -175,7 +175,7 @@ def _user_rows(db: Session, rows) -> list[dict]:
         {
             "id": u.id, "display_name": u.display_name, "username": u.username, "email": u.email, "is_admin": u.is_admin,
             "verified": u.email_verified_at is not None, "disabled": u.disabled_at is not None,
-            "two_factor": u.totp_enabled_at is not None,
+            "two_factor": u.totp_enabled_at is not None, "house": u.house,
             "created_at": u.created_at.isoformat(), "last_seen_at": u.last_seen_at.isoformat() if u.last_seen_at else None,
             "games": int(seats.get(u.id, 0)),
         }
@@ -221,6 +221,23 @@ def confirm_email(user_id: int, request: Request, admin: User = Depends(require_
     if target.email_verified_at is None:
         confirm_address(db, target)
         log_security_event(db, request, "admin_confirmed_email", target.id, detail=f"by:{admin.id}")
+        db.commit()
+
+
+class HouseIn(BaseModel):
+    on: bool
+
+
+@router.put("/users/{user_id}/house", status_code=status.HTTP_204_NO_CONTENT)
+def mark_house(user_id: int, body: HouseIn, request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """«De la casa»: somebody special for who runs this. Only a ribbon on their profile; anybody can have
+    it, the administration too. Whether they show it is theirs to say, and giving it again does not change that."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise error("not_found", status.HTTP_404_NOT_FOUND)
+    if target.house != body.on:
+        target.house = body.on
+        log_security_event(db, request, "admin_house_on" if body.on else "admin_house_off", target.id, detail=f"by:{admin.id}")
         db.commit()
 
 

@@ -144,7 +144,13 @@ En la lista de partidas abiertas se ve cuáles tiene activadas cada sala.
 - En Ajustes puedes poner **música de fondo** (viene apagada) y elegir su volumen: en el inicio y los menús suena una tranquila; en la partida, la de su tablero, que cambia mientras estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta que aún no has contestado y al final. Un tablero puede traer además sus propias pistas para cualquiera de esos momentos: si son varias, suenan al azar. Solo suena con la app delante y calla si quitas los sonidos.
 
 ## En el ordenador
-- La **barra espaciadora** tira los dados cuando te toca. En el chat, o si estás escribiendo, solo escribe un espacio.
+- Puedes jugar tu turno **con el teclado**: cada botón dice su tecla.
+  - **Espacio** tira los dados y cierra las cartas.
+  - **1** y **2** eligen: comprar o subastar, pagar el taxi o usar la carta. En una deuda, cada número es una propiedad.
+  - **Intro** confirma: pujar, pagar o terminar turno. **Escape** vuelve atrás.
+  - En una subasta, **↑** y **↓** cambian la puja de diez en diez y **P** pasa.
+  - En una deuda, **B** se lo deja al banco e **Y** es «Lo hago yo».
+- En el chat, o si estás escribiendo, las teclas solo escriben. Se apagan en Ajustes, «Al jugar».
 
 ## En el móvil
 ![En el móvil, el dinero de cada cual está bajo el tablero, la jugada principal en una barra fija y las secciones en pestañas abajo](fig:movil)

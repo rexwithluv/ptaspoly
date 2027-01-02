@@ -11,6 +11,10 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+## [Sin publicar]
+
+- **La cárcel del BoyBerry ya se oye en el móvil.** Su música era solo bombo y bajo, tan graves que el altavoz de un teléfono no los da y parecía que no había nada. Ahora llegan también los acordes y la melodía, amortiguados, como desde el piso de arriba.
+
 ## [v3.3.0] — 2027-01-02
 
 - **Partidas en pausa.** Si en una partida ya no queda nadie jugando, la administración puede pausarla. Nada se mueve hasta que alguien vuelva y toque «Seguir jugando», y nadie pierde tiempo por la pausa. Te llega un aviso cuando se pausa y otro cuando sigue.

@@ -11,6 +11,10 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+## [Sin publicar]
+
+- **Las barras de desplazamiento van con tu tema.** En el ordenador eran grises, con flechas y fondo blanco. Ahora llevan los colores de cada tema, en claro y en oscuro, también las que van de lado en tus propiedades.
+
 ## [v3.4.1] — 2027-01-02
 
 - **El premio por ir mucho a la cárcel va con la de tu partida.** «Clientela fija» y su farola salían siempre, aunque no fuerais de Cruising. Ahora, con la casa de la abuela es «Como en casa», con la cárcel de siempre «Reincidente» y en la USC «Siempre a revisión», cada uno con su dibujo.

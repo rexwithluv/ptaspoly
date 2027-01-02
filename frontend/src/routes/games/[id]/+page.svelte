@@ -1179,12 +1179,17 @@
         <div class="card history">
           {#if !game.practice}<a class="btn secondary to-stats" href={statsHref}><Icon name="spark" />{t('gs.short')}</a>{/if}
           {#each historyGroups as group, gi (gi)}
-            <section>
+            {@const whose = game.participants.find((p) => p.engine_id === group.player)}
+            <section class:my-turn={group.mine}>
               <div class="turn-head">
-                <h3>{group.title}</h3>
-                {#if group.balance != null && group.lines.length}
-                  {@const text = t('hist.balance', { n: group.balance, abs: groupThousands(Math.abs(group.balance)) })}
-                  <span class="balance num" class:plus={group.balance > 0} class:minus={group.balance < 0} title={t('hist.balance_label', { text })}>{text}</span>
+                <h3>{#if whose}<Piece piece={whose.piece} color={whose.color} size={20} />{/if}{group.title}</h3>
+                {#if group.balances.length}
+                  <p class="balances">
+                    {#each group.balances as b (b.me)}
+                      {@const text = t('hist.balance', { n: b.n, abs: groupThousands(Math.abs(b.n)) })}
+                      <span class="balance" class:me={b.me} title={t('hist.balance_label', { text: `${b.who} ${text}` })}><span class="whose">{b.who}</span> <b class="num" class:plus={b.n > 0} class:minus={b.n < 0}>{text}</b></span>
+                    {/each}
+                  </p>
                 {/if}
               </div>
               <ul>
@@ -1458,9 +1463,18 @@
   .props-summary { margin: 0; }
   .history { max-height: 62dvh; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: 0.92rem; overflow-wrap: anywhere; }
   .to-stats { justify-self: start; }
-  .history h3 { margin: 0; font-size: 0.9rem; color: var(--accent); }
-  .turn-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; padding-bottom: 2px; }
-  .balance { font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .history section { padding: 4px 8px 6px 10px; }
+  /* your turns: a band, a background and «Tu turno», so they are found at a glance */
+  .history .my-turn { background: var(--surface-2); box-shadow: inset 4px 0 0 var(--accent); border-radius: var(--radius-sm, 6px); }
+  .history h3 { margin: 0; font-size: 0.9rem; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+  .turn-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; padding-bottom: 2px; }
+  /* whose money it is, always said; yours stands out in somebody else's turn */
+  .balances { margin: 0 0 0 auto; min-width: 0; max-width: 100%; display: flex; gap: 12px; }
+  /* always one line: a long name is cut here, it is whole in the heading right above */
+  .balance { color: var(--muted); display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+  .balance .whose { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .balance b { font-weight: 800; white-space: nowrap; }
+  .balance.me { color: var(--text); font-weight: 800; flex: none; }
   .money { white-space: nowrap; }
   .history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
   .history li.mine { font-weight: 800; }

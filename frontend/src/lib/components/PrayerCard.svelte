@@ -14,9 +14,12 @@
     onpray: (answers: Answer[], idol: Idol | null) => void; ondecline: () => void;
   } = $props();
   let answers = $state<Answer[]>([]);
-  const idols = idolsHere();
-  let idol = $state<Idol | null>(idols.length ? ui.idol : null);
-  let choosing = $state(idols.length > 0);
+  // derived: opening the game straight here, this card is there before the page knows the board's voice
+  const idols = $derived(idolsHere());
+  let picked = $state<Idol | null>(null);
+  const idol = $derived(idols.length ? (picked ?? ui.idol) : null);
+  let confessing = $state(false);
+  const choosing = $derived(idols.length > 0 && !confessing);
   const step = $derived(Math.min(answers.length, questions.length));
   const done = $derived(answers.length >= questions.length);
   let heading: HTMLElement | undefined = $state();
@@ -27,12 +30,12 @@
     queueMicrotask(() => heading?.focus());
   }
   function confess() {
-    choosing = false;
+    confessing = true;
     if (idol && idol !== ui.idol) setUi({ idol }); // already chosen the next time
     queueMicrotask(() => heading?.focus());
   }
   function back() {
-    if (!answers.length) choosing = true;
+    if (!answers.length) confessing = false;
     answers = answers.slice(0, -1);
     queueMicrotask(() => heading?.focus());
   }
@@ -49,7 +52,7 @@
       <legend tabindex="-1" bind:this={heading}>{t('pray.idol.who')}</legend>
       <div class="idols">
         {#each idols as one (one)}
-          <label class="choice" class:on={idol === one}><input type="radio" name="idol" value={one} bind:group={idol} /><Icon name={prayerIcon(one)} size="3.2em" /><span>{idolName(one)}</span></label>
+          <label class="choice" class:on={idol === one}><input type="radio" name="idol" value={one} checked={idol === one} onchange={() => (picked = one)} /><Icon name={prayerIcon(one)} size="3.2em" /><span>{idolName(one)}</span></label>
         {/each}
       </div>
     </fieldset>
@@ -79,7 +82,8 @@
 </div>
 
 <style>
-  .pray { border-left: 6px solid var(--icon-2); }
+  .pray { border-left: 6px solid var(--icon-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .pray > :global(*) { margin-block: 0; }
   .pray p, .pray h2, .pray h3 { margin: 0; }
   .top { display: grid; justify-items: center; text-align: center; gap: 4px; }
   .step { text-align: center; color: var(--muted); }
@@ -98,7 +102,7 @@
   .foot { display: flex; gap: 8px; flex-wrap: wrap; }
   .who { border: 0; margin: 0; padding: 0; min-width: 0; }
   .who legend { padding: 0; margin-bottom: 14px; font-weight: 800; font-size: 1.15rem; }
-  .idols { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 12px; }
+  .idols { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 10px; }
   .idols .choice { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 12px 6px 10px; text-align: center; line-height: 1.25; cursor: pointer; }
   h3:focus, legend:focus { outline: none; }
 </style>

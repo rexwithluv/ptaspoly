@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { describeEvent } from './events';
+import events from './fixtures/events.json';
 import { i18n } from './i18n/index.svelte';
+import { loadBoards } from './testing/boards';
+import type { Board, GameEvent } from './types';
 import sprite from './icons/IconSprite.svelte?raw';
 import { deeds, idolName, idolOf, IDOLS, idolsHere, optionOrder, prayerIcon, QUIPS, quip, saying, timeLeft } from './prayer';
 
@@ -34,6 +38,8 @@ describe('«Perdón divino»', () => {
   });
 });
 
+const boards = loadBoards();
+
 describe('who you pray to at the BoyBerry', () => {
   afterEach(() => { i18n.voice = 'default'; i18n.locale = 'es'; });
   const sayings = (idol: (typeof IDOLS)[number] | null, heard: boolean, two: boolean) =>
@@ -46,6 +52,16 @@ describe('who you pray to at the BoyBerry', () => {
     expect(idolOf('ariana', 'usc')).toBeNull();
     expect(saying('p1', 200, true, false, null)).toBeNull();
     expect(saying('p1', 200, true, true, null)).toBe(quip('p1', 200, true));
+  });
+  it('the history says her name, never the one of the code', () => {
+    const board = boards.boyberry as unknown as Board;
+    const told = (events as unknown as (GameEvent & { board: string })[]).filter((e) => e.board === 'boyberry' && e.kind.startsWith('prayer_') && e.data.idol)
+      .map((e) => [idolName(e.data.idol), describeEvent(e, board, [], null)!] as const);
+    expect(new Set(told.map(([who]) => who)).size).toBe(3);
+    for (const [who, text] of told) {
+      expect(text).toContain(who);
+      expect(text).not.toMatch(/badgyal|ariana|gaga/); // the code's names are in small letters
+    }
   });
   it('a prayer from before choosing existed was to Lady Gaga', () => {
     for (const said of [undefined, null, 'somebody']) expect(idolOf(said, 'boyberry')).toBe('gaga');

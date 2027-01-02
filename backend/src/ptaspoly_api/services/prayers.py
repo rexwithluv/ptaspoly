@@ -37,7 +37,7 @@ def resolve_due(db: Session, dice: Dice, now: datetime | None = None, limit: int
     now = now or utcnow()
     due = list(db.scalars(
         select(Game)
-        .where(Game.prayer_until.is_not(None), Game.prayer_until <= now)
+        .where(Game.prayer_until.is_not(None), Game.paused_at.is_(None), Game.prayer_until <= now)
         .order_by(Game.prayer_until)
         .limit(limit)
         .with_for_update(skip_locked=True)

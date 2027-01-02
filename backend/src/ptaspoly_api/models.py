@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    select,
 )
 from sqlalchemy.dialects.mysql import MEDIUMBLOB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -245,6 +246,8 @@ class Game(Base):
     winner_participant_id: Mapped[int | None] = mapped_column(BigId)
     # archived by the administration (#116): out of everyone's lists; it can be unarchived
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # on hold by the administration, since when: nothing moves until a player comes back (services.pause)
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime)
     # public room (#34): listed in «Find a game» while it waits for people
     public: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     # a practice game (services.practice): one person and two bots, no clock, no notices, counted nowhere
@@ -259,6 +262,12 @@ class Game(Base):
 
 # The games that count: every number, achievement, piece of news and list of the past asks for this.
 COUNTS = Game.practice.is_(False)
+# The running games the clock counts for, and the auctions and trade offers of those.
+RUNNING = (Game.status == "active") & Game.paused_at.is_(None)
+
+
+def of_running(game_id):
+    return game_id.not_in(select(Game.id).where(Game.paused_at.is_not(None)))
 
 
 class LobbyRemoval(Base):

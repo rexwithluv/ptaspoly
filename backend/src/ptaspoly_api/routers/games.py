@@ -23,6 +23,7 @@ from ..services import friends as friends_svc
 from ..services import games as svc
 from ..services import images
 from ..services import messages as messages_svc
+from ..services import pause as pause_svc
 from ..services import practice as practice_svc
 from ..services import tone as tone_svc
 from ..services import trades as trade_svc
@@ -177,8 +178,9 @@ def _game_row(g: Game, user: User, news: dict[str, int]) -> dict:
         "id": g.public_id,
         "name": g.name,
         "status": g.status,
-        "my_turn": bool(me and g.status == "active" and g.current_participant_id == me.id),
-        "turn_deadline": g.turn_deadline.isoformat() if g.turn_deadline else None,
+        "my_turn": bool(me and g.status == "active" and not g.paused_at and g.current_participant_id == me.id),
+        "turn_deadline": g.turn_deadline.isoformat() if g.turn_deadline and not g.paused_at else None,
+        "paused": g.paused_at is not None,
         "turn_number": g.turn_number,
         "current_player": svc.display_name(current, user.locale) if current else None,
         "players": [svc.display_name(p, user.locale) for p in g.participants],
@@ -574,6 +576,16 @@ def set_autopilot(
 ):
     game = svc.get_game(db, public_id, lock=True)
     svc.set_autopilot(db, game, user, body.on)
+    db.commit()
+    db.refresh(game)
+    return svc.serialize_game(game, user, db=db)
+
+
+@router.post("/games/{public_id}/resume")
+def resume(public_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """A player comes back to a game on hold: it goes on, and they play their own turns."""
+    game = svc.get_game(db, public_id, lock=True)
+    pause_svc.resume(db, game, user)
     db.commit()
     db.refresh(game)
     return svc.serialize_game(game, user, db=db)

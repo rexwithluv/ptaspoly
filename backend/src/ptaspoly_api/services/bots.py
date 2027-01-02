@@ -31,7 +31,7 @@ from ptaspoly_engine import (
 )
 
 from ..db import utcnow
-from ..models import AuctionBid, AuctionRow, Game, GameEvent, GameParticipant, User
+from ..models import AuctionBid, AuctionRow, Game, GameEvent, GameParticipant, User, of_running
 from .bot_names import BOT_NAMES
 from .games import (
     GameSettings,
@@ -145,7 +145,7 @@ def bid_open_auctions(db: Session, dice: Dice, now: datetime | None = None, limi
         select(AuctionRow.id, GameParticipant.id)
         .join(GameParticipant, GameParticipant.game_id == AuctionRow.game_id)
         .where(
-            AuctionRow.status == "open", AuctionRow.ends_at > now,
+            AuctionRow.status == "open", AuctionRow.ends_at > now, of_running(AuctionRow.game_id),
             GameParticipant.is_bot.is_(True), GameParticipant.status.in_(("active", "dormant")),
             ~exists().where(AuctionBid.auction_id == AuctionRow.id, AuctionBid.participant_id == GameParticipant.id),
         )

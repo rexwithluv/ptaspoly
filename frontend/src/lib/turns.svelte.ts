@@ -12,6 +12,8 @@ export type GameRow = {
   unread: number; unread_messages: number; open_auctions: number; incoming_trades: number;
   /** the bank plays your turns in this game («Jugar en automático»), by hand or after a turn ran out */
   autopilot?: boolean;
+  /** on hold: nobody plays until somebody comes back */
+  paused?: boolean;
   /** a practice game (v3): nobody waits for you in it */
   practice?: boolean;
   /** running games only: your cash and place by net worth among the players still in */

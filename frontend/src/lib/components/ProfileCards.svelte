@@ -5,16 +5,29 @@
   import { groupThousands, ptas } from '$lib/money';
   import { dayText, resultText, type Hideable, type Profile, type Tally } from '$lib/profile';
   import { session } from '$lib/session.svelte';
-  import { howOf, nameOf } from '$lib/achievements';
+  import { isItem, type Medal as Won, type Page } from '$lib/achievements';
+  import { api } from '$lib/api';
   import AlmostCard from './AlmostCard.svelte';
   import Icon from './Icon.svelte';
-  import Medal from './Medal.svelte';
+  import MedalSheet from './MedalSheet.svelte';
+  import MedalShelf from './MedalShelf.svelte';
+  import MedalsSheet from './MedalsSheet.svelte';
   import Piece from './Piece.svelte';
-  import Sheet from './Sheet.svelte';
   import ShowcaseSheet from './ShowcaseSheet.svelte';
 
   let { data = $bindable() }: { data: Profile } = $props();
   let sheet = $state<'all' | 'choose' | null>(null);
+  let one = $state<Won | null>(null);
+  /** your own list, to compare: asked for once, and only when you look at somebody's medals */
+  let list = $state<Page | null | undefined>(undefined);
+  let asked = false;
+  function ask() {
+    if (asked || data.mine) return;
+    asked = true;
+    api<Page>('/me/achievements').then((page) => (list = page)).catch(() => { list = null; asked = false; });
+  }
+  const show = (medal: Won) => { one = medal; ask(); };
+  const yours = $derived(list && (list.families.flatMap((f) => f.items).filter(isItem).find((i) => i.key === one?.key) ?? null));
   const m = $derived(data.medals);
   const p = $derived(data.person);
   const v = $derived(data.versus);
@@ -63,14 +76,11 @@
         <h2 id="h-showcase">{t('showcase.title')}</h2>
         {#if hidden('medals')}{@render tag('medals')}{/if}
         {#if m.count && data.mine}<button type="button" class="secondary small" aria-haspopup="dialog" onclick={() => (sheet = 'choose')}>{t('showcase.change')}</button>
-        {:else if m.count > m.showcase.length}<button type="button" class="secondary small" aria-haspopup="dialog" onclick={() => (sheet = 'all')}>{t('showcase.see_all', { n: m.count })}</button>{/if}
+        {:else if m.count}<span class="muted">{t('showcase.count', { n: m.count })}</span>{/if}
       </div>
       {#if m.count}
-        <ul class="medals">
-          {#each m.showcase as a, i (i)}
-            <li><Medal name={a.key} state="gold" size={72} /><strong>{a.key ? nameOf(a.key) : t('ach.secret')}</strong><span class="small muted">{!a.key ? t('showcase.secret') : a.level > 1 ? t('ach.level_short', { n: a.level }) : howOf(a.key).split('. ')[0].replace(/\.$/, '')}</span></li>
-          {/each}
-        </ul>
+        <MedalShelf medals={m.showcase} onopen={show} />
+        {#if !data.mine && m.count > m.showcase.length}<button type="button" class="secondary mine" aria-haspopup="dialog" onclick={() => { sheet = 'all'; ask(); }}><Icon name="trophy" /> {t('showcase.see_theirs')}</button>{/if}
       {:else}<p class="muted">{t(data.mine ? 'showcase.none.you' : 'showcase.none')}</p>{/if}
       {#if data.mine}<a class="btn secondary mine" href="{base}/achievements"><Icon name="trophy" /> {t('ach.see_mine')}{#if session.me?.to_claim}<span class="new">{session.me.to_claim}<span class="vh"> {t('ach.to_claim')}</span></span>{/if}</a>{/if}
     </section>
@@ -119,18 +129,12 @@
 </div>
 
 {#if m && sheet === 'all'}
-  <Sheet label={t('showcase.of', { name: p.name })} onclose={() => (sheet = null)}>
-    <div class="title">
-      <h2>{t('showcase.of', { name: p.name })}</h2>
-      <button type="button" class="plain x" aria-label={t('common.close')} onclick={() => (sheet = null)}><Icon name="close" size="1.3em" /></button>
-    </div>
-    <ul class="medals">
-      {#each m.all as a, i (i)}<li><Medal name={a.key} size={62} /><strong>{a.key ? nameOf(a.key) : t('ach.secret')}</strong>{#if a.level > 1}<span class="small muted">{t('ach.level_short', { n: a.level })}</span>{/if}</li>{/each}
-    </ul>
-  </Sheet>
+  <MedalsSheet name={p.name} medals={m} onopen={show} onclose={() => (sheet = null)} />
 {:else if m && sheet === 'choose'}
   <ShowcaseSheet medals={m} onsaved={(showcase) => { if (data.medals) data.medals.showcase = showcase; }} onclose={() => (sheet = null)} />
 {/if}
+<!-- over the list it was opened from, which stays where it was -->
+{#if one}<MedalSheet medal={one} who={data.mine ? null : p} mine={yours} onclose={() => (one = null)} />{/if}
 
 <style>
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -139,11 +143,8 @@
   .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
   .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
   .title .small { align-self: center; }
-  .medals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; margin-top: 10px; }
-  .medals li { display: grid; justify-items: center; align-content: start; gap: 5px; text-align: center; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
-  .mine { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; }
+  .mine { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; }
   .new { padding: 0 8px; border-radius: var(--radius-tag); background: var(--accent); color: var(--accent-ink); font-size: 0.8rem; }
-  .x { flex: none; width: 44px; height: 44px; margin: -8px -8px -8px 0; }
   .card > p { margin: 0; }
   .big { display: block; font-family: var(--f-display); font-size: 1.4rem; line-height: 1.2; color: var(--text); }
   ul { list-style: none; margin: 0; padding: 0; }

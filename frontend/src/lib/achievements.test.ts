@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { countText, didOf, levelsText, lineOf, nameOf, progressOf, type Item } from './achievements';
+import { byFamily, countText, didOf, levelsText, lineOf, mineOf, nameOf, progressOf, type Item } from './achievements';
 import { headline, newsPath, newsPlace, type NewsItem, type Who } from './home';
 import { es } from './i18n/es';
 import { gl } from './i18n/gl';
@@ -56,6 +56,19 @@ describe('achievements (v3)', () => {
     expect(lineOf(item(nights))).toBe('Juega de madrugada en noches distintas.');
     expect(lineOf(item({ ...nights, level: 1, value: 7 }))).toBe('7 de 15 noches');
     expect(lineOf(item({ key: 'fast_lane', goals: [60, 40, 25], less: true, value: 71 }))).toBe('Tu mejor marca: 71 turnos');
+  });
+  it('somebody else\'s, by families, with how many secret ones you do not know', () => {
+    const m = (key: string | null, family: string) => ({ key, family, secret: family === 'secret', level: 1, of: key ? 1 : null });
+    expect(byFamily([m('night_owl', 'clock'), m('rooster', 'clock'), m('houses', 'bricks'), m('vip', 'secret'), m(null, 'secret'), m(null, 'secret')])
+      .map((f) => [f.id, f.known.map((k) => k.key), f.unknown])).toEqual([['clock', ['night_owl', 'rooster'], 0], ['bricks', ['houses'], 0], ['secret', ['vip'], 2]]);
+  });
+  it('how you stand with one that somebody else has', () => {
+    const nights = { key: 'late_nights', goals: [5, 15, 40] };
+    expect(mineOf(item({ level: 1 }))).toEqual({ got: true, line: '' });
+    expect(mineOf(item({ ...nights, level: 2, value: 20 }))).toEqual({ got: true, line: 'Nivel 2 de 3' });
+    expect(mineOf(item({ ...nights, value: 3 }))).toEqual({ got: false, line: 'Vas por 3 de 5 noches' });
+    expect(mineOf(item(nights))).toEqual({ got: false, line: '' });
+    expect(mineOf(item({ key: 'fast_lane', goals: [60, 40, 25], less: true, value: 71 }))).toEqual({ got: false, line: 'Tu mejor marca: 71 turnos' });
   });
   it('does not count what is not more of the same', () => {
     expect(progressOf(item({ key: 'siesta', goals: [10], value: 4 }))).toEqual({ value: 4, goal: 10 });

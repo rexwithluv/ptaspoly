@@ -25,7 +25,7 @@
     "@sveltejs/vite-plugin-svelte": "5.1.1",
     "@types/node": "^22.20.8",
     "svelte": "5.63.0",
-    "svelte-check": "4.8.1",
+    "svelte-check": "4.8.2",
     "typescript": "5.9.3",
     "vite": "6.4.6",
     "vitest": "5.1.2",
@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "dompurify": "3.5.2",
-    "marked": "18.4.2",
+    "marked": "18.4.4",
     "qrcode-generator": "2.0.4"
   }
 }

@@ -85,6 +85,13 @@ describe('moments and their priority', () => {
     expect(['bb_jail', 'bb_night', 'bb_pray', 'bb_auction', 'bb_end'].every((id) => STYLES[id as keyof typeof STYLES].groove)).toBe(true);
   });
 
+  it('in Cruising a phone has something to play: not only the kick and the bass, nor all of it cut off', () => {
+    const { cut, groove } = STYLES.bb_jail;
+    expect(cut).toBeGreaterThanOrEqual(700); // a phone plays next to nothing under 400 Hz
+    expect(groove?.lead.some((bar) => bar.length)).toBe(true);
+    expect(groove?.stab).toContain('x');
+  });
+
   it('a board can bring its own piece for a moment', () => {
     BOARD_MUSIC.test_board = { track: 'usc', moments: { jail: 'pray' } };
     try {

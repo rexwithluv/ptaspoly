@@ -99,9 +99,9 @@ const PERREO_CH: Chord[] = [[33, [57, 60, 64]], [29, [57, 60, 65]], [36, [55, 60
 
 // Its moments, in the same key so one fades into the other.
 const NONE = '-'.repeat(16);
-const REST: Groove['lead'] = Array.from({ length: 8 }, () => []);
-// Cruising: the same perreo from the stairs below, only the kick and the bass come through the wall
-const DOWNSTAIRS: Groove = { ...PERREO, snare: NONE, fill: NONE, hat: NONE, open: NONE, stab: NONE, lead: REST, talk: {} };
+// Cruising: the same perreo from the stairs below, without its drums on top nor the voice. The chords and the tune
+// come through the wall too: with only the kick and the bass, a phone had nothing it could play
+const DOWNSTAIRS: Groove = { ...PERREO, snare: NONE, fill: NONE, hat: NONE, open: NONE, talk: {} };
 // the dark room: slow, few notes and low ones, and somebody saying «uah» at the back
 const DARK_A: Groove['lead'][number] = [[0, 57, 3], [6, 60, 2], [11, 59, 4]];
 const DARK_B: Groove['lead'][number] = [[3, 64, 3], [8, 63, 2], [11, 60, 4]];
@@ -170,7 +170,7 @@ export const STYLES: Record<TrackId, Style> = {
   // BoyBerry: perreo
   boyberry: { bpm: 97, ch: PERREO_CH, keys: 'ep', drums: 1, mel: null, groove: PERREO, level: 0.25, cut: 20000 },
   // and its moments: Cruising, the dark room, praying, an auction and the end
-  bb_jail: { bpm: 97, ch: PERREO_CH, keys: 'ep', drums: 0, mel: null, groove: DOWNSTAIRS, level: 0.32, cut: 260 },
+  bb_jail: { bpm: 97, ch: PERREO_CH, keys: 'ep', drums: 0, mel: null, groove: DOWNSTAIRS, level: 0.32, cut: 800 },
   bb_night: { bpm: 80, ch: DARK_CH, keys: 'ep', drums: 1, mel: null, groove: DARK, level: 0.3, cut: 3200, echo: 0.3 },
   bb_pray: { bpm: 120, ch: DISCO_CH, keys: 'ep', drums: 2, mel: null, groove: DISCO, level: 0.25, cut: 20000 },
   bb_auction: { bpm: 116, ch: PERREO_CH, keys: 'ep', drums: 2, mel: null, groove: HURRY, level: 0.25, cut: 20000 },

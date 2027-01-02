@@ -10,7 +10,7 @@
   import AlmostCard from './AlmostCard.svelte';
   import Icon from './Icon.svelte';
   import MedalSheet from './MedalSheet.svelte';
-  import MedalShelf from './MedalShelf.svelte';
+  import MedalRow from './MedalRow.svelte';
   import MedalsSheet from './MedalsSheet.svelte';
   import Piece from './Piece.svelte';
   import ShowcaseSheet from './ShowcaseSheet.svelte';
@@ -79,7 +79,7 @@
         {:else if m.count}<span class="muted">{t('showcase.count', { n: m.count })}</span>{/if}
       </div>
       {#if m.count}
-        <MedalShelf medals={m.showcase} onopen={show} />
+        <MedalRow medals={m.showcase} onopen={show} />
         {#if !data.mine && m.count > m.showcase.length}<button type="button" class="secondary mine" aria-haspopup="dialog" onclick={() => { sheet = 'all'; ask(); }}><Icon name="trophy" /> {t('showcase.see_theirs')}</button>{/if}
       {:else}<p class="muted">{t(data.mine ? 'showcase.none.you' : 'showcase.none')}</p>{/if}
       {#if data.mine}<a class="btn secondary mine" href="{base}/achievements"><Icon name="trophy" /> {t('ach.see_mine')}{#if session.me?.to_claim}<span class="new">{session.me.to_claim}<span class="vh"> {t('ach.to_claim')}</span></span>{/if}</a>{/if}

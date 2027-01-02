@@ -33,6 +33,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ### Para quien administra
 
 - API: `ui_prefs.shortcuts` guarda si cada persona juega con las teclas (encendido de serie).
+- **La vitrina, otra vez sin balda.** Tus tres logros vuelven a verse enteros, con cómo se consigue cada uno debajo. Al tocarlos se sigue abriendo su ficha.
+- **«Te falta poco» se puede tocar.** En tu perfil y en el inicio, toca uno de esos logros y te cuenta cómo se consigue, cuánto llevas y qué niveles tiene.
+- **Tu ídola, también en el historial.** En el BoyBerry, cada rezo lleva el dibujo de la ídola a la que se rezó, en lugar de las manos.
 
 ## [v3.4.0] — 2027-01-02
 

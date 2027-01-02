@@ -693,6 +693,23 @@ const flows = {
     await bea.page.keyboard.press('Escape');
     await bea.page.keyboard.press('Escape');
     await all.waitFor({ state: 'detached' });
+    // on your own, the ones you are near to open too (being near takes many games: only that is put in by hand)
+    const near = (u) => u.pathname === '/api/me/profile';
+    await bea.page.route(near, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), almost: [{ key: 'houses', value: 41, goal: 50 }] } }); });
+    await bea.page.goto(`${BASE}/profile`);
+    const almost = bea.page.getByRole('region', { name: 'Te falta poco' }).getByRole('button', { name: /^Fiebre del ladrillo/ });
+    await almost.click();
+    const nearest = bea.page.getByRole('dialog', { name: 'Fiebre del ladrillo' });
+    await nearest.getByText('Nivel 1 de 3').waitFor();
+    await look(bea.page, device, 'p3-te-falta-poco');
+    await bea.page.keyboard.press('Escape');
+    await nearest.waitFor({ state: 'detached' });
+    assert(await almost.evaluate((e) => e === document.activeElement), 'back on the one that was open');
+    await bea.page.unroute(near);
+    // and so do the ones of your showcase
+    await bea.page.getByRole('region', { name: 'Vitrina' }).getByRole('button', { name: /^Fiebre del ladrillo/ }).click();
+    await bea.page.getByRole('dialog', { name: 'Fiebre del ladrillo' }).waitFor();
+    await bea.page.keyboard.press('Escape');
     // and seats her straight away in a room
     const id = await room(ana);
     await ana.page.goto(`${BASE}/games/${id}`);

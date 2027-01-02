@@ -15,7 +15,7 @@ def setup_game(register, settings=None, board=None):
     a, b, c = register("Ana"), register("Bea"), register("Cris")
     game = a.post(f"{API}/games", json={"name": "Partida de prueba", "settings": settings or {}, "board_id": board}).json()
     gid = game["id"]
-    assert b.post(f"{API}/games/{gid}/join", json={"piece": "empanada"}).status_code == 200
+    assert b.post(f"{API}/games/{gid}/join", json={"piece": None if board else "empanada"}).status_code == 200
     assert c.post(f"{API}/games/{gid}/join", json={}).status_code == 200
     r = a.post(f"{API}/games/{gid}/start")
     assert r.status_code == 200, r.text

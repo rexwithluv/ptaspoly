@@ -23,6 +23,10 @@ export type GameRow = { id: string; name: string; status: string; board_colors: 
   round: number | null; current_player: string | null; turn_deadline: string | null; created_at: string;
   finished_at: string | null; last_activity_at: string; archived_at: string | null; winner: string | null;
   stuck: 'overdue' | 'idle' | null; autopilot_after_timeout: boolean };
+/** /admin/games/{id}/brief: the richest first; cash and worth are null in a room that has not started */
+export type GameBrief = { board_name: Record<string, string> | null; started_at: string | null; auctions: number;
+  players: { name: string; piece: string; color: string; bot: boolean; autopilot: boolean; current: boolean; winner: boolean;
+    out: 'bankrupt' | 'left' | null; cash: number | null; worth: number | null; properties: number; mortgaged: number }[] };
 export const FILTERS = ['active', 'stuck', 'lobby', 'finished', 'abandoned', 'archived'] as const;
 export type Filter = (typeof FILTERS)[number];
 export type GamesPage = { counts: Record<Filter, number>; games: GameRow[]; more: boolean };

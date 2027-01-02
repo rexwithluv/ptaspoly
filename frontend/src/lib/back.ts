@@ -17,3 +17,10 @@ export function backFrom(path: string, signedIn: boolean): BackTo {
   if (path === '/profile/edit' || path === '/profile/numbers' || path === '/achievements') return { path: '/profile', label: 'nav.profile' };
   return { path: '/', label: 'nav.home' };
 }
+
+/** Where the administration goes back to from a game it was looking at: the list it came from.
+ *  The address of the game says which one (`?admin=finished`, `?admin=reports`). */
+export function adminBack(from: string | null): string {
+  if (from === 'reports') return '/admin?tab=reports';
+  return `/admin?tab=games${from && /^[a-z]+$/.test(from) ? `&filter=${from}` : ''}`;
+}

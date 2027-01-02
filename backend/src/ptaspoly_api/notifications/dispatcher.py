@@ -41,8 +41,9 @@ GAME_KINDS = (
     "chat_mention",  # someone wrote your @nick in the game chat (#217)
     "new_version",  # the app has new functions (#339): once per version
     "feedback_reply",  # the administration answered what you left in the mailbox
+    *("come_back", "autopilot_reminder"),  # the game is still here (services/comeback.py)
 )
-STILL_ON_AUTOPILOT = ("game_finished",)  # the only news from a game you left to the bank
+STILL_ON_AUTOPILOT = ("game_finished", "autopilot_reminder")  # the only news from a game you left to the bank
 FRIEND_KINDS = ("friend_request", "friend_accepted")  # they open the Friends screen, not a game
 ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
 # for the administration: «there are N requests waiting» (#27), «N reports waiting» (#130) and the mailbox,
@@ -97,7 +98,8 @@ def enqueue(
     """Add a notification to the outbox in the caller's transaction (deduplicated).
 
     Nothing about a game where the bank plays for you («Jugar en automático»): no «your turn»,
-    no auctions, no trades. Only its end, so you find out how it went. And nothing at all about a
+    no auctions, no trades. Only its end, so you find out how it went, and now and then that the bank
+    is still at it. And nothing at all about a
     practice game."""
     if game_id is not None and kind in GAME_KINDS:
         seat = db.execute(
@@ -232,6 +234,8 @@ class Dispatcher:
             kind = f"trade_result.{p.get('result', 'rejected')}"
         elif kind == "trade_offer" and p.get("counter"):
             kind = "trade_offer.counter"
+        elif kind in ("come_back", "autopilot_reminder"):
+            kind = f"{kind}.{p.get('variant', 1)}"
         title = t(loc, f"{kind}.title")
         body = t(loc, f"{kind}.body", **params)
         url = f"{base}/games/{p['game_public_id']}" if p.get("game_public_id") else f"{base}/"
@@ -241,6 +245,8 @@ class Dispatcher:
             url = f"{base}/news"
         elif note.kind == "feedback_reply":
             url = f"{base}/feedback"
+        elif note.kind == "come_back":
+            url = f"{base}/games/new"
         return Message(
             title=title, body=body, url=url, tag=f"{note.kind}:{p.get('game_public_id', '')}",
             subject=f"{title} · {app}",
@@ -276,6 +282,12 @@ class Dispatcher:
             if note.kind == "new_version" and user.last_seen_version == self.settings.version:
                 note.status, note.last_error = "skipped", "seen"  # they read the news while it waited
                 return
+            if note.kind in ("come_back", "autopilot_reminder"):
+                from ..services.comeback import still_true  # noqa: PLC0415 - comeback imports this module
+
+                if not still_true(db, note):
+                    note.status, note.last_error = "skipped", "came back"
+                    return
             until = quiet_until(user, now)
             if until is not None:
                 note.next_attempt_at = until  # quiet hours: try again when they end
@@ -292,6 +304,8 @@ class Dispatcher:
             channels = [c for c in ("push", "email") if prefs.get((c, note.kind), True)]
             if note.kind == "test":
                 channels = ["push"]
+            elif note.kind in ("come_back", "autopilot_reminder") and not note.payload.get("last"):
+                channels = [c for c in channels if c != "email"]  # only the last one may fall back to e-mail
             elif note.payload.get("channel"):
                 channels = [note.payload["channel"]]
 

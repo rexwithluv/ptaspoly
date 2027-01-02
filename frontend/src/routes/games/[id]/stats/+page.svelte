@@ -57,7 +57,7 @@
 <svelte:head><title>{t('gs.title')} · {APP_NAME}</title></svelte:head>
 
 <div class="container stack stats">
-  <a class="back" href="{base}/games/{id}{admin ? '?admin' : ''}"><Icon name="back" /><span>{game?.name ?? ''}</span></a>
+  <a class="back" href="{base}/games/{id}{admin ? `?admin=${encodeURIComponent(page.url.searchParams.get('admin') ?? '')}` : ''}"><Icon name="back" /><span>{game?.name ?? ''}</span></a>
   <h1>{t('gs.title')}</h1>
   <ErrorBox message={error} />
   {#if game && stats}

@@ -1,5 +1,6 @@
 """What kustomization.yaml and the manifests deploy (config, pinned images, instance settings)."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -117,3 +118,11 @@ def test_the_copy_outside_the_server_is_off_until_it_is_set_up(tmp_path):
     env["RESTIC_REPOSITORY"] = "/x"
     bare = subprocess.run(["/bin/sh", script], env=env, capture_output=True, text=True)  # noqa: S603
     assert bare.returncode != 0 and "PTASPOLY_OFFSITE_PASSWORD" in bare.stdout
+
+
+def test_the_web_server_log_keeps_no_addresses_nor_keys():
+    """The privacy policy says so; and «?token=» in the links sent by e-mail opens the account."""
+    conf = (ROOT / "frontend" / "nginx.conf").read_text()
+    assert "access_log /var/log/nginx/access.log anonymous;" in conf
+    line = re.search(r"log_format anonymous '([^']*)'", conf).group(1)
+    assert not re.search(r"remote_addr|forwarded|user_agent|referer|args|\$request\b|request_uri", line)

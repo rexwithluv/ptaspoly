@@ -19,7 +19,7 @@ def _ids(admin, which="active"):
 
 def test_only_the_administration(register):
     gid, (a, _b, _c), _ = setup_game(register)
-    for path in ("", f"/{gid}", f"/{gid}/state", f"/{gid}/events"):
+    for path in ("", f"/{gid}", f"/{gid}/state", f"/{gid}/events", f"/{gid}/brief"):
         assert a.get(f"{API}/admin/games{path}").status_code == 403
     for action in ("pass-turn", "end", "archive", "unarchive"):
         assert a.post(f"{API}/admin/games/{gid}/{action}").status_code == 403
@@ -36,6 +36,33 @@ def test_list_with_filters_and_counts(register):
     assert [p["name"] for p in row["players"]] == ["Ana", "Bea", "Cris"] and row["stuck"] is None
     assert _ids(admin, "lobby") == [lobby]
     assert admin.get(f"{API}/admin/games", params={"filter": "nope"}).status_code == 422
+
+
+def test_a_game_at_a_glance(register, db):
+    admin = register("Admin", admin=True)
+    gid, (a, b, _c), _ = setup_game(register)
+    brief = admin.get(f"{API}/admin/games/{gid}/brief").json()
+    assert [p["name"] for p in brief["players"] if p["current"]] == ["Ana"] and brief["started_at"]
+    assert all(p["cash"] == p["worth"] and p["properties"] == 0 and p["out"] is None for p in brief["players"])
+    # Cris buys a square and mortgages it; Bea resigns
+    g = db.scalar(select(Game).where(Game.public_id == gid))
+    cris = next(p for p in g.participants if p.user.display_name == "Cris").engine_id
+    state = dict(g.state)
+    square = next(iter(state["properties"]))
+    state["properties"] = {**state["properties"], square: {**state["properties"][square], "owner": cris, "mortgaged": True}}
+    g.state = state
+    next(p for p in g.participants if p.user.display_name == "Bea").status = "left"
+    db.commit()
+    players = admin.get(f"{API}/admin/games/{gid}/brief").json()["players"]
+    assert [p["name"] for p in players] == ["Cris", "Ana", "Bea"] and players[2]["out"] == "left"
+    assert (players[0]["properties"], players[0]["mortgaged"]) == (1, 1) and players[0]["worth"] > players[0]["cash"]
+
+
+def test_a_room_at_a_glance_has_no_money_yet(register):
+    admin, a = register("Admin", admin=True), register("Ana")
+    room = a.post(f"{API}/games", json={"name": "Sala"}).json()["id"]
+    brief = admin.get(f"{API}/admin/games/{room}/brief").json()
+    assert brief["started_at"] is None and [(p["name"], p["cash"], p["worth"]) for p in brief["players"]] == [("Ana", None, None)]
 
 
 def test_stuck_games(register, db):

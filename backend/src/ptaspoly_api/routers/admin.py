@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session, selectinload
 
-from ptaspoly_engine import Dice
+from ptaspoly_engine import Dice, net_worth
 
 from ..db import get_db, utcnow
 from ..deps import get_dice
@@ -551,6 +551,35 @@ def game(public_id: str, admin: User = Depends(require_admin), db: Session = Dep
     """Any game as a spectator: board, money, properties, open auctions (without amounts) and
     history. Never the chat, never trades, never anyone's own bids."""
     return svc.serialize_game(_admin_game(db, public_id), admin, include_board=True, db=db, spectator=True)
+
+
+@router.get("/games/{public_id}/brief")
+def game_brief(public_id: str, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """A game at a glance, for its row in the panel: what each player has, the richest first. Only
+    what anyone at the table sees."""
+    g = _admin_game(db, public_id)
+    board, state = (svc.game_board(g), svc.game_state(g)) if g.state else (None, None)
+    colors = svc.player_colors(g)
+    players = []
+    for p in g.participants:
+        seat = next((s for s in state.players if s.id == p.engine_id), None) if state else None
+        out = "left" if p.status == "left" else "bankrupt" if p.status == "bankrupt" or (seat and seat.bankrupt) else None
+        owned = [state.properties[sid] for sid in state.owned_by(seat.id)] if seat else []
+        players.append({
+            "name": svc.display_name(p, admin.locale), "piece": p.piece, "color": colors.get(p.id) or "#8a8178",
+            "bot": p.is_bot, "autopilot": p.autopilot and g.status == "active",
+            "current": g.status == "active" and p.id == g.current_participant_id,
+            "winner": p.id == g.winner_participant_id, "out": out,
+            "cash": seat.cash if seat else None, "worth": net_worth(board, state, seat.id) if seat else None,
+            "properties": len(owned), "mortgaged": sum(o.mortgaged for o in owned),
+        })
+    players.sort(key=lambda p: (not p["winner"], p["out"] is not None, -(p["worth"] or 0)))
+    return {
+        "board_name": (g.board_snapshot or {}).get("name"),
+        "started_at": g.started_at.isoformat() if g.started_at else None,
+        "auctions": sum(a.status == "open" for a in g.auctions),
+        "players": players,
+    }
 
 
 @router.get("/games/{public_id}/stats")

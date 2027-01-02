@@ -18,7 +18,7 @@ from ptaspoly_engine import SecureDice
 from .db import get_sessionmaker, utcnow
 from .logs import setup_logging
 from .notifications.dispatcher import Dispatcher
-from .services import access, achievements, bots, changelog, prayers, retention
+from .services import access, achievements, bots, changelog, comeback, prayers, retention
 from .services.auctions import resolve_answered, resolve_due
 from .services.games import run_timeouts, send_reminders
 from .services.trades import expire_offers
@@ -28,6 +28,7 @@ log = logging.getLogger("ptaspoly.worker")
 HEARTBEAT = Path("/tmp/ptaspoly-worker-heartbeat")  # noqa: S108 - checked by the liveness probe
 PURGE_EVERY_SECONDS = 6 * 3600
 PING_EVERY_SECONDS = 5 * 60
+REMIND_EVERY_SECONDS = 30 * 60
 
 
 class Worker:
@@ -38,6 +39,7 @@ class Worker:
         self.sessions = get_sessionmaker()
         self.running = True
         self.last_purge = 0.0
+        self.last_comeback = float("-inf")
         self.last_ping = float("-inf")  # the first ping goes out at once, whatever the uptime
         self.failing = False
         self.announced = False  # everyone knows about the running version (#339)
@@ -85,6 +87,12 @@ class Worker:
         if not self.announced:  # everyone of the running version, once
             with self.sessions() as db:
                 self.announced = changelog.announce(db) == 0
+        if time.monotonic() - self.last_comeback > REMIND_EVERY_SECONDS:
+            with self.sessions() as db:
+                n = comeback.remind(db)
+            self.last_comeback = time.monotonic()
+            if n:
+                log.info("reminded %d player(s) that the game is still here", n)
         with self.sessions() as db:
             self.dispatcher.process_pending(db)
         with self.sessions() as db:

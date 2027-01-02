@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from ptaspoly_api.notifications.dispatcher import ACCOUNT_KINDS, ADMIN_KINDS, GAME_KINDS
+from ptaspoly_api.services.comeback import VARIANTS
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "ptaspoly_api"
 DICTS = {lang: json.loads((SRC / "i18n" / f"{lang}.json").read_text()) for lang in ("es", "gl")}
@@ -29,6 +30,8 @@ def test_every_notification_kind_has_its_texts():
     for kind in GAME_KINDS:
         variants = [f"trade_result.{r}" for r in ("accepted", "rejected", "expired")] if kind == "trade_result" else [kind]
         variants += ["trade_offer.counter"] if kind == "trade_offer" else []
+        if kind in VARIANTS:
+            variants = [f"{kind}.{n}" for n in range(1, VARIANTS[kind] + 1)]
         for v in variants:
             assert {f"{v}.title", f"{v}.body"} <= keys, v
         assert f"{kind}.button" in keys, kind

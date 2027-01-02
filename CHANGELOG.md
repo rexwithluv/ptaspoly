@@ -15,6 +15,27 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - **El BoyBerry respeta tu tema.** Sus partidas siguen siendo de noche y con los colores del local, pero las esquinas, los bordes, las sombras, los botones y la letra son ahora los del tema que tengas puesto. Antes eran iguales para todo el mundo.
 
+## [v3.2.1] — 2027-01-02
+
+- **El juego sigue igual.** Esta versión solo mejora el panel de administración.
+
+### Para quien administra
+
+- **Cada partida, de un vistazo.** En «Partidas» del panel, toca una fila y se despliega debajo quién va por delante, cuánto dinero y cuántas propiedades tiene cada cual, a quién le toca y cuándo empezó. «Mirar» sigue abriendo la partida entera.
+- **La flecha de una partida que estás mirando vuelve al panel,** a la misma lista de la que saliste. Antes llevaba a tus partidas.
+
+## [v3.2.0] — 2027-01-02
+
+- **El juego se acuerda de ti.** Si llevas dos semanas sin ninguna partida, o si la banca lleva una semana jugando por ti en alguna, te llega un aviso. Hay varios textos distintos, cada vez se espacian más y al tercero paran. Nunca llegan de noche ni en vacaciones, y se quitan en Ajustes, en los avisos de la app.
+- **Política de privacidad y cookies al día.** Cuenta mejor qué avisos mandamos, qué ve la administración, quién te ve en una sala pública y cuánto duran las copias de seguridad. Al entrar te pedirá que la aceptes.
+- **Al borrar tu cuenta se borran también** las notas de tus intercambios y tu solicitud de acceso. Y «Descargar mis datos» incluye ahora tus ofertas de intercambio.
+
+### Para quien administra
+
+- **Migración nueva** (`users.nudged_at` y `game_participants.autopilot_since`): se aplica sola al desplegar. Quien ya estaba en automático empieza a contar ese día.
+- **Los registros del frontend ya no guardan la IP** ni las claves de los enlaces del correo.
+- **Estos avisos van al móvil.** Solo el último de cada tipo puede ir por correo, si no llega a ningún dispositivo. Los plazos están en `services/comeback.py`.
+
 ## [v3.1.0] — 2026-12-27
 
 - **Cada tablero puede tener su banda sonora, y cambia con lo que pasa.** La administración puede poner pistas para la partida normal, la puja abierta, la cárcel, el Perdón divino, la Noche de farolas y el final. Si hay varias, suenan al azar; donde no hay ninguna, sigue la música de siempre. Como hasta ahora, solo la oye quien la activa en Ajustes.

@@ -3,7 +3,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 
 from ptaspoly_api.db import utcnow
-from ptaspoly_api.models import Game, GameParticipant, Notification
+from ptaspoly_api.models import AccessRequest, Game, GameParticipant, Notification, TradeOfferRow
 from ptaspoly_api.notifications.base import Delivery
 from ptaspoly_api.notifications.dispatcher import Dispatcher
 from ptaspoly_api.services.games import GameSettings, run_timeouts, send_reminders
@@ -186,6 +186,25 @@ def test_export_and_delete_account(register, db):
     assert db.scalar(select(GameParticipant).where(GameParticipant.user_id.is_(None)))
 
 
+def test_deleting_the_account_erases_trade_notes_and_the_access_request(register, db):
+    gid, (a, b, _), g = setup_game(register)
+    seat = {p["name"]: p["id"] for p in g["participants"]}
+    game = db.scalar(select(Game).where(Game.public_id == gid))
+    for who, other in (("Bea", "Ana"), ("Ana", "Bea")):
+        db.add(TradeOfferRow(public_id=f"offer-{who}", game_id=game.id, from_participant_id=seat[who],
+                             to_participant_id=seat[other], payload={"give_cash": 5}, note=f"soy {who}",
+                             expires_at=utcnow() + timedelta(days=1)))
+    db.add(AccessRequest(email="bea@example.com", display_name="Bea", status="approved", decided_at=utcnow()))
+    db.commit()
+    mine = b.get(f"{API}/me/export").json()["games"][0]["my_trade_offers"]
+    assert [o["note"] for o in mine] == ["soy Bea"]
+    assert b.request("DELETE", f"{API}/me", json={"password": PASSWORD}).status_code == 204
+    db.rollback()
+    notes = {o.public_id: o.note for o in db.scalars(select(TradeOfferRow))}
+    assert notes == {"offer-Bea": None, "offer-Ana": "soy Ana"}
+    assert db.scalar(select(AccessRequest)) is None
+
+
 def test_notification_preferences(register):
     c = register("Ana")
     prefs = c.get(f"{API}/me/notifications").json()["preferences"]
@@ -198,7 +217,7 @@ def test_notification_preferences(register):
 
 def test_legal_documents(client):
     r = client.get(f"{API}/legal/privacy", params={"locale": "gl"})
-    assert r.status_code == 200 and r.json()["version"] == 7  # 2: retention periods (#36); 3: full data list; 4: @nick and pronouns (#74); 5: waiting list and 18+ (#27); 6: chat images (#253), reports and blocks (#130); 7: profiles (v3)
+    assert r.status_code == 200 and r.json()["version"] == 8  # 2: retention periods (#36); 3: full data list; 4: @nick and pronouns (#74); 5: waiting list and 18+ (#27); 6: chat images (#253), reports and blocks (#130); 7: profiles (v3); 8: reminders, friends, backups, logs
 
 
 def test_autopilot_plays_my_turns_without_leaving(register, db, dice):

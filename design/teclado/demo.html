@@ -73,15 +73,16 @@ const GROUPS = {
   bid: ['Subasta', [['more', 'Diez más', 'ArrowUp'], ['less', 'Diez menos', 'ArrowDown'], ['bid', 'Pujar', 'Enter'], ['pass', 'Pasar', 'p']]],
   card: ['Cartas y avisos', [['close', 'Vale', ' ']]],
   jail: ['En Cruising', [['double', 'Tirar los dados', ' '], ['fine', 'Pagar 50 ptas del taxi', '1'], ['usecard', 'Usar la carta', '2']]],
-  debt: ['Una deuda', [['m1', 'Hipotecar Bouzas', '1'], ['m2', 'Hipotecar Teis', '2'], ['pay', 'Pagar 200 ptas', 'Enter']]],
+  debt: ['Una deuda', [['bank', 'Que lo haga el banco', 'b'], ['me', 'Lo hago yo', 'y'], ['m1', 'Hipotecar Bouzas', '1'], ['m2', 'Hipotecar Teis', '2'], ['pay', 'Pagar 200 ptas', 'Enter']]],
+  sure: ['Antes de que lo haga el banco', [['yes', 'Sí, que lo haga el banco', 'Enter'], ['no', 'Volver', 'Escape']]],
   end: ['Terminar', [['end', 'Terminar turno', 'Enter']]]
 };
 const PROPOSED = Object.fromEntries(Object.values(GROUPS).flatMap(([, a]) => a.map(([id, , k]) => [id, k])));
-const NAME = { ' ': 'espacio', Enter: 'Intro', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backspace: 'Retroceso', Delete: 'Supr' };
+const NAME = { ' ': 'espacio', Enter: 'Intro', Escape: 'Escape', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backspace: 'Retroceso', Delete: 'Supr' };
 const nameOf = (k) => NAME[k] ?? (k.length === 1 ? k.toUpperCase() : k);
 const norm = (k) => (k.length === 1 ? k.toLowerCase() : k);
 
-let keys = { ...PROPOSED }, moment = 'roll', turn = 0, offer = 100, paid = [], face = false, lockUntil = 0, waiting = null, mouse = false, timer;
+let keys = { ...PROPOSED }, moment = 'roll', turn = 0, offer = 100, paid = [], who = 'bank', face = false, lockUntil = 0, waiting = null, mouse = false, timer;
 try { keys = { ...keys, ...JSON.parse(localStorage.getItem('demo-teclado') ?? '{}') }; } catch { /* without storage it starts again */ }
 const AFTER_ROLL = ['buy', 'card', 'jail', 'debt']; // each turn lands on something different
 
@@ -91,11 +92,11 @@ const btn = (id, cls = '', text, off = false) => {
   return `<button type="button" class="big ${cls}" data-do="${id}" ${off ? 'disabled' : ''}>${label} <kbd aria-hidden="true">${nameOf(keys[id])}</kbd></button>`;
 };
 
-function go(next) {
+function go(next, back = false) {
   clearTimeout(timer);
   moment = next;
   lockUntil = performance.now() + 450; // a key pressed twice does not answer the next question
-  if (next === 'debt') paid = [];
+  if (next === 'debt' && !back) { paid = []; who = 'bank'; }
   if (next === 'bid') offer = 100;
   face = false;
   if (next === 'card') timer = setTimeout(() => { face = true; draw(); $('over').querySelector('button')?.focus(); }, 900);
@@ -111,7 +112,10 @@ function draw() {
     bid: () => `<h2>Subasta: Rúa Ventura Misa</h2><p>Puja sellada: nadie ve los importes hasta el cierre.</p><p class="dice num">${offer}</p><div class="two">${btn('less', 'secondary')}${btn('more', 'secondary')}</div>${btn('bid', '', `Pujar ${offer} ptas`)}${btn('pass', 'secondary')}`,
     card: () => '<h2>Suerte</h2><p>Coges una carta…</p>',
     jail: () => `<h2>Estás de Cruising</h2><p>Saca dobles, paga el taxi o usa una carta.</p>${btn('double')}${btn('fine', 'secondary')}${btn('usecard', 'secondary')}`,
-    debt: () => `<h2>Te toca pagar</h2><p>Debes 200 ptas. Llevas ${20 + paid.length * 115} de 200${paid.length > 1 ? ': ya puedes pagar.' : '.'}</p>${btn('m1', 'secondary', undefined, paid.includes('m1'))}${btn('m2', 'secondary', undefined, paid.includes('m2'))}${btn('pay', '', undefined, paid.length < 2)}`,
+    debt: () => `<h2>Te toca pagar</h2><p>Debes 200 ptas. Llevas ${20 + paid.length * 115} de 200${paid.length > 1 ? ': ya puedes pagar.' : '.'}</p>` + (who === 'bank'
+      ? `<p>El banco hipotecaría ${['Bouzas', 'Teis'].filter((_, i) => !paid.includes(`m${i + 1}`)).join(' y ') || 'nada más'}. Te quedarían 50 ptas.</p>${btn('bank')}${btn('me', 'secondary')}`
+      : `${btn('m1', 'secondary', undefined, paid.includes('m1'))}${btn('m2', 'secondary', undefined, paid.includes('m2'))}${btn('pay', '', undefined, paid.length < 2)}${btn('bank', 'secondary', 'Ver qué haría el banco')}`),
+    sure: () => `<h2>¿Que lo haga el banco?</h2><p>Hipotecará lo necesario y pagará las 200 ptas.</p>${btn('yes')}${btn('no', 'secondary')}`,
     end: () => `<h2>Ya está todo hecho</h2><p>Puedes construir, proponer un trato o dejar paso.</p>${btn('end', 'ria')}`
   }[moment]();
   const over = $('over');
@@ -119,7 +123,7 @@ function draw() {
   over.innerHTML = moment !== 'card' ? '' : face
     ? `<div class="tarot"><p>Rebajas en Rúa do Príncipe. Vas, aunque «solo a mirar».</p>${btn('close')}</div>`
     : '<div class="tarot back">Suerte</div>';
-  $('spots').innerHTML = Object.entries(GROUPS).map(([id, [name]]) => `<button type="button" class="small secondary" data-spot="${id}" aria-current="${id === moment}">${name}</button>`).join('');
+  $('spots').innerHTML = Object.entries(GROUPS).filter(([id]) => id !== 'sure').map(([id, [name]]) => `<button type="button" class="small secondary" data-spot="${id}" aria-current="${id === (moment === 'sure' ? 'debt' : moment)}">${name}</button>`).join('');
 }
 
 function drawKeys() {
@@ -136,6 +140,8 @@ function doIt(id) {
     bid: () => { say(`Pujaste ${offer} ptas.`); go('end'); }, pass: () => { say('Pasaste.'); go('end'); },
     close: () => { say('Cerraste la carta.'); go('end'); },
     double: () => { say('Sacaste dobles: vuelves de Cruising.'); go('end'); }, fine: () => { say('Pagaste el taxi.'); go('end'); }, usecard: () => { say('Usaste la carta.'); go('end'); },
+    bank: () => { if (who === 'me') { who = 'bank'; lockUntil = performance.now() + 450; draw(); } else go('sure'); }, me: () => { who = 'me'; draw(); },
+    yes: () => { say('El banco hipotecó lo necesario y pagó la deuda.'); go('end'); }, no: () => go('debt', true),
     m1: () => { if (!paid.includes('m1')) paid.push('m1'); draw(); }, m2: () => { if (!paid.includes('m2')) paid.push('m2'); draw(); },
     pay: () => { if (paid.length < 2) return say('Aún no te llega para pagar.'); say('Deuda pagada.'); go('end'); },
     end: () => { say('Turno terminado. Te vuelve a tocar.'); go('roll'); } };
@@ -180,6 +186,7 @@ addEventListener('keydown', (e) => {
   // a button reached with Tab keeps its own space and Enter
   if (!mouse && moment !== 'card' && at?.closest('button') && [' ', 'Enter'].includes(e.key)) return;
   const hit = GROUPS[moment][1].find(([id]) => keys[id] === norm(e.key)) ?? (moment === 'card' && [' ', 'Enter'].includes(e.key) ? ['close'] : null);
+  if (moment === 'debt' && who === 'bank' && ['m1', 'm2', 'pay'].includes(hit?.[0])) return; // not what is on screen
   if (!hit) { if (e.key === ' ') e.preventDefault(); return; }
   e.preventDefault();
   if (e.repeat && !['more', 'less'].includes(hit[0])) return;

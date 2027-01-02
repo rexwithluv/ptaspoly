@@ -14,6 +14,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ## [Sin publicar]
 
 - **Tu ídola, también en el historial.** En el BoyBerry, cada rezo lleva el dibujo de la ídola a la que se rezó, en lugar de las manos.
+- **«De la casa».** Hay gente que lleva una cinta en la portada de su perfil: la pone la administración a quien es especial. Si te toca, en «Editar perfil» decides si se ve o no.
+- **Un logro secreto nuevo, con dos niveles.** Solo una pista: habla gallego. Su medalla cambia de dibujo al subir de nivel.
+
+### Para quien administra
+
+- En la lista de cuentas de Administración puedes hacer a alguien «De la casa» o quitárselo. Queda en el registro de seguridad.
+- API: `PUT /api/admin/users/{id}/house` con `{"on": true|false}`. `house` sale en las listas de cuentas y en `person` de los perfiles; `GET /api/me` trae `house` y `house_shown`, y `PATCH /api/me` acepta `house_shown`.
+- Migración: tres columnas nuevas en `users` (`gl_since`, `house` y `house_hidden`). A quien ya tiene el juego en gallego le cuentan todos sus turnos.
 
 ## [v3.4.0] — 2027-01-02
 

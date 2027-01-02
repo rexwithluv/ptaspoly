@@ -3,10 +3,10 @@
    * An achievement's medal (v3): yours has a solid rim, one waiting for you is gold with a dot, and
    * the ones still to get are dashed. Only a picture: its name and how it stands are always said beside it.
    */
-  import { ICON_OF, MEDAL_ICONS } from '$lib/icons/medals';
+  import { iconAt, MEDAL_ICONS } from '$lib/icons/medals';
 
-  let { name, state = 'done', size = 66, dot = false }: { /** null: a secret one */ name: string | null; state?: 'done' | 'gold' | 'off'; size?: number; dot?: boolean } = $props();
-  const icon = $derived(name ? ICON_OF[name] : undefined);
+  let { name, level = 1, state = 'done', size = 66, dot = false }: { /** null: a secret one */ name: string | null; /** some change their drawing as you go up */ level?: number; state?: 'done' | 'gold' | 'off'; size?: number; dot?: boolean } = $props();
+  const icon = $derived(name ? iconAt(name, level) : undefined);
 </script>
 
 <span class="medal {state}" style="--s: {size}px" aria-hidden="true">

@@ -5,6 +5,7 @@ from sqlalchemy import select
 from ptaspoly_api.models import SecurityEvent, User
 
 from .conftest import API, PASSWORD, make_client
+from .test_friends import _befriend
 from .test_games import setup_game
 
 
@@ -114,3 +115,39 @@ def test_cancel_an_invitation(app, register):
     assert make_client(app).get(f"{API}/invitations/{code}").status_code == 404
     assert code in [i["code"] for i in admin.get(f"{API}/admin/invitations").json()]
     assert admin.delete(f"{API}/admin/invitations/NOPE").status_code == 404
+
+
+def test_mark_somebody_as_of_the_house(register, db):
+    admin, ana, bea = register("Admin", admin=True), register("Ana"), register("Bea")
+    _befriend(ana, bea)
+    uid = ana.get(f"{API}/me").json()["id"]
+
+    def row():
+        return admin.get(f"{API}/admin/accounts", params={"q": "ana@"}).json()["users"][0]
+
+    def seen():
+        return [c.get(f"{API}{path}").json()["person"]["house"] for c, path in ((bea, f"/friends/{uid}/profile"), (ana, "/me/profile"))]
+
+    path = f"{API}/admin/users/{uid}/house"
+    assert ana.put(path, json={"on": True}).status_code == 403
+    assert not row()["house"] and seen() == [False, False]
+    for _ in range(2):  # twice does nothing more
+        assert admin.put(path, json={"on": True}).status_code == 204
+    assert row()["house"] and seen() == [True, True]
+    me = ana.get(f"{API}/me").json()
+    assert me["house"] and me["house_shown"]
+    # she keeps it to herself: it is still hers, and giving it again does not show it
+    me = ana.patch(f"{API}/me", json={"house_shown": False}).json()
+    assert me["house"] and not me["house_shown"] and seen() == [False, False]
+    admin.put(path, json={"on": False})
+    admin.put(path, json={"on": True})
+    assert seen() == [False, False]
+    assert ana.patch(f"{API}/me", json={"house_shown": True}).json()["house_shown"] and seen() == [True, True]
+    # nobody gives it to themselves
+    assert bea.patch(f"{API}/me", json={"house": True, "house_shown": True}).json()["house"] is False
+    admin.put(path, json={"on": False})
+    assert seen() == [False, False] and not ana.get(f"{API}/me").json()["house"]
+    db.rollback()
+    kinds = list(db.scalars(select(SecurityEvent.kind).where(SecurityEvent.kind.like("admin_house%")).order_by(SecurityEvent.id)))
+    assert kinds == ["admin_house_on", "admin_house_off", "admin_house_on", "admin_house_off"]
+    assert admin.put(f"{API}/admin/users/999999/house", json={"on": True}).status_code == 404

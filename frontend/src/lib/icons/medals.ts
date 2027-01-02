@@ -6,6 +6,8 @@
 export const MEDAL_ICONS: Record<string, string> = {
   neonsign: '<path d="M7 2v4.500M17 2v4.500"/><path d="M4.500 6.500h15a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V8.500a2 2 0 0 1 2-2z" style="fill:var(--icon-fill)"/><path d="M6.300 10h5.400M9 10v5.800M12.800 10h5.400M15.500 10v5.800" style="stroke:var(--icon-2);stroke-width:2"/><path d="M8.500 21.800h7"/>',
   tipsy: '<g transform="rotate(14 12 13)"><path d="M6.500 7.500h10l-1.300 13.500H7.800z" style="fill:var(--icon-fill)"/><path d="M6.800 11h9.400l-.9 9.900H7.800z" style="fill:var(--icon-2)" stroke-width="1"/><path d="M9 12.600l2.600.5-.5 2.600-2.600-.5zM11.800 16l2.400-.6.6 2.400-2.400.6z" style="fill:var(--surface)" stroke-width="1"/><path d="M12.500 11L15 2.500h2.500"/></g><path d="M3 5.500q1-1.500 2.500-.5M3.500 9.500q-1.500.5-1.500 2M21 11.500q1.200 1 .5 2.500" style="stroke:var(--icon-2)"/>',
+  vella: '<path d="M2.500 22q.5-4.200 5.500-5h8q5 .8 5.500 5z" style="fill:var(--icon-fill)"/><path d="M12 1.800c-5.300 0-8 3.900-8 8.400 0 4 2.800 7.300 8 7.300s8-3.300 8-7.300c0-4.500-2.700-8.400-8-8.400z" style="fill:var(--icon-2)"/><path d="M12 5.300c-3.600 0-5.300 2.300-5.300 5 0 3 2.200 5.100 5.300 5.100s5.300-2.100 5.300-5.100c0-2.700-1.700-5-5.300-5z" style="fill:var(--icon-fill)" stroke-width="1.200"/><path d="M7.200 8.600q3.300.2 4.800-2.800 1.500 3 4.800 2.800" stroke-width="1.200"/><path d="M9.700 10.800h0M14.300 10.800h0" style="stroke-width:1.700"/><path d="M10.300 13.100q1.700 1.100 3.400 0" stroke-width="1.200"/><path d="M12 17.500l-3.200 3.300M12 17.500l3.200 3.300" style="stroke:var(--icon-2);stroke-width:2.400"/>',
+  vella_fala: '<g transform="translate(-1.500 5.800) scale(.76)"><path d="M2.500 22q.5-4.200 5.500-5h8q5 .8 5.500 5z" style="fill:var(--icon-fill)"/><path d="M12 1.800c-5.300 0-8 3.900-8 8.400 0 4 2.800 7.300 8 7.300s8-3.300 8-7.300c0-4.500-2.700-8.400-8-8.400z" style="fill:var(--icon-2)"/><path d="M12 5.300c-3.600 0-5.300 2.300-5.300 5 0 3 2.200 5.100 5.300 5.100s5.300-2.100 5.300-5.100c0-2.700-1.700-5-5.300-5z" style="fill:var(--icon-fill)" stroke-width="1.200"/><path d="M7.200 8.600q3.300.2 4.800-2.800 1.500 3 4.800 2.800" stroke-width="1.200"/><path d="M9.700 10.800h0M14.300 10.800h0" style="stroke-width:1.700"/><path d="M10.300 13.100q1.700 1.100 3.400 0" stroke-width="1.200"/><path d="M12 17.500l-3.200 3.300M12 17.500l3.200 3.300" style="stroke:var(--icon-2);stroke-width:2.400"/></g><path d="M14 1.500h7a1.500 1.500 0 0 1 1.500 1.500v5.500A1.500 1.500 0 0 1 21 10h-2.500l-3 2.500.3-2.500H14a1.500 1.500 0 0 1-1.500-1.500V3A1.500 1.500 0 0 1 14 1.500z" style="fill:var(--icon-fill)"/><path d="M17.500 3.700v2.600M17.500 8h0" style="stroke:var(--icon-2);stroke-width:2"/>',
   owl: '<path d="M5 9q-1-3 0-6 2 2 4 2h6q2 0 4-2 1 3 0 6v5a7 7 0 0 1-14 0z" style="fill:var(--icon-fill)"/><circle cx="9" cy="10" r="2.4"/><circle cx="15" cy="10" r="2.4"/><circle cx="9" cy="10" r="0.8" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="0.8" fill="currentColor" stroke="none"/><path d="M12 12l-1.2 1.5 1.2 1.5 1.2-1.5z" style="fill:var(--icon-2)"/><path d="M9.5 21v1.5M14.5 21v1.5"/>',
   rooster: '<path d="M8 8q-1.5-4 .5-4 1 0 1.2 1.3Q10 2 11.7 2.2q1.3.2 1.1 2 1.7-1.2 2.7 0 .8 1.3-.8 3.3z" style="fill:var(--icon-2)"/><path d="M8 20q-1-4 0-7-1.5-5 4-6 4.5 0 5 4.5 0 5 3 8.5z" style="fill:var(--icon-fill)"/><path d="M7.9 9.8L4 11.3l3.8 1.7"/><circle cx="11.2" cy="10.3" r="0.9" fill="currentColor" stroke="none"/><path d="M8.6 13.6q-.6 3 1.2 3.2 1.5-.4.6-3" style="fill:var(--icon-2)"/>',
   nosiesta: '<path d="M4 14.5h5.5L4 20.5h5.5"/><path d="M11.5 4H20l-8.5 9H20"/><path d="M3 3.5l18 17.5" style="stroke:var(--icon-2);stroke-width:2.4"/>',
@@ -174,6 +176,7 @@ export const ICON_OF: Record<string, string> = {
   palindrome: 'butterfly',
   team_trakatra: 'neonsign',
   tipsy: 'tipsy',
+  in_galician: 'vella',
   trakatra: 'boss',
   with_views: 'gloryhole',
   after_hours: 'shades',
@@ -181,4 +184,15 @@ export const ICON_OF: Record<string, string> = {
   overbooking: 'bed3',
   maze: 'maze',
   full_route: 'route',
+};
+
+/** the ones whose drawing changes as you go up: one for each level, the first the same as in ICON_OF */
+export const ICONS_BY_LEVEL: Record<string, string[]> = {
+  in_galician: ['vella', 'vella_fala']
+};
+
+/** the drawing of an achievement at that level (0, still to get: the one of the first) */
+export const iconAt = (key: string, level = 1): string | undefined => {
+  const all = ICONS_BY_LEVEL[key];
+  return all ? all[Math.min(Math.max(level, 1), all.length) - 1] : ICON_OF[key];
 };

@@ -29,7 +29,8 @@ def profile(db: Session, user: User, viewer: User, now: datetime, friendship: Fr
     hidden = [k for k in HIDEABLE if k in (user.profile_hidden or [])]
     return {
         "person": {**person(user), "motto": user.motto, "cover": user.cover,
-                   "frame": user.frame, "title": user.title, "since": user.created_at.date().isoformat()},
+                   "frame": user.frame, "title": user.title, "house": user.house and not user.house_hidden,
+                   "since": user.created_at.date().isoformat()},
         "mine": mine,
         "friendship_id": friendship.id if friendship else None,
         # a friend is not told that there is something hidden: it is just not there

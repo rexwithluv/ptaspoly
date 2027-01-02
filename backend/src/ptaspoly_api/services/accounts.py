@@ -189,6 +189,8 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
             "piece": user.piece,
             "avatar_color": user.avatar_color,
             "locale": user.locale,
+            "in_galician_since": iso(user.gl_since),
+            "of_the_house": {"marked": user.house, "hidden": user.house_hidden},
             "created_at": iso(user.created_at),
             "last_seen_at": iso(user.last_seen_at),
             "last_reminded_at": iso(user.nudged_at),

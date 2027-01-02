@@ -14,7 +14,7 @@ export type Overview = {
   stuck_games: { count: number; first: string | null };
 };
 export type UserRow = { id: number; display_name: string; username: string | null; email: string; is_admin: boolean; verified: boolean; disabled: boolean;
-  created_at: string; last_seen_at: string | null; games: number; two_factor: boolean };
+  created_at: string; last_seen_at: string | null; games: number; two_factor: boolean; house: boolean };
 export const USER_FILTERS = ['all', 'unconfirmed', 'disabled'] as const;
 export type UserFilter = (typeof USER_FILTERS)[number];
 export type UsersPage = { counts: Record<UserFilter, number>; users: UserRow[]; more: boolean };

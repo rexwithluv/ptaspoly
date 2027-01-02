@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     select,
 )
 from sqlalchemy.dialects.mysql import MEDIUMBLOB
@@ -90,6 +91,11 @@ class User(Base):
     title: Mapped[str | None] = mapped_column(String(20))
     showcase: Mapped[list[str] | None] = mapped_column(JSON)
     feats_rev: Mapped[int] = mapped_column(Integer, default=FEATS_REV, server_default="0")
+    # since when they have the game in Galician (None: they do not), for the achievement of playing in it
+    gl_since: Mapped[datetime | None] = mapped_column(DateTime)
+    # «De la casa»: somebody special, marked by the administration; they can keep it to themselves
+    house: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    house_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class UserSession(Base):

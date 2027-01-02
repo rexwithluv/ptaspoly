@@ -24,7 +24,8 @@ export type Page = {
 };
 
 export const nameOf = (key: string) => t(`ach.${key}`);
-export const howOf = (key: string) => t(`ach.${key}.how`);
+/** how it is done; `level`, for the ones that say how much that level asks for */
+export const howOf = (key: string, level = 1) => t(`ach.${key}.how`, { level: Math.max(level, 1) });
 
 /** «7 de 15 noches» */
 export function countText(key: string, value: number, goal: number): string {
@@ -52,13 +53,13 @@ export function lineOf(i: Item): string {
   if (i.level === i.goals.length) return t('ach.done');
   if (i.less && i.value) return t('ach.less', { best: groupThousands(i.value) }); // winning in few turns
   const p = progressOf(i);
-  return p && i.goals.length > 1 && p.value ? countText(i.key, p.value, p.goal) : howOf(i.key);
+  return p && i.goals.length > 1 && p.value ? countText(i.key, p.value, p.goal) : howOf(i.key, i.level);
 }
 
 /** what you did, when there is something more to tell than how it is done */
 export function didOf(i: Item): string {
   const known = (i.key === 'night_owl' && i.detail?.time) || (i.key === 'palindrome' && i.detail?.cash);
-  return known ? t(`ach.${i.key}.did`, i.detail ?? {}) : howOf(i.key);
+  return known ? t(`ach.${i.key}.did`, i.detail ?? {}) : howOf(i.key, i.level);
 }
 
 /** somebody's medals in the families they come in; of the secret ones you do not know, how many */

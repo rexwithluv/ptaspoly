@@ -32,7 +32,7 @@ export type Recent = {
   result: 'won' | 'played' | 'bankrupt' | 'left'; place: number | null;
 };
 export type Tally = { won: number; rent: number; auctions: number; ruined: number };
-export type ProfilePerson = Person & { motto: string | null; cover: Cover; frame: string | null; title: string | null; since: string };
+export type ProfilePerson = Person & { motto: string | null; cover: Cover; frame: string | null; title: string | null; house: boolean; since: string };
 export type Profile = {
   person: ProfilePerson; mine: boolean; friendship_id: number | null; hidden: Hideable[];
   numbers: Stats | null; recent: Recent[] | null;

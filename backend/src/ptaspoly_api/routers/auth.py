@@ -165,6 +165,7 @@ def _register(body: RegisterIn, password_hash: str, request: Request, response: 
         password_hash=password_hash,
         display_name=body.display_name.strip(),
         locale=body.locale,
+        gl_since=utcnow() if body.locale == "gl" else None,
         piece=body.piece if body.piece in PIECES else "octopus",
         is_admin=inv is not None and inv.grants_admin,
         verify_by=utcnow() + signup.VERIFY_MARGIN if get_settings().email_enabled else None,

@@ -68,7 +68,7 @@
     <article class="lead">
       {#if isBuilding(lead) || icon || lead.achievement}
         <div class="picture" aria-hidden="true">
-          {#if lead.achievement}<span class="medal-box"><Medal name={lead.achievement.key} state="gold" size={86} /></span>
+          {#if lead.achievement}<span class="medal-box"><Medal name={lead.achievement.key} level={lead.count} state="gold" size={86} /></span>
           {:else if icon}<Icon name={icon} size="84px" />{:else}<Icon name="house" size="34px" /><Icon name={topBuildingIcon(lead.voice)} size="78px" /><Icon name="house" size="34px" />{/if}
           {#if lead.who}<span class="by"><Piece piece={lead.who.piece} color={lead.who.color} size={40} ring /></span>{/if}
         </div>
@@ -77,7 +77,7 @@
     </article>
     {#each rest as n (n.id)}
       <article class="brief">
-        <span class="who" aria-hidden="true">{#if n.achievement}<Medal name={n.achievement.key} size={44} />{:else if n.who}<Piece piece={n.who.piece} color={n.who.color} size={44} ring />{/if}</span>
+        <span class="who" aria-hidden="true">{#if n.achievement}<Medal name={n.achievement.key} level={n.count} size={44} />{:else if n.who}<Piece piece={n.who.piece} color={n.who.color} size={44} ring />{/if}</span>
         <div>{@render story(n)}</div>
       </article>
     {/each}

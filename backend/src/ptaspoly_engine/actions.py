@@ -27,7 +27,7 @@ class ActionType(StrEnum):
     RESOLVE_AUCTION = "resolve_auction"  # system: close an auction with the sealed bids
     PAY_DEBT = "pay_debt"
     AUTO_LIQUIDATE = "auto_liquidate"  # let the bank sell/mortgage automatically to pay the debt
-    END_GAME = "end_game"  # system: the administration ends the game now; the richest wins
+    END_GAME = "end_game"  # system: the game ends now (see Action.reason); the richest wins
     PICK_STREETLIGHT = "pick_streetlight"  # «Noche de farolas»: choice 0, 1 or 2
     GO_STREETLIGHTS = "go_streetlights"  # «Noche de farolas» by choice, on your turn (streetlights_anytime)
     PRAY = "pray"  # «Perdón divino»: confess (answers) and start praying
@@ -70,6 +70,7 @@ class Action(BaseModel):
     choice: int | None = Field(default=None, ge=0, le=2)  # which streetlight
     answers: list[Literal["good", "bad"]] | None = Field(default=None, max_length=3)  # the confession
     idol: str | None = Field(default=None, max_length=20)  # and who hears it, on the boards with idols
+    reason: Literal["ended_by_admin", "only_bots"] = "ended_by_admin"  # why END_GAME ends it
 
 
 class Event(BaseModel):

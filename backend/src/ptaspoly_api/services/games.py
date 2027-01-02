@@ -464,10 +464,10 @@ def timeout_turn(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
     return _persist(db, game, result.state, result.events, auto=True, previous_turn=state.turn_number)
 
 
-def end_game(db: Session, game: Game, dice: Dice) -> list[GameEvent]:
-    """The administration ends a running game now (#116): the richest wins, everyone is told."""
+def end_game(db: Session, game: Game, dice: Dice, reason: str = "ended_by_admin") -> list[GameEvent]:
+    """End a running game now, by the administration (#116) or with only bots left: the richest wins, everyone is told."""
     state = game_state(game)
-    result = apply_action(game_board(game), state, Action(type=ActionType.END_GAME, player=SYSTEM_PLAYER), dice)
+    result = apply_action(game_board(game), state, Action(type=ActionType.END_GAME, player=SYSTEM_PLAYER, reason=reason), dice)
     return _persist(db, game, result.state, result.events, auto=True, previous_turn=state.turn_number)
 
 
@@ -965,6 +965,8 @@ def final_standings(db: Session, game: Game) -> dict[str, Any]:
         elif who not in outs:
             outs.append(who)
     worth = {seats[p.id].id: net_worth(board, state, p.id) for p in state.players if not p.bankrupt and p.id in seats}
+    if reason == "ended_by_admin" and all(p.is_bot for p in game.participants if p.id in worth):
+        reason = "only_bots"  # games that ended by themselves up to v3.4.0 were saved as the administration's
     winner = game.winner_participant_id
     rows = [{
         "participant_id": pid,

@@ -233,6 +233,15 @@ def encounters(board, keep: dict[str, list]) -> None:
                     keep.setdefault(variant(ev), []).append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
 
 
+def ended_early(board, keep: dict[str, list]) -> None:
+    """Games that end from outside the rules: by the administration, or with only bots left."""
+    for reason in ("ended_by_admin", "only_bots"):
+        dice = FixedDice([])
+        state = new_game(board, ["p0", "p1"], Rules(), dice).state
+        for ev in apply_action(board, state, Action(type=ActionType.END_GAME, player=SYSTEM_PLAYER, reason=reason), dice).events:
+            keep.setdefault(variant(ev), []).append({"kind": ev.kind, "player": ev.player, "data": ev.data, "board": board.id})
+
+
 def main() -> None:
     keep: dict[str, list] = {}
     for board_id in ("default", "usc"):  # each with its own words
@@ -246,6 +255,7 @@ def main() -> None:
     for idol in IDOLS["boyberry"]:
         divine_pardon(load_board(CONFIG, "boyberry"), keep, idol)
     encounters(load_board(CONFIG, "boyberry"), keep)
+    ended_early(load_board(CONFIG, "default"), keep)
     events = [e for v in sorted(keep) for e in keep[v]]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(events, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

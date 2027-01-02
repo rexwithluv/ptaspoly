@@ -18,6 +18,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 ## [Sin publicar]
 
 - **Los bots ya no te quitan el color.** Si tienes un color elegido en tu perfil, ningún bot se lo queda ni usa uno que se confunda con él. Tampoco quien no haya elegido ninguno. Si dos personas tenéis el mismo, se lo queda quien se sienta antes, como hasta ahora. En las partidas en marcha puede cambiar algún color: cada persona recupera el suyo.
+## [Sin publicar]
+
+- **Si solo quedan bots, la partida lo dice.** Cuando pierdes y en la mesa ya no queda nadie más que bots, la partida termina sola, pero ponía «La terminó la administración». Ahora pone «Solo quedaban bots», también en las que ya acabaron así.
+
+### Para quien administra
+
+- API: `standings.reason` y el evento `game_finished` pueden traer un motivo nuevo, `only_bots`. `ended_by_admin` queda solo para las partidas que terminas desde el panel.
 
 ## [v3.4.0] — 2027-01-02
 

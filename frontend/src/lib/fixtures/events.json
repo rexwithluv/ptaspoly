@@ -3,24 +3,14 @@
   "kind": "auction_no_sale",
   "player": null,
   "data": {
-   "auction": "a18",
-   "square": "t04",
+   "auction": "a22",
+   "square": "s20",
    "bids": [
     {
-     "player": "p0",
-     "amount": 256
+     "player": "p2",
+     "amount": 277
     }
    ]
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "auction_no_sale",
-  "player": null,
-  "data": {
-   "auction": "a6",
-   "square": "s09",
-   "bids": []
   },
   "board": "boyberry"
  },
@@ -29,27 +19,27 @@
   "player": null,
   "data": {
    "auction": "a15",
-   "square": "s18",
+   "square": "s17",
+   "bids": []
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "auction_no_sale",
+  "player": null,
+  "data": {
+   "auction": "a17",
+   "square": "s15",
    "bids": []
   },
   "board": "boyberry"
  },
  {
   "kind": "auction_opened",
-  "player": "p1",
+  "player": "p0",
   "data": {
    "auction": "a1",
-   "square": "s04",
-   "min_bid": 10
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "auction_opened",
-  "player": "p4",
-  "data": {
-   "auction": "a2",
-   "square": "s05",
+   "square": "t02",
    "min_bid": 10
   },
   "board": "boyberry"
@@ -58,35 +48,41 @@
   "kind": "auction_opened",
   "player": "p2",
   "data": {
+   "auction": "a2",
+   "square": "s17",
+   "min_bid": 10
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "auction_opened",
+  "player": "p1",
+  "data": {
    "auction": "a3",
-   "square": "s06",
+   "square": "s12",
    "min_bid": 10
   },
   "board": "boyberry"
  },
  {
   "kind": "auction_won",
-  "player": "p4",
+  "player": "p2",
   "data": {
    "auction": "a1",
-   "square": "s04",
-   "price": 227,
+   "square": "t02",
+   "price": 174,
    "bids": [
     {
-     "player": "p4",
-     "amount": 227
-    },
-    {
-     "player": "p3",
-     "amount": 143
-    },
-    {
      "player": "p2",
-     "amount": 73
+     "amount": 174
+    },
+    {
+     "player": "p4",
+     "amount": 89
     },
     {
      "player": "p1",
-     "amount": 41
+     "amount": 85
     }
    ]
   },
@@ -94,23 +90,23 @@
  },
  {
   "kind": "auction_won",
-  "player": "p2",
+  "player": "p3",
   "data": {
    "auction": "a2",
-   "square": "s05",
-   "price": 259,
+   "square": "s17",
+   "price": 142,
    "bids": [
     {
-     "player": "p2",
-     "amount": 259
+     "player": "p3",
+     "amount": 142
     },
     {
-     "player": "p3",
-     "amount": 169
+     "player": "p1",
+     "amount": 82
     },
     {
      "player": "p0",
-     "amount": 10
+     "amount": 67
     }
    ]
   },
@@ -118,27 +114,27 @@
  },
  {
   "kind": "auction_won",
-  "player": "p3",
+  "player": "p0",
   "data": {
    "auction": "a3",
-   "square": "s06",
-   "price": 213,
+   "square": "s12",
+   "price": 224,
    "bids": [
     {
-     "player": "p3",
-     "amount": 213
-    },
-    {
-     "player": "p1",
-     "amount": 111
-    },
-    {
-     "player": "p4",
-     "amount": 103
+     "player": "p0",
+     "amount": 224
     },
     {
      "player": "p2",
-     "amount": 60
+     "amount": 134
+    },
+    {
+     "player": "p1",
+     "amount": 104
+    },
+    {
+     "player": "p3",
+     "amount": 77
     }
    ]
   },
@@ -146,25 +142,25 @@
  },
  {
   "kind": "auto_liquidation",
-  "player": "p3",
+  "player": "p2",
   "data": {
-   "amount": 100
+   "amount": 22
   },
   "board": "boyberry"
  },
  {
   "kind": "auto_liquidation",
-  "player": "p0",
+  "player": "p2",
   "data": {
-   "amount": 100
+   "amount": 58
   },
   "board": "boyberry"
  },
  {
   "kind": "auto_liquidation",
-  "player": "p1",
+  "player": "p2",
   "data": {
-   "amount": 28
+   "amount": 100
   },
   "board": "boyberry"
  },
@@ -179,7 +175,16 @@
  },
  {
   "kind": "bankrupt",
-  "player": "p1",
+  "player": "p0",
+  "data": {
+   "creditor": null,
+   "cash_transferred": 0
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "bankrupt",
+  "player": "p3",
   "data": {
    "creditor": null,
    "cash_transferred": 0
@@ -190,8 +195,47 @@
   "kind": "bankrupt",
   "player": "p0",
   "data": {
+   "creditor": "p2",
+   "cash_transferred": 511,
+   "owed": 950,
+   "reason": "rent",
+   "had": 511
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "bankrupt",
+  "player": "p4",
+  "data": {
+   "creditor": "p2",
+   "cash_transferred": 635,
+   "owed": 950,
+   "reason": "rent",
+   "had": 635
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "bankrupt",
+  "player": "p3",
+  "data": {
+   "creditor": "p0",
+   "cash_transferred": 775,
+   "owed": 1250,
+   "reason": "rent",
+   "had": 775
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "bankrupt",
+  "player": "p3",
+  "data": {
    "creditor": null,
-   "cash_transferred": 0
+   "cash_transferred": 0,
+   "owed": 100,
+   "reason": "tax",
+   "had": 10
   },
   "board": "boyberry"
  },
@@ -221,23 +265,11 @@
   "board": "default"
  },
  {
-  "kind": "bankrupt",
-  "player": "p0",
-  "data": {
-   "creditor": null,
-   "cash_transferred": 0,
-   "owed": 200,
-   "reason": "tax",
-   "had": 10
-  },
-  "board": "boyberry"
- },
- {
   "kind": "bought",
   "player": "p1",
   "data": {
-   "square": "s08",
-   "price": 170
+   "square": "s04",
+   "price": 110
   },
   "board": "boyberry"
  },
@@ -245,8 +277,8 @@
   "kind": "bought",
   "player": "p4",
   "data": {
-   "square": "s11",
-   "price": 210
+   "square": "s05",
+   "price": 130
   },
   "board": "boyberry"
  },
@@ -254,8 +286,19 @@
   "kind": "bought",
   "player": "p2",
   "data": {
-   "square": "s10",
-   "price": 190
+   "square": "s06",
+   "price": 150
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "building_sold",
+  "player": "p2",
+  "data": {
+   "square": "s22",
+   "level": 1,
+   "refund": 100,
+   "forced": false
   },
   "board": "boyberry"
  },
@@ -264,7 +307,7 @@
   "player": "p2",
   "data": {
    "square": "s21",
-   "level": 0,
+   "level": 1,
    "refund": 100,
    "forced": false
   },
@@ -272,7 +315,7 @@
  },
  {
   "kind": "building_sold",
-  "player": "p0",
+  "player": "p2",
   "data": {
    "square": "s05",
    "level": 0,
@@ -285,10 +328,10 @@
   "kind": "building_sold",
   "player": "p0",
   "data": {
-   "square": "s03",
-   "level": 2,
+   "square": "s05",
+   "level": 0,
    "refund": 25,
-   "forced": false
+   "forced": true
   },
   "board": "boyberry"
  },
@@ -296,38 +339,37 @@
   "kind": "building_sold",
   "player": "p2",
   "data": {
-   "square": "s21",
+   "square": "s18",
    "level": 0,
    "refund": 100,
    "forced": true
   },
-  "board": "boyberry"
+  "board": "default"
  },
  {
   "kind": "building_sold",
   "player": "p0",
   "data": {
-   "square": "s10",
-   "level": 1,
-   "refund": 50,
+   "square": "s05",
+   "level": 0,
+   "refund": 25,
    "forced": true
   },
-  "board": "boyberry"
+  "board": "default"
  },
  {
-  "kind": "building_sold",
-  "player": "p0",
+  "kind": "built",
+  "player": "p2",
   "data": {
-   "square": "s09",
-   "level": 0,
-   "refund": 50,
-   "forced": true
+   "square": "s22",
+   "level": 1,
+   "cost": 200
   },
   "board": "boyberry"
  },
  {
   "kind": "built",
-  "player": "p0",
+  "player": "p2",
   "data": {
    "square": "s04",
    "level": 1,
@@ -337,20 +379,10 @@
  },
  {
   "kind": "built",
-  "player": "p0",
+  "player": "p2",
   "data": {
    "square": "s05",
-   "level": 2,
-   "cost": 50
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "built",
-  "player": "p0",
-  "data": {
-   "square": "s03",
-   "level": 3,
+   "level": 1,
    "cost": 50
   },
   "board": "boyberry"
@@ -384,28 +416,28 @@
  },
  {
   "kind": "cannot_afford",
-  "player": "p0",
+  "player": "p2",
   "data": {
-   "square": "s19",
-   "price": 310
+   "square": "s12",
+   "price": 230
   },
   "board": "boyberry"
  },
  {
   "kind": "cannot_afford",
-  "player": "p3",
+  "player": "p2",
   "data": {
-   "square": "t02",
-   "price": 200
+   "square": "u02",
+   "price": 150
   },
   "board": "boyberry"
  },
  {
   "kind": "cannot_afford",
-  "player": "p3",
+  "player": "p2",
   "data": {
-   "square": "s22",
-   "price": 410
+   "square": "s20",
+   "price": 330
   },
   "board": "boyberry"
  },
@@ -420,7 +452,7 @@
  },
  {
   "kind": "card_drawn",
-  "player": "p1",
+  "player": "p0",
   "data": {
    "deck": "chance",
    "card": "ch_dance"
@@ -429,16 +461,16 @@
  },
  {
   "kind": "card_drawn",
-  "player": "p4",
+  "player": "p1",
   "data": {
-   "deck": "chance",
-   "card": "ch_go"
+   "deck": "community",
+   "card": "cm_gym"
   },
   "board": "boyberry"
  },
  {
   "kind": "collected",
-  "player": "p1",
+  "player": "p0",
   "data": {
    "amount": 150,
    "from": null,
@@ -448,7 +480,7 @@
  },
  {
   "kind": "collected",
-  "player": "p0",
+  "player": "p2",
   "data": {
    "amount": 75,
    "from": null,
@@ -458,22 +490,11 @@
  },
  {
   "kind": "collected",
-  "player": "p2",
+  "player": "p0",
   "data": {
-   "amount": 50,
+   "amount": 100,
    "from": null,
    "reason": "card"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "debt_pending",
-  "player": "p4",
-  "data": {
-   "amount": 45,
-   "to": null,
-   "reason": "card",
-   "square": null
   },
   "board": "boyberry"
  },
@@ -490,45 +511,56 @@
  },
  {
   "kind": "debt_pending",
-  "player": "p4",
+  "player": "p1",
   "data": {
-   "amount": 45,
+   "amount": 60,
    "to": null,
    "reason": "card",
    "square": null
   },
-  "board": "boyberry"
+  "board": "default"
  },
  {
   "kind": "debt_pending",
-  "player": "p1",
+  "player": "p3",
   "data": {
-   "amount": 28,
-   "to": "p3",
+   "amount": 60,
+   "to": null,
+   "reason": "card",
+   "square": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p2",
+  "data": {
+   "amount": 22,
+   "to": "p1",
    "reason": "rent",
-   "square": "u02"
+   "square": "s18"
   },
   "board": "boyberry"
  },
  {
   "kind": "debt_pending",
-  "player": "p0",
+  "player": "p2",
   "data": {
-   "amount": 125,
-   "to": "p3",
+   "amount": 58,
+   "to": "p1",
    "reason": "rent",
-   "square": "s21"
+   "square": "s22"
   },
   "board": "boyberry"
  },
  {
   "kind": "debt_pending",
-  "player": "p4",
+  "player": "p2",
   "data": {
-   "amount": 19,
+   "amount": 50,
    "to": "p0",
    "reason": "rent",
-   "square": "s15"
+   "square": "t03"
   },
   "board": "boyberry"
  },
@@ -541,16 +573,27 @@
    "reason": "repairs",
    "square": null
   },
-  "board": "boyberry"
+  "board": "default"
  },
  {
   "kind": "debt_pending",
-  "player": "p0",
+  "player": "p2",
   "data": {
-   "amount": 160,
+   "amount": 120,
    "to": null,
    "reason": "repairs",
    "square": null
+  },
+  "board": "usc"
+ },
+ {
+  "kind": "debt_pending",
+  "player": "p2",
+  "data": {
+   "amount": 100,
+   "to": null,
+   "reason": "tax",
+   "square": "tx2"
   },
   "board": "boyberry"
  },
@@ -567,39 +610,20 @@
  },
  {
   "kind": "debt_pending",
+  "player": "p1",
+  "data": {
+   "amount": 100,
+   "to": null,
+   "reason": "tax",
+   "square": "tx2"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "declined",
   "player": "p0",
   "data": {
-   "amount": 100,
-   "to": null,
-   "reason": "tax",
-   "square": "tx2"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "debt_pending",
-  "player": "p1",
-  "data": {
-   "amount": 100,
-   "to": null,
-   "reason": "tax",
-   "square": "tx2"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "declined",
-  "player": "p1",
-  "data": {
-   "square": "s04"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "declined",
-  "player": "p4",
-  "data": {
-   "square": "s05"
+   "square": "t02"
   },
   "board": "boyberry"
  },
@@ -607,7 +631,15 @@
   "kind": "declined",
   "player": "p2",
   "data": {
-   "square": "s06"
+   "square": "s17"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "declined",
+  "player": "p1",
+  "data": {
+   "square": "s12"
   },
   "board": "boyberry"
  },
@@ -651,101 +683,137 @@
   "kind": "drink_used",
   "player": "p3",
   "data": {
-   "square": "s03",
-   "rent": 16,
-   "saved": 8
+   "square": "s18",
+   "rent": 22,
+   "saved": 11
   },
   "board": "boyberry"
  },
  {
   "kind": "drink_used",
+  "player": "p2",
+  "data": {
+   "square": "s16",
+   "rent": 19,
+   "saved": 10
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "drink_used",
+  "player": "p0",
+  "data": {
+   "square": "s22",
+   "rent": 145,
+   "saved": 73
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "drink_used",
+  "player": "p0",
+  "data": {
+   "square": "s07",
+   "rent": 11,
+   "saved": 6
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "drink_used",
+  "player": "p0",
+  "data": {
+   "square": "s07",
+   "rent": 11,
+   "saved": 6
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "drink_used",
+  "player": "p0",
+  "data": {
+   "square": "s07",
+   "rent": 11,
+   "saved": 6
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "drink_used",
+  "player": "p0",
+  "data": {
+   "square": "s07",
+   "rent": 11,
+   "saved": 6
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p0",
+  "data": {
+   "reason": "ended_by_admin",
+   "net_worth": {
+    "p0": 1500,
+    "p1": 1500
+   }
+  },
+  "board": "default"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p2",
+  "data": {
+   "reason": "last_standing",
+   "net_worth": {
+    "p2": 2913
+   }
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p0",
+  "data": {
+   "reason": "last_standing",
+   "net_worth": {
+    "p0": 1703
+   }
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p0",
+  "data": {
+   "reason": "last_standing",
+   "net_worth": {
+    "p0": 2598
+   }
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "game_finished",
+  "player": "p2",
+  "data": {
+   "reason": "max_rounds",
+   "net_worth": {
+    "p2": 2643,
+    "p1": 2175
+   }
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "game_finished",
   "player": "p1",
   "data": {
-   "square": "s08",
-   "rent": 12,
-   "saved": 6
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "drink_used",
-  "player": "p0",
-  "data": {
-   "square": "s13",
-   "rent": 16,
-   "saved": 8
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "drink_used",
-  "player": "p0",
-  "data": {
-   "square": "s07",
-   "rent": 11,
-   "saved": 6
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "drink_used",
-  "player": "p0",
-  "data": {
-   "square": "s07",
-   "rent": 11,
-   "saved": 6
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "drink_used",
-  "player": "p0",
-  "data": {
-   "square": "s07",
-   "rent": 11,
-   "saved": 6
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "drink_used",
-  "player": "p0",
-  "data": {
-   "square": "s07",
-   "rent": 11,
-   "saved": 6
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "game_finished",
-  "player": "p0",
-  "data": {
-   "reason": "last_standing",
+   "reason": "max_rounds",
    "net_worth": {
-    "p0": 2862
-   }
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "game_finished",
-  "player": "p0",
-  "data": {
-   "reason": "last_standing",
-   "net_worth": {
-    "p0": 1558
-   }
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "game_finished",
-  "player": "p2",
-  "data": {
-   "reason": "last_standing",
-   "net_worth": {
-    "p2": 2249
+    "p1": 2353,
+    "p2": 1921
    }
   },
   "board": "boyberry"
@@ -756,8 +824,9 @@
   "data": {
    "reason": "max_rounds",
    "net_worth": {
-    "p2": 2708,
-    "p3": 1454
+    "p1": 2365,
+    "p3": 1652,
+    "p2": 2440
    }
   },
   "board": "boyberry"
@@ -766,25 +835,13 @@
   "kind": "game_finished",
   "player": "p0",
   "data": {
-   "reason": "max_rounds",
+   "reason": "only_bots",
    "net_worth": {
-    "p2": 2660,
-    "p0": 3320
+    "p0": 1500,
+    "p1": 1500
    }
   },
-  "board": "boyberry"
- },
- {
-  "kind": "game_finished",
-  "player": "p3",
-  "data": {
-   "reason": "max_rounds",
-   "net_worth": {
-    "p3": 2975,
-    "p0": 2038
-   }
-  },
-  "board": "boyberry"
+  "board": "default"
  },
  {
   "kind": "game_started",
@@ -825,20 +882,7 @@
  },
  {
   "kind": "group_built",
-  "player": "p0",
-  "data": {
-   "group": "g2",
-   "squares": [
-    "s05"
-   ],
-   "level": 1,
-   "cost": 50
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "group_built",
-  "player": "p1",
+  "player": "p2",
   "data": {
    "group": "g8",
    "squares": [
@@ -851,33 +895,59 @@
  },
  {
   "kind": "group_built",
+  "player": "p2",
+  "data": {
+   "group": "g8",
+   "squares": [
+    "s22"
+   ],
+   "level": 2,
+   "cost": 200
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "group_built",
   "player": "p1",
+  "data": {
+   "group": "g8",
+   "squares": [
+    "s22"
+   ],
+   "level": 2,
+   "cost": 200
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "group_built",
+  "player": "p3",
   "data": {
    "group": "g1",
    "squares": [
     "s02"
    ],
-   "level": 1,
+   "level": 5,
    "cost": 50
   },
   "board": "boyberry"
  },
  {
   "kind": "group_built",
-  "player": "p2",
+  "player": "p3",
   "data": {
    "group": "g1",
    "squares": [
-    "s01"
+    "s02"
    ],
    "level": 5,
    "cost": 50
   },
-  "board": "default"
+  "board": "boyberry"
  },
  {
   "kind": "group_built",
-  "player": "p2",
+  "player": "p3",
   "data": {
    "group": "g1",
    "squares": [
@@ -886,20 +956,7 @@
    "level": 5,
    "cost": 50
   },
-  "board": "default"
- },
- {
-  "kind": "group_built",
-  "player": "p2",
-  "data": {
-   "group": "g1",
-   "squares": [
-    "s01"
-   ],
-   "level": 5,
-   "cost": 50
-  },
-  "board": "default"
+  "board": "boyberry"
  },
  {
   "kind": "group_built",
@@ -938,7 +995,7 @@
     "s21",
     "s22"
    ],
-   "level": 1,
+   "level": 2,
    "cost": 400
   },
   "board": "boyberry"
@@ -973,7 +1030,7 @@
  },
  {
   "kind": "group_built",
-  "player": "p1",
+  "player": "p3",
   "data": {
    "group": "g1",
    "squares": [
@@ -1019,14 +1076,14 @@
   "kind": "group_built",
   "player": "p2",
   "data": {
-   "group": "g4",
+   "group": "g2",
    "squares": [
-    "s09",
-    "s10",
-    "s11"
+    "s03",
+    "s04",
+    "s05"
    ],
    "level": 1,
-   "cost": 300
+   "cost": 150
   },
   "board": "boyberry"
  },
@@ -1062,7 +1119,16 @@
  },
  {
   "kind": "jail_encounter",
-  "player": "p3",
+  "player": "p0",
+  "data": {
+   "tip": 100,
+   "drink": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
+  "player": "p0",
   "data": {
    "tip": 100,
    "drink": true
@@ -1092,43 +1158,43 @@
   "player": "p0",
   "data": {
    "tip": 100,
+   "drink": false
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
+  "player": "p3",
+  "data": {
+   "tip": 100,
+   "drink": false
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
+  "player": "p4",
+  "data": {
+   "tip": 100,
+   "drink": false
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
+  "player": "p0",
+  "data": {
+   "tip": 100,
+   "drink": false
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
+  "player": "p0",
+  "data": {
+   "tip": 200,
    "drink": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "jail_encounter",
-  "player": "p2",
-  "data": {
-   "tip": 100,
-   "drink": false
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "jail_encounter",
-  "player": "p0",
-  "data": {
-   "tip": 100,
-   "drink": false
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "jail_encounter",
-  "player": "p0",
-  "data": {
-   "tip": 100,
-   "drink": false
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "jail_encounter",
-  "player": "p0",
-  "data": {
-   "tip": 100,
-   "drink": false
   },
   "board": "boyberry"
  },
@@ -1143,7 +1209,7 @@
  },
  {
   "kind": "jail_encounter",
-  "player": "p1",
+  "player": "p4",
   "data": {
    "tip": 200,
    "drink": true
@@ -1156,33 +1222,6 @@
   "data": {
    "tip": 200,
    "drink": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "jail_encounter",
-  "player": "p0",
-  "data": {
-   "tip": 200,
-   "drink": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "jail_encounter",
-  "player": "p3",
-  "data": {
-   "tip": 200,
-   "drink": false
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "jail_encounter",
-  "player": "p3",
-  "data": {
-   "tip": 200,
-   "drink": false
   },
   "board": "boyberry"
  },
@@ -1197,7 +1236,16 @@
  },
  {
   "kind": "jail_encounter",
-  "player": "p0",
+  "player": "p2",
+  "data": {
+   "tip": 200,
+   "drink": false
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
+  "player": "p2",
   "data": {
    "tip": 200,
    "drink": false
@@ -1208,17 +1256,8 @@
   "kind": "jail_encounter",
   "player": "p0",
   "data": {
-   "tip": 50,
-   "drink": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "jail_encounter",
-  "player": "p0",
-  "data": {
-   "tip": 50,
-   "drink": true
+   "tip": 200,
+   "drink": false
   },
   "board": "boyberry"
  },
@@ -1233,6 +1272,24 @@
  },
  {
   "kind": "jail_encounter",
+  "player": "p2",
+  "data": {
+   "tip": 50,
+   "drink": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
+  "player": "p0",
+  "data": {
+   "tip": 50,
+   "drink": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
   "player": "p0",
   "data": {
    "tip": 50,
@@ -1251,7 +1308,7 @@
  },
  {
   "kind": "jail_encounter",
-  "player": "p2",
+  "player": "p1",
   "data": {
    "tip": 50,
    "drink": false
@@ -1278,7 +1335,25 @@
  },
  {
   "kind": "jail_encounter",
-  "player": "p2",
+  "player": "p1",
+  "data": {
+   "tip": 500,
+   "drink": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
+  "player": "p3",
+  "data": {
+   "tip": 500,
+   "drink": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
+  "player": "p1",
   "data": {
    "tip": 500,
    "drink": true
@@ -1296,25 +1371,25 @@
  },
  {
   "kind": "jail_encounter",
-  "player": "p1",
+  "player": "p3",
   "data": {
    "tip": 500,
-   "drink": true
+   "drink": false
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "jail_encounter",
+  "player": "p2",
+  "data": {
+   "tip": 500,
+   "drink": false
   },
   "board": "boyberry"
  },
  {
   "kind": "jail_encounter",
   "player": "p0",
-  "data": {
-   "tip": 500,
-   "drink": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "jail_encounter",
-  "player": "p1",
   "data": {
    "tip": 500,
    "drink": false
@@ -1332,7 +1407,7 @@
  },
  {
   "kind": "left_jail",
-  "player": "p1",
+  "player": "p0",
   "data": {
    "method": "card",
    "card": "cm_out"
@@ -1341,74 +1416,82 @@
  },
  {
   "kind": "left_jail",
+  "player": "p1",
+  "data": {
+   "method": "card",
+   "card": "ch_out"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p3",
+  "data": {
+   "method": "card",
+   "card": "ch_out"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p1",
+  "data": {
+   "method": "doubles"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p0",
+  "data": {
+   "method": "doubles"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p1",
+  "data": {
+   "method": "doubles"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p3",
+  "data": {
+   "method": "fine"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p3",
+  "data": {
+   "method": "fine"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p0",
+  "data": {
+   "method": "fine"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "left_jail",
+  "player": "p0",
+  "data": {
+   "method": "forced_fine"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "left_jail",
   "player": "p4",
   "data": {
-   "method": "card",
-   "card": "ch_out"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "left_jail",
-  "player": "p3",
-  "data": {
-   "method": "card",
-   "card": "ch_out"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "left_jail",
-  "player": "p2",
-  "data": {
-   "method": "doubles"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "left_jail",
-  "player": "p1",
-  "data": {
-   "method": "doubles"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "left_jail",
-  "player": "p2",
-  "data": {
-   "method": "doubles"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "left_jail",
-  "player": "p3",
-  "data": {
-   "method": "fine"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "left_jail",
-  "player": "p2",
-  "data": {
-   "method": "fine"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "left_jail",
-  "player": "p0",
-  "data": {
-   "method": "fine"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "left_jail",
-  "player": "p0",
-  "data": {
    "method": "forced_fine"
   },
   "board": "boyberry"
@@ -1422,38 +1505,8 @@
   "board": "boyberry"
  },
  {
-  "kind": "left_jail",
-  "player": "p1",
-  "data": {
-   "method": "forced_fine"
-  },
-  "board": "boyberry"
- },
- {
   "kind": "mortgage_interest_paid",
   "player": "p3",
-  "data": {
-   "amount": 9,
-   "squares": [
-    "s08"
-   ]
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "mortgage_interest_paid",
-  "player": "p2",
-  "data": {
-   "amount": 12,
-   "squares": [
-    "s12"
-   ]
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "mortgage_interest_paid",
-  "player": "p1",
   "data": {
    "amount": 6,
    "squares": [
@@ -1463,18 +1516,30 @@
   "board": "boyberry"
  },
  {
-  "kind": "mortgaged",
+  "kind": "mortgage_interest_paid",
+  "player": "p0",
+  "data": {
+   "amount": 8,
+   "squares": [
+    "s06"
+   ]
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "mortgage_interest_paid",
   "player": "p1",
   "data": {
-   "square": "s08",
-   "amount": 85,
-   "forced": false
+   "amount": 8,
+   "squares": [
+    "s06"
+   ]
   },
   "board": "boyberry"
  },
  {
   "kind": "mortgaged",
-  "player": "p4",
+  "player": "p1",
   "data": {
    "square": "s04",
    "amount": 55,
@@ -1484,7 +1549,17 @@
  },
  {
   "kind": "mortgaged",
-  "player": "p3",
+  "player": "p1",
+  "data": {
+   "square": "s04",
+   "amount": 55,
+   "forced": false
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "mortgaged",
+  "player": "p2",
   "data": {
    "square": "s06",
    "amount": 75,
@@ -1494,30 +1569,30 @@
  },
  {
   "kind": "mortgaged",
-  "player": "p3",
+  "player": "p2",
   "data": {
-   "square": "s12",
-   "amount": 115,
+   "square": "s04",
+   "amount": 55,
    "forced": true
   },
   "board": "boyberry"
  },
  {
   "kind": "mortgaged",
-  "player": "p0",
+  "player": "p2",
   "data": {
-   "square": "s11",
-   "amount": 105,
+   "square": "t02",
+   "amount": 100,
    "forced": true
   },
   "board": "boyberry"
  },
  {
   "kind": "mortgaged",
-  "player": "p1",
+  "player": "p2",
   "data": {
-   "square": "s09",
-   "amount": 95,
+   "square": "s05",
+   "amount": 65,
    "forced": true
   },
   "board": "boyberry"
@@ -1554,7 +1629,7 @@
  },
  {
   "kind": "paid",
-  "player": "p0",
+  "player": "p1",
   "data": {
    "amount": 45,
    "to": null,
@@ -1565,7 +1640,18 @@
  },
  {
   "kind": "paid",
-  "player": "p0",
+  "player": "p2",
+  "data": {
+   "amount": 60,
+   "to": null,
+   "reason": "card",
+   "square": null
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
   "data": {
    "amount": 15,
    "to": null,
@@ -1576,12 +1662,11 @@
  },
  {
   "kind": "paid",
-  "player": "p2",
+  "player": "p3",
   "data": {
    "amount": 50,
-   "to": "p1",
-   "reason": "card",
-   "square": null
+   "to": null,
+   "reason": "jail_fine"
   },
   "board": "boyberry"
  },
@@ -1597,11 +1682,33 @@
  },
  {
   "kind": "paid",
+  "player": "p0",
+  "data": {
+   "amount": 50,
+   "to": null,
+   "reason": "jail_fine"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "paid",
   "player": "p2",
   "data": {
-   "amount": 50,
+   "amount": 32,
    "to": null,
-   "reason": "jail_fine"
+   "reason": "mortgage_interest",
+   "square": null
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 43,
+   "to": null,
+   "reason": "mortgage_interest",
+   "square": null
   },
   "board": "boyberry"
  },
@@ -1609,753 +1716,754 @@
   "kind": "paid",
   "player": "p0",
   "data": {
-   "amount": 50,
+   "amount": 33,
    "to": null,
-   "reason": "jail_fine"
+   "reason": "mortgage_interest",
+   "square": null
   },
   "board": "boyberry"
  },
  {
   "kind": "paid",
-  "player": "p0",
+  "player": "p3",
   "data": {
-   "amount": 8,
+   "amount": 9,
    "to": "p4",
    "reason": "rent",
-   "square": "s04"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "paid",
-  "player": "p1",
-  "data": {
-   "amount": 18,
-   "to": "p0",
-   "reason": "rent",
-   "square": "s14"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "paid",
-  "player": "p0",
-  "data": {
-   "amount": 20,
-   "to": "p1",
-   "reason": "rent",
-   "square": "s17"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "paid",
-  "player": "p1",
-  "data": {
-   "amount": 40,
-   "to": null,
-   "reason": "repairs",
-   "square": null
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "paid",
-  "player": "p0",
-  "data": {
-   "amount": 40,
-   "to": null,
-   "reason": "repairs",
-   "square": null
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "paid",
-  "player": "p3",
-  "data": {
-   "amount": 25,
-   "to": null,
-   "reason": "repairs",
-   "square": null
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "paid",
-  "player": "p2",
-  "data": {
-   "amount": 100,
-   "to": null,
-   "reason": "tax",
-   "square": "tx2"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "paid",
-  "player": "p0",
-  "data": {
-   "amount": 100,
-   "to": null,
-   "reason": "tax",
-   "square": "tx2"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "paid",
-  "player": "p0",
-  "data": {
-   "amount": 100,
-   "to": null,
-   "reason": "tax",
-   "square": "tx2"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "passed_go",
-  "player": "p4",
-  "data": {
-   "amount": 200
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "passed_go",
-  "player": "p2",
-  "data": {
-   "amount": 200
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "passed_go",
-  "player": "p3",
-  "data": {
-   "amount": 200
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_answered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_answered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "ariana"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_answered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "at_once": true
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_answered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "ariana",
-   "at_once": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_answered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "badgyal",
-   "at_once": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_answered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "gaga",
-   "at_once": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_answered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "badgyal"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_answered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "gaga"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_declined",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_declined",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_declined",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_offered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "square": "tx1",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ]
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_offered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "square": "tx1",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ]
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_offered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "square": "tx1",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ]
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ]
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ]
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ]
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ],
-   "idol": "ariana"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ],
-   "idol": "ariana"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ],
-   "idol": "ariana"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ],
-   "idol": "badgyal"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ],
-   "idol": "badgyal"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ],
-   "idol": "badgyal"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ],
-   "idol": "gaga"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ],
-   "idol": "gaga"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_started",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "questions": [
-    "purse",
-    "wallet",
-    "bus_seat"
-   ],
-   "answers": [
-    "good",
-    "bad",
-    "good"
-   ],
-   "idol": "gaga"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_unanswered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_unanswered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "ariana"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_unanswered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "at_once": true
-  },
-  "board": "default"
- },
- {
-  "kind": "prayer_unanswered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "ariana",
-   "at_once": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_unanswered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "badgyal",
-   "at_once": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_unanswered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "gaga",
-   "at_once": true
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_unanswered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "badgyal"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "prayer_unanswered",
-  "player": "p0",
-  "data": {
-   "amount": 200,
-   "to": null,
-   "idol": "gaga"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "rent_waived",
-  "player": "p3",
-  "data": {
-   "square": "s05",
-   "reason": "mortgaged"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "rent_waived",
-  "player": "p2",
-  "data": {
-   "square": "s02",
-   "reason": "mortgaged"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "rent_waived",
-  "player": "p2",
-  "data": {
-   "square": "s08",
-   "reason": "mortgaged"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "repairs",
-  "player": "p1",
-  "data": {
-   "houses": 1,
-   "hotels": 0,
-   "per_house": 40,
-   "per_hotel": 115,
-   "amount": 40
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "repairs",
-  "player": "p0",
-  "data": {
-   "houses": 1,
-   "hotels": 0,
-   "per_house": 40,
-   "per_hotel": 115,
-   "amount": 40
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "repairs",
-  "player": "p3",
-  "data": {
-   "houses": 1,
-   "hotels": 0,
-   "per_house": 25,
-   "per_hotel": 100,
-   "amount": 25
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "repairs",
-  "player": "p2",
-  "data": {
-   "houses": 0,
-   "hotels": 0,
-   "per_house": 25,
-   "per_hotel": 100,
-   "amount": 0
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "repairs",
-  "player": "p2",
-  "data": {
-   "houses": 0,
-   "hotels": 0,
-   "per_house": 40,
-   "per_hotel": 115,
-   "amount": 0
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "repairs",
-  "player": "p0",
-  "data": {
-   "houses": 0,
-   "hotels": 0,
-   "per_house": 25,
-   "per_hotel": 100,
-   "amount": 0
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "resigned",
-  "player": "p4",
-  "data": {},
-  "board": "boyberry"
- },
- {
-  "kind": "resigned",
-  "player": "p1",
-  "data": {},
-  "board": "boyberry"
- },
- {
-  "kind": "resigned",
-  "player": "p0",
-  "data": {},
-  "board": "boyberry"
- },
- {
-  "kind": "square_in_auction",
-  "player": "p3",
-  "data": {
    "square": "s05"
   },
   "board": "boyberry"
  },
  {
-  "kind": "square_in_auction",
+  "kind": "paid",
+  "player": "p0",
+  "data": {
+   "amount": 16,
+   "to": "p2",
+   "reason": "rent",
+   "square": "s13"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "paid",
+  "player": "p0",
+  "data": {
+   "amount": 11,
+   "to": "p1",
+   "reason": "rent",
+   "square": "s06"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "paid",
+  "player": "p0",
+  "data": {
+   "amount": 160,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "paid",
   "player": "p1",
   "data": {
-   "square": "s17"
+   "amount": 40,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "paid",
+  "player": "p0",
+  "data": {
+   "amount": 160,
+   "to": null,
+   "reason": "repairs",
+   "square": null
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "paid",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "square": "tx1"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "paid",
+  "player": "p1",
+  "data": {
+   "amount": 100,
+   "to": null,
+   "reason": "tax",
+   "square": "tx2"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "paid",
+  "player": "p2",
+  "data": {
+   "amount": 100,
+   "to": null,
+   "reason": "tax",
+   "square": "tx2"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "passed_go",
+  "player": "p2",
+  "data": {
+   "amount": 200
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "passed_go",
+  "player": "p0",
+  "data": {
+   "amount": 200
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "passed_go",
+  "player": "p1",
+  "data": {
+   "amount": 200
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_answered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_answered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "ariana"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_answered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "at_once": true
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_answered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "ariana",
+   "at_once": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_answered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "badgyal",
+   "at_once": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_answered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "gaga",
+   "at_once": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_answered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "badgyal"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_answered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "gaga"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_declined",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_declined",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_declined",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_offered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "square": "tx1",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_offered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "square": "tx1",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_offered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "square": "tx1",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ]
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ],
+   "idol": "ariana"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ],
+   "idol": "ariana"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ],
+   "idol": "ariana"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ],
+   "idol": "badgyal"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ],
+   "idol": "badgyal"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ],
+   "idol": "badgyal"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ],
+   "idol": "gaga"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ],
+   "idol": "gaga"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_started",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "questions": [
+    "purse",
+    "wallet",
+    "bus_seat"
+   ],
+   "answers": [
+    "good",
+    "bad",
+    "good"
+   ],
+   "idol": "gaga"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_unanswered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_unanswered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "ariana"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_unanswered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "at_once": true
+  },
+  "board": "default"
+ },
+ {
+  "kind": "prayer_unanswered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "ariana",
+   "at_once": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_unanswered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "badgyal",
+   "at_once": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_unanswered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "gaga",
+   "at_once": true
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_unanswered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "badgyal"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "prayer_unanswered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "idol": "gaga"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "rent_waived",
+  "player": "p0",
+  "data": {
+   "square": "s04",
+   "reason": "mortgaged"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "rent_waived",
+  "player": "p2",
+  "data": {
+   "square": "s04",
+   "reason": "mortgaged"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "rent_waived",
+  "player": "p1",
+  "data": {
+   "square": "s04",
+   "reason": "mortgaged"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "repairs",
+  "player": "p0",
+  "data": {
+   "houses": 4,
+   "hotels": 0,
+   "per_house": 40,
+   "per_hotel": 115,
+   "amount": 160
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "repairs",
+  "player": "p1",
+  "data": {
+   "houses": 1,
+   "hotels": 0,
+   "per_house": 40,
+   "per_hotel": 115,
+   "amount": 40
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "repairs",
+  "player": "p0",
+  "data": {
+   "houses": 4,
+   "hotels": 0,
+   "per_house": 40,
+   "per_hotel": 115,
+   "amount": 160
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "repairs",
+  "player": "p2",
+  "data": {
+   "houses": 0,
+   "hotels": 0,
+   "per_house": 25,
+   "per_hotel": 100,
+   "amount": 0
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "repairs",
+  "player": "p1",
+  "data": {
+   "houses": 0,
+   "hotels": 0,
+   "per_house": 40,
+   "per_hotel": 115,
+   "amount": 0
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "repairs",
+  "player": "p2",
+  "data": {
+   "houses": 0,
+   "hotels": 0,
+   "per_house": 40,
+   "per_hotel": 115,
+   "amount": 0
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "resigned",
+  "player": "p4",
+  "data": {},
+  "board": "boyberry"
+ },
+ {
+  "kind": "resigned",
+  "player": "p0",
+  "data": {},
+  "board": "boyberry"
+ },
+ {
+  "kind": "resigned",
+  "player": "p3",
+  "data": {},
+  "board": "boyberry"
+ },
+ {
+  "kind": "square_in_auction",
+  "player": "p3",
+  "data": {
+   "square": "u01"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "square_in_auction",
+  "player": "p3",
+  "data": {
+   "square": "s12"
   },
   "board": "boyberry"
  },
@@ -2363,13 +2471,13 @@
   "kind": "square_in_auction",
   "player": "p0",
   "data": {
-   "square": "s16"
+   "square": "t01"
   },
   "board": "boyberry"
  },
  {
   "kind": "stayed_in_jail",
-  "player": "p2",
+  "player": "p3",
   "data": {
    "attempt": 1
   },
@@ -2377,15 +2485,15 @@
  },
  {
   "kind": "stayed_in_jail",
-  "player": "p2",
+  "player": "p1",
   "data": {
-   "attempt": 2
+   "attempt": 1
   },
   "board": "boyberry"
  },
  {
   "kind": "stayed_in_jail",
-  "player": "p2",
+  "player": "p1",
   "data": {
    "attempt": 1
   },
@@ -2393,15 +2501,27 @@
  },
  {
   "kind": "streetlights_offered",
-  "player": "p0",
+  "player": "p4",
   "data": {
-   "amount": 200,
-   "to": null,
-   "reason": "tax",
-   "square": "tx1",
-   "missing": 190
+   "amount": 720,
+   "to": "p0",
+   "reason": "rent",
+   "square": "s16",
+   "missing": 530
   },
   "board": "default"
+ },
+ {
+  "kind": "streetlights_offered",
+  "player": "p4",
+  "data": {
+   "amount": 720,
+   "to": "p0",
+   "reason": "rent",
+   "square": "s16",
+   "missing": 530
+  },
+  "board": "usc"
  },
  {
   "kind": "streetlights_offered",
@@ -2426,6 +2546,40 @@
    "missing": 190
   },
   "board": "default"
+ },
+ {
+  "kind": "streetlights_offered",
+  "player": "p0",
+  "data": {
+   "amount": 200,
+   "to": null,
+   "reason": "tax",
+   "square": "tx1",
+   "missing": 190
+  },
+  "board": "default"
+ },
+ {
+  "kind": "streetlights_picked",
+  "player": "p4",
+  "data": {
+   "choice": 0,
+   "outcome": "beaten",
+   "amount": 0,
+   "tip": 0
+  },
+  "board": "default"
+ },
+ {
+  "kind": "streetlights_picked",
+  "player": "p4",
+  "data": {
+   "choice": 0,
+   "outcome": "beaten",
+   "amount": 0,
+   "tip": 0
+  },
+  "board": "usc"
  },
  {
   "kind": "streetlights_picked",
@@ -2534,11 +2688,13 @@
  },
  {
   "kind": "trade_executed",
-  "player": "p3",
+  "player": "p1",
   "data": {
-   "to": "p2",
+   "to": "p3",
    "give_cash": 120,
-   "give_squares": [],
+   "give_squares": [
+    "s04"
+   ],
    "give_jail_cards": 0,
    "receive_cash": 0,
    "receive_squares": [],
@@ -2548,17 +2704,15 @@
  },
  {
   "kind": "trade_executed",
-  "player": "p1",
+  "player": "p0",
   "data": {
-   "to": "p3",
-   "give_cash": 120,
-   "give_squares": [
-    "s08"
-   ],
+   "to": "p2",
+   "give_cash": 50,
+   "give_squares": [],
    "give_jail_cards": 0,
-   "receive_cash": 0,
+   "receive_cash": 30,
    "receive_squares": [
-    "s12"
+    "s06"
    ],
    "receive_jail_cards": 0
   },
@@ -2566,17 +2720,17 @@
  },
  {
   "kind": "trade_executed",
-  "player": "p2",
+  "player": "p0",
   "data": {
-   "to": "p1",
-   "give_cash": 120,
+   "to": "p3",
+   "give_cash": 50,
    "give_squares": [
-    "s05"
+    "s12"
    ],
    "give_jail_cards": 0,
-   "receive_cash": 30,
+   "receive_cash": 0,
    "receive_squares": [
-    "s12"
+    "s04"
    ],
    "receive_jail_cards": 0
   },
@@ -2611,60 +2765,52 @@
  },
  {
   "kind": "turn_timed_out",
+  "player": "p2",
+  "data": {},
+  "board": "boyberry"
+ },
+ {
+  "kind": "turn_timed_out",
   "player": "p1",
   "data": {},
   "board": "boyberry"
  },
  {
   "kind": "turn_timed_out",
-  "player": "p4",
+  "player": "p3",
   "data": {},
   "board": "boyberry"
  },
  {
-  "kind": "turn_timed_out",
-  "player": "p2",
-  "data": {},
+  "kind": "unmortgaged",
+  "player": "p1",
+  "data": {
+   "square": "s04",
+   "amount": 61
+  },
   "board": "boyberry"
  },
  {
   "kind": "unmortgaged",
   "player": "p3",
   "data": {
-   "square": "t02",
-   "amount": 110
+   "square": "s04",
+   "amount": 61
   },
   "board": "boyberry"
  },
  {
   "kind": "unmortgaged",
-  "player": "p2",
+  "player": "p0",
   "data": {
-   "square": "s12",
-   "amount": 127
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "unmortgaged",
-  "player": "p2",
-  "data": {
-   "square": "s10",
-   "amount": 105
+   "square": "s06",
+   "amount": 83
   },
   "board": "boyberry"
  },
  {
   "kind": "went_to_jail",
-  "player": "p2",
-  "data": {
-   "reason": "card"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "went_to_jail",
-  "player": "p2",
+  "player": "p0",
   "data": {
    "reason": "card"
   },
@@ -2673,6 +2819,14 @@
  {
   "kind": "went_to_jail",
   "player": "p1",
+  "data": {
+   "reason": "card"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p0",
   "data": {
    "reason": "card"
   },
@@ -2688,7 +2842,15 @@
  },
  {
   "kind": "went_to_jail",
-  "player": "p1",
+  "player": "p3",
+  "data": {
+   "reason": "square"
+  },
+  "board": "boyberry"
+ },
+ {
+  "kind": "went_to_jail",
+  "player": "p0",
   "data": {
    "reason": "square"
   },
@@ -2698,7 +2860,7 @@
   "kind": "went_to_jail",
   "player": "p1",
   "data": {
-   "reason": "square"
+   "reason": "three_doubles"
   },
   "board": "boyberry"
  },
@@ -2713,14 +2875,6 @@
  {
   "kind": "went_to_jail",
   "player": "p2",
-  "data": {
-   "reason": "three_doubles"
-  },
-  "board": "boyberry"
- },
- {
-  "kind": "went_to_jail",
-  "player": "p0",
   "data": {
    "reason": "three_doubles"
   },

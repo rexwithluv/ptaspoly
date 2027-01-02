@@ -11,6 +11,15 @@ Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
 Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
+## [v3.2.1] — 2027-01-02
+
+- **El juego sigue igual.** Esta versión solo mejora el panel de administración.
+
+### Para quien administra
+
+- **Cada partida, de un vistazo.** En «Partidas» del panel, toca una fila y se despliega debajo quién va por delante, cuánto dinero y cuántas propiedades tiene cada cual, a quién le toca y cuándo empezó. «Mirar» sigue abriendo la partida entera.
+- **La flecha de una partida que estás mirando vuelve al panel,** a la misma lista de la que saliste. Antes llevaba a tus partidas.
+
 ## [v3.2.0] — 2027-01-02
 
 - **El juego se acuerda de ti.** Si llevas dos semanas sin ninguna partida, o si la banca lleva una semana jugando por ti en alguna, te llega un aviso. Hay varios textos distintos, cada vez se espacian más y al tercero paran. Nunca llegan de noche ni en vacaciones, y se quitan en Ajustes, en los avisos de la app.

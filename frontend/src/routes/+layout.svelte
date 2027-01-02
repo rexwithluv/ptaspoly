@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { adminBack } from '$lib/back';
   import Icon from '$lib/components/Icon.svelte';
   import { APP_NAME, APP_VERSION, SOURCE_URL } from '$lib/brand';
   import '../app.css';
@@ -102,6 +103,8 @@
   const current = (section: string) => (path.replace(/\/$/, '') === section ? 'page' : path.startsWith(`${section}/`) || (section === '/games' && path.startsWith('/boards/')) ? 'true' : undefined);
   // inside a game the header is the game's (proposal A): back, name, round and the turn strip
   const inGame = $derived(!!gameBar.name && !!session.me);
+  /** the administration looking at somebody's game: the arrow goes back to its panel */
+  const watching = $derived(page.url.searchParams.has('admin'));
   // your money in a game (#310): in the turn strip, or under the game's name where that has no room
   const NARROW_QUERY = '(max-width: 599px)';
   let phone = $state(typeof matchMedia === 'function' && matchMedia(NARROW_QUERY).matches);
@@ -181,7 +184,7 @@
   <div class="top">
     {#if inGame}
       <div class="game-title">
-        <a class="back" href="{base}/games"><Icon name="back" /><span class="back-label">{t('game.back')}</span></a>
+        <a class="back" href={base + (watching ? adminBack(page.url.searchParams.get('admin')) : '/games')}><Icon name="back" /><span class="back-label">{t(watching ? 'admin.title' : 'game.back')}</span></a>
         <div class="titles">
           <h1>{gameBar.name}</h1>
           {#if phone && gameBar.cash !== null}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backFrom } from './back';
+import { adminBack, backFrom } from './back';
 
 describe('backFrom', () => {
   it('goes from the screens about games to the list of games', () => {
@@ -21,5 +21,13 @@ describe('backFrom', () => {
   it('goes to the front page without a session, and to the sign-in page from the password screens', () => {
     for (const p of ['/join', '/help', '/privacy']) expect(backFrom(p, false)).toEqual({ path: '/', label: 'nav.home' });
     for (const p of ['/forgot', '/reset']) expect(backFrom(p, false)).toEqual({ path: '/login', label: 'auth.login' });
+  });
+});
+
+describe('adminBack', () => {
+  it('goes back to the list the administration came from, never to anything else', () => {
+    expect(adminBack('finished')).toBe('/admin?tab=games&filter=finished');
+    expect(adminBack('reports')).toBe('/admin?tab=reports');
+    for (const v of ['', null, 'x&tab=users', '//evil.example']) expect(adminBack(v)).toBe('/admin?tab=games');
   });
 });

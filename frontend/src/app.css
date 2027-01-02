@@ -32,6 +32,31 @@ html { scroll-padding: var(--top-chrome, 72px) 0 72px; }
 /* and above whatever sits at the bottom: the summary of a new game, the way into a room, the tabs of a game */
 html:has([data-dock]) { scroll-padding-bottom: 190px; }
 
+/* Scrollbars in the theme's own colours: no arrows, no white track. Only with a mouse or a trackpad: on a phone the
+   browser's own float over the page and take no room, and giving them a width would change that. In forced colours,
+   the system's. */
+:root { --bar-radius: 99px; }
+:root:is([data-skin='tradicional'], [data-skin='rua']) { --bar-radius: 4px; }
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-button { display: none; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  /* behind the page's own there is nothing to see through */
+  html::-webkit-scrollbar-track { background: var(--bg); }
+  /* the clear border keeps it off the edge of the cards */
+  ::-webkit-scrollbar-thumb {
+    min-width: 36px; min-height: 36px; background: var(--control) padding-box;
+    border: 3px solid transparent; border-radius: var(--bar-radius);
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--text); border-width: 2px; }
+  ::-webkit-scrollbar-thumb:active { background-color: var(--accent); border-width: 2px; }
+  /* Firefox has no such parts, only the colours. Not for everyone: in Chrome these would turn off the ones above */
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-color: var(--control) transparent; scrollbar-width: thin; }
+    html { scrollbar-color: var(--control) var(--bg); scrollbar-width: auto; }
+  }
+}
+
 a { color: var(--link); }
 h1, h2, h3 {
   line-height: 1.2; margin: 0 0 0.5em; font-family: var(--f-display); font-weight: var(--display-weight);

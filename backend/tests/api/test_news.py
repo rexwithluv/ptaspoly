@@ -194,3 +194,26 @@ def test_nothing_is_written_above_the_versions():
     path = Path(__file__).resolve().parents[3] / "CHANGELOG.md"
     intro = path.read_text(encoding="utf-8").split("\n## [")[0]
     assert [x.split(" ")[1] for x in intro.splitlines() if x.startswith("- ")] == ["**PARCHE**", "**MENOR**", "**MAYOR**"]
+
+
+def test_every_version_goes_by_new_improved_and_fixed():
+    """What players read is always under «Nuevo», «Mejorado» and «Arreglado», in that order and without
+    the empty ones. Only the two premieres, v3.0.0 and v1.0.0, go by theme."""
+    path = Path(__file__).resolve().parents[3] / "CHANGELOG.md"
+    kinds = ["Nuevo", "Mejorado", "Arreglado"]
+    wrong = {}
+    for part in path.read_text(encoding="utf-8").split("\n## [")[1:]:
+        version, body = part.split("]", 1)
+        if version in ("v3.0.0", "v1.0.0"):
+            continue
+        players = body.split("\n### Para quien administra")[0]
+        before, *sections = players.split("\n### ")
+        titles = [s.split("\n")[0] for s in sections]
+        if (
+            titles != [k for k in kinds if k in titles]  # another name, twice or out of order
+            or any("\n- " not in s for s in sections)  # empty
+            or ("\n- " in before and "**Al desplegar" not in before)  # a line under no heading
+            or (version != "Sin publicar" and not titles)
+        ):
+            wrong[version] = titles
+    assert not wrong, f"versions whose headings are not {kinds}, in that order: {wrong}"

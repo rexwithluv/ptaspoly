@@ -9,7 +9,7 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/): `vMAYO
 Las partidas en curso nunca cambian de reglas al actualizar, sea cual sea la versión (ver `docs/DESIGN.md`).
 Cómo publicar una versión: `docs/DEPLOY.md`, sección 5.
 
-Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
+Cada versión se lee también dentro de la app, en «Novedades»: escribe primero lo que notan las jugadoras. Van siempre en `### Nuevo`, `### Mejorado` y `### Arreglado`, en ese orden y sin los que queden vacíos. Lo que solo importa a quien administra el servidor va en el párrafo **Al desplegar** o en la sección `### Para quien administra`; la app no los enseña.
 
 ## [Sin publicar]
 
@@ -20,6 +20,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Mejorado
 
+- **«Novedades» se lee mejor.** Cada versión reparte lo que cambia en Nuevo, Mejorado y Arreglado, con su título y su dibujo. También las antiguas.
+- **«Te falta poco», también en Logros.** Arriba salen los tres que tienes más cerca, con cuánto llevas. Toca uno y te cuenta cómo se consigue.
 - **Diócesis Tui-Vigo, para todo el público.** Su cárcel es ahora la casa de la abuela. Cruising sigue ahí: elígela al crear la partida, que pasa a ser subidita de tono. Las partidas empezadas y sus revanchas no cambian.
 - **Los logros de la cárcel dicen que valen en todas,** no solo en Cruising.
 - **Las barras de desplazamiento van con tu tema.** En el ordenador eran grises, con flechas y fondo blanco. Ahora llevan los colores de cada tema, en claro y en oscuro, también las que van de lado en tus propiedades.
@@ -30,19 +32,30 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ### Para quien administra
 
+- **Banda sonora: arrastra las canciones.** Suéltalas encima de una situación, una o varias a la vez, y se suben. Lo que no sea MP3 o M4A, o una carpeta, se dice por su nombre y el resto sigue. El botón «Subir» funciona igual.
+- Las notas de cada versión van siempre en `### Nuevo`, `### Mejorado` y `### Arreglado`; `test_news.py` avisa si no.
+- Dependencias al día: svelte-check, marked y las letras Abril Fatface, Alegreya, Baloo 2 y Nunito Sans. Las letras pequeñas ya no viajan dentro de los estilos: la política de seguridad de la página las bloqueaba.
 - API: cada tablero de `GET /api/boards` trae `starts`: la cárcel y las reglas con las que empieza «Nueva partida». Una partida creada por la API sin decirlas sigue como siempre. `GET /api/boards/{id}` y `GET /api/public/boards` enseñan el tablero con esa cárcel.
 - En las partidas con menos de una hora por turno, una subasta espera 1 hora como mucho, no 12 (`auction_hours`).
 
 ## [v3.5.0] — 2027-01-02
 
+### Nuevo
+
 - **Juega tu turno entero con el teclado.** En el ordenador, cada botón dice su tecla: espacio tira los dados, 1 y 2 eligen (comprar o subastar, pagar el taxi o usar la carta), Intro confirma (pujar, pagar o terminar turno) y Escape vuelve. En una subasta, P es pasar; en una deuda, B se lo deja al banco. Si no las quieres, apágalas en Ajustes, «Al jugar».
-- **Las cartas se cierran con el teclado.** Cuando sale una carta de Suerte o de Tesoro Público, pulsa espacio, Intro o Escape para seguir, sin ir a por el ratón. Mientras se da la vuelta no se cierra, para que te dé tiempo a verla.
 - **«De la casa».** Hay gente que lleva una cinta en la portada de su perfil: la pone la administración a quien es especial. Si te toca, en «Editar perfil» decides si se ve o no.
 - **Un logro secreto nuevo, con dos niveles.** Solo una pista: habla gallego. Su medalla cambia de dibujo al subir de nivel.
-- **Los bots ya no te quitan el color.** Si tienes un color elegido en tu perfil, ningún bot se lo queda ni usa uno que se confunda con él. Tampoco quien no haya elegido ninguno. Si dos personas tenéis el mismo, se lo queda quien se sienta antes, como hasta ahora. En las partidas en marcha puede cambiar algún color: cada persona recupera el suyo.
-- **Si solo quedan bots, la partida lo dice.** Cuando pierdes y en la mesa ya no queda nadie más que bots, la partida termina sola, pero ponía «La terminó la administración». Ahora pone «Solo quedaban bots», también en las que ya acabaron así.
+
+### Mejorado
+
+- **Las cartas se cierran con el teclado.** Cuando sale una carta de Suerte o de Tesoro Público, pulsa espacio, Intro o Escape para seguir, sin ir a por el ratón. Mientras se da la vuelta no se cierra, para que te dé tiempo a verla.
 - **La vitrina, otra vez sin balda.** Tus tres logros vuelven a verse enteros, con cómo se consigue cada uno debajo. Al tocarlos se sigue abriendo su ficha.
 - **«Te falta poco» se puede tocar.** En tu perfil y en el inicio, toca uno de esos logros y te cuenta cómo se consigue, cuánto llevas y qué niveles tiene.
+
+### Arreglado
+
+- **Los bots ya no te quitan el color.** Si tienes un color elegido en tu perfil, ningún bot se lo queda ni usa uno que se confunda con él. Tampoco quien no haya elegido ninguno. Si dos personas tenéis el mismo, se lo queda quien se sienta antes, como hasta ahora. En las partidas en marcha puede cambiar algún color: cada persona recupera el suyo.
+- **Si solo quedan bots, la partida lo dice.** Cuando pierdes y en la mesa ya no queda nadie más que bots, la partida termina sola, pero ponía «La terminó la administración». Ahora pone «Solo quedaban bots», también en las que ya acabaron así.
 
 ### Para quien administra
 
@@ -54,17 +67,30 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v3.4.1] — 2027-01-02
 
-- **El premio por ir mucho a la cárcel va con la de tu partida.** «Clientela fija» y su farola salían siempre, aunque no fuerais de Cruising. Ahora, con la casa de la abuela es «Como en casa», con la cárcel de siempre «Reincidente» y en la USC «Siempre a revisión», cada uno con su dibujo.
+### Mejorado
+
 - **Tu ídola, también en el historial.** En el BoyBerry, cada rezo lleva el dibujo de la ídola a la que se rezó, en lugar de las manos.
+
+### Arreglado
+
+- **El premio por ir mucho a la cárcel va con la de tu partida.** «Clientela fija» y su farola salían siempre, aunque no fuerais de Cruising. Ahora, con la casa de la abuela es «Como en casa», con la cárcel de siempre «Reincidente» y en la USC «Siempre a revisión», cada uno con su dibujo.
 
 ## [v3.4.0] — 2027-01-02
 
+### Nuevo
+
+- **En el BoyBerry, elige a quién le rezas.** En el Perdón divino le rezas a tu ídola: Bad Gyal, Ariana Grande o Lady Gaga. Cada una tiene su dibujo y te contesta a su manera; escuchan todas igual. La última que elijas te espera la próxima vez, y el resto de la mesa ve a quién le rezas.
+
+### Mejorado
+
 - **El historial dice de quién es cada balance.** Junto a cada turno pone el nombre de quien ganó o perdió ese dinero. Si en el turno de otra persona también cambió el tuyo, lo ves al lado.
 - **Tus turnos, de un vistazo.** En el historial llevan fondo y una franja, y cada turno enseña la ficha de quien juega.
-- **Trakatrá habla claro.** Al salir de Cruising en el BoyBerry, el texto dice que lo que te da es una propina, no todo tu dinero.
-- **En el BoyBerry, elige a quién le rezas.** En el Perdón divino le rezas a tu ídola: Bad Gyal, Ariana Grande o Lady Gaga. Cada una tiene su dibujo y te contesta a su manera; escuchan todas igual. La última que elijas te espera la próxima vez, y el resto de la mesa ve a quién le rezas.
 - **Los logros de tu gente, en orden.** En el perfil de otra persona, su vitrina es ahora una estantería con sus tres logros a la misma altura. Toca uno y te cuenta cómo se consigue, hasta qué nivel llegó y si tú también lo tienes, o cuánto llevas.
 - **Todos sus logros, por grupos.** «Ver sus logros» los enseña repartidos como los tuyos: El reloj, El ladrillo, La noche… Los secretos que aún no conoces van juntos al final.
+
+### Arreglado
+
+- **Trakatrá habla claro.** Al salir de Cruising en el BoyBerry, el texto dice que lo que te da es una propina, no todo tu dinero.
 
 ### Para quien administra
 
@@ -73,15 +99,24 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v3.3.2] — 2027-01-02
 
+### Arreglado
+
 - **La cárcel del BoyBerry ya se oye en el móvil.** Su música era solo bombo y bajo, tan graves que el altavoz de un teléfono no los da y parecía que no había nada. Ahora llegan también los acordes y la melodía, amortiguados, como desde el piso de arriba.
 
 ## [v3.3.1] — 2027-01-02
+
+### Arreglado
 
 - **Lo que escribes en el buzón no da error nunca por culpa del aviso.** Podía pasar, muy de vez en cuando, si dos personas escribían justo a la vez. Lo mismo con las denuncias y las solicitudes de acceso.
 
 ## [v3.3.0] — 2027-01-02
 
+### Nuevo
+
 - **Partidas en pausa.** Si en una partida ya no queda nadie jugando, la administración puede pausarla. Nada se mueve hasta que alguien vuelva y toque «Seguir jugando», y nadie pierde tiempo por la pausa. Te llega un aviso cuando se pausa y otro cuando sigue.
+
+### Mejorado
+
 - **El BoyBerry respeta tu tema.** Sus partidas siguen siendo de noche y con los colores del local, pero las esquinas, los bordes, las sombras, los botones y la letra son ahora los del tema que tengas puesto. Antes eran iguales para todo el mundo.
 
 ### Para quien administra
@@ -93,6 +128,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v3.2.1] — 2027-01-02
 
+### Mejorado
+
 - **El juego sigue igual.** Esta versión solo mejora el panel de administración.
 
 ### Para quien administra
@@ -102,8 +139,16 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v3.2.0] — 2027-01-02
 
+### Nuevo
+
 - **El juego se acuerda de ti.** Si llevas dos semanas sin ninguna partida, o si la banca lleva una semana jugando por ti en alguna, te llega un aviso. Hay varios textos distintos, cada vez se espacian más y al tercero paran. Nunca llegan de noche ni en vacaciones, y se quitan en Ajustes, en los avisos de la app.
+
+### Mejorado
+
 - **Política de privacidad y cookies al día.** Cuenta mejor qué avisos mandamos, qué ve la administración, quién te ve en una sala pública y cuánto duran las copias de seguridad. Al entrar te pedirá que la aceptes.
+
+### Arreglado
+
 - **Al borrar tu cuenta se borran también** las notas de tus intercambios y tu solicitud de acceso. Y «Descargar mis datos» incluye ahora tus ofertas de intercambio.
 
 ### Para quien administra
@@ -114,16 +159,24 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v3.1.0] — 2026-12-27
 
+### Nuevo
+
 - **Cada tablero puede tener su banda sonora, y cambia con lo que pasa.** La administración puede poner pistas para la partida normal, la puja abierta, la cárcel, el Perdón divino, la Noche de farolas y el final. Si hay varias, suenan al azar; donde no hay ninguna, sigue la música de siempre. Como hasta ahora, solo la oye quien la activa en Ajustes.
-- **Los mensajes del chat ya no se descuadran.** Con un nombre largo, el botón bajaba a otra línea y dejaba un hueco encima del texto. Ahora todos se ven igual: la ficha, el nombre, la fecha debajo y el botón siempre a la derecha.
+
+### Mejorado
+
 - **«Borrar» lleva una papelera** en lugar del triángulo de aviso.
-- **Con la letra más grande,** las pestañas de la partida caben enteras en una ventana mediana.
-- **Tu mensaje sale una sola vez y ninguno desaparece,** aunque alguien escriba o juegue justo mientras lo envías.
-- **La portada y la ayuda ya no dan un salto al abrirse.** El pie de página salía arriba y bajaba de golpe al llegar el texto.
 - **El juego abre un poco antes,** sobre todo con mala cobertura: pide un tercio menos de ficheros.
 - **Cada pestaña del navegador dice dónde estás:** «Entrar», «Nueva partida», «Privacidad»… Antes, 11 pantallas ponían solo «PtasPoly».
 - **Tus partidas, invitaciones y perfiles no salen en los buscadores.** Solo las páginas públicas, cada una con su descripción.
 - **Lo que dejas en el buzón avisa al momento.** La administración se entera de cada uno, y no solo del primero del día. Lo mismo con las denuncias y las solicitudes de acceso.
+
+### Arreglado
+
+- **Los mensajes del chat ya no se descuadran.** Con un nombre largo, el botón bajaba a otra línea y dejaba un hueco encima del texto. Ahora todos se ven igual: la ficha, el nombre, la fecha debajo y el botón siempre a la derecha.
+- **Con la letra más grande,** las pestañas de la partida caben enteras en una ventana mediana.
+- **Tu mensaje sale una sola vez y ninguno desaparece,** aunque alguien escriba o juegue justo mientras lo envías.
+- **La portada y la ayuda ya no dan un salto al abrirse.** El pie de página salía arriba y bajaba de golpe al llegar el texto.
 
 ### Para quien administra
 
@@ -279,9 +332,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.54.1] — 2026-12-24
 
-- **Las subastas ya no se quedan congeladas cuando alguien está en automático.** Se cierran en cuanto responde el resto, sin esperar hasta 12 horas. Con quien está de vacaciones pasa lo mismo.
+### Mejorado
+
 - **En automático o de vacaciones puedes pujar igual,** mientras la subasta siga abierta. Si ya habías pujado, tu puja cuenta.
 - **«Han respondido 1 de 2» solo cuenta a quien se espera,** así se ve quién falta de verdad.
+
+### Arreglado
+
+- **Las subastas ya no se quedan congeladas cuando alguien está en automático.** Se cierran en cuanto responde el resto, sin esperar hasta 12 horas. Con quien está de vacaciones pasa lo mismo.
 
 ### Para quien administra
 
@@ -289,11 +347,18 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.54.0] — 2026-12-23
 
-- **Los dibujos de «Cómo se juega», nuevos.** Están hechos con las piezas del propio juego (fichas, calles, dados y botones) y con los colores de tu tema, también en modo oscuro.
+### Nuevo
+
 - **Cuatro dibujos más:** Cruising, los tratos, la Noche de farolas y el Perdón divino.
+
+### Mejorado
+
+- **Los dibujos de «Cómo se juega», nuevos.** Están hechos con las piezas del propio juego (fichas, calles, dados y botones) y con los colores de tu tema, también en modo oscuro.
 - **En el ordenador, cada dibujo va al lado de lo que explica,** sin huecos vacíos en medio de la página.
 
 ## [v2.53.0] — 2026-12-23
+
+### Mejorado
 
 - **Mejoras en el panel de administración.** En tus partidas no cambia nada.
 
@@ -306,19 +371,27 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.52.0] — 2026-12-23
 
+### Mejorado
+
 - **La sala de espera, como una mesa.** Ves todos los asientos: quién está, con su ficha, y cuántos quedan libres. Debajo, tres botones iguales para llenarla: «Invitar amistades», «Añadir bot» y «Compartir enlace».
 - **Sabes a qué vas a jugar antes de empezar.** La sala enseña el tablero, el ritmo de los turnos, el dinero y las reglas elegidas, y «Ver todas las reglas» abre la lista completa. Quien llega con el enlace lo ve antes de unirse.
 - **«Empezar partida», siempre a mano.** En el móvil y en la tableta se queda fijo abajo; en el ordenador, a la derecha. Si aún falta gente, lo dice debajo.
 
 ## [v2.51.0] — 2026-12-23
 
+### Mejorado
+
 - **Perdón divino: si solo quedáis dos, Dios contesta al momento.** Antes, quien rezaba se saltaba sus turnos unos minutos y la otra persona jugaba sola. Ahora Dios ve que sois dos, responde en el acto y dice lo que piensa. Vale para las partidas nuevas; las que ya están en curso siguen igual.
 
 ## [v2.50.0] — 2026-12-23
 
+### Nuevo
+
 - **Bots desde el principio.** Al crear una partida o una revancha ya puedes elegir cuántos bots se sientan, igual en el móvil, en la tableta y en el ordenador. En la revancha se suman a los que ya jugaron. En la sala sigue estando «Añadir bot».
 
 ## [v2.49.0] — 2026-12-23
+
+### Mejorado
 
 - **El Perfil del móvil cabe casi en una pantalla.** Tu ficha y tus números arriba y, debajo, una fila para cada cosa. Tocas la que quieras cambiar y se abre su panel. El color libre sigue ahí: «El color que quieras».
 - **Ajustes, con un índice.** En el móvil ya te dice cómo lo tienes todo («Con sonidos, sin música») y cada sección abre su página, con tarjetas cortas. En el ordenador, el índice va a la izquierda y ves una sección cada vez.
@@ -327,28 +400,42 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.48.3] — 2026-12-23
 
+### Mejorado
+
 - **Lo que has elegido se reconoce igual en toda la app.** Borde del color del tema, letra en negrita y una marca en la esquina. Lo verás en los filtros, al crear una partida, en las pujas rápidas y en Ajustes.
 - «Te toca pagar» y Administración cambian de sección con pestañas subrayadas, como Ajustes y Amistades.
 
 ## [v2.48.2] — 2026-12-23
 
+### Mejorado
+
 - **Si debes dinero, lo ves nada más entrar.** En el móvil y en la tableta, un botón abajo dice cuánto te toca pagar y te lleva a la tarjeta. También con la Noche de farolas y el Perdón divino.
-- **Arreglado: una partida que no se abre.** Si no existe, la app lo explica; si falla la conexión, puedes reintentar. Antes salía «404» o se quedaba en «Cargando…».
 - Al ganar, el final de la partida te dice «¡Ganaste!» en lugar de tu nombre.
 - En el móvil, «Te toca» en Inicio se lee mejor, con «Jugar» a todo el ancho, y el sello de O Xornal ya no tapa el título.
 - Al crear la cuenta, la ficha elegida se marca igual que en el Perfil.
+
+### Arreglado
+
+- **Arreglado: una partida que no se abre.** Si no existe, la app lo explica; si falla la conexión, puedes reintentar. Antes salía «404» o se quedaba en «Cargando…».
 
 ### Para quien administra
 - En «Usuarias», en el móvil, los botones ya no tapan el correo.
 
 ## [v2.48.1] — 2026-12-23
 
+### Mejorado
+
 - **Cartas con más sabor de aquí.** Algunas cartas de Suerte, del Tesoro Público y del Botellón cambian de texto, no de efecto: el dentista te encuentra una muela picada de tanto pan de millo, cae lluvia mojatontos y tu madre te grita por el táper. Las verás en las partidas nuevas; las que ya están en marcha siguen con sus cartas de siempre.
 
 ## [v2.48.0] — 2026-12-23
 
+### Nuevo
+
 - **Edifica en toda la calle con un solo botón.** Cuando tienes un grupo completo, encima de sus calles aparece «+1 casiña en cada calle», con el precio total. Si van desiguales, el botón es «Igualar las calles».
 - Si no te llega, el botón te dice cuánto te falta, y no construye a medias. Los botones de cada calle siguen donde estaban.
+
+### Mejorado
+
 - En el historial, edificar en todo el grupo sale en una sola frase.
 
 ### Para quien administra
@@ -356,9 +443,14 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.47.0] — 2026-12-23
 
+### Mejorado
+
 - **Los temas, repasados.** Quedan cuatro: Tradicional, Casiña, Burbuja y Rúa. En cada uno, los botones y las tarjetas tienen ahora la misma forma en todas las pantallas, y los botones secundarios se distinguen mejor del fondo.
 - **Duro se retira.** Si lo tenías puesto, verás Tradicional. Puedes elegir otro en Ajustes, en «Apariencia».
 - **Los botones delicados se reconocen sin fijarse en el color.** Abandonar una partida o borrar la cuenta llevan borde y un icono de aviso, y ya no se confunden con el botón principal.
+
+### Arreglado
+
 - **Arreglado: Tradicional en modo oscuro.** En las tarjetas de «Propiedades» casi no se leían los nombres ni los alquileres, y en los tableros pequeños no se veía el dibujo del centro.
 - **Arreglado: el texto de ejemplo de los campos vacíos** se lee también en modo oscuro.
 
@@ -369,6 +461,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.46.3] — 2026-12-23
 
+### Mejorado
+
 - **Inicio, Partidas y Amistades cargan antes**, sobre todo si has jugado muchas partidas.
 
 ### Para quien administra
@@ -378,34 +472,60 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.46.2] — 2026-12-23
 
+### Mejorado
+
 - **Tus ajustes, iguales en todos tus dispositivos.** El tema, el sonido, el chat y lo demás se aplican nada más entrar, y lo que cambias en el móvil llega al PC al volver a él, o en un minuto si ya lo estás usando.
+
+### Arreglado
+
 - **Arreglado: un ajuste que volvía atrás.** Tocar algo en un dispositivo ya no deshace lo que habías cambiado en otro.
 
 ## [v2.46.1] — 2026-12-23
+
+### Arreglado
 
 - **Arreglado: crear la cuenta a la vez que otra persona con el mismo nombre.** A una de las dos le salía un error. Ahora las dos entran, cada una con su `@nick`.
 
 ## [v2.46.0] — 2026-12-23
 
+### Mejorado
+
 - **Muchas subastas a la vez, en una lista.** Si hay varias abiertas, salen juntas, con una línea cada una, y ya no llenan la pantalla. Arriba están las que te falta contestar y debajo las demás, en el orden del tablero. «Tu puja» abre la suya ahí mismo. Con una sola subasta, todo sigue igual.
 
 ## [v2.45.0] — 2026-12-23
 
+### Nuevo
+
 - **Música también en los menús.** Si tienes puesta la música de fondo, ahora suena también en el inicio, Partidas, Amistades, la sala de espera y los Ajustes, con una pieza tranquila. Al entrar en una partida se va fundiendo con la de su tablero. Sigue viniendo apagada, y se pone y se le cambia el volumen donde siempre: en Ajustes.
+
+### Mejorado
+
 - **La música de subasta, solo si te toca pujar.** Suena mientras te quede alguna subasta sin contestar. En cuanto pujas o pasas en todas, vuelve la del tablero, aunque sigan abiertas.
+
+### Arreglado
+
 - **Arreglado: ajustes que no se guardaban.** Si cambiabas dos cosas muy seguidas en Ajustes, a veces se perdía la segunda.
 
 ## [v2.44.1] — 2026-12-23
+
+### Nuevo
 
 - **Pujar con Intro.** En una subasta, escribe la cantidad y pulsa Intro: puja eso, igual que el botón «Pujar». Si la cantidad no vale, no se envía nada y te sigue diciendo por qué.
 
 ## [v2.44.0] — 2026-12-23
 
+### Mejorado
+
 - **Tu dinero, siempre a la vista.** Arriba, estés en el tablero, el chat, el historial, los tratos o las propiedades: en el ordenador y la tableta, en la franja del turno; en el móvil, debajo del nombre de la partida. Cuando cambia, enseña un momento cuánto ha subido o bajado.
 
 ## [v2.43.0] — 2026-12-23
 
+### Nuevo
+
 - **Imágenes en el chat.** Pega una captura con Ctrl+V (Cmd+V en Mac) en la caja del chat, o elige una foto con el botón de la imagen, que en el móvil abre la galería o la cámara. Antes de enviarla ves una miniatura que puedes quitar, y puede ir sola o con un texto. Se ven siempre en el chat y, al tocarlas, en grande. La foto se reduce en tu dispositivo y pierde por el camino los datos ocultos de la cámara, como el lugar donde se hizo. Solo la ven quienes juegan esa partida, y se puede denunciar como cualquier mensaje. Se borran 30 días después de que termine la partida: el mensaje se queda y, en lugar de la imagen, pone «Imagen caducada».
+
+### Mejorado
+
 - **Política de privacidad al día.** Explica las imágenes del chat (cómo se reducen y pierden los datos de la cámara, quién las ve y cuándo se borran) y las denuncias y bloqueos: qué guarda una denuncia, que la administración lee el mensaje denunciado, cuánto se conserva y que ni denunciar ni bloquear avisan a la otra persona. Al entrar te pedirá aceptarla de nuevo, una sola vez.
 
 ### Para quien administra
@@ -419,19 +539,33 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.42.0] — 2026-12-23
 
-- **Tus tarjetas, en una fila y con el hueco de lo que te falta.** En la vista «Tarjetas con botones», cada grupo va en una sola fila, que se desliza hacia el lado si no cabe, con las tarjetas del tamaño de siempre. Donde te falta una propiedad sale su hueco: si está libre o de quién es.
+### Nuevo
+
 - **Tratos justos, ya hechos.** Al pulsar «Proponer trato» en un hueco, el juego te prepara un trato en el que las dos partes salen ganando lo mismo, con dinero o con alguna propiedad suelta tuya. Lo revisas, lo cambias si quieres y lo envías tú. Si no sale ninguno justo, te lo dice y propones el tuyo.
 
+### Mejorado
+
+- **Tus tarjetas, en una fila y con el hueco de lo que te falta.** En la vista «Tarjetas con botones», cada grupo va en una sola fila, que se desliza hacia el lado si no cabe, con las tarjetas del tamaño de siempre. Donde te falta una propiedad sale su hueco: si está libre o de quién es.
+
 ## [v2.41.1] — 2026-12-23
+
+### Mejorado
 
 - **La barra, sin «Tableros».** Los tableros se ven al crear una partida, que es cuando hacen falta: eliges uno y pulsas «Ver el tablero». Desde ahí, «Volver» te lleva otra vez a la partida nueva con ese tablero elegido. También se quitan sus enlaces de la sala de espera, de Buscar partida y de «Cómo se juega».
 
 ## [v2.41.0] — 2026-12-23
 
-- **Una barra más clara.** Arriba tienes siempre Inicio (la moneda), Partidas, Amistades y Tableros a un toque: con su nombre en el ordenador y solo con el icono en el móvil. Una raya marca dónde estás. El número de solicitudes de amistad sale en el icono de Amistades, y «Cómo se juega» está en el menú de tu cuenta. Dentro de la partida la barra no cambia.
+### Nuevo
+
 - **«Volver» en todas las pantallas.** Encima del título, con el nombre del sitio al que lleva, y siempre al mismo: Nueva partida y Buscar partida vuelven a Partidas; las demás, a Inicio.
 
+### Mejorado
+
+- **Una barra más clara.** Arriba tienes siempre Inicio (la moneda), Partidas, Amistades y Tableros a un toque: con su nombre en el ordenador y solo con el icono en el móvil. Una raya marca dónde estás. El número de solicitudes de amistad sale en el icono de Amistades, y «Cómo se juega» está en el menú de tu cuenta. Dentro de la partida la barra no cambia.
+
 ## [v2.40.0] — 2026-12-23
+
+### Nuevo
 
 - **Bots para completar la mesa.** En la sala de espera, quien creó la partida puede pulsar «Añadir bot» mientras quede sitio, y quitarlo antes de empezar. Cada bot tiene nombre propio, su ficha y la marca «bot». Juega su turno en cuanto le toca: compra si le sobra dinero (y hasta hipoteca otra cosa si la calle le completa un grupo), puja en las subastas según lo que le valga la calle y no siempre lo mismo, paga para salir de Cruising mientras quede bastante por comprar, reza antes de ir a la ruina si hay Perdón divino, construye casiñas en sus grupos completos, levanta sus hipotecas y paga sus deudas, siempre guardando un colchón. No escribe en el chat ni recibe avisos. Si en una partida solo quedan bots, termina y gana quien tenga más patrimonio. En la revancha eliges cuáles vuelven a sentarse a la mesa.
 - **Los bots hacen tratos.** Contestan a tu oferta al momento: aceptan, dicen que no o te proponen el mismo trato por otra cantidad. También te ofrecen cambios para completar sus grupos (sin insistir más de dos veces con lo mismo) y hacen tratos entre ellos, que salen en el historial. Si lo que pides te completa un grupo, te lo cobran más caro.
@@ -445,13 +579,19 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.39.2] — 2026-12-23
 
+### Arreglado
+
 - **La barra de abajo ya no baila.** En el móvil, el icono de «Tablero» subía y bajaba según la pestaña, porque lo empujaba un punto de aviso que ni siquiera se veía. Ahora el punto se ve, en la esquina del icono, y avisa de que algo te espera en el tablero. Los números de «Tratos» y «Chat» van en el mismo sitio.
 
 ## [v2.39.1] — 2026-12-23
 
+### Arreglado
+
 - **O Xornal ya no se repite.** El titular decía «quedan Quedan 23 h»; ahora dice «quedan 23 h».
 
 ## [v2.39.0] — 2026-12-23
+
+### Nuevo
 
 - **Tus propiedades, como más te guste verlas.** En Ajustes, en «Al jugar», eliges entre la lista de siempre y tres vistas nuevas. **Escrituras por grupo:** cada grupo con sus escrituras, lo que cobra cada una ahora mismo y un hueco para lo que te falta. **Tarjetas con botones:** cada propiedad con lo que puedes hacer con ella (construir, vender, hipotecar) en la propia tarjeta. **La mesa:** un montón por grupo, que se abre al tocarlo. Las hipotecadas salen boca abajo, y tus cartas guardadas se ven debajo.
 - **«Proponer trato» desde tus propiedades.** En las vistas nuevas, si lo que te falta es de otra persona, un botón abre un trato con ella con esa casilla ya pedida.
@@ -462,6 +602,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.38.0] — 2026-12-23
 
+### Mejorado
+
 - **Lo que es un botón, parece un botón.** Lo que antes era un texto suelto con aspecto de enlace ahora tiene forma de botón: «Cambiar código», «Ver las terminadas», «Ver el tablero», «Volver» o los accesos del resumen de Administración. Lo que te saca o borra algo («Abandonar partida», «Salir de la sala», «Borrar» en el chat, «Salir» de tu cuenta, «Desactivar» los avisos) va con borde rojo y un icono de aviso, y «Cerrar» en la subasta, con borde y sin relleno. En Tableros y en Propiedades, cada casilla es una fila con una flecha: se abre su ficha tocando en cualquier parte de la fila. Los enlaces que van dentro de una frase siguen siendo enlaces.
 
 ### Para quien administra
@@ -471,6 +613,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.37.0] — 2026-12-23
 
+### Nuevo
+
 - **Música de fondo, si la quieres.** En Ajustes, junto a «Sonidos», puedes activar la música de fondo y elegir su volumen. Cada tablero tiene la suya, y cambia mientras dura algo especial: si estás de Cruising, en la Noche de farolas, mientras rezas, con una subasta abierta y al final de la partida. Viene apagada, solo suena con la partida delante y baja un momento cuando suenan los dados o las cartas.
 
 ### Para quien administra
@@ -479,7 +623,12 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.36.0] — 2026-12-22
 
+### Nuevo
+
 - **Mencionar con @ en el chat.** Al escribir @ en el chat de una partida sale la lista de quienes juegan; eliges a alguien con el dedo o con las flechas e Intro, y su @nick queda resaltado en el mensaje. A quien mencionas le llega un aviso («Ana te menciona en «partida»»), salvo que lo tenga apagado en Ajustes o juegue esa partida en automático.
+
+### Mejorado
+
 - **Ayuda del chat según el aparato.** Debajo de la caja del chat, «Intro para enviar, Mayús+Intro para cambiar de línea» ya solo sale en el ordenador; en el móvil y la tableta, donde se envía con el botón, queda lo de quién lo lee y cuántos caracteres te quedan.
 
 ### Para quien administra
@@ -489,6 +638,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.35.0] — 2026-12-22
 
+### Mejorado
+
 - **En el ordenador, la ayuda, las novedades y los textos legales tienen un índice a la izquierda** que se queda fijo y marca por dónde vas. El texto sigue a un ancho cómodo de leer, y en «Cómo se juega» los dibujos van al lado de lo que explican. En el móvil se ven como siempre.
 
 ### Para quien administra
@@ -496,32 +647,52 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.34.0] — 2026-12-22
 
+### Mejorado
+
 - **«Buscar partida» aprovecha el ordenador:** las salas salen en varias columnas y se pueden filtrar por tablero y por las que aún tienen plazas.
 
 ## [v2.33.0] — 2026-12-22
+
+### Mejorado
 
 - **Ajustes y Perfil aprovechan la pantalla del ordenador.** Ajustes lleva el índice fijo a la izquierda, que marca dónde estás, y las tarjetas en dos columnas. Perfil pone a un lado lo que editas y al otro cómo te ven y tus números. En el móvil siguen igual.
 
 ## [v2.32.0] — 2026-12-22
 
+### Nuevo
+
 - **Regalos, si quien crea la partida quiere.** En «Reglas de la casa» hay una casilla nueva, «Regalos en los tratos»: marcada, se puede dar algo sin pedir nada a cambio. Sin marcar, como hasta ahora, cada parte tiene que dar algo.
 
 ## [v2.31.0] — 2026-12-22
 
+### Mejorado
+
 - **Reglas de la casa con su casilla y su frase.** En Nueva partida y en la revancha, «Noche de farolas» y «Perdón divino» vuelven a ser una casilla a la izquierda con una frase debajo, también en el móvil. Debajo de la Noche de farolas, una casilla más, «Cuando quiera, no solo en la ruina», en lugar de los dos botones. Las amistades para invitar dejan de tener forma de píldora.
+
+### Para quien administra
+
 - `layout.mjs` no cuenta lo que queda dentro de un desplegable cerrado (`<details>`), que Chrome sigue colocando aunque no se vea.
 - `smoke.mjs` espera a que el automático quede guardado antes de comprobarlo en la base de datos (fallaba a veces).
 
 ## [v2.30.0] — 2026-12-22
 
+### Mejorado
+
 - **Nueva partida y revancha, iguales.** Las dos tienen una línea bajo el título y el mismo bloque «Invitar». En la revancha salen primero quienes jugaron contigo, ya marcadas, y debajo el resto de tus amistades, por si queréis sumar a alguien.
+
+### Para quien administra
+
 - `POST /api/games/{id}/rematch` acepta también `friends` (ids de amistades que no jugaron la anterior, como al crear una partida). En una partida terminada, `GET /api/games/{id}` marca con `friend_id` a quienes ya son amistades de quien la mira.
 
 ## [v2.29.0] — 2026-12-22
 
+### Mejorado
+
 - **Subastas y fuera de turno, siempre.** Ya no son reglas de la casa que se puedan quitar: todas las partidas nuevas (y las revanchas) tienen subastas y dejan hipotecar, construir y negociar fuera de turno. Las partidas que ya estaban en marcha siguen con sus reglas.
 
 ## [v2.28.0] — 2026-12-22
+
+### Nuevo
 
 - **La revancha se puede ajustar antes de crearla.** «¡Revancha!» abre «Nueva partida» con el mismo tablero, ritmo y reglas de la anterior, y con quienes jugaron marcados en «Revancha con»: cambia lo que queráis y quita a quien no quieras invitar.
 
@@ -531,6 +702,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.27.0] — 2026-12-22
 
+### Nuevo
+
 - **Noche de farolas, cuando quieras.** Al crear la partida, si activas la Noche de farolas, puedes elegir que se vaya solo en la ruina (como hasta ahora) o también cuando quiera cada una: una vez por partida, en tu turno, aunque no debas nada. Así, el cliente justo te paga lo mismo que por dar la vuelta, el generoso su propina, y la paliza te deja a 0 ptas pero sigues jugando. Y muy de vez en cuando, tan raro como el cliente VIP, la paliza viene con robo: todas tus calles hipotecadas. Las partidas que ya estaban en marcha siguen como estaban.
 
 ### Para quien administra
@@ -539,9 +712,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.26.0] — 2026-12-22
 
+### Mejorado
+
 - **Nueva partida, más clara y más corta.** Los tableros van en tarjetas (en el móvil, en una fila que se desliza); el ritmo se elige con tres botones (Rápida, Normal y Tranquila), y «Ajustar a mano» sigue teniendo el tiempo por turno, las pesetas y las rondas; las reglas de la casa son interruptores; las amistades se marcan como fichas. «Así queda» resume lo elegido junto al botón de crear, que en el ordenador está siempre a la vista a la derecha y en el móvil abajo.
 
 ## [v2.25.0] — 2026-12-22
+
+### Mejorado
 
 - **Sin regalos en los tratos.** En un trato cada parte tiene que dar algo: dinero, una calle o una carta. Si una no da nada, es un regalo, y el botón de enviar lo explica en vez de mandarlo. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes. En «Reglas de esta partida» sale como «Tratos de ida y vuelta».
 
@@ -551,6 +728,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.24.0] — 2026-12-22
 
+### Mejorado
+
 - **Elegir la caja del chat, viéndola.** En Ajustes, «Caja para escribir en el chat» enseña un dibujo pequeño de cada una (la barra y la carta) para elegir sin tener que probarlas en una partida.
 
 ### Para quien administra
@@ -558,6 +737,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - CI más rápido: tras fusionar, `main` ya no repite las pruebas si entre medias solo se fijó una versión (`kustomization.yaml`), y las pruebas de la API van en paralelo contra MariaDB, una base de datos por proceso.
 
 ## [v2.23.0] — 2026-12-22
+
+### Nuevo
 
 - **Las partidas que ya estaban en marcha también pueden ponerse en automático al pasarse el turno.** Lo activa la administración, partida a partida o en todas a la vez, y el historial de la partida lo cuenta para que todo el mundo lo sepa.
 
@@ -567,9 +748,13 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.22.1] — 2026-12-22
 
+### Mejorado
+
 - **Si estás en automático en una partida, esa partida ya no te avisa.** Ni «te toca», ni el aviso de abajo con su sonido, ni subastas, ni tratos: la banca juega por ti. Solo te avisa cuando termina. En el Inicio y en la lista de partidas tampoco cuenta como que te toca. En cuanto quitas el automático, todo vuelve a llegarte.
 
 ## [v2.22.0] — 2026-12-22
+
+### Nuevo
 
 - **El chat, a tu manera.** En Ajustes, «Orden del chat» deja elegir si lo más reciente sale abajo (como hasta ahora) o arriba, con la caja de escribir encima. Intro envía el mensaje y Mayús+Intro cambia de línea dentro de la caja. Y la caja para escribir se elige también en Ajustes: **Barra**, pegada al pie del chat con tu ficha, o **Carta**, con su cabecera «Escribe a la mesa». Las dos crecen con el texto.
 
@@ -578,13 +763,19 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.21.1] — 2026-12-22
 
+### Arreglado
+
 - **Las notas de la v2.19.2 ya se ven en «Novedades».** Salían vacías porque solo hablaban del servidor.
 
 ## [v2.21.0] — 2026-12-22
 
+### Nuevo
+
 - **Inicio nuevo, con algo del momento.** Arriba, una escena según la hora (de noche se encienden las farolas) con la fecha y una frase que cambia con el momento del día y con las fechas señaladas, como Navidad, San Xoán o el verano. Debajo, tus turnos con la miniatura de cada tablero, y la más urgente avisa con «Corre prisa» si quedan menos de tres horas. «Lo último» se lee como una línea de tiempo con un icono por cosa, tus números van en fichas y hay atajos para crear o buscar partida, tus amistades y «Cómo se juega». En el ordenador, lo último y tus números van uno al lado del otro.
 
 ## [v2.20.0] — 2026-12-22
+
+### Nuevo
 
 - **Si se te pasa el turno, se pone «Jugar en automático».** Así la partida no espera un día entero cada vez que alguien no está: la banca juega tus turnos al momento hasta que lo quites. En la partida se explica por qué está puesto. Vale para las partidas nuevas; las que ya estaban en marcha siguen como antes.
 - **En la lista de partidas se ve dónde estás en automático**, con la etiqueta «En automático».
@@ -595,6 +786,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.19.2] — 2026-12-22
 
+### Arreglado
+
 - **Los turnos vencidos, las subastas y los avisos ya no se quedan parados a ratos.** La parte del servidor que los mueve se reiniciaba cada poco por falta de memoria; ahora tiene de sobra y va sin cortes.
 
 ### Para quien administra
@@ -604,11 +797,18 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.19.1] — 2026-12-22
 
+### Arreglado
+
 - **El sonido vuelve también en iPhone y iPad.** Al salir de la app y volver, iOS dejaba el audio mudo aunque pareciera encendido. Ahora se prepara de nuevo con el primer toque al volver.
 
 ## [v2.19.0] — 2026-12-22
 
+### Nuevo
+
 - **Nueva regla opcional: Perdón divino.** Quien crea la partida puede activarla. Una vez por partida, ante una deuda que no podrías pagar ni vendiéndolo todo, te confiesas (tres situaciones: ¿qué harías?) y rezas. Mientras rezas, la partida sigue sin ti unos minutos. Si Dios te escucha, aparece justo el dinero que debes (un billete en el suelo, unas pesetas olvidadas en la chaqueta de invierno...) y pagas; si no, se cobra cuando vuelva tu turno. Cada buena obra ayuda, y en el historial queda lo que hiciste en cada situación. Es compatible con la Noche de farolas.
+
+### Mejorado
+
 - **La Noche de farolas se enciende.** Al marcarla al crear una partida, el icono parpadea como una farola que se enciende y suena un clic con una campanita. Si en Ajustes tienes «Reducir animaciones» o el sonido apagado, no se mueve ni suena.
 - **La descripción de la Noche de farolas, más corta:** ahora solo insinúa. Los detalles siguen en «Cómo se juega».
 
@@ -618,6 +818,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.18.1] — 2026-12-22
 
+### Mejorado
+
 - **Cada tablero, con su dibujo.** Las miniaturas ya no son todas iguales: Diócesis Tui-Vigo lleva una iglesia en el centro, y el Campus USC, un birrete. Se ve en la lista de partidas y al elegir tablero, donde el centro de la miniatura pasa a ser de papel, como en el tablero de verdad.
 
 ### Para quien administra
@@ -626,29 +828,48 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.18.0] — 2026-12-22
 
+### Nuevo
+
 - **Botón «Reglas» en la partida.** Encima del tablero (en el móvil, el libro de arriba) abre las reglas de esa partida: cuánto tiempo hay por turno, con cuánto dinero se empieza, si hay subastas y qué reglas opcionales están puestas, como la Noche de farolas o el límite de rondas. Desde ahí se llega al manual completo.
+
+### Mejorado
+
 - **Adiós al tablero en 3D y a la lupa.** Casi nadie los usaba y estorbaban encima del tablero. Si tenías el 3D puesto, vuelves al tablero de siempre.
 - **Las hojas con iconos ponen el foco dentro al abrirse.** Con el teclado, Escape las cierra y Tab no se sale de ellas.
 
 ## [v2.17.3] — 2026-12-22
 
+### Arreglado
+
 - **El sonido vuelve al volver a la app.** En el móvil, al salir de PtasPoly y volver a entrar, a veces se quedaba sin sonido hasta recargar. Ahora el primer toque lo despierta.
 
 ## [v2.17.2] — 2026-12-22
+
+### Mejorado
 
 - **«Jugar en automático» ya no hace esperar.** La banca juega tu turno en cuanto te toca, en unos segundos, en vez de esperar dos minutos.
 
 ## [v2.17.1] — 2026-12-22
 
+### Mejorado
+
 - **«Lo tuyo» enseña también el transporte y los servicios.** Antes solo salían las calles de color; ahora, detrás, van el tren, el bus o el barco y la luz y el agua que tengas, con su icono y cuántos de cuántos.
+
+### Arreglado
+
 - **En el móvil, tocar dos veces rápido ya no amplía la página.** Los botones responden al momento. Ampliar con dos dedos sigue funcionando.
 
 ## [v2.17.0] — 2026-12-22
 
+### Nuevo
+
 - **Ya puedes denunciar un mensaje o a una persona.** En el chat de una partida, pasa por encima de un mensaje de otra persona (o enfócalo con el teclado; en el móvil está siempre a la vista) y pulsa «Denunciar». En «Amigos», «Denunciar» está en el menú «…» de cada persona, junto a «Bloquear», también en la gente con la que ya jugaste. Eliges el motivo (spam, insultos, acoso, contenido sexual u otro), puedes añadir unas palabras y, si quieres, bloquearla a la vez. A la persona denunciada no se le avisa ni se le dice quién fue; la administración lo revisa.
+- Un mensaje que la administración retira del chat se ve como «Mensaje oculto por la administración» para todo el mundo.
+
+### Mejorado
+
 - **Bloquear a alguien ahora también esconde sus mensajes.** En el mural de las partidas que compartís ya no ves lo que escribe esa persona (las demás sí lo siguen viendo), y no cuenta para los mensajes sin leer.
 - **Las personas que se bloquearon no coinciden en partidas públicas.** En «Buscar partida» no te aparecen las salas donde está alguien a quien bloqueaste o que te bloqueó, y no puedes entrar en ellas. Las salas privadas, a las que se entra con enlace, siguen igual.
-- Un mensaje que la administración retira del chat se ve como «Mensaje oculto por la administración» para todo el mundo.
 
 ### Para quien administra
 - **Migración nueva** (`d8e0f2a4b6c9`): tabla `reports` y columnas `hidden_at` y `hidden_by` en `game_messages`. Se aplica sola al desplegar, como siempre.
@@ -663,15 +884,22 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.16.5] — 2026-12-22
 
+### Nuevo
+
 - **Novedades: ves qué es nuevo.** Si han salido varias versiones desde tu última visita:
   - arriba dice cuántas hay, y cada una lleva la etiqueta «Nueva»;
   - las que ya habías visto quedan debajo, plegadas, y se abren al tocarlas.
+
+### Mejorado
+
 - Las versiones se llaman «Versión 2.16.5», sin la «v» repetida.
 
 ### Para quien administra
 - Solo cambia el frontend. Nada que hacer al desplegar.
 
 ## [v2.16.4] — 2026-12-22
+
+### Mejorado
 
 - **Adiós a las píldoras.** Cada cosa tiene ahora la forma de lo que es:
   - **Filtros y opciones** (la lista de partidas, Mías / Libres / De otras, el tablero, las secciones de Ajustes): esquinas suaves, sin sombra, y una marca en la elegida, así no depende solo del color.
@@ -684,6 +912,8 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.16.3] — 2026-12-22
 
+### Mejorado
+
 - **Diálogos más claros en modo oscuro**: la carta de la Noche de farolas, la bancarrota, la ficha de una calle, las confirmaciones...
   - lo de detrás se oscurece más y no se queda a medias, borroso;
   - la tarjeta es algo más clara y lleva un borde que se ve, así ya no se confunde con el fondo.
@@ -693,16 +923,23 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.16.2] — 2026-12-22
 
+### Nuevo
+
 - **Aviso nuevo de «Te toca en otra partida»** (y de las solicitudes de amistad): una tarjeta abajo con el color del tema, el nombre de la partida y un botón «Ir».
   - Se cierra con su X o deslizándola hacia un lado.
   - Desaparece sola al entrar en esa partida, así ya no tapa las novedades al llegar.
   - Una barrita enseña cuánto le queda antes de irse.
+
+### Arreglado
+
 - **En el chat del móvil**, los avisos suben por encima del cuadro de escribir.
 
 ### Para quien administra
 - Solo cambia el frontend. Nada que hacer al desplegar.
 
 ## [v2.16.1] — 2026-12-22
+
+### Mejorado
 
 - **Las calles llevan su color** en el chat, el historial y los tratos: una franja a la izquierda del nombre.
 - **Al tocar una calle**, su ficha enseña de quién es cada calle de ese color y si alguien tiene el grupo completo.
@@ -712,7 +949,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.16.0] — 2026-12-22
 
-### Novedades
+### Nuevo
 
 - **Tratos renovados.** Para proponer un intercambio:
   - eliges a la otra persona por su ficha;
@@ -728,7 +965,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.15.1] — 2026-12-22
 
-### Cambios
+### Mejorado
 
 - **La fila de lo tuyo, bajo el tablero, enseña también tu nombre**, como antes la tira con el dinero de cada persona.
 
@@ -737,7 +974,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.15.0] — 2026-12-22
 
-### Novedades
+### Nuevo
 
 - **Lo tuyo, siempre a la vista.** Bajo el tablero hay ahora una fila con lo tuyo: tu dinero en grande, tus cartas para salir de Cruising y un chip por cada grupo de color en el que tienes calles.
   - Cada chip tiene un cuadradito por calle: lleno si es tuya, hueco si no y rayado si está hipotecada. Al lado va la cuenta, por ejemplo «2/3».
@@ -749,7 +986,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.14.5] — 2026-12-22
 
-### Cambios
+### Arreglado
 
 - **iPhone con la app en la pantalla de inicio: el nombre de la partida ya no sale borroso.** La barra de arriba es ahora opaca. iOS 26 desenfocaba la franja que queda justo bajo la barra de estado cuando la barra de la app era semitransparente.
 
@@ -758,7 +995,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.14.4] — 2026-12-22
 
-### Cambios
+### Mejorado
 
 - Limpieza por dentro: no cambia nada de lo que se ve.
 - Si alguien pide revancha de una partida antigua del tablero de Tui, la revancha se juega en la Diócesis Tui-Vigo.
@@ -773,7 +1010,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.14.3] — 2026-12-22
 
-### Cambios
+### Arreglado
 
 - **Las casiñas caben siempre en la casilla.** En vez de una fila de casiñas, la calle enseña una sola con el número al lado (2, 3 o 4), en la misma línea que el precio. Antes la cuarta se cortaba en las calles de los lados, y en el móvil apenas se veían. La iglesia también va junto al precio.
 
@@ -782,7 +1019,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.14.2] — 2026-12-22
 
-### Cambios
+### Mejorado
 
 - **Diócesis Tui-Vigo: después de cuatro casiñas llega la iglesia (igrexa),** no el piso universitario. Tiene icono propio en el tablero, una igrexa con espadaña. El Campus USC sigue con su piso universitario.
 - Lo dicen así el historial, la ficha de cada calle, los botones de construir y vender, el narrador y el manual.
@@ -794,7 +1031,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v2.14.1] — 2026-12-22
 
-### Arreglos
+### Arreglado
 
 - **Carta de reparaciones:** si no tienes nada construido, la carta y el historial dicen «No tienes casiñas ni pisos: no pagas nada». Antes no decía nada y no quedaba claro si habías pagado.
 - Cuando sí pagas, se ve la cuenta: «2 casiñas × 25 ptas + 1 piso × 100 ptas = 150 ptas».
@@ -833,6 +1070,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **La partida en el móvil ya no se mueve entera:** cada pestaña (Propiedades, Tratos, Chat, Historial) ocupa justo la pantalla, y lo largo se desplaza dentro de su propio recuadro. El pie de página (Ayuda, Privacidad...) sale en el Inicio y en las demás páginas, no dentro de una partida.
 
 ## [v2.13.1] — 2026-12-22
+
+### Mejorado
+
 - **En los móviles más estrechos, la lupa, el tablero en 3D y la ayuda van juntos en el botón «Más» de la cabecera.** Así el nombre de la partida no se corta; se abre también con el teclado y marca lo que tienes activado.
 
 ## [v2.13.0] — 2026-12-22
@@ -842,6 +1082,9 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **Ajustes en el móvil, por pestañas:** las secciones (Idioma, Apariencia, Al jugar, Vacaciones, Horas de silencio, Avisos, Invitar, Seguridad y Tus datos) están en una fila de pestañas que se desliza de lado, y se ve una cada vez. Antes era una página de más de ocho pantallas. En el ordenador sigue siendo una sola página con su índice.
 
 ## [v2.12.3] — 2026-12-22
+
+### Arreglado
+
 - **La partida se actualiza en orden, una cosa detrás de otra.** Si un cambio llegaba por dos caminos a la vez (el directo y la vuelta a la pestaña), se animaba dos veces: los dados sonaban doble, las fichas avanzaban de golpe y aparecían botones de un momento al que aún no se había llegado. Ya no pasa.
 - **Con la app en segundo plano no suena nada.** Lo que estaba en marcha termina al momento, y al volver tras un rato te sale el resumen «Mientras no estabas» en lugar de repetir cada jugada.
 - **Si tienes la misma partida abierta en dos pestañas, el aviso de tu turno suena una sola vez.**
@@ -909,7 +1152,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.9.0] — 2026-12-21
 
-### Cambiado
+### Mejorado
 
 - **La barra de arriba, dentro de una partida, es la de la partida:** una flecha para volver a «Partidas», el nombre de la partida y, debajo, la ronda y el tablero.
 - **Una franja de turno siempre a la vista**, justo debajo: tu ficha y «Te toca, Ana», o la de quien juega y «Turno de Bea», con el tiempo que queda. En el ordenador, además, una barra que se vacía. Sigue arriba aunque bajes al chat o al historial.
@@ -920,7 +1163,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.8.1] — 2026-12-21
 
-### Cambiado
+### Mejorado
 
 - **El tablero de Tui y Vigo pasa a llamarse «Diócesis Tui-Vigo»** («Diócese Tui-Vigo» en gallego), y cambian dos casillas:
   - la **Catedral de Tui** entra en Tui vello, en lugar de la Rúa Ordóñez;
@@ -929,7 +1172,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.8.0] — 2026-12-21
 
-### Añadido
+### Nuevo
 
 - **Tableros:** una pantalla para ver cada tablero antes de jugar.
   - El tablero entero, vacío: toca una casilla y sale su escritura, con el precio, los alquileres, lo que cuesta cada casiña y la hipoteca.
@@ -950,7 +1193,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.7.0] — 2026-12-21
 
-### Añadido
+### Nuevo
 
 - **Buscar partida:** una lista de salas abiertas que esperan gente, con su tablero, el plazo de cada turno, las plazas libres y las reglas opcionales. Eliges una y le das a «Unirme». Se llega desde «Tus partidas» y desde Inicio.
   - Las salas salen ahí hasta que empiezan, o como mucho 14 días.
@@ -967,7 +1210,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.6.0] — 2026-12-21
 
-### Añadido
+### Nuevo
 
 - **Pedir acceso:** quien no tiene invitación ya puede apuntarse a la lista de espera desde la pantalla de entrada («¿No tienes invitación? Pide acceso»).
   - Deja su correo y su nombre, y confirma el correo con un enlace.
@@ -975,7 +1218,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
   - Las invitaciones de siempre siguen igual: con un enlace de alguien que ya juega se entra directamente.
 - **Mayoría de edad:** para crear una cuenta o pedir acceso hay que marcar «Tengo 18 años o más».
 
-### Cambiado
+### Mejorado
 
 - **Condiciones de uso y política de privacidad** al día: PtasPoly ya no es solo con invitación, es para mayores de 18 años, y se explica qué datos guarda la lista de espera y cuánto tiempo. Al entrar te pedirá aceptarlas de nuevo.
 
@@ -993,7 +1236,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.5.0] — 2026-12-15
 
-### Añadido
+### Nuevo
 
 - **Verificación en dos pasos:** en Ajustes → Seguridad puedes pedir, además de la contraseña, un código de una app de autenticación del móvil (Aegis, Google Authenticator, 1Password...).
   - Se activa en un minuto: escaneas un QR, escribes el código y guardas diez códigos de recuperación por si pierdes el móvil.
@@ -1017,7 +1260,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.4.0] — 2026-12-15
 
-### Cambiado
+### Mejorado
 
 - **Fichas nuevas:** las diez de siempre están redibujadas con el mismo trazo que los iconos del tablero, y se distinguen mejor a tamaño pequeño. Hay **tres fichas gallegas nuevas: queimada, sardiña y botafumeiro**. Las eliges en tu Perfil.
 
@@ -1028,7 +1271,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.3.1] — 2026-12-15
 
-### Cambiado
+### Mejorado
 
 - Mantenimiento: la app funciona ahora sobre versiones más nuevas de Python y de sus librerías. Al jugar no cambia nada.
 
@@ -1041,13 +1284,16 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.3.0] — 2026-12-14
 
-### Cambiado
+### Nuevo
 
 - **Regla opcional nueva, «Noche de farolas».** Al crear la partida puedes activarla.
   - Una vez por partida, si te toca pagar algo que no cubrirías ni vendiéndolo todo, no te arruinas al momento: sales a la calle y eliges una de tres farolas.
   - Dos esconden un cliente que te paga la deuda. El **generoso** además te deja propina: lo normal son 500 ptas, a veces más, y alguna vez aparece un cliente VIP. El **justo** te paga lo que debías, ni un duro más.
   - En la otra te espera una **paliza**: acabas en el hospital y en bancarrota.
   - Si no eliges a tiempo, se elige una farola al azar.
+
+### Mejorado
+
 - **Tablero de la USC:** la Facultade de Filoloxía y la de Filosofía sustituyen a la Biblioteca Concepción Arenal y al CiTIUS, que no eran facultades. Las partidas que ya están en marcha siguen con su tablero; las nuevas y las revanchas salen con el nuevo.
 
 ### Para quien administra
@@ -1057,7 +1303,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.2.0] — 2026-12-03
 
-### Cambiado
+### Mejorado
 
 - **Perfil y Ajustes, por separado.** Arriba a la derecha, tu ficha abre el menú de tu cuenta: Perfil, Ajustes y Salir.
   - **Perfil** es quién eres: nombre, @nick, forma de trato, pronombres, ficha, color y tus números. Una tarjeta nueva enseña cómo te ven en las partidas, y cambia mientras editas.
@@ -1078,7 +1324,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.1.0] — 2026-12-02
 
-### Cambiado
+### Nuevo
 
 - Si una partida se queda parada, la administración ahora puede ayudar: jugar el turno de quien no responde, como cuando se acaba el plazo, o terminarla. En ese caso gana quien tenga más patrimonio, como con el límite de rondas, y el historial lo cuenta. El chat de cada partida sigue siendo solo de quienes juegan: la administración no lo ve.
 
@@ -1100,7 +1346,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v2.0.0] — 2026-12-02
 
-### Cambiado
+### Mejorado
 
 - **PtasPoly tiene casa propia: https://ptaspoly.rexwithluv.dev.** La dirección antigua (`rexwithluv.dev/casina`) te lleva sola a la nueva, también desde enlaces viejos y correos.
   - **Tienes que volver a entrar una vez** con tu correo y tu contraseña: la sesión iba atada a la dirección antigua.
@@ -1128,14 +1374,17 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v1.12.0] — 2026-12-02
 
-### Cambiado
+### Nuevo
+
+- **«¿Completa un grupo?»:** al comprar, al pujar y en la ficha de una calle libre se avisa si con ella **completas un grupo** o si **otra persona lo completaría**. También se dice cuánto cobrarías de alquiler, cuántos transportes o servicios tendrías.
+
+### Mejorado
 
 - **Pujas sin barra deslizante:**
   - botones grandes con las cifras típicas (mitad del precio, precio de la calle, un poco por encima, todo lo que tienes);
   - siempre, un campo para escribir la cifra exacta, con − y + de 10 en 10 (manteniendo pulsado va más rápido, y también con las flechas del teclado);
   - debajo, cuánto te quedaría y cuánto pujas respecto al precio;
   - los errores salen junto al campo.
-- **«¿Completa un grupo?»:** al comprar, al pujar y en la ficha de una calle libre se avisa si con ella **completas un grupo** o si **otra persona lo completaría**. También se dice cuánto cobrarías de alquiler, cuántos transportes o servicios tendrías.
 - **Te toca pagar**, en dos pestañas:
   - **«Que lo haga el banco»** enseña antes, paso a paso, exactamente lo que haría: qué hipoteca, qué vende y cuánto da cada cosa, cuánto te queda, qué alquileres dejas de cobrar y cuánto costará recuperarlas. Los nombres de las calles se pueden tocar.
   - **«Lo hago yo»** tiene una barra con lo que llevas reunido y avisa si una calle no se puede hipotecar porque su grupo tiene casiñas.
@@ -1158,11 +1407,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v1.11.0] — 2026-11-30
 
-### Seguridad
-
-- La imagen del frontend actualiza los paquetes de su base al construirse. Así incluye el arreglo de una vulnerabilidad crítica en `brotli` (CVE-2026-111497) que detectó el nuevo análisis del CI antes de publicar.
-
-### Añadido
+### Nuevo
 
 - **App instalada más pulida:**
   - al abrirla en iPhone y iPad aparece la moneda sobre el color del tema, en vez de un destello blanco;
@@ -1170,6 +1415,10 @@ En el ordenador y en la tableta apaisada todo sigue igual.
   - el diálogo de instalación enseña cómo se ve la app en el móvil y en el ordenador.
 - **Alto contraste** en Apariencia: textos y bordes más marcados y enlaces subrayados, en los cinco temas y en claro y oscuro. Se activa solo si el dispositivo pide más contraste.
 - En Avisos, si desbloqueas los avisos en el navegador con la página abierta, se nota al momento, sin recargar.
+
+### Mejorado
+
+- La imagen del frontend actualiza los paquetes de su base al construirse. Así incluye el arreglo de una vulnerabilidad crítica en `brotli` (CVE-2026-111497) que detectó el nuevo análisis del CI antes de publicar.
 
 ### Para quien administra
 
@@ -1179,7 +1428,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v1.10.1] — 2026-11-30
 
-### Corregido
+### Arreglado
 
 - **Con el tablero en 3D ya se puede volver al 2D:** el tablero inclinado tapaba el botón para desactivarlo.
 - El tablero en 3D ya no se sale por los lados ni invade la columna de la derecha, en móvil, tablet ni escritorio.
@@ -1193,11 +1442,11 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 ## [v1.10.0] — 2026-11-30
 
-### Añadido
+### Nuevo
 
 - **PtasPoly es software libre:** el código tiene la licencia AGPL-3.0 y los contenidos (tableros, cartas, ayuda, iconos y logo), la CC BY-SA 4.0. El pie de la app enlaza al código fuente.
 
-### Cambiado
+### Mejorado
 
 - **Iconos del tablero más claros:** Cruising es ahora una farola, Suerte es una estrella fugaz y la Cafetería del tablero de la USC lleva una taza de café. Las partidas en curso también ven los iconos nuevos.
 - **El Campus USC tiene más personalidad:** Cruising pasa a ser la **Revisión de exámenes**, el Tesoro Público son las **Becas** y la Suerte es el **Botellón**, que puede salir bien o mal. Las cartas son nuevas, pero tienen los mismos efectos que antes. El dorso de cada carta y los mazos del centro del tablero llevan el icono de su casilla en ese tablero.
@@ -1210,12 +1459,12 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 **Al desplegar:** trae una migración que convierte los temas guardados (Ría pasa a Casiña; Minimal y Moderno pasan a Rúa). Se aplica sola.
 
-### Añadido
+### Nuevo
 
 - **Cinco temas nuevos**, en claro y oscuro (#45): **Tradicional** (el de siempre y el que sale por defecto), **Casiña** (musgo, ría y granito), **Duro** (colores de billete de pesetas y sombras de cartón), **Burbuja** (chicle, piscina y oro) y **Rúa** (azul de placa de calle y amarillo de señal). Cada uno con su tipografía. En el perfil, el nombre de cada tema se escribe con su propia letra.
 - **Logo nuevo: la moneda dibujada** (#25). Sale en la cabecera, en la bienvenida, en el icono de la app y como icono de la pestaña, y toma los colores del tema que elijas. El **sello torcido** acompaña al cartel del centro del tablero y a «O Xornal».
 
-### Cambiado
+### Mejorado
 
 - Los temas **Ría, Minimal y Moderno desaparecen**: si usabas Ría pasas a Casiña, y si usabas Minimal o Moderno, a Rúa.
 - **Letras más finas en el tema Tradicional**: botones y etiquetas con su negrita de verdad (antes se «engordaban» a mano), cursiva real, cifras alineadas en las cantidades («3.250 ptas»), Abril Fatface solo en los títulos grandes y el texto un poco más grande.
@@ -1227,13 +1476,13 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 **Al desplegar:** trae una migración (columna `users.last_paper_date`), que se aplica sola.
 
-### Añadido
+### Nuevo
 
 - **Pantalla de Inicio** (#78). Al entrar ves un resumen en frases: un saludo, en qué partidas te toca (la más urgente primero), tus números, lo último que ha pasado en tus partidas en las últimas 24 horas y botones para crear una partida o ver todas. La lista de partidas pasa a «Partidas».
 - **O Xornal de PtasPoly**: la primera vez que entras cada día, Inicio se abre como un periódico. El titular es tu partida más urgente («Ana, a un paso de la ruina en…»), le siguen noticias breves de tus partidas y las cifras. Desde el resumen puedes volver a leerlo cuando quieras.
 - **Al registrarte** eliges cómo quieres que hablemos de ti (femenino, masculino o sin género), y si quieres tus pronombres y tu @nick. Si no pones @nick, se te asigna uno a partir de tu nombre, que puedes cambiar en el perfil.
 
-### Cambiado
+### Mejorado
 
 - **Los textos generales también siguen tu forma de trato** (#74): «Invitar a una amiga», «a un amigo» o «a alguien»; «Jugadoras», «Jugadores» o «Participantes»; «cada una», «cada uno» o «cada quien»… Las cuentas que ya existían están en «sin género» hasta que lo cambies en tu perfil. Quien todavía no ha entrado (inicio de sesión, invitación, ayuda) los ve sin género, igual que los textos legales, que cambian de redacción pero no de contenido.
 - «Esa persona ya no está en la partida» en lugar de «Esa jugadora…».
@@ -1242,7 +1491,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 **Al desplegar:** trae una migración (columnas `address`, `pronouns` y `username` en `users`), que se aplica sola. La política de privacidad sube a la versión 4 porque recoge los datos nuevos (opcionales), así que a cada persona se le pedirá aceptarla otra vez al entrar.
 
-### Añadido
+### Nuevo
 
 - **Cómo quieres que hablemos de ti** (#74): en tu perfil eliges femenino, masculino o sin género. Los textos que hablan de ti siguen tu elección, tanto los que ves tú como los que ve el resto («Dormida», «Dormido» o «En pausa»; «vas 1.ª», «vas 1.º» o «puesto 1»). Si no eliges nada, los textos van sin género.
 - **Nombre de usuario (@nick)**, único, y **pronombres** opcionales. Los dos salen junto a tu nombre en la pestaña Jugadoras. Al abrir el perfil se te propone un @nick sacado de tu nombre.
@@ -1251,18 +1500,21 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 - **Tamaño de letra** (normal, grande o muy grande) en Apariencia. La partida sigue cabiendo en el móvil también con la letra más grande.
 - Al escribir una contraseña nueva (registro, recuperarla o cambiarla en el perfil), un **indicador de robustez** te dice si es corta, floja, aceptable o fuerte, y anima a usar una frase.
 
-### Cambiado
+### Mejorado
+
+- Algunos textos ya no dan por hecho el género de nadie: «Propiedad de Ana» en lugar de «Dueña: Ana», y la plaza de quien borra su cuenta pasa a llamarse «Cuenta borrada». La bienvenida sigue tu forma de trato: «¡Benvida!», «¡Benvido!» o, sin género, «¡Te damos la bienvenida!».
+- Avisos del navegador: el botón para desactivarlos dice qué hace («Desactivar en este dispositivo»), y si los tienes bloqueados se explica cómo volver a permitirlos en iPhone, Android o el ordenador.
+
+### Arreglado
 
 - **Lista de partidas** (#21): las salas y partidas en curso salen siempre todas. Antes, con más de 100 partidas, una en curso antigua podía no aparecer en la lista aunque te tocara jugar en ella. Las terminadas llegan de 20 en 20, con un botón «Ver más partidas terminadas».
-- Algunos textos ya no dan por hecho el género de nadie: «Propiedad de Ana» en lugar de «Dueña: Ana», y la plaza de quien borra su cuenta pasa a llamarse «Cuenta borrada». La bienvenida sigue tu forma de trato: «¡Benvida!», «¡Benvido!» o, sin género, «¡Te damos la bienvenida!».
 - Las tablas de la política de privacidad y de cookies caben en el móvil: antes la última columna («Duración») quedaba oculta a la derecha.
-- Avisos del navegador: el botón para desactivarlos dice qué hace («Desactivar en este dispositivo»), y si los tienes bloqueados se explica cómo volver a permitirlos en iPhone, Android o el ordenador.
 
 ## [v1.6.0] — 2026-11-30
 
 **Al desplegar:** trae una migración de base de datos (columna `users.disabled_at`); se aplica sola al arrancar el backend, como siempre.
 
-### Añadido
+### Nuevo
 
 - **Modo narrador** (#57), desactivado por defecto: actívalo en tu perfil (Apariencia) y el centro del tablero cuenta los grandes momentos como un locutor («¡Golpe duro! Bea suelta 450 ptas de alquiler a Ana»), con varias frases para no repetirse. Si quieres, también lo lee en voz alta con la voz de tu navegador.
 
@@ -1277,7 +1529,7 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 **Al desplegar:** el juego pasa a llamarse **PtasPoly**. Cambia en tu `deploy/instance.env` `CASINA_APP_NAME=PtasPoly` (sale en los correos y los avisos) y, si quieres, el nombre de `CASINA_SMTP_FROM`. La interfaz ya viene con el nombre nuevo.
 
-### Cambiado
+### Mejorado
 
 - **El juego se llama PtasPoly**: en la cabecera, el tablero, la pestaña del navegador, la app instalada, los correos y los avisos.
 - Las fichas del tablero llevan un borde claro y oscuro, así se ven sobre cualquier casilla, banda de color o tema; si coinciden varias en la misma casilla, se encogen para caber. El nombre de cada casilla dice quién está en ella (para lectores de pantalla) (#75).
@@ -1293,11 +1545,11 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 **Al desplegar:** como siempre, ningún paso nuevo.
 
-### Añadido
+### Nuevo
 
 - **Presentación para quien llega sin cuenta** (parte de #27): junto a «Entrar», un recuadro explica qué es el juego, cómo se juega en tres pasos y que es gratis, sin anuncios y sin dinero real, con enlaces a «Cómo se juega» y «Novedades».
 
-### Cambiado
+### Mejorado
 
 - **Nueva lista de partidas** (#21, #22): arriba las que te toca, con lo que te queda de tiempo y un botón «Jugar»; después las que están en curso, las salas de espera y, plegadas, las terminadas. Filtros con contador (se recuerdan) y buscador por nombre o jugadora. En el ordenador, los filtros van en una columna a la izquierda.
 
@@ -1305,17 +1557,20 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 
 **Al desplegar:** como siempre (`git pull && kubectl apply -k .`). La migración nueva se ensaya y aplica sola antes de arrancar.
 
-### Añadido
+### Nuevo
 
 - **Mejor como app instalada** (#56): en el móvil, la lista de partidas sugiere añadir la app a la pantalla de inicio y explica cómo (en Android, con un botón «Instalar»); se puede cerrar y no vuelve en 30 días. Si sale una versión nueva mientras la tienes abierta, te avisa para recargar.
 - **Te enteras de tus turnos en otras partidas** (#53): estés en la lista o dentro de otra partida, suena un aviso (si tienes los sonidos activados) y sale un mensaje «¡Te toca en «X»!» que te lleva a ella. En la barra de arriba aparece «🎲 Te toca en N partidas» mientras alguna te espere. Con varias pestañas abiertas solo avisa una, y el número del icono de la app instalada se actualiza estés donde estés.
 - **Novedades dentro de la app** (#62): el número de versión del pie lleva a una página con lo que ha cambiado en cada versión, y al llegar una versión nueva te sale un aviso discreto arriba («Hay novedades…») hasta que lo veas.
 
-### Cambiado
+### Mejorado
 
 - En la lista de partidas, las jugadas que aún no has visto se llaman «jugadas nuevas» (antes «novedades», que ahora es lo que cambia en la app).
-- En el iPhone, la app instalada ya no deja una franja blanca arriba: la barra de estado toma el color de la cabecera, y en el resto de móviles la barra del navegador también sigue el tema. En horizontal, nada queda bajo la muesca.
 - La ayuda aclara que en una subasta puede pujar también quien no quiso comprar la calle (como en las reglas oficiales; el juego ya lo permitía).
+
+### Arreglado
+
+- En el iPhone, la app instalada ya no deja una franja blanca arriba: la barra de estado toma el color de la cabecera, y en el resto de móviles la barra del navegador también sigue el tema. En horizontal, nada queda bajo la muesca.
 
 ### Para quien administra
 
@@ -1331,11 +1586,11 @@ En el ordenador y en la tableta apaisada todo sigue igual.
 kubectl -n casina get configmap -o name | grep -E 'casina-(boards|cards|help|legal)-' | xargs -r kubectl -n casina delete
 ```
 
-### Añadido
+### Nuevo
 
 - Limpieza automática de datos (#36): se borran solos los avisos ya enviados (a los 30 días), las salas que nunca empezaron (tras 30 días sin actividad) y las cuentas que no confirmaron el correo ni jugaron nunca (a los 7 días). Las partidas empezadas o terminadas no se tocan nunca.
 
-### Cambiado
+### Mejorado
 
 - Política de privacidad y condiciones revisadas: explican todo lo que guardamos y cuánto tiempo. Verás una vez el aviso de textos actualizados.
 - Todo el dinero en «ptas», también en el historial de la partida, las cartas, los botones (`+ casiña · 50 ptas`, `Pujar 120 ptas`), los intercambios y el aviso de subasta ganada.
@@ -1360,7 +1615,7 @@ kubectl -n casina get configmap -o name | grep -E 'casina-(boards|cards|help|leg
 
 **Al desplegar:** como siempre, ningún paso nuevo.
 
-### Cambiado
+### Mejorado
 
 - El dinero se escribe siempre en «ptas» (`1.500 ptas`), también en las escrituras y las subastas (#49).
 - Con el tablero en 2D los dados son planos y barajan sus caras al tirar; los cubos 3D quedan para el tablero 3D (#50).

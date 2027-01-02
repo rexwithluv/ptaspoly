@@ -5,6 +5,16 @@ import type { UploadMoment } from './soundtrack';
 /** the name of the file, without its ending or the underscores */
 export const titleOf = (file: string): string => file.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_+/g, ' ').trim().slice(0, 80) || file.slice(0, 80);
 
+/** by its name, something the server could take: the rest is not even sent */
+export const isTrackName = (file: string): boolean => /\.(mp3|m4a)$/i.test(file);
+
+/** What was let go over the page: its files and, apart, the names of the folders (they cannot be uploaded). */
+export function dropped(from: Pick<DataTransfer, 'items' | 'files'>): [files: File[], folders: string[]] {
+  const folders = [...from.items].filter((i) => i.kind === 'file').map((i) => i.webkitGetAsEntry?.()).filter((e) => e?.isDirectory).map((e) => e!.name);
+  // a folder also comes as a «file» with its name and no type
+  return [[...from.files].filter((f) => f.type || !folders.includes(f.name)), folders];
+}
+
 /** 192.4 → 3:12 */
 export const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds) % 60).padStart(2, '0')}`;
 

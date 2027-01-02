@@ -10,7 +10,7 @@
   import { hushMusic } from '$lib/music';
   import { UPLOAD_MOMENTS, type UploadMoment } from '$lib/soundtrack';
   import { toast } from '$lib/toast.svelte';
-  import { clock, sendTrack, titleOf } from '$lib/tracks';
+  import { clock, dropped, isTrackName, sendTrack, titleOf } from '$lib/tracks';
   import Filters from './Filters.svelte';
 
   type Track = { id: number; board_id: string; moment: UploadMoment; title: string; size: number; seconds: number; active: boolean };
@@ -43,10 +43,39 @@
   /** «BoyBerry · Puja abierta»: where a file goes, when its board is not the one on screen */
   const placeOf = (p: Place) => `${loc(boards.find((b) => b.id === p.board)?.name)} · ${t(`admin.snd.m.${p.moment}`)}`;
 
-  async function add(board: string, moment: UploadMoment, input: HTMLInputElement) {
+  function chosen(board: string, moment: UploadMoment, input: HTMLInputElement) {
     const files = [...(input.files ?? [])];
     input.value = ''; // the same file can be chosen again
+    add(board, moment, files);
+  }
+
+  // dragging songs onto a moment: it is marked while they are over it, and dropping them uploads them
+  let over = $state<UploadMoment | null>(null);
+  const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+  /** anywhere else in the page nothing happens: the browser would open the song and leave the app */
+  function outside(e: DragEvent) {
+    if (!carriesFiles(e)) return;
+    if (!e.defaultPrevented) { e.dataTransfer!.dropEffect = 'none'; over = null; }
+    e.preventDefault();
+  }
+  function onMoment(e: DragEvent, moment: UploadMoment) {
+    if (!carriesFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer!.dropEffect = 'copy';
+    over = moment;
+  }
+  function drop(e: DragEvent, board: string, moment: UploadMoment) {
+    if (!carriesFiles(e)) return;
+    e.preventDefault();
+    over = null;
+    add(board, moment, ...dropped(e.dataTransfer!));
+  }
+
+  async function add(board: string, moment: UploadMoment, all: File[], folders: string[] = []) {
     failed = failed.filter((f) => !here(f, board, moment));
+    const files = all.filter((f) => isTrackName(f.name));
+    for (const name of [...folders, ...all.filter((f) => !files.includes(f)).map((f) => f.name)]) failed.push({ board, moment, name, why: errorMessage('not_audio') });
+    if (!files.length) return;
     const idle = !queue.length;
     queue.push(...files.map((file) => ({ board, moment, file })));
     if (!idle) return;
@@ -126,6 +155,8 @@
   onDestroy(stop);
 </script>
 
+<svelte:window ondragover={outside} ondrop={outside} ondragleave={(e) => { if (!e.relatedTarget) over = null; }} />
+
 <section class="card" aria-labelledby="snd-title">
   <h2 id="snd-title">{t('admin.tab.soundtrack')}</h2>
   <p class="muted small">{t('admin.snd.help')}</p>
@@ -158,7 +189,7 @@
     {#each UPLOAD_MOMENTS as moment (moment)}
       {@const list = of(board.id).filter((x) => x.moment === moment)}
       {@const waiting = queue.filter((q) => here(q, board.id, moment))}
-      <div class="moment" role="group" aria-labelledby="snd-m-{moment}">
+      <div class="moment" class:over={over === moment} role="group" aria-labelledby="snd-m-{moment}" ondragenter={(e) => onMoment(e, moment)} ondragover={(e) => onMoment(e, moment)} ondrop={(e) => drop(e, board.id, moment)}>
         <div class="mh">
           <Icon name={ICON[moment]} size="26px" />
           <div class="what">
@@ -167,8 +198,9 @@
           </div>
           <!-- the button opens the file box, which stays out of sight -->
           <button class="small secondary" onclick={(e) => (e.currentTarget.nextElementSibling as HTMLInputElement).click()}><Icon name="music" />{t('admin.snd.add')}<span class="vh">: {t(`admin.snd.m.${moment}`)}</span></button>
-          <input type="file" hidden multiple accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" data-moment={moment} onchange={(e) => add(board.id, moment, e.currentTarget)} />
+          <input type="file" hidden multiple accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" data-moment={moment} onchange={(e) => chosen(board.id, moment, e.currentTarget)} />
         </div>
+        {#if over === moment}<p class="here"><Icon name="download" />{t('admin.snd.drop')}</p>{/if}
         {#if waiting.length}{@render going(waiting[0], waiting.length - 1)}{/if}
         {#each failed.filter((f) => here(f, board.id, moment)) as f, i (i)}
           <p class="error small" role="alert"><strong class="name">{f.name}</strong>: {f.why}</p>
@@ -231,6 +263,10 @@
   .note { display: flex; gap: 8px; align-items: flex-start; }
   .head, .mh { display: flex; align-items: center; gap: 12px; }
   .moment { display: grid; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+  /* under a song being dragged: a frame and its words, over the moment so that nothing moves */
+  .moment { position: relative; }
+  .moment.over { outline: 3px dashed var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }
+  .here { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--surface); font-weight: 800; pointer-events: none; }
   .pic { flex: none; width: 56px; }
   .what { flex: 1 1 8rem; min-width: 0; }
   .name { font-weight: 700; overflow-wrap: anywhere; }

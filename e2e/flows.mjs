@@ -706,6 +706,19 @@ const flows = {
     await nearest.waitFor({ state: 'detached' });
     assert(await almost.evaluate((e) => e === document.activeElement), 'back on the one that was open');
     await bea.page.unroute(near);
+    // and the same on «Logros», with the whole list
+    const list = (u) => u.pathname === '/api/me/achievements';
+    await bea.page.route(list, async (r) => {
+      const res = await r.fetch(), j = await res.json();
+      for (const f of j.families) for (const i of f.items) if (i.key === 'houses') i.value = i.goals[i.level] - 1;
+      await r.fulfill({ response: res, json: j });
+    });
+    await bea.page.goto(`${BASE}/achievements`);
+    await bea.page.getByRole('region', { name: 'Te falta poco' }).getByRole('button', { name: /^Fiebre del ladrillo/ }).click();
+    await bea.page.getByRole('dialog', { name: 'Fiebre del ladrillo' }).waitFor();
+    await bea.page.keyboard.press('Escape');
+    await bea.page.unroute(list);
+    await bea.page.goto(`${BASE}/profile`);
     // and so do the ones of your showcase
     await bea.page.getByRole('region', { name: 'Vitrina' }).getByRole('button', { name: /^Fiebre del ladrillo/ }).click();
     await bea.page.getByRole('dialog', { name: 'Fiebre del ladrillo' }).waitFor();
@@ -859,6 +872,27 @@ const flows = {
     await page.getByText('3 pistas añadidas').waitFor();
     await game.getByRole('alert').getByText('foto.mp3').waitFor();
     assert(await game.getByText('Ese fichero no es una pista MP3 o M4A que se pueda usar.').count() === 1, 'what is not music is said');
+    // the same, dragging: what goes over a moment marks it, a photo is named and the rest goes up, and outside nothing happens
+    const drag = (where, types, files) => where.evaluate((el, [types, files]) => {
+      const dt = new DataTransfer();
+      for (const [name, bytes] of files) dt.items.add(new File([new Uint8Array(bytes)], name));
+      return types.map((type) => el.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true })));
+    }, [types, files.map(([name, buffer]) => [name, [...buffer]])]);
+    const songs = [['Muiñeira.mp3', mp3(5)], ['portada.jpg', Buffer.from('a photo')]];
+    const night = moment('Noche de farolas');
+    await drag(night, ['dragenter', 'dragover'], songs);
+    await night.getByText('Suelta aquí').waitFor();
+    await look(page, device, 'admin-banda-sonora-arrastrar');
+    assert((await drag(page.locator('h1').first(), ['dragover', 'drop'], songs)).every((went) => !went), 'outside, the browser does not open it');
+    await night.getByText('Suelta aquí').waitFor({ state: 'detached' });
+    assert(await night.locator('li').count() === 0 && await page.locator('.going').count() === 0, 'nor is it uploaded');
+    await drag(night, ['dragenter', 'dragover', 'drop'], songs);
+    await night.locator('li', { hasText: 'Muiñeira' }).waitFor();
+    await night.getByRole('alert').getByText('portada.jpg').waitFor();
+    assert(await night.getByText('Suelta aquí').count() === 0 && await night.locator('li').count() === 1, 'one track, and the mark is gone');
+    await night.getByRole('button', { name: /^Borrar\s+Muiñeira$/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
+    await night.locator('li').waitFor({ state: 'detached' });
     // hear one, another name, one that stays quiet for a while, and one to its own moment
     await game.getByRole('button', { name: 'Escuchar «Noite curta»' }).click();
     await game.getByText(/^0:0[1-5] de 0:06/).waitFor();

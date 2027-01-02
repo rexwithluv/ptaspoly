@@ -5,7 +5,7 @@
   import Markdown from '$lib/components/Markdown.svelte';
   import ReadingLayout from '$lib/components/ReadingLayout.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import { sections } from '$lib/news';
+  import { KIND_ICON, sections } from '$lib/news';
   import { i18n, t } from '$lib/i18n/index.svelte';
   import { session, setMe, type Me } from '$lib/session.svelte';
 
@@ -61,7 +61,16 @@
               <details class="part"><summary><Icon name="next" /> <span class="grow">{s.title}</span> <span class="n">{s.n}{" "}<span class="for-reader">{t('news.changes', { n: s.n })}</span></span></summary><Markdown source={s.markdown} /></details>
             {/each}
           </details>
-        {:else}<Markdown source={v.markdown} />{/if}
+        {:else}
+          {@const parts = sections(v.markdown)}
+          {#if parts.intro}<Markdown source={parts.intro} />{/if}
+          {#each parts.list as s (s.title)}
+            <section class="kind">
+              <h3>{#if KIND_ICON[s.title]}<Icon name={KIND_ICON[s.title]} />{/if}{s.title}</h3>
+              <Markdown source={s.markdown} />
+            </section>
+          {/each}
+        {/if}
       </article>
     {/snippet}
     {#if fresh.length}<p class="since"><Icon name="spark" /> {t('news.since', { n: fresh.length })}</p>{/if}
@@ -79,6 +88,11 @@
 <style>
   .vhead h2 { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .date { margin: 2px 0 0; }
+  /* new, better and mended: each apart from the next, with its heading easy to find */
+  .kind + .kind { margin-top: 6px; padding-top: 16px; border-top: 1.5px solid var(--line); }
+  .kind h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.15rem; }
+  .kind h3 :global(svg) { flex: none; width: 1.3em; height: 1.3em; color: var(--accent); }
+  .kind :global(ul) { margin: 10px 0 0; display: grid; gap: 8px; }
   h2 .badge { font-family: var(--f-body); font-size: 0.8rem; }
   .since { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; }
   /* stronger than each theme's card border */

@@ -20,6 +20,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - API: cada logro de `GET /api/me/profile` y `GET /api/friends/{id}/profile` dice también su grupo (`family`) y cuántos niveles tiene (`of`; vacío en los secretos que quien mira no conoce).
 
+## [v3.3.2] — 2027-01-02
+
+- **La cárcel del BoyBerry ya se oye en el móvil.** Su música era solo bombo y bajo, tan graves que el altavoz de un teléfono no los da y parecía que no había nada. Ahora llegan también los acordes y la melodía, amortiguados, como desde el piso de arriba.
+
 ## [v3.3.1] — 2027-01-02
 
 - **Lo que escribes en el buzón no da error nunca por culpa del aviso.** Podía pasar, muy de vez en cuando, si dos personas escribían justo a la vez. Lo mismo con las denuncias y las solicitudes de acceso.

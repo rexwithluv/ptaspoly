@@ -1,4 +1,4 @@
-/* node graba.mjs <carpeta> [pieza...]: graba cada música del BoyBerry (dos vueltas) y mide su volumen (LUFS), el pico y el salto al volver a empezar.
+/* node graba.mjs <carpeta> [pieza...]: graba cada música del BoyBerry (dos vueltas) y mide su volumen (LUFS; «móvil»: solo lo que pasa de 400 Hz, que es lo que da su altavoz), el pico y el salto al volver a empezar.
    Al final, un mp3 con las cinco nuevas seguidas (15 s cada una). */
 import { execSync } from 'node:child_process'; import { mkdirSync, writeFileSync } from 'node:fs'; import { createRequire } from 'node:module';
 const FRONT = new URL('../../../../frontend/', import.meta.url).pathname, { chromium } = createRequire(import.meta.url)('playwright'), esb = createRequire(FRONT + 'package.json')('esbuild');
@@ -16,7 +16,8 @@ await Promise.all(all.map(async (id) => {
     return { pcm: btoa(s), loop, seam: step(at - 2000, at + 2000), usual: step(at - bar - 2000, at - bar + 2000) };
   }, id);
   writeFileSync(`${OUT}/${id}.f32`, Buffer.from(r.pcm, 'base64')); const I = `-f f32le -ar 44100 -ac 2 -i ${OUT}/${id}.f32`;
-  console.log(id.padEnd(11), `vuelta ${r.loop.toFixed(1)} s · salto al volver ${r.seam.toFixed(3)} (en un compás cualquiera ${r.usual.toFixed(3)}) ·`, sh(`ffmpeg -hide_banner ${I} -af ebur128=peak=true -f null - 2>&1 | grep -E "^ +(I|Peak):"`).replace(/\s+/g, ' '));
+  console.log(id.padEnd(11), `vuelta ${r.loop.toFixed(1)} s · salto al volver ${r.seam.toFixed(3)} (en un compás cualquiera ${r.usual.toFixed(3)}) ·`, sh(`ffmpeg -hide_banner ${I} -af ebur128=peak=true -f null - 2>&1 | grep -E "^ +(I|Peak):"`).replace(/\s+/g, ' '),
+    '· móvil', sh(`ffmpeg -hide_banner ${I} -af highpass=f=400,highpass=f=400,ebur128 -f null - 2>&1 | grep -E "^ +I:" | tail -1`).trim());
 }));
 await b.close();
 if (!ids.length) {

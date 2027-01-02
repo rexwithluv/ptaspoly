@@ -34,7 +34,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - **Banda sonora: arrastra las canciones.** Suéltalas encima de una situación, una o varias a la vez, y se suben. Lo que no sea MP3 o M4A, o una carpeta, se dice por su nombre y el resto sigue. El botón «Subir» funciona igual.
 - Las notas de cada versión van siempre en `### Nuevo`, `### Mejorado` y `### Arreglado`; `test_news.py` avisa si no.
-- Dependencias al día: svelte-check, marked y las letras Abril Fatface, Alegreya, Baloo 2 y Nunito Sans. Las letras pequeñas ya no viajan dentro de los estilos: la política de seguridad de la página las bloqueaba.
+- Dependencias al día: svelte-check, marked y las letras Abril Fatface, Alegreya, Baloo 2 y Nunito Sans. Las letras ya no pueden viajar dentro de los estilos, aunque pesen poco: la política de seguridad de la página las bloquearía.
 - API: cada tablero de `GET /api/boards` trae `starts`: la cárcel y las reglas con las que empieza «Nueva partida». Una partida creada por la API sin decirlas sigue como siempre. `GET /api/boards/{id}` y `GET /api/public/boards` enseñan el tablero con esa cárcel.
 - En las partidas con menos de una hora por turno, una subasta espera 1 hora como mucho, no 12 (`auction_hours`).
 

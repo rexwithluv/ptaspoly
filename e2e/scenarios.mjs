@@ -1336,6 +1336,10 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   await other.page.screenshot({ path: `${SHOTS}/scenario-idol-heard.png` });
   await heard.getByRole('button', { name: 'Amén, reina' }).click();
   await heard.waitFor({ state: 'hidden' });
+  await other.page.getByRole('tab', { name: 'Historial' }).click();
+  const told = other.page.locator('.history li', { hasText: 'Ariana Grande te ha escuchado' });
+  await told.first().waitFor({ timeout: 10000 });
+  assert(await told.first().locator('.ev-icon use[href$="#i-ariana"]').count() === 1, 'and the history draws who it was');
   log('choosing who to pray to: Ariana Grande, and she listens');
 }
 

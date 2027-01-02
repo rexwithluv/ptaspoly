@@ -69,6 +69,7 @@ class Action(BaseModel):
     bids: list[Bid] | None = None
     choice: int | None = Field(default=None, ge=0, le=2)  # which streetlight
     answers: list[Literal["good", "bad"]] | None = Field(default=None, max_length=3)  # the confession
+    idol: str | None = Field(default=None, max_length=20)  # and who hears it, on the boards with idols
 
 
 class Event(BaseModel):

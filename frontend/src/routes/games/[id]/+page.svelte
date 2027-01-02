@@ -19,7 +19,7 @@
   import PrayerCard from '$lib/components/PrayerCard.svelte';
   import PrayingCard from '$lib/components/PrayingCard.svelte';
   import PrayerResult from '$lib/components/PrayerResult.svelte';
-  import { found, quip, prayerIcon } from '$lib/prayer';
+  import { found, idolOf, idolsHere, prayerIcon, saying, type Idol } from '$lib/prayer';
   import CardReveal from '$lib/components/CardReveal.svelte';
   import EncounterReveal from '$lib/components/EncounterReveal.svelte';
   import CatchUp from '$lib/components/CatchUp.svelte';
@@ -167,7 +167,7 @@
   let nightOut = $state<{ outcome: 'generous' | 'vip' | 'fair' | 'beaten' | 'robbed'; tip: number; free?: boolean; amount?: number; lost?: number; mortgaged?: number } | null>(null);
   /** «Perdón divino»: what God answered (PrayerResult) */
   let encounter = $state<{ text: string; drink: boolean } | null>(null);
-  let prayed = $state<{ heard: boolean; amount: number; find: string; to: string | null; quip: string | null } | null>(null);
+  let prayed = $state<{ heard: boolean; amount: number; find: string; to: string | null; idol: Idol | null; two: boolean; quip: string | null } | null>(null);
   let stamped = $state<string | null>(null);
   let floats = $state<{ id: number; player: string; amount: number }[]>([]);
   let catchUp = $state<GameEvent[] | null>(null);
@@ -226,7 +226,7 @@
     if (!game.my_turn) return auctions;
     if (gs.phase === 'raising_funds' && gs.debt) return { text: t('game.task_debt', { n: gs.debt.amount }), icon: 'coins', auctions: false };
     if (gs.phase === 'streetlights') return { text: t('game.task_lamps'), icon: 'night', auctions: false };
-    if (gs.phase === 'prayer' && gs.prayer?.player === myId) return { text: t('game.task_prayer'), icon: prayerIcon(), auctions: false };
+    if (gs.phase === 'prayer' && gs.prayer?.player === myId) return { text: t('game.task_prayer'), icon: prayerIcon(idolsHere().length ? ui.idol : null), auctions: false };
     return auctions;
   });
   let taskSeen = $state(false);
@@ -507,8 +507,8 @@
             to: ev.data.creditor ? game?.participants.find((p) => p.engine_id === ev.data.creditor)?.name ?? null : null };
         }
         if ((ev.kind === 'prayer_answered' || ev.kind === 'prayer_unanswered') && ev.player === myId) {
-          const heard = ev.kind === 'prayer_answered', amount = ev.data.amount ?? 0;
-          prayed = { heard, amount, find: found(ev.player ?? '', amount, true), quip: ev.data.at_once ? quip(ev.player ?? '', amount, heard) : null,
+          const heard = ev.kind === 'prayer_answered', amount = ev.data.amount ?? 0, idol = idolOf(ev.data.idol), two = !!ev.data.at_once;
+          prayed = { heard, amount, find: found(ev.player ?? '', amount, true), idol, two, quip: saying(ev.player ?? '', amount, heard, two, idol),
             to: ev.data.to ? game?.participants.find((p) => p.engine_id === ev.data.to)?.name ?? null : null };
         }
         if (ev.kind === 'streetlights_picked' && ev.player === myId && (ev.data.free || ev.data.outcome !== 'beaten')) {
@@ -970,11 +970,11 @@
       {#if game.my_turn && gs.phase === 'prayer' && gs.prayer && gs.prayer.player === myId}
         {@const pr = gs.prayer}
         <PrayerCard questions={pr.questions} amount={pr.debt.amount} to={nameOf(pr.debt.creditor)} busy={busy || animating}
-          onpray={(answers) => { play('pray'); act('pray', null, null, { answers }); }} ondecline={() => act('decline_prayer')} />
+          onpray={(answers, idol) => { play('pray'); act('pray', null, null, idol ? { answers, idol } : { answers }); }} ondecline={() => act('decline_prayer')} />
       {/if}
       {#if gs.prayer?.status === 'praying' && !game.paused_at}
         {@const pr = gs.prayer}
-        <PrayingCard mine={pr.player === myId} who={nameOf(pr.player) ?? ''} until={pr.until} amount={pr.debt.amount} to={nameOf(pr.debt.creditor)}
+        <PrayingCard mine={pr.player === myId} who={nameOf(pr.player) ?? ''} idol={idolOf(pr.idol)} until={pr.until} amount={pr.debt.amount} to={nameOf(pr.debt.creditor)}
           questions={pr.questions} answers={pr.answers} />
       {/if}
 

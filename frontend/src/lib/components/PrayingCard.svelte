@@ -3,10 +3,10 @@
   import { onMount } from 'svelte';
   import { t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import { deeds, prayerIcon, timeLeft, type Answer } from '$lib/prayer';
+  import { deeds, idolName, prayerIcon, timeLeft, type Answer, type Idol } from '$lib/prayer';
 
-  let { mine, who, until, amount, to, questions, answers }: {
-    mine: boolean; who: string; until: string | null; amount: number; to: string | null; questions: string[]; answers: Answer[];
+  let { mine, who, idol, until, amount, to, questions, answers }: {
+    mine: boolean; who: string; idol: Idol | null; until: string | null; amount: number; to: string | null; questions: string[]; answers: Answer[];
   } = $props();
   let now = $state(Date.now());
   onMount(() => {
@@ -14,17 +14,18 @@
     return () => clearInterval(timer);
   });
   const left = $derived(timeLeft(until, now));
+  const name = $derived(idolName(idol));
 </script>
 
 <div class="card praying" class:mine role="status">
-  <Icon name={prayerIcon()} size={mine ? '3.2em' : '2.2em'} />
+  <Icon name={prayerIcon(idol)} size={mine ? '3.2em' : '2.2em'} />
   <div class="stack text">
-    <h2>{mine ? t('pray.praying.title') : t('pray.other.title', { who })}</h2>
+    <h2>{mine ? t('pray.praying.title', { idol: name }) : t('pray.other.title', { who, idol: name })}</h2>
     <p class="clock">
       <Icon name="clock" />
-      {#if left}<span class="time" aria-hidden="true">{left}</span><span class="vh">{t('pray.left', { time: left })}</span>{:else}<span>{t('pray.soon')}</span>{/if}
+      {#if left}<span class="time" aria-hidden="true">{left}</span><span class="vh">{t('pray.left', { time: left, idol: name })}</span>{:else}<span>{t('pray.soon', { idol: name })}</span>{/if}
     </p>
-    <p class="small">{mine ? t('pray.praying.body', { amount, to }) : t('pray.other.body')}</p>
+    <p class="small">{mine ? t('pray.praying.body', { amount, to, idol: name }) : t('pray.other.body', { idol: name })}</p>
     {#if mine && questions.length}
       <p class="small"><strong>{t('pray.deeds')}:</strong> {deeds(questions, answers, true)}.</p>
     {/if}

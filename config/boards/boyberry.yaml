@@ -3,7 +3,7 @@
 # default.yaml (same balance); its own places, cards and pieces. See default.yaml for the format.
 id: boyberry
 version: 1
-# the app's texts on this board: a gloryhole after four casiñas, doors instead of streetlights, Lady Gaga answering prayers
+# the app's texts on this board: a gloryhole after four casiñas, doors instead of streetlights, an idol answering prayers (the ones to choose from: IDOLS in the engine)
 voice: boyberry
 emblem: berry
 tone: adult

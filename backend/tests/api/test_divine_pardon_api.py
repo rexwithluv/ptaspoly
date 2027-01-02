@@ -88,3 +88,24 @@ def test_new_games_do_not_keep_the_last_two_waiting(register, dice, db):
     row = db.scalar(select(Game).where(Game.public_id == gid))
     db.refresh(row)
     assert row.prayer_until is None
+
+
+def test_choosing_who_to_pray_to_at_the_boyberry(register, dice, db):
+    gid, (a, b, c), _ = setup_game(register, settings={"rules": {"divine_pardon": True}}, board="boyberry")
+    broke(db, gid)
+    dice.queue = [(1, 3)]
+    g = act(a, gid, "roll", a.get(f"{API}/games/{gid}/state").json()["version"]).json()["game"]
+    body = {"type": "pray", "answers": ["good", "bad", "good"], "version": g["version"]}
+    bad = a.post(f"{API}/games/{gid}/actions", json={**body, "idol": "nobody"})
+    assert bad.status_code == 422 and bad.json()["detail"]["code"] == "unknown_idol"
+    r = a.post(f"{API}/games/{gid}/actions", json={**body, "idol": "ariana"})
+    assert r.status_code == 200, r.text
+    assert r.json()["game"]["state"]["prayer"]["idol"] == "ariana"
+    assert b.get(f"{API}/games/{gid}").json()["state"]["prayer"]["idol"] == "ariana"  # the others see it
+
+
+def test_the_last_idol_is_remembered_in_the_account(register):
+    c = register("Ana")
+    assert c.get(f"{API}/me").json()["ui_prefs"]["idol"] == "badgyal"
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"idol": "gaga"}}).json()["ui_prefs"]["idol"] == "gaga"
+    assert c.patch(f"{API}/me", json={"ui_prefs": {"idol": "nobody"}}).status_code == 422

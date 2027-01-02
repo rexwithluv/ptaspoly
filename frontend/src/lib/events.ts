@@ -4,7 +4,7 @@ import { wholeGroup } from './groupbuild';
 import { cardText } from './boards';
 import { CHIP } from './squares';
 import { listed } from './trade';
-import { deeds, found } from './prayer';
+import { deeds, found, idolName, idolOf } from './prayer';
 import type { Board, GameEvent, Participant } from './types';
 
 type Side = { cash?: number; squares?: string[]; jail_cards?: number };
@@ -102,14 +102,14 @@ export function describeEvent(
     case 'streetlights_offered':
       return say('ev.streetlights_offered', { ...p, to: d.to ? name(d.to) : null });
     case 'prayer_answered':
-      return say(d.at_once ? 'ev.prayer_answered_two' : 'ev.prayer_answered', { ...p, to: d.to ? name(d.to) : null, find: found(ev.player ?? '', d.amount ?? 0, you, boardVoice(board)) });
+      return say(d.at_once ? 'ev.prayer_answered_two' : 'ev.prayer_answered', { ...p, idol: idolName(idolOf(d.idol, boardVoice(board))), to: d.to ? name(d.to) : null, find: found(ev.player ?? '', d.amount ?? 0, you, boardVoice(board)) });
     case 'prayer_offered':
     case 'prayer_declined':
       return say(`ev.${ev.kind}`, { ...p, to: d.to ? name(d.to) : null });
     case 'prayer_unanswered':
-      return say(d.at_once ? 'ev.prayer_unanswered_two' : 'ev.prayer_unanswered', { ...p, to: d.to ? name(d.to) : null });
+      return say(d.at_once ? 'ev.prayer_unanswered_two' : 'ev.prayer_unanswered', { ...p, idol: idolName(idolOf(d.idol, boardVoice(board))), to: d.to ? name(d.to) : null });
     case 'prayer_started':
-      return say('ev.prayer_started', { ...p, to: d.to ? name(d.to) : null, deeds: deeds(d.questions ?? [], d.answers ?? [], you, boardVoice(board)) });
+      return say('ev.prayer_started', { ...p, idol: idolName(idolOf(d.idol, boardVoice(board))), to: d.to ? name(d.to) : null, deeds: deeds(d.questions ?? [], d.answers ?? [], you, boardVoice(board)) });
     case 'streetlights_picked':
       return say(`ev.streetlights_picked.${d.free ? 'free.' : ''}${d.tip >= 2500 ? 'vip' : d.outcome}`,
         { ...p, n: (d.choice ?? 0) + 1, count: (d.mortgaged ?? []).length });

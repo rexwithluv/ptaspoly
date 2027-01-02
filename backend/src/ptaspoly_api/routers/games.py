@@ -54,6 +54,7 @@ class ActionIn(BaseModel):
     square: str | None = Field(default=None, max_length=40)
     choice: int | None = Field(default=None, ge=0, le=2)  # «Noche de farolas»: which streetlight
     answers: list[Literal["good", "bad"]] | None = Field(default=None, max_length=3)  # «Perdón divino»
+    idol: str | None = Field(default=None, max_length=20)  # and who to pray to, at the BoyBerry
     version: int
 
 
@@ -474,7 +475,8 @@ def submit_action(
 ):
     check_rate_limit(db, f"action:{user.id}", 120, 60)
     game, events = svc.submit_action(
-        db, public_id, user, body.type, body.square, body.version, dice, body.choice, list(body.answers or []) or None
+        db, public_id, user, body.type, body.square, body.version, dice, body.choice, list(body.answers or []) or None,
+        body.idol,
     )
     if game.practice:  # nobody waits for the worker there: the bots play now
         events = events + practice_svc.advance(db, game, dice)

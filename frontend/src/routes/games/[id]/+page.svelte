@@ -1261,7 +1261,7 @@
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   @media (min-width: 900px) {
     .layout { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); align-items: start; }
-    .side { position: sticky; top: calc(var(--top-chrome, 72px) + 8px); max-height: calc(100dvh - var(--top-chrome, 72px) - 16px); overflow: auto; padding-bottom: 8px; }
+    .side { position: sticky; top: calc(var(--top-chrome, 72px) + 8px); max-height: calc(100dvh - var(--top-chrome, 72px) - 16px); overflow: auto; padding: 0 var(--bar-gap) 8px 0; }
     /* the chat fills what is left of the column, so the box to write is always in view and only the
        messages scroll (no scroll inside a scroll) */
     .side.chat { display: flex; flex-direction: column; }

@@ -134,10 +134,12 @@
   <ShowcaseSheet medals={m} onsaved={(showcase) => { if (data.medals) data.medals.showcase = showcase; }} onclose={() => (sheet = null)} />
 {/if}
 <!-- over the list it was opened from, which stays where it was -->
-{#if one}<MedalSheet medal={one} who={data.mine ? null : p} mine={yours} onclose={() => (one = null)} />{/if}
+{#if one}<div class="over"><MedalSheet medal={one} who={data.mine ? null : p} mine={yours} onclose={() => (one = null)} /></div>{/if}
 
 <style>
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* its veil over the list too, not only over the page */
+  .over { position: relative; z-index: 42; }
   .cards { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
   h2 { margin: 0 0 10px; }
   .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }

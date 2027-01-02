@@ -683,6 +683,7 @@ const flows = {
     await both.getByText('Ana lo tiene').waitFor();
     await both.getByText('Tú también lo tienes').waitFor();
     await look(bea.page, device, 'p3-logro-comparado');
+    assert(await bea.page.evaluate(() => document.elementFromPoint(innerWidth / 2, 4)?.matches('.over .backdrop')), 'its veil covers the list too');
     // closing it leaves you on the list, where you were
     await bea.page.keyboard.press('Escape');
     await both.waitFor({ state: 'detached' });

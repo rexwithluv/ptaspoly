@@ -137,6 +137,10 @@ export function describeEvent(
     }
     case 'rule_changed':
       return t(`ev.rule_changed.${d.rule}`);
+    case 'game_paused':
+      return t('ev.game_paused');
+    case 'game_resumed':
+      return ev.player ? say('ev.game_resumed', p) : t('ev.game_resumed.admin');
     case 'turn_started':
     case 'game_started':
     case 'passed_go':
@@ -158,7 +162,7 @@ export const HIGHLIGHT_KINDS = new Set([
   'card_drawn', 'bought', 'paid', 'went_to_jail', 'bankrupt', 'built', 'group_built', 'game_finished', 'auction_won',
   'auction_opened', 'trade_executed', 'turn_timed_out', 'passed_go', 'collected', 'mortgaged', 'resigned',
   'streetlights_offered', 'streetlights_picked', 'prayer_started', 'prayer_answered', 'prayer_unanswered',
-  'rule_changed'
+  'rule_changed', 'game_paused', 'game_resumed'
 ]);
 
 /** Noise that is not worth showing in summaries. */

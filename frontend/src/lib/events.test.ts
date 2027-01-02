@@ -49,6 +49,16 @@ describe('what the server adds to the history', () => {
       expect(text).not.toMatch(/ev\.|undefined/);
     }
   });
+  it('a game on hold, and who woke it up', () => {
+    const say = (kind: string, player: string | null) =>
+      describeEvent({ seq: 1, kind, player, data: {}, turn: 3, auto: false, at: '' } as unknown as GameEvent, boards.default, participants, 'p0') ?? '';
+    i18n.locale = 'es';
+    expect([say('game_paused', null), say('game_resumed', null), say('game_resumed', 'p0')]).toEqual([
+      'La administración puso la partida en pausa.', 'La administración reanudó la partida.', 'Volviste, y la partida sigue.']);
+    expect(say('game_resumed', 'p1')).toMatch(/ volvió, y la partida sigue\.$/);
+    i18n.locale = 'gl';
+    expect([say('game_paused', null), say('game_resumed', 'p0')].join()).not.toMatch(/ev\.|undefined/);
+  });
 });
 
 describe("the board's voice (#109)", () => {

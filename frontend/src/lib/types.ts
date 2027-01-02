@@ -194,6 +194,8 @@ export type Game = {
   settings: { turn_timeout_minutes: number; max_players?: number; auction_hours?: number; trade_offer_hours?: number; rules: { starting_cash: number; max_rounds: number | null }; autopilot_after_timeout?: boolean };
   turn_number: number;
   turn_deadline: string | null;
+  /** on hold since then: nothing moves until a player comes back */
+  paused_at?: string | null;
   current_participant_id: number | null;
   winner_participant_id: number | null;
   /** only in a finished game */

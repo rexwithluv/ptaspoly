@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from ptaspoly_engine import SYSTEM_PLAYER, Action, ActionType, Bid, Dice, InvalidAction, apply_action
 
 from ..db import utcnow
-from ..models import AuctionBid, AuctionRow, Game, GameParticipant, User
+from ..models import AuctionBid, AuctionRow, Game, GameParticipant, User, of_running
 from .games import (
     _persist,
     awaited_in_auctions,
@@ -26,6 +26,7 @@ from .games import (
     game_board,
     game_state,
     get_game,
+    not_paused,
     participant_of,
 )
 
@@ -46,6 +47,7 @@ def place_bid(db: Session, public_id: str, key: str, user: User, amount: int | N
     me = participant_of(game, user)
     if me is None or me.status not in ("active", "dormant"):
         raise error("player_out", status.HTTP_403_FORBIDDEN)
+    not_paused(game)
     auction = _auction(db, game, key, lock=True)
     now = utcnow()
     if auction.status != "open" or auction.ends_at <= now:
@@ -105,7 +107,7 @@ def resolve_due(db: Session, dice: Dice, now: datetime | None = None, limit: int
     now = now or utcnow()
     due = list(db.scalars(
         select(AuctionRow)
-        .where(AuctionRow.status == "open", AuctionRow.ends_at <= now)
+        .where(AuctionRow.status == "open", AuctionRow.ends_at <= now, of_running(AuctionRow.game_id))
         .order_by(AuctionRow.ends_at)
         .limit(limit)
         .with_for_update(skip_locked=True)
@@ -134,7 +136,8 @@ def resolve_answered(db: Session, dice: Dice, now: datetime | None = None, limit
         .correlate(AuctionRow)
     )
     ready = list(db.scalars(
-        select(AuctionRow.id).where(AuctionRow.status == "open", AuctionRow.ends_at > now, ~missing)
+        select(AuctionRow.id).where(
+            AuctionRow.status == "open", AuctionRow.ends_at > now, ~missing, of_running(AuctionRow.game_id))
         .order_by(AuctionRow.id).limit(limit)
     ))
     done = 0

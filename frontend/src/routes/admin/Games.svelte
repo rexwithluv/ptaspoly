@@ -50,7 +50,7 @@
   }
   const toggle = (g: GameRow) => (open = open === g.id ? null : g.id);
   const players = (g: GameRow) => g.players.map((p) => (p.bot ? `${p.name} (${t('bot.badge')})` : p.name)).join(' · ');
-  const deadline = (g: GameRow) => t(g.stuck === 'overdue' ? 'admin.g.expired' : 'admin.g.until', { when: formatDateTime(g.turn_deadline) });
+  const deadline = (g: GameRow) => g.paused_at ? t('admin.g.paused_since', { when: formatDateTime(g.paused_at) }) : t(g.stuck === 'overdue' ? 'admin.g.expired' : 'admin.g.until', { when: formatDateTime(g.turn_deadline) });
   /** where a game is, in one line */
   function line(g: GameRow): string {
     if (g.archived_at) return t('admin.g.archived_on', { when: formatDateTime(g.archived_at) });
@@ -70,6 +70,8 @@
     <span class="dots" aria-hidden="true">{#each g.board_colors.slice(0, 4) as c, i (i)}<i style:background={c}></i>{/each}</span>
     <strong>{g.name}</strong>
     {#if g.stuck}<span class="badge bad"><Icon name="alert" /> {t('admin.g.stuck')}</span>{/if}
+    {#if g.paused_at}<span class="badge"><Icon name="pause" /> {t('game.paused_badge')}</span>
+    {:else if g.all_autopilot}<span class="badge"><Icon name="moon" /> {t('admin.g.all_autopilot')}</span>{/if}
   </span>
 {/snippet}
 {#snippet fold(g: GameRow)}<span class="fold" class:open={open === g.id}><Icon name="next" /></span>{/snippet}
@@ -113,7 +115,7 @@
               {:else}<td>{line(g)}</td>{/if}
               <td><a class="btn small secondary" href="{base}/games/{g.id}?admin={filter}" aria-label={t('admin.g.watch_label', { name: g.name })}>{t('admin.g.watch')}</a></td>
             </tr>
-            {#if open === g.id}<tr class="unfolded"><td colspan={running ? 6 : 3}><GameBrief game={g} {filter} {wide} /></td></tr>{/if}
+            {#if open === g.id}<tr class="unfolded"><td colspan={running ? 6 : 3}><GameBrief game={g} {filter} {wide} onchanged={() => load(filter)} /></td></tr>{/if}
           {/each}
         </tbody>
       </table>
@@ -131,7 +133,7 @@
             </span>
             {@render fold(g)}
           </button>
-          {#if open === g.id}<GameBrief game={g} {filter} {wide} />{/if}
+          {#if open === g.id}<GameBrief game={g} {filter} {wide} onchanged={() => load(filter)} />{/if}
         </li>
       {/each}
     </ul>

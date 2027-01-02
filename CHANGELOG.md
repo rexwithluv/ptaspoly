@@ -13,13 +13,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 ## [v3.4.0] — 2027-01-02
 
-<<<<<<< HEAD
 - **El historial dice de quién es cada balance.** Junto a cada turno pone el nombre de quien ganó o perdió ese dinero. Si en el turno de otra persona también cambió el tuyo, lo ves al lado.
 - **Tus turnos, de un vistazo.** En el historial llevan fondo y una franja, y cada turno enseña la ficha de quien juega.
 - **Trakatrá habla claro.** Al salir de Cruising en el BoyBerry, el texto dice que lo que te da es una propina, no todo tu dinero.
-=======
 - **En el BoyBerry, elige a quién le rezas.** En el Perdón divino le rezas a tu ídola: Bad Gyal, Ariana Grande o Lady Gaga. Cada una tiene su dibujo y te contesta a su manera; escuchan todas igual. La última que elijas te espera la próxima vez, y el resto de la mesa ve a quién le rezas.
->>>>>>> origin/main
 - **Los logros de tu gente, en orden.** En el perfil de otra persona, su vitrina es ahora una estantería con sus tres logros a la misma altura. Toca uno y te cuenta cómo se consigue, hasta qué nivel llegó y si tú también lo tienes, o cuánto llevas.
 - **Todos sus logros, por grupos.** «Ver sus logros» los enseña repartidos como los tuyos: El reloj, El ladrillo, La noche… Los secretos que aún no conoces van juntos al final.
 

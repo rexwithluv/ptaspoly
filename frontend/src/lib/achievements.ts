@@ -7,8 +7,8 @@ import { groupThousands } from './money';
 
 export type PrizeKind = 'cover' | 'frame' | 'title';
 export type Prize = { kind: PrizeKind; id: string };
-/** one of somebody's, on their profile: without its name if it is a secret you have not found */
-export type Medal = { key: string | null; secret: boolean; level: number };
+/** one of somebody's, on their profile: without its name, nor how many levels it has, if it is a secret you have not found */
+export type Medal = { key: string | null; secret: boolean; level: number; of?: number | null; family?: string };
 export type Almost = { key: string; value: number; goal: number };
 export type Item = {
   key: string; secret: boolean; goals: number[]; level: number; value: number;
@@ -59,6 +59,24 @@ export function lineOf(i: Item): string {
 export function didOf(i: Item): string {
   const known = (i.key === 'night_owl' && i.detail?.time) || (i.key === 'palindrome' && i.detail?.cash);
   return known ? t(`ach.${i.key}.did`, i.detail ?? {}) : howOf(i.key);
+}
+
+/** somebody's medals in the families they come in; of the secret ones you do not know, how many */
+export function byFamily(all: Medal[]): { id: string; known: (Medal & { key: string })[]; unknown: number }[] {
+  const ids = [...new Set(all.map((m) => m.family ?? 'secret'))];
+  return ids.map((id) => {
+    const here = all.filter((m) => (m.family ?? 'secret') === id);
+    const known = here.filter((m): m is Medal & { key: string } => m.key !== null);
+    return { id, known, unknown: here.length - known.length };
+  });
+}
+
+/** how you stand with one that somebody else has */
+export function mineOf(i: Item): { got: boolean; line: string } {
+  if (i.level) return { got: true, line: i.goals.length > 1 ? t('ach.level', { n: i.level, of: i.goals.length }) : '' };
+  if (i.less && i.value) return { got: false, line: t('ach.less', { best: groupThousands(i.value) }) };
+  const p = progressOf(i);
+  return { got: false, line: p?.value ? t('showcase.so_far', { count: countText(i.key, p.value, p.goal) }) : '' };
 }
 
 export const prizeName = (p: Prize, address: 'f' | 'm' | 'n' = 'n') => t(`${p.kind}.${p.id}`, { g: address });

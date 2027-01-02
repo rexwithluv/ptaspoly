@@ -243,6 +243,13 @@ const propsView = (view) => async (page) => {
   if (view === 'table') await page.locator('.pile').first().click();
   await page.unroute(url);
 };
+// what Bea has won: with levels, with long names, and a secret one that Ana does not have
+{
+  const id = sql(`SELECT id FROM users WHERE email = 'bea.layout.${stamp}@example.com'`).trim();
+  const won = { night_owl: 1, late_nights: 2, table_hours: 2, first_deed: 1, whole_street: 1, houses: 3, church: 1, rents: 2, up_to_the_neck: 1, streetlights: 1, winner: 2, full_table: 1, vip: 1 };
+  sql(Object.entries(won).map(([key, level]) => `REPLACE INTO achievements VALUES (NULL, ${id}, '${key}', ${level}, NOW(), NULL, NULL, 1, NOW())`).join('; '));
+  sql(`UPDATE users SET showcase = JSON_ARRAY('late_nights', 'church', 'vip') WHERE id = ${id}`);
+}
 const SCREENS = [
   ['inicio', '/'],
   ['practica-bienvenida', '/welcome', null, pau],
@@ -303,6 +310,17 @@ const SCREENS = [
   ['perfil-amistad', '/friends', async (page) => {
     await page.getByRole('link', { name: /^Bea/ }).click({ timeout: 8000 });
     await page.locator('.head h1').waitFor({ timeout: 8000 });
+  }, ana],
+  // everything she has won, by groups, and one of them next to yours
+  ['logros-amistad', '/friends', async (page) => {
+    await page.getByRole('link', { name: /^Bea/ }).click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Ver sus logros' }).click({ timeout: 8000 });
+    await page.getByRole('dialog', { name: 'Logros de Bea' }).waitFor({ timeout: 3000 });
+  }, ana],
+  ['logros-amistad-uno', '/friends', async (page) => {
+    await page.getByRole('link', { name: /^Bea/ }).click({ timeout: 8000 });
+    await page.getByRole('button', { name: /^Trasnochar es vivir/ }).click({ timeout: 8000 });
+    await page.getByRole('dialog', { name: 'Trasnochar es vivir' }).getByText(/^(Tú también|Aún no) lo tienes$/).waitFor({ timeout: 5000 });
   }, ana],
   ['estadisticas', '/profile/numbers', async (page) => { await page.getByRole('heading', { name: 'Suerte' }).waitFor({ timeout: 8000 }); }],
   ['estadisticas-amistad', '/friends', async (page) => {
@@ -623,7 +641,7 @@ function inspect() {
   return [...new Set(out)];
 }
 
-const AXE_SCREENS = new Set(['chat-nombres', 'portada', 'buzon', 'admin-buzon', 'admin-banda-sonora', 'novedades-v3', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-calle', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-final', 'partida-estadisticas', 'partida-estadisticas-final', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
+const AXE_SCREENS = new Set(['chat-nombres', 'portada', 'buzon', 'admin-buzon', 'admin-banda-sonora', 'novedades-v3', 'entrar', 'practica', 'practica-bienvenida', 'practica-inicio', 'ayuda', 'tablero-boyberry', 'boyberry-partida', 'boyberry-calle', 'boyberry-ficha', 'perfil', 'logros', 'logros-uno', 'perfil-escritura', 'perfil-amistad', 'logros-amistad', 'logros-amistad-uno', 'estadisticas', 'estadisticas-amistad', 'perfil-editar', 'perfil-ficha', 'ajustes', 'ajustes-apariencia', 'ajustes-avisos', 'ajustes-musica', 'ajustes-datos', 'sala-con-bot', 'partida-tratos', 'partida-proponer', 'partida-proponer-enviar', 'contraoferta-recibida', 'contraoferta', 'amigos', 'amigos-solicitudes', 'amigos-anadir', 'amigos-menu', 'sala-invitar-amistades', 'partida-jugadoras', 'casilla-carcel', 'partida-reglas', 'admin-denuncias', 'partida-denunciar', 'subasta', 'deuda-banco', 'deuda-a-mano', 'partida-historial', 'partida-propiedades', 'admin-partidas', 'espectador', 'ajustes-2fa', 'admin-usuarias', 'admin-solicitudes', 'pedir-acceso', 'crear-cuenta', 'confirmar-correo', 'buscar-partida', 'menu-cuenta', 'farolas', 'tableros', 'propiedades-deeds', 'propiedades-cards', 'propiedades-table', 'revancha', 'partida-final', 'partida-estadisticas', 'partida-estadisticas-final', 'partida-no-existe', 'admin-resumen', 'admin-cuenta', 'sala-sin-unirse', 'sala-compartir']);
 /* LAYOUT_THEMES=1: every screen, besides, in the four themes, in light and dark: that what is written still fits with the
    letters of each one, its contrast, and that no letter is one the browser has to invent. Slower: to review before a release,
    with LAYOUT_SIZES=phone-375,desktop-1280 */

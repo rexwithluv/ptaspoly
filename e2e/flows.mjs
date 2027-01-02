@@ -891,7 +891,7 @@ const flows = {
     await night.getByRole('alert').getByText('portada.jpg').waitFor();
     assert(await night.getByText('Suelta aquí').count() === 0 && await night.locator('li').count() === 1, 'one track, and the mark is gone');
     await night.getByRole('button', { name: /^Borrar\s+Muiñeira$/ }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar' }).click();
     await night.locator('li').waitFor({ state: 'detached' });
     // hear one, another name, one that stays quiet for a while, and one to its own moment
     await game.getByRole('button', { name: 'Escuchar «Noite curta»' }).click();

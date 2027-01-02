@@ -266,7 +266,7 @@
   /* under a song being dragged: a frame and its words, over the moment so that nothing moves */
   .moment { position: relative; }
   .moment.over { outline: 3px dashed var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }
-  .here { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--surface); font-weight: 800; pointer-events: none; }
+  .here { position: absolute; inset: -2px -4px; /* the button's shadow too */ z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--surface); font-weight: 800; pointer-events: none; }
   .pic { flex: none; width: 56px; }
   .what { flex: 1 1 8rem; min-width: 0; }
   .name { font-weight: 700; overflow-wrap: anywhere; }

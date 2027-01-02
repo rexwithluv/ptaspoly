@@ -89,7 +89,7 @@
   .vhead h2 { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .date { margin: 2px 0 0; }
   /* new, better and mended: each apart from the next, with its heading easy to find */
-  .kind + .kind { margin-top: 6px; padding-top: 16px; border-top: 1.5px solid var(--line); }
+  .kind + .kind { margin-top: 12px; padding-top: 16px; border-top: 1.5px solid var(--line); }
   .kind h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.15rem; }
   .kind h3 :global(svg) { flex: none; width: 1.3em; height: 1.3em; color: var(--accent); }
   .kind :global(ul) { margin: 10px 0 0; display: grid; gap: 8px; }

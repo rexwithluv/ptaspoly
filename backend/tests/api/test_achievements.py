@@ -328,6 +328,32 @@ def test_running_into_somebody_on_the_way_out_has_levels():
     assert value("team_trakatra", *[played(toast, board="boyberry", game_id=i) for i in range(3)]) == 2  # over several games
 
 
+def test_playing_in_galician_counts_since_it_was_chosen():
+    early, late = played(*turn() * 30, finished=False), played(*turn(at=NOON + timedelta(days=9)) * 50, finished=False, game_id=2)
+    assert value("in_galician", early, late) == 0  # in Spanish
+    assert value("in_galician", early, late, gl_since=NOON + timedelta(days=5)) == 1
+    assert value("in_galician", early, late, gl_since=NOON + timedelta(days=10)) == 0
+    assert value("in_galician", early, played(*turn() * 19, *turn(auto=True) * 9, finished=False, game_id=2), gl_since=NOON) == 0
+    assert value("in_galician", *[played(*turn() * 50, finished=False, game_id=i) for i in range(10)], gl_since=NOON) == 2
+
+
+def test_changing_the_language_starts_the_count_again(register, db):
+    c = register("Ana")
+
+    def since():
+        db.expire_all()
+        return db.scalar(select(User.gl_since).where(User.display_name == "Ana"))
+
+    assert since() is None
+    c.patch(f"{API}/me", json={"locale": "gl"})
+    first = since()
+    assert first is not None
+    c.patch(f"{API}/me", json={"locale": "gl", "motto": "ola"})  # the same again changes nothing
+    assert since() == first
+    c.patch(f"{API}/me", json={"locale": "es"})
+    assert since() is None
+
+
 def test_boyberry_ones_only_count_on_its_board():
     """The squares they name are those, and the same thing on another board gives nothing."""
     names = {s["id"]: s["name"]["es"].lower() for s in BOARDS["boyberry"]["squares"]}
@@ -368,7 +394,7 @@ def test_the_list_makes_sense():
     covered = {*CASES, "round_on_me", "first_out", "flat", "table_hours", "iron_seat", "fast_lane", "winner", "streak", "resurrected",
                "thrashing", "express", "marathon", "machines", "minimalist", "comeback", "silver", "full_table", "inseparable",
                "nemesis", "globetrotter", "tourist", "full_deck", "full_showcase", "loyal_reader", "front_page",
-               "team_trakatra", "tipsy",
+               "team_trakatra", "tipsy", "in_galician",
                *(d.key for d in svc.FAMILIES["boyberry"])}
     assert covered == set(keys)  # a new achievement comes with its test
 

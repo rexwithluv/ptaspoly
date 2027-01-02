@@ -11,7 +11,7 @@
 <ul>
   {#each medals as m, i (i)}
     <li><button type="button" class="plain" aria-haspopup="dialog" onclick={() => onopen(m)}>
-      <Medal name={m.key} state="gold" size={72} /><strong>{m.key ? nameOf(m.key) : t('ach.secret')}</strong><span class="small muted">{line(m)}</span>
+      <Medal name={m.key} level={m.level} state="gold" size={72} /><strong>{m.key ? nameOf(m.key) : t('ach.secret')}</strong><span class="small muted">{line(m)}</span>
     </button></li>
   {/each}
 </ul>

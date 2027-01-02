@@ -24,7 +24,7 @@
         <ul>
           {#each f.known as m (m.key)}
             <li><button type="button" class="plain one" aria-haspopup="dialog" onclick={() => onopen(m)}>
-              <Medal name={m.key} /><strong>{nameOf(m.key)}</strong><Pips level={m.level} of={m.of ?? 1} />
+              <Medal name={m.key} level={m.level} /><strong>{nameOf(m.key)}</strong><Pips level={m.level} of={m.of ?? 1} />
             </button></li>
           {/each}
         </ul>

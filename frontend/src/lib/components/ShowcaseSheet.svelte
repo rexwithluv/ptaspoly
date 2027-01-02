@@ -43,7 +43,7 @@
       {@const on = chosen.includes(m.key)}
       <label class="choice one" class:on class:full={!on && chosen.length >= MOST}>
         <input type="checkbox" checked={on} disabled={!on && chosen.length >= MOST} onchange={(e) => toggle(m.key, e.currentTarget.checked)} />
-        <Medal name={m.key} state={on ? 'gold' : 'done'} size={58} /><span>{nameOf(m.key)}</span>
+        <Medal name={m.key} level={m.level} state={on ? 'gold' : 'done'} size={58} /><span>{nameOf(m.key)}</span>
       </label>
     {/each}
   </div>

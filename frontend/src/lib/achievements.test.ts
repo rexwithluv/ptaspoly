@@ -6,7 +6,7 @@ import { headline, newsPath, newsPlace, type NewsItem, type Who } from './home';
 import { es } from './i18n/es';
 import { gl } from './i18n/gl';
 import { i18n } from './i18n/index.svelte';
-import { ICON_OF, MEDAL_ICONS } from './icons/medals';
+import { iconAt, ICON_OF, ICONS_BY_LEVEL, MEDAL_ICONS } from './icons/medals';
 import { COVERS, PRIZE_COVERS } from './profile';
 
 const read = (...path: string[]) => readFileSync(join(import.meta.dirname, ...path), 'utf8');
@@ -32,8 +32,19 @@ describe('achievements (v3)', () => {
     expect(Object.keys(ICON_OF).sort()).toEqual([...KEYS].sort());
     expect(Object.values(ICON_OF).filter((i) => !MEDAL_ICONS[i] && !sprite.includes(`id="i-${i}"`))).toEqual([]);
     expect(new Set(Object.values(ICON_OF)).size).toBe(KEYS.length); // no two alike
-    expect(Object.keys(MEDAL_ICONS).filter((i) => !Object.values(ICON_OF).includes(i))).toEqual([]);
+    const used = [...Object.values(ICON_OF), ...Object.values(ICONS_BY_LEVEL).flat()];
+    expect(Object.keys(MEDAL_ICONS).filter((i) => !used.includes(i))).toEqual([]);
     expect(Object.values(MEDAL_ICONS).filter((s) => /#[0-9a-f]{3,6}/i.test(s))).toEqual([]); // the theme's colours only
+  });
+  it('some change their drawing with the level, and say what that level asks for', () => {
+    for (const [key, all] of Object.entries(ICONS_BY_LEVEL)) {
+      expect(all[0]).toBe(ICON_OF[key]);
+      expect(all.filter((i) => !MEDAL_ICONS[i] && !sprite.includes(`id="i-${i}"`))).toEqual([]);
+      expect(new Set(all).size).toBe(all.length);
+    }
+    expect([0, 1, 2, 9].map((lv) => iconAt('in_galician', lv))).toEqual(['vella', 'vella', 'vella_fala', 'vella_fala']);
+    expect([iconAt('night_owl', 3), iconAt('nothing')]).toEqual(['owl', undefined]);
+    expect([1, 2].map((level) => didOf(item({ key: 'in_galician', goals: [50, 500], level })).slice(0, 15))).toEqual(['Juega 50 turnos', 'Juega 500 turno']);
   });
   it('the covers that are won are the ones the server gives', () => {
     expect(PRIZES.filter(([kind]) => kind === 'cover').map(([, id]) => id).sort()).toEqual([...PRIZE_COVERS].sort());

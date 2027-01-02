@@ -18,7 +18,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from ..db import utcnow
@@ -51,6 +51,7 @@ ACCOUNT_KINDS = ("verify_email", "password_reset", "change_email")
 # for the administration: «there are N requests waiting» (#27), «N reports waiting» (#130) and the mailbox,
 # by push and also by e-mail; the value is the tab of the panel they open
 ADMIN_KINDS = {"access_requests": "requests", "reports": "reports", "feedback": "feedback"}
+TELL_TRIES = 5
 ADMIN_EVERY = timedelta(minutes=15)  # what arrives sooner than this after a notice goes together in the next one
 ALL_KINDS = (*GAME_KINDS, "test", *ACCOUNT_KINDS, *ADMIN_KINDS)
 # e-mail is only a fallback when push is unavailable; frequent kinds default to off
@@ -130,13 +131,22 @@ def tell_admins(db: Session, kind: str) -> None:
     What comes within ADMIN_EVERY of a notice waits for the next one, which says how many there are
     when it goes out. Commits what the caller has done first, and then each notice on its own: two
     people writing at once tell the same administrators, and holding several of those rows would end
-    in a deadlock."""
+    in a deadlock. What brought us here is saved by then, so a notice that fails is never its error."""
     db.commit()
     admins = db.scalars(select(User.id).where(User.is_admin.is_(True), User.disabled_at.is_(None))).all()
     for admin_id in admins:
         for channel in ("push", "email"):  # one each: if the e-mail fails, only the e-mail is sent again
-            _tell(db, admin_id, kind, channel)
-            db.commit()
+            for _ in range(TELL_TRIES):
+                try:
+                    _tell(db, admin_id, kind, channel)
+                    db.commit()
+                    break
+                except OperationalError:
+                    # two at once with the name of a notice just deleted (the old ones are purged): MariaDB
+                    # sees a deadlock and undoes one of them, and doing it again is what it asks for
+                    db.rollback()
+            else:
+                log.error("could not write a notice of %s for administrator %d", kind, admin_id)
 
 
 def _tell(db: Session, admin_id: int, kind: str, channel: str) -> None:

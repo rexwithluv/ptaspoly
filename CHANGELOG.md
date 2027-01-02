@@ -20,6 +20,10 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 
 - API: cada logro de `GET /api/me/profile` y `GET /api/friends/{id}/profile` dice también su grupo (`family`) y cuántos niveles tiene (`of`; vacío en los secretos que quien mira no conoce).
 
+## [v3.3.1] — 2027-01-02
+
+- **Lo que escribes en el buzón no da error nunca por culpa del aviso.** Podía pasar, muy de vez en cuando, si dos personas escribían justo a la vez. Lo mismo con las denuncias y las solicitudes de acceso.
+
 ## [v3.3.0] — 2027-01-02
 
 - **Partidas en pausa.** Si en una partida ya no queda nadie jugando, la administración puede pausarla. Nada se mueve hasta que alguien vuelva y toque «Seguir jugando», y nadie pierde tiempo por la pausa. Te llega un aviso cuando se pausa y otro cuando sigue.

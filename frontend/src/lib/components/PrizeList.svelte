@@ -1,6 +1,6 @@
 <script lang="ts">
   /* The prizes of a finished game (v3): who stood out, and for what. */
-  import { t } from '$lib/i18n/index.svelte';
+  import { boardVoice, t } from '$lib/i18n/index.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { jailName, prizes } from '$lib/prizes';
   import type { Board, Game, GameStats } from '$lib/types';
@@ -8,7 +8,8 @@
 
   let { game, board, stats }: { game: Game; board: Board; stats: GameStats } = $props();
   const jail = $derived(jailName(board));
-  const list = $derived(prizes(stats).flatMap((z) => {
+  const voice = $derived(boardVoice(board));
+  const list = $derived(prizes(stats, board).flatMap((z) => {
     const p = game.participants.find((x) => x.id === z.player);
     return p ? [{ ...z, p }] : [];
   }));
@@ -21,7 +22,7 @@
       {#each list as z (z.key)}
         <li>
           <span class="medal" aria-hidden="true"><Icon name={z.icon} size="26px" /></span>
-          <span class="what"><b>{t(`prize.${z.key}`)}</b><span>{t(`prize.${z.key}.why`, { n: z.n, sq: jail })}</span></span>
+          <span class="what"><b>{t(`prize.${z.key}`, { voice })}</b><span>{t(`prize.${z.key}.why`, { n: z.n, sq: jail })}</span></span>
           <span class="who"><Piece piece={z.p.piece} color={z.p.color} size={30} /><b>{z.p.name}{#if z.p.is_me}{` (${t('common.you')})`}{/if}</b></span>
         </li>
       {/each}

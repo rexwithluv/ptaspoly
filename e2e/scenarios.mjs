@@ -1370,6 +1370,28 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   log('the space bar rolls the dice, not in the chat nor while you write');
 }
 
+// ---------------------------------------------------------------- a card closes with the keyboard, once it has turned over (#446)
+for (const key of ['Space', 'Enter', 'Escape']) {
+  const C = await startGame([bea, ana]), who = C.first, page = who.page;
+  await api(who, 'POST', `/test/games/${C.gid}/state`, { players: { [C.eid[who.name]]: { position: 4 } } });
+  await api(who, 'POST', '/test/dice', { rolls: [[1, 2]] }); // 4 -> 7: Suerte
+  await open(who, C.gid);
+  await page.getByRole('button', { name: 'Tirar los dados' }).first().click();
+  const card = page.getByRole('dialog', { name: 'Suerte' });
+  await card.waitFor({ timeout: 10000 });
+  await page.keyboard.press(key);
+  await page.waitForTimeout(200);
+  assert(await card.isVisible(), `${key} does not close a card still face down`);
+  const ok = card.getByRole('button', { name: 'Vale' });
+  assert(await until(() => ok.evaluate((e) => e === document.activeElement), 5000), 'face up, its button has the focus');
+  await page.keyboard.press('Tab');
+  assert(await ok.evaluate((e) => e === document.activeElement), 'Tab stays in the card');
+  await page.keyboard.press(key);
+  await card.waitFor({ state: 'hidden', timeout: 3000 });
+  await dismiss(page);
+}
+log('a card closes with space, Enter or Escape, but not before it can be read');
+
 // ---------------------------------------------------------------- the chat: each message once and in order, whatever arrives first
 {
   const W = await startGame([ana, bea]), page = ana.page, list = page.locator('.wall ol li .text');

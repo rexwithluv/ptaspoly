@@ -16,6 +16,7 @@ Cada versión se lee también dentro de la app, en «Novedades»: escribe primer
 - **En el BoyBerry, elige a quién le rezas.** En el Perdón divino le rezas a tu ídola: Bad Gyal, Ariana Grande o Lady Gaga. Cada una tiene su dibujo y te contesta a su manera; escuchan todas igual. La última que elijas te espera la próxima vez, y el resto de la mesa ve a quién le rezas.
 - **Los logros de tu gente, en orden.** En el perfil de otra persona, su vitrina es ahora una estantería con sus tres logros a la misma altura. Toca uno y te cuenta cómo se consigue, hasta qué nivel llegó y si tú también lo tienes, o cuánto llevas.
 - **Todos sus logros, por grupos.** «Ver sus logros» los enseña repartidos como los tuyos: El reloj, El ladrillo, La noche… Los secretos que aún no conoces van juntos al final.
+- **Las cartas se cierran con el teclado.** Cuando sale una carta de Suerte o de Tesoro Público, pulsa espacio, Intro o Escape para seguir, sin ir a por el ratón. Mientras se da la vuelta no se cierra, para que te dé tiempo a verla.
 
 ### Para quien administra
 

@@ -1182,7 +1182,9 @@ log('a hidden message reads «Mensaje oculto por la administración» in the cha
   const card = board.decks[drawn.data.deck].cards.find((c) => c.id === drawn.data.card);
   await dismiss(turn.page);
   await turn.page.getByRole('tab', { name: 'Historial' }).click();
-  await turn.page.getByText((drawn.seq % 2 ? card.alt : card.text).es.slice(0, 30)).first().waitFor({ timeout: 10000 });
+  // the history quotes the card, so the quotes inside it are “these” (innerQuotes in lib/events.ts)
+  const said = (drawn.seq % 2 ? card.alt : card.text).es.replaceAll('«', '“').replaceAll('»', '”');
+  await turn.page.getByText(said.slice(0, 30)).first().waitFor({ timeout: 10000 });
   await turn.page.screenshot({ path: `${SHOTS}/scenario-boyberry.png` });
   // out of the game, your own theme again, without going through the server
   await open(ana, id); // closes «Mientras no estabas», which shows when Bea was the one playing

@@ -1187,7 +1187,7 @@
                   <p class="balances">
                     {#each group.balances as b (b.me)}
                       {@const text = t('hist.balance', { n: b.n, abs: groupThousands(Math.abs(b.n)) })}
-                      <span class="balance" class:me={b.me} title={t('hist.balance_label', { text: `${b.who} ${text}` })}>{b.who} <b class="num" class:plus={b.n > 0} class:minus={b.n < 0}>{text}</b></span>
+                      <span class="balance" class:me={b.me} title={t('hist.balance_label', { text: `${b.who} ${text}` })}><span class="whose">{b.who}</span> <b class="num" class:plus={b.n > 0} class:minus={b.n < 0}>{text}</b></span>
                     {/each}
                   </p>
                 {/if}
@@ -1469,10 +1469,12 @@
   .history h3 { margin: 0; font-size: 0.9rem; color: var(--accent); display: flex; align-items: center; gap: 6px; }
   .turn-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; padding-bottom: 2px; }
   /* whose money it is, always said; yours stands out in somebody else's turn */
-  .balances { margin: 0 0 0 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; }
-  .balance { color: var(--muted); }
+  .balances { margin: 0 0 0 auto; min-width: 0; max-width: 100%; display: flex; gap: 12px; }
+  /* always one line: a long name is cut here, it is whole in the heading right above */
+  .balance { color: var(--muted); display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+  .balance .whose { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .balance b { font-weight: 800; white-space: nowrap; }
-  .balance.me { color: var(--text); font-weight: 800; }
+  .balance.me { color: var(--text); font-weight: 800; flex: none; }
   .money { white-space: nowrap; }
   .history ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
   .history li.mine { font-weight: 800; }
